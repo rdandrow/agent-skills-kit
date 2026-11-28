@@ -28,7 +28,7 @@ rather than deleting the section, so skills can tell "not applicable" from
 - **Unit / one test:** <!-- full suite, and how to run a single file or name -->
 - **E2E:** <!-- command, what it serves against, port -->
 - **Types / lint / format:** <!-- each command, check-only variants -->
-- **Generated code:** <!-- what's generated and gitignored (route types, API clients), what generates it locally, and the command + options CI must run before type-checking; "n/a" if none -->
+- **Generated code:** <!-- what's generated and gitignored (route types, API clients), and the ONE script both the local build and CI run to generate it; "n/a" if none -->
 - **Mutation testing:** <!-- e.g. Infection, Stryker; "n/a" if none -->
 - **Test locations:** <!-- dirs for unit, feature, e2e, fixtures -->
 
@@ -43,6 +43,7 @@ rather than deleting the section, so skills can tell "not applicable" from
 
 - **Base branch:** <!-- e.g. main, develop -->
 - **Branch names:** <!-- e.g. feature/<slug>, fix/<slug>, chore/<slug> -->
+- **Merge method:** <!-- merge commit, squash, or rebase (affects .git-blame-ignore-revs hashes) -->
 - **Stacked PRs:** <!-- allowed? how to note them -->
 - **PR body:** <!-- required sections, e.g. what changed / how verified / screenshots -->
 
