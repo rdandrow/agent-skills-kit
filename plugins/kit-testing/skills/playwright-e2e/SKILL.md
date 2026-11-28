@@ -1,0 +1,129 @@
+---
+name: playwright-e2e
+description: Conventions for writing or changing Playwright e2e tests (page object model, fixtures, locator priority, web-first assertions, no hard waits, test data derived from the source). Use before adding or editing any spec, page object, or fixture, and when adding a page or route that needs e2e coverage.
+---
+
+These conventions follow Playwright's official guidance (playwright.dev/docs/best-practices,
+/pom, /test-fixtures). Check `npx playwright --version` and the docs for anything not
+covered here instead of relying on APIs you remember.
+
+Read the **Test → E2E** and **Test locations** lines in `.claude/project-profile.md`
+for this repo's command, server, port, and directory layout. Where the repo enforces a
+convention with lint (`eslint-plugin-playwright` or custom rules), **the lint config
+wins** over this skill. If the repo has a local e2e conventions skill, load it too.
+
+## Layout (default; follow the repo's if it differs)
+
+```text
+tests/e2e/
+├── fixtures.ts        # extended `test` with page-object fixtures, plus `expect`. Specs import only these.
+├── data/              # routes, titles, and facts DERIVED from the app's source, never hardcoded copy
+├── pages/             # page objects: locators, actions, read-only queries. NO assertions.
+│   ├── components/    # shared header/footer/nav, reused through composition
+│   └── index.ts
+├── support/           # non-page helpers (request-based file checks, axe scanner, pure logic)
+└── *.spec.ts          # one file per concern (smoke, seo, a11y, keyboard, links, ...)
+```
+
+Use tags (`test.describe('…', { tag: '@a11y' }, …)`) so npm scripts can select
+groups, and keep anything that hits the network outside the app behind its own opt-in
+tag.
+
+## Config
+
+- Prefer running e2e against a **production build** served on its own port, not the
+  dev server.
+- Set **`webServer.reuseExistingServer: false`** locally as well as in CI. With reuse
+  on, Playwright adopts any leftover server on the port and skips the build, so tests
+  pass against stale output with no warning. With it off, a busy port fails fast.
+- In CI (`process.env.CI`), set `forbidOnly`, `retries: 2`, the `github` reporter,
+  and traces `on-first-retry`.
+
+## Specs
+
+```ts
+import { expect, test } from './fixtures';
+import { items } from './data/items';
+
+test('opens an item from its card', async ({ listPage, detailPage, page }) => {
+	const [item] = items;
+	await listPage.open();
+
+	await listPage.openItem(item.title);
+
+	await expect(page).toHaveURL(item.route);
+	await expect(detailPage.heading).toHaveText(item.title);
+});
+```
+
+- Import `test` and `expect` from the fixtures file, not from `@playwright/test`. Get
+  page objects as fixtures; don't construct them in specs.
+- **No locators in specs.** If a spec needs an element, add a `readonly` locator or a
+  method to the page object. The same goes for `evaluate`, `keyboard`, and `mouse`:
+  wrap them in page-object methods. Using `page` for `toHaveURL`, `toHaveTitle`, and
+  `page.title()` is fine.
+- Structure each test as arrange / act / assert, separated by blank lines. Titles
+  describe user-visible behavior, not implementation.
+- **Isolated tests.** Every test navigates and sets up for itself. Shared setup goes
+  in a fixture or `beforeEach`, never in another test.
+- **Data comes from the source.** Derive routes, titles, counts, and flags from the
+  app's own config and content (parse frontmatter with a real parser, not regexes) and
+  loop over them, so new pages get covered automatically.
+- Put pure logic (classification, math, problem detection) in `support/` helpers with
+  unit tests. Specs collect data and assert, without conditionals in the test body.
+
+## Locators (in page objects)
+
+Use the first of these that works:
+
+1. `getByRole(role, { name })`: landmarks, headings (`{ level: 1 }`), links, buttons,
+   regions, articles, images.
+2. `getByLabel` / `getByPlaceholder` / `getByText` / `getByAltText` / `getByTitle`.
+3. `getByTestId`, only when nothing user-facing is stable. Add the `data-testid` in
+   the component.
+4. CSS, only where no accessible equivalent exists (`<head>` tags, `html[lang]`,
+   decorative images). Add a comment saying why. Never XPath, and never
+   utility-framework classes.
+
+Scope locators by chaining (`this.main.getByRole(...)`) and narrow them by accessible
+name or `.filter({ hasText })`, not `.first()` / `.nth()`. Pin by name any locator
+that future content could make ambiguous. Use `exact: true` when one name is a
+substring of another. Assert lists with `toHaveText([...])` to check both membership
+and order.
+
+## Page objects
+
+- Build `readonly` locator fields in the constructor. Parameterized locators are
+  methods (`itemLink(title)`).
+- Actions are `async` and named for user intent (`openItem`, `navigateTo`), not
+  mechanics (`clickSecondLink`).
+- `open()` returns the navigation `Response` so specs can assert the status.
+- Shared layout lives on a base page or in `components/`, not copied into each page.
+- A new app page needs a page object, an export, a fixture, and an entry in `data/`.
+- No `expect` in page objects or support files.
+
+## Assertions and waiting
+
+- **Use web-first assertions on page state:** `toBeVisible`, `toHaveText`,
+  `toHaveAttribute`, `toHaveCount`, `toHaveCSS`, `toHaveURL`. They retry on their own.
+  Never write `expect(await x.isVisible())`, `expect(await x.count())`, or
+  `expect(await x.getAttribute())`.
+- **No hard waits.** No `waitForTimeout`, `waitForSelector`, `waitForNavigation`,
+  `networkidle`, or hand-rolled sleeps. Actions wait for actionability and assertions
+  wait for state. For values that aren't locators, use
+  `await expect.poll(() => fn()).toBe(x)` or `await expect(async () => {...}).toPass()`.
+  Measure things like `boundingBox()` or computed styles with `expect.poll` and compare
+  numerically.
+- **Always `await`** Playwright calls.
+- Plain `expect(value)` is fine for values that aren't DOM state: HTTP responses,
+  parsed files, titles you collected.
+- `locator.all()` and `evaluateAll()` don't wait. Use them only once the page has
+  settled, and comment why.
+- Use `expect.soft` for many independent facts in one test, and pass a custom message
+  when the default failure would be unclear.
+- Never use `{ force: true }`.
+
+## Before committing
+
+Run the profile's lint, types, unit, and e2e commands. For failures or flakiness, load
+`playwright-debug`. If tests changed, run `review-tests` after `/code-review`.

@@ -1,8 +1,6 @@
 {
   "name": "agent-skills-kit",
-  "owner": {
-    "name": "rdandrow"
-  },
+  "owner": { "name": "rdandrow" },
   "metadata": {
     "description": "Reusable Claude Code skills. The workflow lives here; each repo supplies its own facts in .claude/project-profile.md."
   },
@@ -11,6 +9,21 @@
       "name": "kit-dev",
       "source": "./plugins/kit-dev",
       "description": "Core dev loop: project profile, run the app locally, execute one planned work item end to end. Enable this in every repo that uses the kit."
+    },
+    {
+      "name": "kit-testing",
+      "source": "./plugins/kit-testing",
+      "description": "Test trust and Playwright e2e: prove tests can fail, keep coverage, debug flaky specs."
+    },
+    {
+      "name": "kit-browser",
+      "source": "./plugins/kit-browser",
+      "description": "Verify user-visible changes in a real browser: screenshots, console errors, interactions."
+    },
+    {
+      "name": "kit-ci",
+      "source": "./plugins/kit-ci",
+      "description": "CI and maintenance: GitHub Actions, watching PR checks, Lighthouse CI, dependency upgrades."
     }
   ]
 }

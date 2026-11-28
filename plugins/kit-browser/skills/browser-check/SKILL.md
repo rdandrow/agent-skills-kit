@@ -1,0 +1,157 @@
+---
+name: browser-check
+description: Look at the running app in a real browser to verify a user-visible change. Covers screenshots at desktop and phone width in light and dark mode, console and network errors, logged-in pages, scripted interactions (menus, dialogs, forms, keyboard focus order), before/after screenshot diffs against the base branch, and screenshots as PR evidence. Also covers what to do when browser MCP tools hang or return "interrupted". Use for any user-visible change, for dependency or build-tooling PRs that could affect the UI, and whenever "check it in the browser" or "does it look right" comes up.
+---
+
+Read the **Browser** and **Run** sections of `.claude/project-profile.md`. They cover the
+harness (a repo-specific Playwright check suite, browser MCP tools, or neither), which
+pages and accounts to check, viewports and themes, and known tool quirks. Start the app
+with `kit-dev:run-locally` first.
+
+**Read every screenshot you cite.** A passing run only proves there were no errors. It
+doesn't prove the page looks right.
+
+## Pick the tool
+
+| Need | Use |
+|---|---|
+| One quick look: open, screenshot, or read one page | Browser MCP tools, if available |
+| More than one action in sequence (tab order, open a menu then shoot it, fill a form) | Playwright CLI scratch check |
+| A variant matrix (pages × viewports × themes) with error checks | The repo's harness if the profile names one, else `scratch-check.template.ts` |
+| Before/after diff | Playwright CLI, section 3 |
+
+The Playwright CLI is the reliable path. Browser MCP tools are faster when they work,
+but treat them as best-effort.
+
+## 1. Browser MCP tools (quick looks)
+
+Reuse an already-open page for the app's host instead of opening new ones. Prefer an
+accessibility snapshot (`readPage`-style tools) for structure, headings, and focus, and
+a screenshot for layout and theme.
+
+**"Interrupted" doesn't mean failed.** Some environments return "interrupted before a
+result was received" even when the action went through. Don't retry in a loop, since
+repeated calls can make the hang worse. Instead:
+
+1. Check the page list or banner that comes with the next result. If the title or URL
+   changed to the target, the call worked, so carry on from there.
+2. If a screenshot call hung, don't retry it. Switch to a scratch check (section 2).
+3. Retry an MCP call at most once, and only after confirming the first attempt had no
+   effect.
+
+As soon as a check needs more than one action in sequence, or any MCP call hangs
+once, switch to section 2. Record the quirk in the profile's **Tool quirks**.
+
+## 2. Playwright CLI scratch checks
+
+Browsers aren't installed by `npm ci`, and each Playwright version pins its own
+Chromium build. On a fresh clone, or after a `@playwright/test` bump, run
+`npx playwright install chromium`. "Executable doesn't exist at …/ms-playwright/…"
+means that step was skipped.
+
+1. If the profile names a harness, use it: its variables, its paths, and its login
+   helpers. Otherwise copy `scratch-check.template.ts` (next to this file) into the
+   configured `testDir` as `_scratch-<name>.spec.ts`, so the config discovers it. Keep
+   the `_scratch-` prefix, ideally gitignored. If the repo has e2e page objects and
+   fixtures, use them (`kit-testing:playwright-e2e`).
+2. Run only that file: `npx playwright test <path> --project=chromium`. Point output
+   at the scratchpad for throwaway runs.
+3. Use role- and label-based locators. Don't guess names: the accessibility tree in
+   `error-context.md` next to a failure shows the real ones.
+4. **Pass `animations: 'disabled'` to every screenshot** taken after opening something
+   that slides or fades in. Otherwise the shot is taken mid-transition, and the test
+   passes while the image shows nothing.
+5. Wait for state with web-first assertions (`toBeVisible`, `toBeFocused`,
+   `toHaveURL`), never `waitForTimeout`.
+6. Use full-page shots for overall layout and first-screen shots for detail, because
+   very tall pages scale down too far to read.
+7. Read at least one light and one dark, one desktop and one phone screenshot.
+8. Delete scratch checks when you're done. If one is worth keeping as a regression
+   test, give it a real name and location, and say so in the PR.
+
+**Logged-in pages:** use the profile's **URLs / accounts** approach, usually a
+seeded or throwaway local-only test account created by a helper script. Never use a
+person's real account, and never put passwords or TOTP secrets in the profile or in
+scratch files.
+
+## 3. Before/after against the base branch
+
+Use this for dependency PRs, CSS and layout changes, and refactors that shouldn't
+change the look.
+
+1. **Baseline:** check out the base branch in a throwaway worktree in the scratchpad.
+   Install dependencies there for real. **Don't symlink dependency directories** whose
+   tools resolve paths from their real location (Composer's `vendor/` is the known
+   case), or the "before" server ends up running the branch's code. Build it, then
+   serve it on a different port from the branch (background task), and wait on a
+   ready check.
+2. Capture the baseline with `toHaveScreenshot` and `--update-snapshots=all`, pointing
+   at the baseline port and an output dir in the scratchpad.
+3. Run the same check against the branch's port, without the update flag. Failures
+   write `-expected.png`, `-actual.png`, and `-diff.png`. Read the diff, then decide
+   whether each difference is intended, a regression, or noise.
+4. Mask noise (timestamps, relative dates, animated charts) with
+   `toHaveScreenshot(name, { mask: [...] })` instead of raising the diff threshold.
+5. For a strict comparison, serve both sides as production builds, since a dev server
+   injects its own client. Stop the whole dev stack the way you started it, because
+   killing one process of a multi-process dev command can take the rest down with it.
+   Then build, and serve the build on its own in the background.
+6. **Clean up:** stop the baseline server you started, then
+   `git worktree remove --force <dir>`.
+
+**Make sure you're checking your working tree, not a stale build.** Some stacks
+silently fall back to the last production build when the dev server dies, or when its
+marker file (for example a "hot" file) goes missing. Other tools, such as a test runner
+sharing that file, can delete it while the dev server keeps running.
+
+- The best defense is a harness guard. Have the check config refuse to run against the
+  dev URL unless the dev server's marker exists and the server it names answers, with
+  an explicit opt-in variable for intentional build checks. Note the guard in the
+  profile's **Browser → Tool quirks**.
+- If a check fails in a way your edit should have fixed, confirm the page HTML
+  contains the dev client (for Vite, `@vite/client`) before debugging anything else.
+
+## 4. Screenshots as PR evidence
+
+Only do this after the user approves pushing. GitHub has no API for PR attachments
+(drag-and-drop uploads only work in the web editor), so host the images somewhere and
+link them. Use the profile's **PR screenshots** method if it has one. Otherwise use
+`publish-shots.sh`, which sits in this skill's directory:
+
+```sh
+<this skill's directory>/publish-shots.sh <pr-number> <image>...
+```
+
+- Each PR gets its own **secret gist**, titled "Screenshots for <owner>/<repo>#<n>".
+  Running the script again for the same PR adds to that PR's gist.
+- It prints Markdown image links pinned to the gist revision it just pushed, so later
+  edits to the gist can't change what reviewers saw.
+- It converts PNGs to JPEG when `sips` (macOS) is available.
+- Image names can only use letters, digits, `.`, `_` and `-`. Names already in the
+  gist are refused (case-insensitive), and so is `README.md`.
+- If a run fails after creating a gist, it deletes that gist.
+- Git authenticates through `gh auth git-credential` for those commands only, so the
+  user's git config isn't changed.
+- It assumes one person publishes per PR at a time. Concurrent runs, or a second
+  account, can create a second gist.
+- To remove a PR's images later, find the gist with `gh gist list`, then run
+  `gh gist delete <id> --yes`. The images then stop showing in the PR.
+
+**Never commit screenshots to the repo, on any branch.** An orphan screenshots branch
+has been tried: every clone downloads it, and its history only grows.
+
+Put the links in the PR body under `## Screenshots`. For before/after, use a
+two-column table: `| Before (<base>) | After (this branch) |`. Give the baseline copies
+a `-before` suffix so names don't collide. Write the body to a file, check its size,
+then run `gh pr edit <n> --body-file <file>`.
+
+**Secret gists are unlisted, not private.** Anyone with the link can open them, and a
+public PR shows them. Only publish seeded or fake data. Never publish 2FA setup pages,
+QR codes, secret keys, recovery codes, `.env` values, or real user data. Prefer
+first-screen shots, plus a full-page shot only when the whole layout is the point.
+
+## Cleanup
+
+- Delete scratch checks and large scratch output.
+- Stop any extra servers you started and remove worktrees.
+- Then follow `kit-dev:run-locally` step 5.

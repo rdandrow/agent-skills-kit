@@ -1,0 +1,90 @@
+---
+name: watch-pr-ci
+description: Watch a pull request's GitHub Actions checks after a push and act on the result. Wait without polling and confirm the run matches the pushed commit. On a pass, update the PR and report. On a failure, triage it (real failure, CI-only, flaky test, infrastructure, or invalid workflow), then fix and re-push within limits, or stop and report. Use right after pushing to a PR branch, when asked to "watch CI", "babysit the PR", or "fix CI until green", or when a check on an open PR fails.
+---
+
+This is the loop around `ci-github-actions`, which explains what the jobs do and how to
+read a failed run. Read **CI** in `.claude/project-profile.md` for workflow file names,
+required check names, artifacts, and typical durations.
+
+**Merging is always the user's call.** This skill never merges, never approves, and
+never changes repo settings.
+
+## 1. Find the run for the commit you pushed
+
+Checks take a few seconds to register, and an older run for the previous commit may
+still be listed. Always match on the **head SHA**:
+
+```sh
+SHA=$(git rev-parse HEAD); BRANCH=$(git branch --show-current)
+for i in $(seq 60); do
+  RUN=$(gh run list --branch "$BRANCH" --commit "$SHA" --workflow <workflow>.yml --json databaseId -q '.[0].databaseId')
+  [ -n "$RUN" ] && break; sleep 5
+done; echo "${RUN:-NO RUN}"
+```
+
+A bounded until-loop that waits for a condition is fine. A fixed `sleep 300` "to give
+CI time" is not.
+
+**No run after about 5 minutes?** Check `gh pr view --json mergeable`. GitHub doesn't
+run `pull_request` workflows when the PR conflicts with its base. Merge the base in and
+push again. Otherwise check the workflow's `on:` filters (paths, branches).
+
+## 2. Wait without polling
+
+Run the watcher as a **background** Bash command (`run_in_background: true`). You're
+notified when it exits, so don't re-read its output in the meantime:
+
+```sh
+gh run watch "$RUN" --exit-status --interval 20 >/dev/null 2>&1; echo "exit=$?"
+gh run view "$RUN" --json jobs -q '.jobs[] | "\(.name): \(.conclusion)"'
+```
+
+Do other independent work while you wait, and tell the user what you're waiting on. If
+the session has to end before CI finishes, say so and give the run URL. Don't leave a
+`/loop` or scheduled agent behind unless the user asks for one.
+
+## 3. On pass
+
+1. Confirm the run's `headSha` is still the branch tip
+   (`gh pr view --json headRefOid`). A green run for an older commit proves nothing.
+2. Skim the logs for new warnings:
+   `gh run view "$RUN" --log | grep -iE "warn|deprecat"`. Report anything new, but
+   don't fix it unasked.
+3. Add the run link and check results to the PR body's test plan. Write the body to a
+   file, then `gh pr edit <n> --body-file <file>`. Report the checks and durations to
+   the user, plus any score tables from the run summary or artifacts.
+
+## 4. On failure: triage before touching anything
+
+```sh
+gh run view "$RUN" --log-failed | tail -80
+gh run download "$RUN" -n <artifact> -D "$SCRATCH/<artifact>-$RUN"
+```
+
+| Kind | Signs | Action |
+|---|---|---|
+| **Real failure** | Reproduces locally with `CI=1 <command>`. The assertion names app behavior | Fix the cause with the matching skill (`kit-testing:playwright-debug`, `lighthouse-ci`, `ci-github-actions`). Commit, run the local baseline, push, go back to step 1 |
+| **CI-only real failure** | Doesn't reproduce locally, but fails the same way every run (Linux fonts, case-sensitive paths, timezone, runner speed) | Same as a real failure, because CI is the truth here. See "passes locally, fails in CI" in `ci-github-actions` |
+| **Flaky test** | Marked flaky (passed on retry), or different failures across runs | A bug to fix (`--repeat-each`, `playwright-debug`), not something to re-run away. Report it even if the run went green on retry |
+| **Infrastructure** | Registry or apt 5xx, action download errors, lost runner, timeout with no test output | One `gh run rerun "$RUN" --failed`, and say so in the PR. If it fails the same way again, stop and report |
+| **Invalid workflow** | Fails within seconds with "Invalid workflow file", or no jobs | Fix the YAML or expression (`ci-github-actions`) |
+
+## 5. Limits: when to stop and hand back
+
+- **At most 3 fix-and-push cycles** per request. After that, stop and report what you
+  tried and what you think is wrong.
+- **Push only where the user approved pushing**: this branch, this session. Approval
+  for one PR doesn't extend to another, or to the default branch.
+- Never make a check pass by weakening it: no lowered budgets, skipped or `.only`
+  tests, added retries, longer timeouts, `continue-on-error`, or deleted assertions.
+- Never force-push over commits the user may have pulled. Add a new commit, or
+  `git revert` temporary ones.
+- Don't touch unrelated failures, such as another PR's or a bot's. Report them.
+
+## Proving a gate can go red
+
+When a PR adds or changes a check, prove it can fail. Push one clearly labelled
+`TEMP:` commit that breaks the behavior the gate guards, watch it go red with this
+skill, then `git revert` it and watch it go green. Record both run links in the PR's
+test plan. Do this only with push approval.

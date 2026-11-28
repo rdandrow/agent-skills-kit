@@ -1,0 +1,122 @@
+---
+name: ci-github-actions
+description: Change, debug, or extend a repo's GitHub Actions CI. Covers workflow layout, job names as required-check names, SHA-pinned actions, least-privilege permissions, artifacts and job summaries, scheduled workflows, Dependabot config, reproducing CI locally, reading failed runs with gh, and setting up required-check rulesets. Use before editing anything in .github/, when a CI check fails or is flaky, when adding a test command that CI should run, or when setting up branch rules.
+---
+
+Read **CI** in `.claude/project-profile.md` for this repo's workflow files, job and
+check names, artifacts, and known CI-only behavior. If those aren't recorded, read
+`.github/workflows/*` and add them to the profile.
+
+Treat workflow changes like code: keep them small, get them reviewed, and prove they
+can fail.
+
+## Conventions (keep these when editing)
+
+- **Job `name:` is the required-check name.** Renaming a job silently drops it from
+  branch rules, and the PR then waits forever for a check that never reports. Rename
+  only together with the ruleset, and update the profile and README.
+- **Pin every action to a full commit SHA**, with the release as a comment:
+  `uses: actions/checkout@<40-char sha> # v5.0.0`. Tags can move; SHAs can't.
+  Dependabot bumps both. To pin by hand:
+  `gh api repos/<owner>/<action>/releases/latest -q .tag_name`, then
+  `gh api repos/<owner>/<action>/commits/<tag> -q .sha`. Use official (`actions/*`) or
+  well-maintained actions, and prefer a plain `run:` step over an action that just
+  wraps a script.
+- **Least privilege:** set top-level `permissions: contents: read` and
+  `persist-credentials: false` on checkout. Grant more per job, only where a step needs
+  it. Never use `pull_request_target` to reach secrets.
+- **Runtime version from the repo** (`node-version-file: .nvmrc`,
+  `python-version-file`, ...), never hardcoded.
+- **CI runs the repo's scripts, not inline commands**, so `npm run <x>` (or the
+  equivalent) locally is exactly what CI ran. A new suite gets a script first, then a
+  step.
+- **Artifacts:** upload with `if: ${{ !cancelled() }}` so failures keep their reports.
+  Also set `retention-days`, `if-no-files-found: ignore`, and
+  `include-hidden-files: true` for dot-directories.
+- **Concurrency:** a newer push cancels the superseded run on PR branches. Runs on the
+  default branch always finish.
+- **`timeout-minutes` on every job**, so a hung server can't burn the minutes quota.
+  Check plan minutes before adding browsers or matrix entries.
+- **Playwright:** `npx playwright install --with-deps chromium` on every run.
+  Restoring a browser cache takes about as long as downloading, and OS deps can't be
+  cached.
+- Write human-readable results (coverage, scores) to `$GITHUB_STEP_SUMMARY` from a
+  small, unit-tested script, not inline shell.
+
+## CI-only behavior in configs
+
+Test configs usually key off `process.env.CI`: `forbidOnly`, retries, CI reporters.
+Server reuse is not a CI-only setting: keep Playwright's `reuseExistingServer: false`
+everywhere, or a leftover local server gets tested instead of the fresh build. A test that only passes on retry is a bug, so treat "flaky" in the report
+as a failure to fix. `GITHUB_ACTIONS` is set only on GitHub runners. Use it, not `CI`,
+for runner-specific workarounds such as Chrome's `--no-sandbox`, so `CI=1` locally
+stays faithful.
+
+## Reproduce a CI failure locally
+
+```sh
+nvm use && npm ci            # or the profile's equivalent: same runtime, same lockfile
+CI=1 <failing script>
+```
+
+If it passes locally but fails in CI, suspect:
+
+- **Timing:** CI runners are slower. Look for races, not timeouts to raise.
+- **Fonts:** Linux renders fonts differently, which causes layout and overflow
+  differences.
+- **Timezone and locale:** pin `TZ` where tests depend on dates.
+- **Case-sensitive paths:** macOS is case-insensitive and Linux isn't, so
+  `import './Foo'` for `foo.ts` breaks only in CI.
+
+## Read a failed run
+
+```sh
+gh pr checks --watch
+gh run list --workflow <file>.yml --branch "$(git branch --show-current)" --limit 5
+gh run view <run-id> --log-failed
+gh run download <run-id> -n <artifact> -D "$SCRATCH/<artifact>"
+gh run rerun <run-id> --failed       # only after diagnosing, never to "fix" flakes
+gh workflow run <file>.yml           # trigger a scheduled or manual workflow by hand
+```
+
+## Changing CI
+
+1. Edit workflows on a branch, never on the default branch.
+2. Prove a new or changed gate can fail: push a deliberately broken `TEMP:` commit
+   (with push approval) or run the broken command locally with `CI=1`, see it go red,
+   then revert. Note it in the PR's test plan.
+3. Run `actionlint` before pushing if it's installed. Otherwise GitHub validates only
+   on push, and a YAML or expression error shows up as a run that fails instantly with
+   "Invalid workflow file". Check `gh run list` right after pushing.
+4. Update the profile's **CI** section and the README when jobs, checks, or artifacts
+   change.
+
+## Required checks (rulesets)
+
+This changes repo settings, so **only do it with the user's explicit approval.** Branch
+protection on private repos may need a paid plan (the API returns 403). Check the
+current rulesets API docs first, since the fields change.
+
+```sh
+gh api -X POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
+{
+  "name": "default branch: require CI",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "pull_request", "parameters": {
+        "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false, "require_last_push_approval": false,
+        "required_review_thread_resolution": false } },
+    { "type": "required_status_checks", "parameters": {
+        "strict_required_status_checks_policy": true,
+        "required_status_checks": [ { "context": "<job name from the profile>" } ] } }
+  ]
+}
+JSON
+```
+
+Never require non-blocking-by-design checks, such as scheduled external-link checks.

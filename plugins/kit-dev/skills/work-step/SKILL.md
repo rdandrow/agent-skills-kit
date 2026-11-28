@@ -1,0 +1,122 @@
+---
+name: work-step
+description: Execute one unit of planned work (the next roadmap or build-order item, a bug fix, or a feature) end to end. Find the item, branch, get a green baseline, work test-first, prove the new tests can fail, run /code-review, then commit and open a PR. Use when asked to "do the next step", "continue the roadmap/build", fix a bug, or build a feature.
+---
+
+Read `.claude/project-profile.md` first. You need **Plan** (where the work comes from),
+**Test** (the baseline command), and **Branching** (base branch, names, PR body). If the
+profile names a **Conventions skill**, load it too: it holds decisions that are already
+made. If the profile is missing, use the `project-profile` skill or ask.
+
+Rules that apply throughout:
+
+- Product decisions belong to the user. If the item needs one (copy, naming, who can
+  see what, a budget to relax), ask before writing code, or leave a clearly marked
+  placeholder and list it in the PR.
+- Tooling may be newer than your training data. Check `--help` and the official docs
+  instead of relying on flags you remember.
+
+## 1. Pick the item
+
+- Open the profile's **Source of work** and apply its **Picking the next item** rule,
+  unless the user named an item.
+- Check `git log --oneline -15` and `gh pr list --state all --limit 10`. An open PR may
+  already cover the item. If it depends on an unmerged branch, branch from that one and
+  say in the PR that it's stacked.
+- Re-read the item's acceptance criteria (**Done when**) and anything the plan says
+  about testing requirements or risks that applies to it.
+
+## 2. Baseline
+
+Stop stale servers first (`run-locally` step 1), then run the profile's
+**Baseline (all gates)** command. If it isn't green, fix that first, in its own
+commit, before starting the item.
+
+## 3. Branch
+
+From the profile's base branch (or the parent branch for stacked work), using its
+branch naming.
+
+## 4. Test-first
+
+Use this where there's logic or behavior. Layout, styling, and copy are usually
+covered by the a11y, visual, and performance gates instead.
+
+1. Write the failing test at the level that shows the behavior: HTTP, auth, and
+   redirects as feature or integration tests; pure logic as unit tests; page and
+   build-output behavior as e2e tests (follow `kit-testing:playwright-e2e` if it's
+   enabled).
+2. **Run it and confirm it fails for the right reason.** It should be the assertion or
+   a missing module, not a typo or a bad import. Save the failure line for the PR.
+3. Implement the smallest change that makes it pass. Prefer pure, testable functions;
+   keep framework and template files thin.
+4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
+   item didn't ask for.
+
+When a fix contradicts an existing test, that test is probably encoding the bug.
+Change it on purpose and call it out in the PR. Never delete a test just to get green.
+
+## 5. Verify, including that the tests can fail
+
+- Run the full baseline again. Everything must be green.
+- **Mutation check:** break exactly what you added (revert the implementation, blank a
+  field, remove an integration) and confirm a test or the build fails. Then put it
+  back. Copy the file to the scratchpad first and restore it from the copy. Never use
+  `git checkout -- <file>`, which throws away uncommitted work. A test that still
+  passes is vacuous, so fix the test.
+- For user-visible changes, run the app (`run-locally`) and look at it
+  (`kit-browser:browser-check` if it's enabled) at the profile's viewports and themes.
+  Read the screenshots: a passing run only proves there were no errors.
+- Tick the item's **Done when** explicitly, and tick it in the plan file if the plan
+  is a checklist.
+
+## 6. Review before pushing
+
+Commit locally, then run `/code-review` on the branch (Skill tool,
+`skill: "code-review"`, `args: "high <base>...HEAD"`; use `medium` for docs- or
+config-only changes). Never use `max` or `ultra` unless the user asks, because they
+are the costly multi-agent levels.
+
+- Fix confirmed findings in follow-up commits and re-run the baseline.
+- Rejecting a finding is fine. Say why in the PR.
+- If the branch changes tests, run `kit-testing:review-tests` next and include its
+  report in the PR.
+
+## 7. Commit and PR
+
+- Keep commits small, and commit tests with or before the code they drive. Message: an
+  imperative summary line, then a body that explains why, ending with the attribution
+  lines from the system reminder.
+- **Push and open the PR only with the user's go-ahead.** Target the profile's base
+  branch, or the parent branch for stacked work. Use the profile's **PR body** if it
+  defines one. Otherwise:
+
+  ```markdown
+  ## Summary
+  <plan item reference>. <bullets: what and why>
+
+  ## Done when
+  - [x] <each acceptance check, and how it was verified>
+
+  ## Test plan
+  - [x] Failing test first: <test> failed with <reason>
+  - [x] Mutation check: <what was broken, what caught it>
+  - [x] Baseline: <each gate, with pass counts>
+  - [x] /code-review (<level>): <N findings, how resolved>
+  - [x] review-tests (if tests changed): see below
+  - [x] Browser check (if user-visible): <pages, viewports, themes looked at>
+
+  ## Changed existing tests
+  <tests whose expectations changed and why, or "none">
+
+  ## Left for the user
+  <placeholders and decisions, or "none">
+  ```
+
+- After pushing, CI must be green before the work counts as done. Use
+  `kit-ci:watch-pr-ci` if it's enabled. "No checks reported" usually means the PR
+  conflicts with its base: GitHub doesn't run `pull_request` workflows when it can't
+  build the merge commit. Check `gh pr view <n> --json mergeable`, merge the base in,
+  and push again.
+- If the change affects commands, conventions, or file layout, update `CLAUDE.md`, the
+  README, and `.claude/project-profile.md`.

@@ -50,6 +50,8 @@ rather than deleting the section, so skills can tell "not applicable" from
 - **Harness:** <!-- e.g. Playwright CLI specs in tests/browser/, browser MCP tools, both -->
 - **URLs / accounts:** <!-- pages worth checking, how to log in (never put secrets here) -->
 - **Viewports / themes:** <!-- e.g. 1280 and 390 wide, light and dark -->
+- **Stale-build guard:** <!-- how the harness refuses to check old built assets, and the opt-in for intentional build checks; "n/a" if none -->
+- **PR screenshots:** <!-- how images get into PRs; default is the kit's publish-shots.sh (secret gist per PR). Never commit them to the repo -->
 - **Tool quirks:** <!-- known hangs, interrupted results, workarounds -->
 
 ## CI
@@ -61,4 +63,6 @@ rather than deleting the section, so skills can tell "not applicable" from
 ## Dependencies
 
 - **Package managers / lockfiles:** <!-- e.g. npm (package-lock.json), composer (composer.lock) -->
-- **Upgrade policy:** <!-- grouping, majors handled separately, anything pinned and why -->
+- **Upgrade policy:** <!-- grouping, cadence, how majors are scheduled -->
+- **Held packages:** <!-- pkg@version: why it's held, and the exact condition to re-check; workarounds it forced and where -->
+- **Tooling traps:** <!-- bumps that need an extra step (e.g. reinstall browsers, regenerate files) -->
