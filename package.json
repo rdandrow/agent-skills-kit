@@ -1,0 +1,12 @@
+{
+  "name": "agent-skills-kit-dev",
+  "private": true,
+  "description": "Dev tooling only: pins the Claude Code CLI used by scripts/check.sh for plugin validation, so CI, Dependabot, and local runs agree on the version.",
+  "license": "MIT",
+  "scripts": {
+    "check": "scripts/check.sh"
+  },
+  "devDependencies": {
+    "@anthropic-ai/claude-code": "2.1.326"
+  }
+}

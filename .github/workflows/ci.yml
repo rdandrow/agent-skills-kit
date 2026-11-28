@@ -10,9 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  # A newer push cancels a superseded PR run; runs on main always finish.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # PR branches share a group, so a newer push cancels the superseded run. Each run on
+  # main gets its own group (its run id), so no main run is ever cancelled or dropped
+  # while pending.
+  group: ci-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -25,19 +27,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: ShellCheck
-        # Preinstalled on GitHub's Ubuntu runners.
-        run: shellcheck --version | head -2 && shellcheck scripts/*.sh plugins/*/skills/*/*.sh
-
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+          cache: npm
 
-      - name: Install Claude Code CLI (plugin validation only; no login needed)
-        # Pinned so a CLI release can't change validation results unannounced.
-        run: npm install -g @anthropic-ai/claude-code@2.1.326
+      - name: Install the pinned Claude Code CLI (plugin validation only; no login needed)
+        run: npm ci --no-audit --no-fund
 
       - name: Kit checks
-        # Without the local-only .forbidden-terms file the project-name check is
-        # skipped here. That check runs on the author's machine; everything else runs here.
+        # The same script contributors run locally. ShellCheck is preinstalled on
+        # GitHub's Ubuntu runners. With CI set, a missing tool fails the check instead
+        # of being skipped. The project-name check needs the local-only
+        # .forbidden-terms file, so it runs only on the author's machine.
         run: scripts/check.sh

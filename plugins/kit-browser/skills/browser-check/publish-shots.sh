@@ -75,7 +75,7 @@ fi
 gitgh() { git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"; }
 gitgh clone -q "https://gist.github.com/$id.git" "$work/gist"
 
-existing=$(ls -A "$work/gist" | tr '[:upper:]' '[:lower:]')
+existing=$(find "$work/gist" -mindepth 1 -maxdepth 1 ! -name .git -exec basename {} \; | tr '[:upper:]' '[:lower:]')
 i=0
 for image in "$@"; do
     base="${names[$i]}"

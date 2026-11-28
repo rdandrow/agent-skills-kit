@@ -126,7 +126,7 @@ while read -r src since _; do
 	fi
 
 	dirty=$(git -C "$src" status --short -- "${PATHS[@]}")
-	[ -z "$dirty" ] || { echo "  uncommitted (not scanned):"; sed 's/^/      /' <<<"$dirty"; }
+	[ -z "$dirty" ] || { echo "  uncommitted (not scanned):"; echo "      ${dirty//$'\n'/$'\n'      }"; }
 	stashes=$(git -C "$src" stash list | wc -l | tr -d ' ')
 	[ "$stashes" = 0 ] || echo "  stashes: $stashes (not scanned; check with: git -C $src stash list)"
 

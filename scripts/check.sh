@@ -63,11 +63,36 @@ for manifest in plugins/*/.claude-plugin/plugin.json; do
 	grep -q "\"./plugins/$p\"" .claude-plugin/marketplace.json || err "marketplace.json is missing $p"
 done
 
-if command -v claude >/dev/null; then
-	claude plugin validate . >/dev/null || err "claude plugin validate . failed"
-	for p in plugins/*/; do
-		claude plugin validate "$p" >/dev/null || err "claude plugin validate $p failed"
+# External tools. Locally a missing tool is a warning; in CI ($CI is set) it's an
+# error, so a broken install can't turn the required check green.
+need_tool() {
+	if [ -n "${CI:-}" ]; then err "$1 not found; CI must run this check"; else echo "⚠ $1 not found: skipping $2"; fi
+}
+
+# ShellCheck every shell script: repo scripts and any script shipped with a skill.
+shell_scripts=()
+while IFS= read -r -d '' f; do shell_scripts+=("$f"); done \
+	< <(find scripts plugins .claude -type f -name '*.sh' -print0 2>/dev/null)
+if [ ${#shell_scripts[@]} -gt 0 ]; then
+	if command -v shellcheck >/dev/null; then
+		shellcheck "${shell_scripts[@]}" || err "shellcheck found problems (above)"
+	else
+		need_tool shellcheck "ShellCheck on ${#shell_scripts[@]} scripts"
+	fi
+fi
+
+# Plugin validation. Prefer the CLI pinned in package.json (installed by `npm ci`)
+# so local and CI runs use the same version.
+claude_bin=$(command -v node_modules/.bin/claude || command -v claude || true)
+if [ -n "$claude_bin" ]; then
+	for target in . plugins/*/; do
+		if ! out=$("$claude_bin" plugin validate "$target" 2>&1); then
+			echo "$out"
+			err "claude plugin validate $target failed (output above)"
+		fi
 	done
+else
+	need_tool claude "claude plugin validate"
 fi
 
 [ $fail -eq 0 ] && echo "✔ kit checks passed"

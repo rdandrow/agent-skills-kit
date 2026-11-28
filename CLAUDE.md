@@ -58,12 +58,20 @@ plan.
 ## CI
 
 `.github/workflows/ci.yml` runs one job, **`Kit checks`**, on every PR and push to
-`main`: ShellCheck on `scripts/*.sh` and any scripts shipped with skills, then
-`scripts/check.sh`, including `claude plugin validate` with a pinned CLI. It follows the
-conventions in `kit-ci:ci-github-actions`: SHA-pinned actions with version comments,
-read-only permissions, a timeout, and Node from `.nvmrc`. Dependabot bumps the action
-pins monthly. The job name is the required-check name, so rename it only together with
-the `main` ruleset.
+`main`. The job runs `scripts/check.sh`, the same script you run locally:
+
+- the skill and manifest lint, plus the publishable-file scan (minus the
+  project-name check, which needs the local `.forbidden-terms`)
+- ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`
+- `claude plugin validate` using the CLI pinned in `package.json`
+
+With `CI` set, a missing tool is an error. Locally it's a warning. To use the pinned
+CLI locally instead of your global one, run `npm ci`.
+
+The workflow follows `kit-ci:ci-github-actions`: SHA-pinned actions with version
+comments, a read-only token, a timeout, Node from `.nvmrc`, and npm caching.
+Dependabot bumps the action pins and the CLI pin monthly. The job name is the
+required-check name, so rename it only together with the `main` ruleset.
 
 ## Releasing
 
