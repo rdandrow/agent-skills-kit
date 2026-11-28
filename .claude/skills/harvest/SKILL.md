@@ -14,23 +14,33 @@ your chat summary to the user.
 
 ## 0. Setup
 
-Two gitignored local files drive this skill:
+This skill relies on gitignored local files:
 
-- `.harvest-sources`: one source repo per line, `<path> <last-harvest timestamp or ->`.
-  If it's missing, ask the user which repos use the kit and create it.
-- `.forbidden-terms`: the names that must never appear in `plugins/`. Every source
-  repo's name, former names, and product names belong here. Add any that are missing.
+- `.harvest-sources`: one source repo per line, `<path> [<date>]`. The optional date
+  only sets the starting point for that repo's first harvest. If the file is missing,
+  ask the user which repos use the kit and create it.
+- `.harvest-state/`: written by the scan script. It records the branch tips each
+  harvest reviewed. Don't edit it by hand.
+- `.forbidden-terms`: names that must never appear in anything published here. Every
+  source repo's name, former names, and product names belong in it. Add any that are
+  missing.
 
 ## 1. Scan
 
 ```sh
-scripts/harvest-scan.sh                    # since each source's last harvest
-scripts/harvest-scan.sh --since <date>     # or a fixed window
+scripts/harvest-scan.sh                    # everything not reviewed by an earlier harvest
+scripts/harvest-scan.sh --since <date>     # or a fixed window, ignoring saved state
 ```
 
-For every source, this lists each changed agent file (local skills, profile,
-`CLAUDE.md`) across **all branches**, with its newest commit. It flags changes that
-aren't on the default branch yet, and uncommitted edits.
+For every source, the scan lists each changed agent file (local skills, profile,
+`CLAUDE.md`) across all local and remote branches. For each file it shows the newest
+commit and the version the last harvest saw (**diff from**). It flags changes not yet
+on the default branch, and it lists uncommitted edits and stashes, which it doesn't
+scan.
+
+"Already harvested" means reachable from the branch tips the last harvest reviewed,
+not older than a date. So a commit made before the last harvest but pushed after it
+still shows up.
 
 - Always take the **newest version** of a file, wherever it lives.
 - If the newest version is only on an unmerged branch or is uncommitted, it may still
@@ -43,9 +53,17 @@ For each flagged file, read the diff since the last harvest **and the commit
 messages**. The messages usually explain why, and the why is the lesson.
 
 ```sh
-git -C <src> log --all --since=<last> --format='%h %ad%n%B' --date=short -- <file>
-git -C <src> diff <old>..<newest> -- <file>
+git -C <src> diff <diff-from> <newest> -- <file>     # both commits come from the scan
+git -C <src> log --format='%h %cd%n%B' --date=short <diff-from>..<newest> -- <file>
 ```
+
+If **diff from** is "none", the file is new since the baseline, so read the whole
+file at `<newest>`. When a file changed on more than one branch, the scan's newest is
+only one of them. Run `git -C <src> log --branches --remotes --not <diff-from> -- <file>`
+to see every new commit.
+
+Check the uncommitted edits and stashes the scan listed with the user before treating
+them as lessons. They aren't settled yet.
 
 Also read each profile's **Kit candidates** section. Those entries are lessons that
 someone already flagged as general.
@@ -92,9 +110,9 @@ scripts/check.sh
 
 ## 6. Close the loop
 
-- Update `.harvest-sources` with this harvest's cutoff timestamp for each source you
-  scanned. That's the latest commit time you reviewed, not the current time, so
-  nothing committed during the harvest is missed.
+- Once the harvest PR is open, run `scripts/harvest-scan.sh --mark-harvested`. That
+  saves the branch tips from **this harvest's scan** as reviewed. If you rescanned after
+  reading, so new commits may have landed, rescan and review those first.
 - Tell the user, per source repo:
   - which **Kit candidates** lines are now covered and can be deleted once this PR
     merges

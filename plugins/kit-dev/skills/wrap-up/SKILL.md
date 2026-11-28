@@ -33,7 +33,8 @@ Go through the session's own actions, not a guess about the machine:
 
 ```sh
 git status --short
-git log --oneline @{upstream}..HEAD 2>/dev/null   # unpushed commits
+git log --oneline --branches --not --remotes       # commits on ANY local branch not on a remote
+git branch -vv | grep -v '\[origin/'               # local branches with no upstream at all
 gh pr list --author @me --state open --limit 10
 gh pr checks <n>                                  # for this session's PR, if any
 ```
@@ -41,7 +42,8 @@ gh pr checks <n>                                  # for this session's PR, if an
 Report each of these:
 
 - uncommitted changes, and whether they're intended
-- unpushed commits
+- unpushed commits, including whole branches that were never pushed. That work exists
+  only on this machine, so say so plainly
 - this session's PR and its CI state
 - anything the user needs to decide (merge, a product question, a placeholder)
 
@@ -73,8 +75,8 @@ How to write each entry:
 
 - **One or two lines, with evidence.** State the rule, then why it's true: what
   happened, ideally with the commit or PR. "`reuseExistingServer: false`: a leftover
-  preview made an e2e test pass without rebuilding (PR #96)" beats "be careful with
-  servers".
+  preview made an e2e test pass without rebuilding (<commit or PR link>)" beats "be
+  careful with servers".
 - **Kit candidates** are dated bullets. Name the kit skill they'd change, or "new":
   `- 2026-11-28 (kit-testing:playwright-debug): <lesson>. Evidence: <commit/PR>`.
   Keep the evidence specific here, because the harvest step removes project names when

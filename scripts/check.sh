@@ -43,12 +43,17 @@ done
 # new files that aren't ignored). This script is skipped for the path check because the
 # pattern itself matches.
 publishable=()
-while IFS= read -r f; do [ -f "$f" ] && publishable+=("$f"); done < <(git ls-files -co --exclude-standard)
+# -z: NUL-separated, unquoted paths, so names with spaces or non-ASCII characters are
+# still checked.
+while IFS= read -r -d '' f; do
+	if [ -f "$f" ]; then publishable+=("$f"); else err "can't read listed file: $f"; fi
+done < <(git ls-files -z -co --exclude-standard)
 if grep -nE '/Users/|/home/[a-z]|C:\\\\Users' "${publishable[@]}" | grep -v '^scripts/check.sh:'; then
 	err "absolute machine paths found (above)"
 fi
 for term in ${FORBIDDEN_TERMS[@]+"${FORBIDDEN_TERMS[@]}"}; do
-	if grep -niw -- "$term" "${publishable[@]}"; then err "project-specific term '$term' found (above)"; fi
+	# -F: terms are literal strings, not regexes.
+	if grep -niwF -- "$term" "${publishable[@]}"; then err "project-specific term '$term' found (above)"; fi
 done
 
 # Plugin manifests must agree with the marketplace.
