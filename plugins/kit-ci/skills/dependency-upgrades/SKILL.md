@@ -92,6 +92,11 @@ Update the profile's stack line and **Dependencies** section when a major lands.
 - **"The dependabot.yml entry that created this PR has been deleted."** After a
   config change, older PRs can't be rebased. Close them, and Dependabot re-creates any
   that are still needed.
+- **Formatter or linter bumps that rewrite files.** Merge the version bump on its own,
+  then apply the reformat as a separate formatting-only change. Follow
+  `kit-dev:work-step` step 7's rules for formatting-only changes (if it's enabled):
+  blame-ignore the hash that lands after merge, and exclude files that must stay as
+  shipped, such as already-run migrations (for example `notPath`, `.prettierignore`).
 - **Lockfile-only churn.** A PR that rewrites most of a lockfile for a few patches
   usually means a lockfile-format or package-manager version change. Compare versions
   before merging.

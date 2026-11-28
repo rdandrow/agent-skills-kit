@@ -3,7 +3,7 @@ name: ci-github-actions
 description: Change, debug, or extend a repo's GitHub Actions CI. Covers workflow layout, job names as required-check names, SHA-pinned actions, least-privilege permissions, artifacts and job summaries, scheduled workflows, Dependabot config, reproducing CI locally, reading failed runs with gh, and setting up required-check rulesets. Use before editing anything in .github/, when a CI check fails or is flaky, when adding a test command that CI should run, or when setting up branch rules.
 ---
 
-Read **CI** in `.claude/project-profile.md` for this repo's workflow files, job and
+Read **CI** and **Test** in `.claude/project-profile.md` for this repo's workflow files, job and
 check names, artifacts, and known CI-only behavior. If those aren't recorded, read
 `.github/workflows/*` and add them to the profile.
 
@@ -67,6 +67,12 @@ If it passes locally but fails in CI, suspect:
 - **Timezone and locale:** pin `TZ` where tests depend on dates.
 - **Case-sensitive paths:** macOS is case-insensitive and Linux isn't, so
   `import './Foo'` for `foo.ts` breaks only in CI.
+- **Generated code that's gitignored.** Locally a dev server or build plugin has
+  already generated it, but a fresh CI checkout hasn't, so the type-check fails there
+  first. Give the generation **one script** (for example `npm run generate`) that both
+  the local build config and the CI step call, so the options live in one place and an
+  options change can't make CI type-check different code. Run it in CI before the
+  type-check. The profile's **Test → Generated code** line names that script.
 
 ## Read a failed run
 
