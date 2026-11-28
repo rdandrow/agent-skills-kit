@@ -67,6 +67,12 @@ If it passes locally but fails in CI, suspect:
 - **Timezone and locale:** pin `TZ` where tests depend on dates.
 - **Case-sensitive paths:** macOS is case-insensitive and Linux isn't, so
   `import './Foo'` for `foo.ts` breaks only in CI.
+- **Generated code that's gitignored.** Locally a dev server or build plugin has
+  already generated it, but a fresh CI checkout hasn't, so the type-check fails there
+  first. Generate it in CI before the type-check, using **the same options** the local
+  plugin uses, and keep the two in sync. That way an options change can't make CI
+  type-check different code. The profile's **Test → Generated code** line says what's
+  generated and how.
 
 ## Read a failed run
 

@@ -15,6 +15,9 @@ Rules that apply throughout:
   placeholder and list it in the PR.
 - Tooling may be newer than your training data. Check `--help` and the official docs
   instead of relying on flags you remember.
+- Outward-facing actions need the user's OK every time. That means creating or
+  changing repos, repo settings, domains, hosting or deploy accounts, and anything that
+  bills.
 
 ## 1. Pick the item
 
@@ -53,6 +56,18 @@ covered by the a11y, visual, and performance gates instead.
 4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
    item didn't ask for.
 
+**When something can't run in the test environment**, don't add a heavy dependency
+just to make it testable (for example, a canvas library that needs a native backend jsdom
+lacks, or a native binding). Instead:
+
+- keep the component that touches it a thin wrapper with no branching logic
+- test the logic it calls directly
+- in tests of parent components, mock that wrapper so the rest stays testable
+- check the real rendering in a browser (`kit-browser:browser-check`)
+
+Note the exception in the profile's **Conventions skill** or `CLAUDE.md`, so the next
+session doesn't try to "fix" it.
+
 When a fix contradicts an existing test, that test is probably encoding the bug.
 Change it on purpose and call it out in the PR. Never delete a test just to get green.
 
@@ -87,6 +102,9 @@ are the costly multi-agent levels.
 - Keep commits small, and commit tests with or before the code they drive. Message: an
   imperative summary line, then a body that explains why, ending with the attribution
   lines from the system reminder.
+- Keep formatting-only changes (a new formatter rule, a reformat after an upgrade) in
+  their own commit, with no behavior change. Add that commit's hash to
+  `.git-blame-ignore-revs` so `git blame` skips it.
 - **Push and open the PR only with the user's go-ahead.** Target the profile's base
   branch, or the parent branch for stacked work. Use the profile's **PR body** if it
   defines one. Otherwise:
