@@ -93,24 +93,62 @@ change the look.
 4. Mask noise (timestamps, relative dates, animated charts) with
    `toHaveScreenshot(name, { mask: [...] })` instead of raising the diff threshold.
 5. For a strict comparison, serve both sides as production builds, since a dev server
-   injects its own client.
+   injects its own client. Stop the whole dev stack the way you started it, because
+   killing one process of a multi-process dev command can take the rest down with it.
+   Then build, and serve the build on its own in the background.
 6. **Clean up:** stop the baseline server you started, then
    `git worktree remove --force <dir>`.
 
-If a check fails in a way your edit should have fixed, first make sure the browser is
-actually getting your working tree and not a stale build. Some stacks fall back to the
-last build when the dev server dies.
+**Make sure you're checking your working tree, not a stale build.** Some stacks
+silently fall back to the last production build when the dev server dies, or when its
+marker file (for example a "hot" file) goes missing. Other tools, such as a test runner
+sharing that file, can delete it while the dev server keeps running.
+
+- The best defense is a harness guard. Have the check config refuse to run against the
+  dev URL unless the dev server's marker exists and the server it names answers, with
+  an explicit opt-in variable for intentional build checks. Note the guard in the
+  profile's **Browser → Tool quirks**.
+- If a check fails in a way your edit should have fixed, confirm the page HTML
+  contains the dev client (for Vite, `@vite/client`) before debugging anything else.
 
 ## 4. Screenshots as PR evidence
 
-Only after the user approves pushing. Use the profile's method if it has one (for
-example a script that publishes to a dedicated branch). Otherwise attach images in the
-PR description. For before/after, use a two-column table:
-`| Before (<base>) | After (this branch) |`.
+Only do this after the user approves pushing. GitHub has no API for PR attachments
+(drag-and-drop uploads only work in the web editor), so host the images somewhere and
+link them. Use the profile's **PR screenshots** method if it has one. Otherwise use
+`publish-shots.sh`, which sits in this skill's directory:
 
-**Assume anything published is public.** Only show seeded or fake data. Never publish
-2FA setup pages, QR codes, secret keys, recovery codes, `.env` values, or real user
-data.
+```sh
+<this skill's directory>/publish-shots.sh <pr-number> <image>...
+```
+
+- Each PR gets its own **secret gist**, titled "Screenshots for <owner>/<repo>#<n>".
+  Running the script again for the same PR adds to that PR's gist.
+- It prints Markdown image links pinned to the gist revision it just pushed, so later
+  edits to the gist can't change what reviewers saw.
+- It converts PNGs to JPEG when `sips` (macOS) is available.
+- Image names can only use letters, digits, `.`, `_` and `-`. Names already in the
+  gist are refused (case-insensitive), and so is `README.md`.
+- If a run fails after creating a gist, it deletes that gist.
+- Git authenticates through `gh auth git-credential` for those commands only, so the
+  user's git config isn't changed.
+- It assumes one person publishes per PR at a time. Concurrent runs, or a second
+  account, can create a second gist.
+- To remove a PR's images later, find the gist with `gh gist list`, then run
+  `gh gist delete <id> --yes`. The images then stop showing in the PR.
+
+**Never commit screenshots to the repo, on any branch.** An orphan screenshots branch
+has been tried: every clone downloads it, and its history only grows.
+
+Put the links in the PR body under `## Screenshots`. For before/after, use a
+two-column table: `| Before (<base>) | After (this branch) |`. Give the baseline copies
+a `-before` suffix so names don't collide. Write the body to a file, check its size,
+then run `gh pr edit <n> --body-file <file>`.
+
+**Secret gists are unlisted, not private.** Anyone with the link can open them, and a
+public PR shows them. Only publish seeded or fake data. Never publish 2FA setup pages,
+QR codes, secret keys, recovery codes, `.env` values, or real user data. Prefer
+first-screen shots, plus a full-page shot only when the whole layout is the point.
 
 ## Cleanup
 

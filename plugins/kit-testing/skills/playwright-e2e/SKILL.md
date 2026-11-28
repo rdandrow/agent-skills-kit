@@ -29,6 +29,16 @@ Use tags (`test.describe('…', { tag: '@a11y' }, …)`) so npm scripts can sele
 groups, and keep anything that hits the network outside the app behind its own opt-in
 tag.
 
+## Config
+
+- Prefer running e2e against a **production build** served on its own port, not the
+  dev server.
+- Set **`webServer.reuseExistingServer: false`** locally as well as in CI. With reuse
+  on, Playwright adopts any leftover server on the port and skips the build, so tests
+  pass against stale output with no warning. With it off, a busy port fails fast.
+- In CI (`process.env.CI`), set `forbidOnly`, `retries: 2`, the `github` reporter,
+  and traces `on-first-retry`.
+
 ## Specs
 
 ```ts

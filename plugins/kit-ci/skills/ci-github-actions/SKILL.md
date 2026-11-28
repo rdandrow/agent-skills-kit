@@ -45,8 +45,9 @@ can fail.
 
 ## CI-only behavior in configs
 
-Test configs usually key off `process.env.CI`: `forbidOnly`, retries, no server reuse,
-CI reporters. A test that only passes on retry is a bug, so treat "flaky" in the report
+Test configs usually key off `process.env.CI`: `forbidOnly`, retries, CI reporters.
+Server reuse is not a CI-only setting: keep Playwright's `reuseExistingServer: false`
+everywhere, or a leftover local server gets tested instead of the fresh build. A test that only passes on retry is a bug, so treat "flaky" in the report
 as a failure to fix. `GITHUB_ACTIONS` is set only on GitHub runners. Use it, not `CI`,
 for runner-specific workarounds such as Chrome's `--no-sandbox`, so `CI=1` locally
 stays faithful.

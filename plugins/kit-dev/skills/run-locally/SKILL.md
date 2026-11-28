@@ -97,8 +97,14 @@ In your final message, say what you stopped and what you left running.
   bundlers often exit or keep serving stale output. Stop the app first and restart it
   afterwards.
 - **Port collisions with test runners.** E2E and Lighthouse configs often bind their
-  own ports. Check the profile so a leftover dev server isn't mistaken for the server
-  under test.
+  own ports. A leftover server there gets tested instead of the fresh build, unless the
+  config refuses busy ports (`reuseExistingServer: false`, a port guard). Stop servers
+  you started on those ports before running the suites.
+- **Other tools touching the dev server's state files.** Some stacks find the dev
+  server through a marker file (for example a "hot" file that tells the backend to use
+  the dev server instead of the last build). If a test runner or build writes or
+  deletes that file, the app quietly falls back to stale built assets. Confirm the page
+  is actually served by the dev server before trusting a visual check.
 
 ## Updating the profile
 

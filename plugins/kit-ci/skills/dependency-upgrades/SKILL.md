@@ -102,3 +102,14 @@ Update the profile's stack line and **Dependencies** section when a major lands.
   each version pins its own browser build.
 - **Ignore rules** can also suppress security updates. Prefer leaving majors open over
   ignoring them in config.
+- **Holding a package back.** Use this when a newer version brings in an advisory, a
+  runtime floor, or a toolchain bug.
+  - Pin it to an exact version in the manifest (`"pkg": "2.4.6"`, not `^2.4.6`), so a
+    routine update can't move it.
+  - Dependabot will still propose the newer version. Close that PR or leave it open,
+    knowingly.
+  - Record the hold in the profile's **Dependencies → Held packages** line: the
+    version, the reason, and the exact condition for re-checking it (for example
+    "when js-beautify drops glob 13").
+  - Note any code workaround the hold or bug forced (a comment at the call site). When
+    a bump arrives, test whether the bug is gone, and remove the workaround if it is.

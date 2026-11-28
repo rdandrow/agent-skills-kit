@@ -29,9 +29,12 @@ npx playwright test -g "<title>"        # by title
 lsof -nP -iTCP:<port> -sTCP:LISTEN      # is an old server still answering?
 ```
 
-With `reuseExistingServer` on, tests run against whatever is already on the port,
-which may be stale output. Stop it if you started it, rebuild, and retry. If you
-didn't start it, ask the user before stopping it.
+With `reuseExistingServer` on, Playwright adopts whatever is already on the port and
+skips the build step, so tests silently run against stale output. One known case: a
+leftover preview server made a test "pass" in under a second with no rebuild. Set
+`reuseExistingServer: false` everywhere, not just in CI, so a busy port fails fast with
+"… is already used". When that error appears, stop the server if you started it, or
+ask the user before stopping it if you didn't.
 
 ## 3. Look at what the browser saw
 
