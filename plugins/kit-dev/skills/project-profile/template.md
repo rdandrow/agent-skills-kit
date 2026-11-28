@@ -66,3 +66,14 @@ rather than deleting the section, so skills can tell "not applicable" from
 - **Upgrade policy:** <!-- grouping, cadence, how majors are scheduled -->
 - **Held packages:** <!-- pkg@version: why it's held, and the exact condition to re-check; workarounds it forced and where -->
 - **Tooling traps:** <!-- bumps that need an extra step (e.g. reinstall browsers, regenerate files) -->
+
+## Kit candidates
+
+<!--
+General lessons from this repo that could improve the shared kit skills. The
+wrap-up skill adds them; the kit's harvest step reads them, brings each one into the
+kit without project names, and reports which lines can be removed here afterwards.
+Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
+-->
+
+none yet

@@ -1,0 +1,103 @@
+---
+name: wrap-up
+description: End a work session cleanly. Stop what you started, report the repo's state (uncommitted work, unpushed commits, open PRs, CI), record each lesson from the session in the one place it belongs (project profile, CLAUDE.md, a local skill, personal memory, or the profile's Kit candidates for the shared kit), and write a short handoff for the next session. Use when the user says "wrap up", "let's stop here", "end of session", or "we're done for today", after a PR is opened or merged, and before ending any long session that started servers or learned something the hard way.
+---
+
+A session isn't finished when the code is. It's finished when the machine is back the
+way you found it, the repo state is clear, and anything learned the hard way is written
+down where the next session will find it.
+
+Read `.claude/project-profile.md` first: **Run** (what to stop), **Branching** (base
+branch), and the **Kit candidates** section. If the profile is missing, do the cleanup
+and handoff anyway, and offer to create it with the `project-profile` skill.
+
+**Don't commit, push, or open PRs during wrap-up unless the user says to.** Wrap-up
+writes notes and reports state. It doesn't ship.
+
+## 1. Stop what you started
+
+Go through the session's own actions, not a guess about the machine:
+
+- **Background tasks** you launched (dev servers, watchers, `gh run watch`). Stop each
+  one, or say why it should keep running.
+- **Servers and services**: follow `run-locally` step 5. Stop only what you started,
+  leave what was already running, and check that nothing was set to start at login.
+- **Worktrees and scratch files**: `git worktree list` (remove the ones you added),
+  scratch specs or checks in the repo (`_scratch-*`), and mutated files from mutation
+  checks (`git diff` must show only intended changes).
+- **Stashes**: `git stash list`. Never drop a stash you didn't create.
+- **Scheduled things**: any `/loop`, cron, or scheduled agent you created. Remove it
+  unless the user asked for it to keep running.
+
+## 2. Report the repo's state
+
+```sh
+git status --short
+git log --oneline @{upstream}..HEAD 2>/dev/null   # unpushed commits
+gh pr list --author @me --state open --limit 10
+gh pr checks <n>                                  # for this session's PR, if any
+```
+
+Report each of these:
+
+- uncommitted changes, and whether they're intended
+- unpushed commits
+- this session's PR and its CI state
+- anything the user needs to decide (merge, a product question, a placeholder)
+
+If CI is still running, give the run URL rather than waiting on it.
+
+## 3. Record lessons
+
+Look back over the session for:
+
+- things that **cost time**: a hang, a wrong command, a port clash, a flaky step, a
+  misleading error
+- **corrections from the user** ("no, we do it this way", "don't do that again")
+- **decisions** the user made that future sessions shouldn't re-ask
+
+Skip anything already written down, anything you'd figure out in seconds next time,
+and anything that only mattered to this session.
+
+Record each lesson in **exactly one** place:
+
+| The lesson is… | Write it to |
+|---|---|
+| A fact or quirk about this repo (command, port, flag, tool behavior) | `.claude/project-profile.md`, under the matching section's **Quirks** / **Tool quirks** / **Tooling traps** line |
+| A rule for anyone working in this repo (convention, decision, guardrail) | `CLAUDE.md`, or the profile's **Conventions skill** if the repo has one |
+| A multi-step procedure only this repo needs | A local skill in `.claude/skills/`, linked from the profile |
+| The user's personal preference or working style, across projects | Your memory system, if one is available. Not the repo |
+| A general lesson that would help any repo (a better workflow step, a trap in a common tool) | The profile's **Kit candidates** section, so the kit's harvest step picks it up |
+
+How to write each entry:
+
+- **One or two lines, with evidence.** State the rule, then why it's true: what
+  happened, ideally with the commit or PR. "`reuseExistingServer: false`: a leftover
+  preview made an e2e test pass without rebuilding (PR #96)" beats "be careful with
+  servers".
+- **Kit candidates** are dated bullets. Name the kit skill they'd change, or "new":
+  `- 2026-11-28 (kit-testing:playwright-debug): <lesson>. Evidence: <commit/PR>`.
+  Keep the evidence specific here, because the harvest step removes project names when
+  it brings the lesson into the kit.
+- **Fix wrong notes instead of adding to them.** If a lesson contradicts an existing
+  line, update that line.
+- **No secrets**, tokens, passwords, or real user data, anywhere.
+
+Edits to tracked files (profile, `CLAUDE.md`, skills) are changes like any other. Show
+the user the diff. Commit them only with the user's go-ahead: on the current branch if
+they relate to its work, otherwise on a small `chore/` branch.
+
+## 4. Handoff
+
+End with a short summary the next session (or the user) can act on:
+
+```markdown
+**Done:** <what shipped or is ready, with PR links>
+**In progress:** <branch, what's left, where it stopped>
+**Next:** <the next plan item or the first step to resume>
+**Waiting on you:** <decisions, approvals, merges>
+**Left running:** <anything you intentionally didn't stop, or "nothing">
+**Recorded:** <each lesson and where it went, or "nothing new">
+```
+
+Keep it short. The details live in the PR, the plan, and the notes you just wrote.

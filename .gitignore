@@ -2,3 +2,4 @@
 node_modules/
 test-results/
 .forbidden-terms
+.harvest-sources

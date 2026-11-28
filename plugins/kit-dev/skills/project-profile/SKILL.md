@@ -28,6 +28,10 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 ## Update
 
 - Change only the lines that are now wrong or missing; keep the headings.
+- Compare the profile's headings with `template.md`. If the template gained a heading
+  or line since this profile was written (for example **Kit candidates**), add it.
+- Lessons from the end of a session go in through the `wrap-up` skill, which decides
+  whether each belongs here, in `CLAUDE.md`, or in **Kit candidates**.
 - When a kit skill hits a quirk that cost time (a hang, a port clash, a flaky
   command), add one line under that section's **Quirks** / **Tool quirks** so the next
   session doesn't rediscover it.
