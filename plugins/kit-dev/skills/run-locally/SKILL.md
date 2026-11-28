@@ -110,4 +110,3 @@ In your final message, say what you stopped and what you left running.
 
 If you hit a quirk that cost time and isn't in the profile (a hang, a port clash, a
 command that exits early), add one line under **Run → Quirks**.
-TEMP: see /Users/example/project for details
