@@ -34,6 +34,45 @@ tooling quirks) in its own `.claude/project-profile.md`.
 6. Keep each SKILL.md under ~250 lines. Move long reference material into supporting
    files next to it.
 
+## Before opening a PR
+
+Every skill here becomes instructions for every repo that enables the kit, so a bug
+here spreads. Each PR needs the following, in this order:
+
+1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
+   the local `.forbidden-terms`), so this local run is the only thing that check runs in.
+2. **`/code-review` on `main...HEAD`**: `high` if the branch touches `scripts/`,
+   workflows, or shell commands inside skills; `medium` for skill wording only. Never
+   `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
+   it, then fix confirmed findings in follow-up commits on the branch.
+3. **The PR's test plan** records the check run, the review level, and each finding
+   with how it was resolved (or why it was rejected).
+4. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
+   `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
+   background.
+
+New or changed scripts also need a test run against a throwaway repo in the
+scratchpad, covering each case the change claims to handle. Record it in the test
+plan.
+
+## CI
+
+`.github/workflows/ci.yml` runs one job, **`Kit checks`**, on every PR and push to
+`main`. The job runs `scripts/check.sh`, the same script you run locally:
+
+- the skill and manifest lint, plus the publishable-file scan (minus the
+  project-name check, which needs the local `.forbidden-terms`)
+- ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`
+- `claude plugin validate` using the CLI pinned in `package.json`
+
+With `CI` set, a missing tool is an error. Locally it's a warning. To use the pinned
+CLI locally instead of your global one, run `npm ci`.
+
+The workflow follows `kit-ci:ci-github-actions`: SHA-pinned actions with version
+comments, a read-only token, a timeout, Node from `.nvmrc`, and npm caching.
+Dependabot bumps the action pins and the CLI pin monthly. The job name is the
+required-check name, so rename it only together with the `main` ruleset.
+
 ## Releasing
 
 - Bump `version` in the plugin's `plugin.json` for any change to that plugin (semver:
