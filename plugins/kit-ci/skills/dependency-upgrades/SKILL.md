@@ -11,6 +11,14 @@ and the baseline command. Known traps for specific packages belong in the profil
 A PR's checks only mean something once they've actually run. Confirm with
 `gh pr checks <n>`, and don't assume.
 
+**Green CI isn't triage.** CI shows the suite passed, not that the bump is safe to take.
+Every Dependabot PR gets step 1's triage, and the result is posted on the PR (step 2's
+**Record**) before anyone merges it, or before it's closed or left open on purpose. The
+table below sets how much verification each kind needs.
+
+Work in the scratchpad (`$SCRATCH` below: this session's scratchpad directory, or a
+`mktemp -d` if there isn't one). Never let it expand to an empty string.
+
 ## 1. Triage the PR
 
 ```sh
@@ -23,27 +31,65 @@ gh pr diff <n> | awk '/^diff --git/{p = /(package|composer|pyproject)\.(json|tom
 | PR kind | Handling |
 |---|---|
 | Security update | First priority. Read the linked advisory, then step 2. If it's a major bump, also follow section 3 (guide, grep, config diff) on the Dependabot PR itself. |
-| Grouped minor/patch, no build tooling | Green checks plus a changelog skim, then merge (with the user's go-ahead). |
+| Grouped minor/patch, no build tooling | Green checks plus a changelog skim. Record that, then merge (with the user's go-ahead). Local verification is optional. |
 | Grouped minor/patch touching build tooling or the framework (bundler, CSS tooling, framework packages, test runner) | Step 2, then merge. |
-| Grouped major | Don't merge a group of majors as is. Leave it open until it's scheduled, then follow section 3, one major per PR. |
+| A tool that *runs checks* (linter, type-checker, validator, a CLI used by CI) | Step 2, and run **both versions** on the same tree and diff the full output, warnings included. A new version can pass while changing what it reports. |
+| Grouped major | Don't merge a group of majors as is. Record why, then leave it open until it's scheduled and follow section 3, one major per PR. |
 
 Don't let minor/patch PRs pile up. Dependabot stops opening PRs at its open-PR limit.
 
 ## 2. Verify locally
 
+Prefer a throwaway worktree in the scratchpad, so your own checkout and its installed
+dependencies are never touched. Fetch the PR head without creating a local branch.
+That way a later `@dependabot rebase` (a force-push) can't clash with a stale `pr-<n>`
+branch:
+
 ```sh
-gh pr checkout <n>
-<install from lockfiles exactly>     # npm ci, composer install, uv sync --frozen; never `npm install`
-<baseline from the profile> && <production build>
+W="$SCRATCH/pr-<n>"
+git worktree prune                                  # clear entries left by a wiped scratchpad
+git fetch origin pull/<n>/head && git worktree add --detach "$W" FETCH_HEAD
+# Run the install and baseline in ONE command, in a subshell. A `cd` on its own line
+# may not carry over to the next shell call, and then the install would run in your
+# own checkout.
+(cd "$W" && <install from lockfiles exactly> && <baseline from the profile> && <production build>); rc=$?
+git worktree remove --force "$W"; echo "baseline exit=$rc"   # always clean up, pass or fail
 ```
+
+`<install>` means installing exactly from the lockfiles: `npm ci`, `composer install`,
+`uv sync --frozen`. Never `npm install`. Before you start, check that the ports the
+baseline uses are free.
+
+A fresh worktree has none of the gitignored local files: `.env`, local config,
+generated code, certificates. Copy or regenerate the ones the profile's **Run** and
+**Test** sections require before the baseline. If the baseline can't run without
+state you can't reproduce, verify in your own checkout instead (see below) and say so
+in the record.
 
 For tooling or framework changes, also run the app (`kit-dev:run-locally`) and use
 `kit-browser:browser-check` on the key pages. For CSS, UI-library, or build-tool bumps,
 use its before/after comparison against the base branch and read the diff.
 
-**Afterwards, go back to the previous branch and reinstall its dependencies.**
-Otherwise `node_modules/` and `vendor/` keep the PR's versions, and later test results
-won't match that branch's lockfiles.
+**If you used `gh pr checkout` in your own checkout instead**, go back to the previous
+branch afterwards and reinstall its dependencies. Otherwise `node_modules/` and
+`vendor/` keep the PR's versions, and later test results won't match that branch's
+lockfiles.
+
+**Record** the triage as a PR comment before anyone merges:
+
+- the kind
+- what you ran, with pass counts
+- what differed (for check-running tools, the output diff)
+- a changelog note
+- the verdict
+
+This makes "it was checked" visible instead of assumed. For a blocked major, the
+comment also says what blocks it and where the hold is recorded.
+
+**Out of date after another merge?** When the base branch requires PRs to be up to
+date, comment `@dependabot rebase`. Don't use "Update branch" or push to a Dependabot
+branch yourself: once anyone else pushes, Dependabot stops rebasing or updating that
+PR. Then wait for CI on the new head commit before merging.
 
 If something fails, don't patch around it on the Dependabot branch. Record why, then
 either split the fix into its own PR or tell Dependabot to skip it:

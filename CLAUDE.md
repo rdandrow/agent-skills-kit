@@ -73,6 +73,20 @@ comments, a read-only token, a timeout, Node from `.nvmrc`, and npm caching.
 Dependabot bumps the action pins and the CLI pin monthly. The job name is the
 required-check name, so rename it only together with the `main` ruleset.
 
+## Dependabot PRs
+
+Before merging, closing, or deliberately leaving open any Dependabot PR, follow
+`kit-ci:dependency-upgrades` and post its triage on the PR. This repo's specifics,
+such as how to diff the pinned CLI's output, are in the profile's **Dependencies**
+section.
+
+## Using the kit on itself
+
+`.claude/settings.json` declares this repo's own marketplace from GitHub and enables
+`kit-dev` and `kit-ci`. A GitHub source with no ref tracks `main`, so this repo runs the
+kit **as merged**, not the working tree and not a release tag. Those skills read
+`.claude/project-profile.md`, the kit's own profile.
+
 ## Releasing
 
 - Bump `version` in the plugin's `plugin.json` for any change to that plugin (semver:
@@ -95,4 +109,8 @@ commits, PRs, or files here.
 ## Developing against a real repo
 
 From the consuming repo: `/plugin marketplace add ~/code/agent-skills-kit` uses the
-local checkout instead of GitHub. Run `/reload-plugins` after editing a skill.
+local checkout instead of GitHub. Run `/reload-plugins` after editing a skill. That
+registers a marketplace with the **same name**, `agent-skills-kit`, so while it's
+registered every repo that enables the kit, this one included, runs your working tree.
+When you're done, run `/plugin marketplace remove agent-skills-kit`, then
+`/plugin marketplace add rdandrow/agent-skills-kit` to go back to `main`.

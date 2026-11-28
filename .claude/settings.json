@@ -1,0 +1,11 @@
+{
+  "extraKnownMarketplaces": {
+    "agent-skills-kit": {
+      "source": { "source": "github", "repo": "rdandrow/agent-skills-kit" }
+    }
+  },
+  "enabledPlugins": {
+    "kit-dev@agent-skills-kit": true,
+    "kit-ci@agent-skills-kit": true
+  }
+}
