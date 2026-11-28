@@ -82,8 +82,12 @@ validation.
 
 - **Package managers / lockfiles:** npm (`package-lock.json`), dev tooling only
 - **Upgrade policy:** Dependabot monthly for GitHub Actions (grouped) and npm. Every PR
-  goes through `kit-ci:dependency-upgrades` before merge. The CLI pin is a tool that
-  runs checks, so diff the validator output between the old and new versions.
+  goes through `kit-ci:dependency-upgrades` before merge.
+- **CLI pin (`@anthropic-ai/claude-code`):** it runs the checks, so diff the old and
+  new versions' full validator output. `scripts/check.sh` prints that output only on
+  failure, so run the loop directly with each version's binary:
+  `for t in . plugins/*/; do echo "== $t"; <claude> plugin validate "$t" 2>&1; done > $SCRATCH/<ver>.txt`,
+  then `diff` the two files.
 - **Held packages:** none
 - **Tooling traps:** the strict "up to date" rule makes Dependabot PRs go stale after
   any merge. Refresh them with `@dependabot rebase`, never "Update branch".

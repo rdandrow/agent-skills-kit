@@ -75,19 +75,17 @@ required-check name, so rename it only together with the `main` ruleset.
 
 ## Dependabot PRs
 
-Green CI isn't enough. Before merging any Dependabot PR, run
-`kit-ci:dependency-upgrades` (this repo enables the kit's own `kit-dev` and `kit-ci`
-plugins, see `.claude/settings.json`). Post its triage as a PR comment. For the Claude
-Code CLI pin, which runs the checks, run the old and new versions on every target and
-diff the full output. If a PR goes out of date after another merge, comment
-`@dependabot rebase`.
+Before merging, closing, or deliberately leaving open any Dependabot PR, follow
+`kit-ci:dependency-upgrades` and post its triage on the PR. This repo's specifics,
+such as how to diff the pinned CLI's output, are in the profile's **Dependencies**
+section.
 
 ## Using the kit on itself
 
-`.claude/settings.json` declares this repo's own marketplace (from GitHub, so it uses
-the **released** kit) and enables `kit-dev` and `kit-ci`. Those skills read
-`.claude/project-profile.md`, which is the kit's own profile. To try unreleased changes,
-point a consuming repo at the local checkout (see "Developing against a real repo").
+`.claude/settings.json` declares this repo's own marketplace from GitHub and enables
+`kit-dev` and `kit-ci`. A GitHub source with no ref tracks `main`, so this repo runs the
+kit **as merged**, not the working tree and not a release tag. Those skills read
+`.claude/project-profile.md`, the kit's own profile.
 
 ## Releasing
 
@@ -111,4 +109,8 @@ commits, PRs, or files here.
 ## Developing against a real repo
 
 From the consuming repo: `/plugin marketplace add ~/code/agent-skills-kit` uses the
-local checkout instead of GitHub. Run `/reload-plugins` after editing a skill.
+local checkout instead of GitHub. Run `/reload-plugins` after editing a skill. That
+registers a marketplace with the **same name**, `agent-skills-kit`, so while it's
+registered every repo that enables the kit, this one included, runs your working tree.
+When you're done, run `/plugin marketplace remove agent-skills-kit`, then
+`/plugin marketplace add rdandrow/agent-skills-kit` to go back to `main`.
