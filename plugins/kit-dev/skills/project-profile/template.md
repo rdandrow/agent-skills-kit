@@ -1,0 +1,64 @@
+# Project profile
+
+<!--
+Read by agent-skills-kit skills (kit-dev, kit-testing, kit-browser, kit-ci).
+Facts about THIS repo only: commands, ports, paths, conventions. The workflows
+live in the kit. Keep the headings; write "n/a" for anything that doesn't apply
+rather than deleting the section, so skills can tell "not applicable" from
+"not filled in yet".
+-->
+
+## Stack
+
+<!-- One or two lines: language, framework, app type (static site, SPA, server app, monorepo). -->
+
+## Run
+
+- **Start:** <!-- e.g. `npm run dev`; note whether it stays in the foreground -->
+- **Ready check:** <!-- e.g. `curl -sf http://localhost:5173/` -->
+- **Port:** <!-- default port, and whether it falls back to the next free one -->
+- **Status / stop:** <!-- e.g. a status command, or "stop the background task; npm forks a child, so free the port too" -->
+- **Services:** <!-- databases, queues, etc. with start/ready/stop commands; "n/a" if none -->
+- **Production build:** <!-- e.g. `npm run build`; anything only validated at build time -->
+- **Quirks:** <!-- things that have bitten agents before -->
+
+## Test
+
+- **Baseline (all gates):** <!-- one command chain that must be green before and after a change -->
+- **Unit / one test:** <!-- full suite, and how to run a single file or name -->
+- **E2E:** <!-- command, what it serves against, port -->
+- **Types / lint / format:** <!-- each command, check-only variants -->
+- **Mutation testing:** <!-- e.g. Infection, Stryker; "n/a" if none -->
+- **Test locations:** <!-- dirs for unit, feature, e2e, fixtures -->
+
+## Plan
+
+- **Source of work:** <!-- e.g. docs/ROADMAP.md, a handoff doc, GitHub issues -->
+- **Picking the next item:** <!-- e.g. "first unticked item in the lowest unfinished phase" -->
+- **Done when:** <!-- where acceptance criteria live -->
+- **Conventions skill:** <!-- a local skill with fixed decisions to load alongside, or "n/a" -->
+
+## Branching
+
+- **Base branch:** <!-- e.g. main, develop -->
+- **Branch names:** <!-- e.g. feature/<slug>, fix/<slug>, chore/<slug> -->
+- **Stacked PRs:** <!-- allowed? how to note them -->
+- **PR body:** <!-- required sections, e.g. what changed / how verified / screenshots -->
+
+## Browser
+
+- **Harness:** <!-- e.g. Playwright CLI specs in tests/browser/, browser MCP tools, both -->
+- **URLs / accounts:** <!-- pages worth checking, how to log in (never put secrets here) -->
+- **Viewports / themes:** <!-- e.g. 1280 and 390 wide, light and dark -->
+- **Tool quirks:** <!-- known hangs, interrupted results, workarounds -->
+
+## CI
+
+- **Workflows:** <!-- .github/workflows files and what each runs -->
+- **Required checks:** <!-- names that must pass before merge -->
+- **Lighthouse / perf budgets:** <!-- command, config, port; "n/a" if none -->
+
+## Dependencies
+
+- **Package managers / lockfiles:** <!-- e.g. npm (package-lock.json), composer (composer.lock) -->
+- **Upgrade policy:** <!-- grouping, majors handled separately, anything pinned and why -->

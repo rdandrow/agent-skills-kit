@@ -1,0 +1,16 @@
+{
+  "name": "agent-skills-kit",
+  "owner": {
+    "name": "rdandrow"
+  },
+  "metadata": {
+    "description": "Reusable Claude Code skills. The workflow lives here; each repo supplies its own facts in .claude/project-profile.md."
+  },
+  "plugins": [
+    {
+      "name": "kit-dev",
+      "source": "./plugins/kit-dev",
+      "description": "Core dev loop: project profile, run the app locally, execute one planned work item end to end. Enable this in every repo that uses the kit."
+    }
+  ]
+}

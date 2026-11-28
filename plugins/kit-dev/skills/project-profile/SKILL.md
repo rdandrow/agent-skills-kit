@@ -1,0 +1,39 @@
+---
+name: project-profile
+description: Create, fill in, or update this repo's .claude/project-profile.md, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, or after the project's commands, ports, or conventions change.
+---
+
+Every kit skill holds a workflow; `.claude/project-profile.md` holds the facts that
+workflow needs for this repo. Skills read it instead of guessing, so a wrong profile
+means wrong commands everywhere. Fill it in from evidence, not assumptions.
+
+## Create
+
+1. If `.claude/project-profile.md` exists, go to **Update** instead.
+2. Copy `template.md` (next to this file) to `.claude/project-profile.md`.
+3. Fill each section from the repo itself:
+   - `package.json` / `composer.json` / `Makefile` / `pyproject.toml` scripts
+   - framework config (`vite.config.*`, `astro.config.*`, `playwright.config.*`, `phpunit.xml`, ...)
+   - `.github/workflows/*`, `CLAUDE.md`, `README`, and `docs/`
+   - existing `.claude/skills/*`: they usually hold the hard-won quirks; move the
+     facts into the profile and leave any project-only workflow in the local skill
+   - `git branch -r`, `gh pr list --state all --limit 10` for base branch and PR style
+4. Verify what you can cheaply: run the ready check against a running server, confirm
+   the baseline commands exist. Mark anything unverified with `(unverified)`.
+5. Write `n/a` for sections that don't apply. Leave an HTML comment where you need the
+   user's answer, then ask them about all of those in one message.
+6. No secrets, tokens, or passwords. Point to where they live (`.env`, a keychain
+   entry) instead.
+
+## Update
+
+- Change only the lines that are now wrong or missing; keep the headings.
+- When a kit skill hits a quirk that cost time (a hang, a port clash, a flaky
+  command), add one line under that section's **Quirks** / **Tool quirks** so the next
+  session doesn't rediscover it.
+
+## Keep it short
+
+The profile is read at the start of most kit skills. Aim for under ~150 lines.
+Long procedures (database setup, credential rotation) belong in a local skill or doc
+the profile links to.

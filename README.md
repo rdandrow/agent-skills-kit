@@ -1,0 +1,73 @@
+# agent-skills-kit
+
+Reusable [Claude Code](https://claude.com/claude-code) skills for the everyday dev
+loop: run the app, execute a planned work item test-first, check that tests can be
+trusted, verify changes in a browser, and keep CI and dependencies healthy.
+
+The kit splits each skill into two parts:
+
+- **The workflow lives here**, as a shared, versioned plugin.
+- **The facts live in each repo**, in `.claude/project-profile.md`: commands, ports,
+  base branch, where the plan lives, and tooling quirks.
+
+That way, one improvement to a workflow reaches every repo, and nothing project-specific
+leaks between them.
+
+## Plugins
+
+| Plugin | Skills | Enable when |
+|---|---|---|
+| `kit-dev` | `project-profile`, `run-locally`, `work-step` | Always. It's the base the others build on |
+| `kit-testing` | `review-tests`, `playwright-e2e`, `playwright-debug` | The repo has tests, or Playwright e2e tests |
+| `kit-browser` | `browser-check` | The repo has a UI |
+| `kit-ci` | `watch-pr-ci`, `ci-github-actions`, `lighthouse-ci`, `dependency-upgrades` | The repo uses GitHub Actions or Dependabot |
+
+Skills are namespaced by plugin (`kit-dev:run-locally`), so they never clash with a
+repo's own local skills.
+
+## Use it in a repo
+
+1. Declare the marketplace and the plugins you want in the repo's committed
+   `.claude/settings.json`. Anyone who opens the repo in Claude Code is prompted to
+   install them:
+
+   ```json
+   {
+     "extraKnownMarketplaces": {
+       "agent-skills-kit": {
+         "source": { "source": "github", "repo": "rdandrow/agent-skills-kit" }
+       }
+     },
+     "enabledPlugins": {
+       "kit-dev@agent-skills-kit": true,
+       "kit-testing@agent-skills-kit": true,
+       "kit-browser@agent-skills-kit": true,
+       "kit-ci@agent-skills-kit": true
+     }
+   }
+   ```
+
+2. Create the profile by asking Claude to "set up the project profile". The
+   `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
+   any existing local skills.
+3. Delete local skills the kit now covers. Keep the ones that are truly project-only,
+   such as a conventions skill or a content-authoring skill, and point to them from the
+   profile's **Conventions skill** line.
+
+To install for yourself only (every repo), use
+`/plugin marketplace add rdandrow/agent-skills-kit` and then
+`/plugin install kit-dev@agent-skills-kit`.
+
+## Updating
+
+`/plugin marketplace update agent-skills-kit` pulls the latest version. Each plugin is
+versioned separately in its `plugin.json`.
+
+## Contributing / developing
+
+See [CLAUDE.md](CLAUDE.md) for the rules kit skills follow. Run `scripts/check.sh`
+before committing.
+
+## License
+
+MIT
