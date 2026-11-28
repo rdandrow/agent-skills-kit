@@ -120,3 +120,5 @@ are the costly multi-agent levels.
   and push again.
 - If the change affects commands, conventions, or file layout, update `CLAUDE.md`, the
   README, and `.claude/project-profile.md`.
+- If the session is ending, run `wrap-up` to clean up, record lessons, and leave a
+  handoff.

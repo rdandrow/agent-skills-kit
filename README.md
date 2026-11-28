@@ -17,7 +17,7 @@ leaks between them.
 
 | Plugin | Skills | Enable when |
 |---|---|---|
-| `kit-dev` | `project-profile`, `run-locally`, `work-step` | Always. It's the base the others build on |
+| `kit-dev` | `project-profile`, `run-locally`, `work-step`, `wrap-up` | Always. It's the base the others build on |
 | `kit-testing` | `review-tests`, `playwright-e2e`, `playwright-debug` | The repo has tests, or Playwright e2e tests |
 | `kit-browser` | `browser-check` | The repo has a UI |
 | `kit-ci` | `watch-pr-ci`, `ci-github-actions`, `lighthouse-ci`, `dependency-upgrades` | The repo uses GitHub Actions or Dependabot |
@@ -57,6 +57,15 @@ repo's own local skills.
 To install for yourself only (every repo), use
 `/plugin marketplace add rdandrow/agent-skills-kit` and then
 `/plugin install kit-dev@agent-skills-kit`.
+
+## How the kit learns
+
+1. Work happens in a project. At the end of a session, `kit-dev:wrap-up` records each
+   lesson in one place: the project's profile, its `CLAUDE.md`, personal memory, or
+   the profile's **Kit candidates** section if the lesson would help any repo.
+2. In this repo, the `harvest` skill (in `.claude/skills/`) scans the project repos
+   across all branches for changes to local skills, profiles, and `CLAUDE.md`. It
+   brings the general lessons back into the kit without project names, and opens a PR.
 
 ## Updating
 

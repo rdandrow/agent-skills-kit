@@ -42,6 +42,17 @@ tooling quirks) in its own `.claude/project-profile.md`.
   the `<plugin>--v<version>` tag.
 - Consumers pick up changes with `/plugin marketplace update agent-skills-kit`.
 
+## Harvesting from consuming repos
+
+Run the repo-local `harvest` skill (`.claude/skills/harvest/`) to bring lessons from
+consuming repos back into the kit. It relies on two gitignored local files:
+
+- `.harvest-sources`: which repos to scan, and when each was last harvested
+- `.forbidden-terms`: names that must never be published
+
+`scripts/harvest-scan.sh` does the read-only scan. **Never name a consuming repo** in
+commits, PRs, or files here.
+
 ## Developing against a real repo
 
 From the consuming repo: `/plugin marketplace add ~/code/agent-skills-kit` uses the

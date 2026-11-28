@@ -20,7 +20,8 @@ else
 	echo "⚠ no .forbidden-terms file: skipping the project-name check (see CLAUDE.md)"
 fi
 
-for skill in plugins/*/skills/*/SKILL.md; do
+for skill in plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
+	[ -f "$skill" ] || continue
 	dir=$(dirname "$skill")
 	name=$(basename "$dir")
 
@@ -31,14 +32,28 @@ for skill in plugins/*/skills/*/SKILL.md; do
 	[ -n "$desc" ] || err "$skill: missing description"
 	[ ${#desc} -le 1024 ] || err "$skill: description is ${#desc} chars (max 1024)"
 
-	grep -q 'project-profile' "$skill" || [ "$name" = project-profile ] \
-		|| err "$skill: never mentions the project profile"
+	# Plugin skills run in consuming repos, so they must read the project profile.
+	case "$skill" in plugins/*)
+		grep -q 'project-profile' "$skill" || [ "$name" = project-profile ] \
+			|| err "$skill: never mentions the project profile" ;;
+	esac
 done
 
-# No machine paths or project names anywhere in shipped plugin content.
-if grep -rnE '/Users/|/home/[a-z]|C:\\\\Users' plugins; then err "absolute machine paths found (above)"; fi
+# No machine paths or project names in anything git would publish (tracked files plus
+# new files that aren't ignored). This script is skipped for the path check because the
+# pattern itself matches.
+publishable=()
+# -z: NUL-separated, unquoted paths, so names with spaces or non-ASCII characters are
+# still checked.
+while IFS= read -r -d '' f; do
+	if [ -f "$f" ]; then publishable+=("$f"); else err "can't read listed file: $f"; fi
+done < <(git ls-files -z -co --exclude-standard)
+if grep -nE '/Users/|/home/[a-z]|C:\\\\Users' "${publishable[@]}" | grep -v '^scripts/check.sh:'; then
+	err "absolute machine paths found (above)"
+fi
 for term in ${FORBIDDEN_TERMS[@]+"${FORBIDDEN_TERMS[@]}"}; do
-	if grep -rniw -- "$term" plugins; then err "project-specific term '$term' found (above)"; fi
+	# -F: terms are literal strings, not regexes.
+	if grep -niwF -- "$term" "${publishable[@]}"; then err "project-specific term '$term' found (above)"; fi
 done
 
 # Plugin manifests must agree with the marketplace.

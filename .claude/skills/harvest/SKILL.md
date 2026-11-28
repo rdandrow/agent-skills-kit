@@ -1,0 +1,131 @@
+---
+name: harvest
+description: Pull general lessons from the repos that use the kit back into the kit's shared skills. Scan each source repo's local skills, project profile (including Kit candidates), and CLAUDE.md across all branches since the last harvest, sort each change into kit material vs. project-only, write the kit changes without project names, and open a PR. Use when asked to "harvest", "sync from the repos", "check what changed in the project skills", or "update the kit from the source repos", and before tagging a release.
+---
+
+The kit stays useful only while it keeps learning from the repos that use it. This
+skill is that loop: lessons land in a project first (through work, reviews, and
+`kit-dev:wrap-up`), then come back here in general form.
+
+**This repo is public. The source repos may not be.** Nothing that identifies a
+source repo goes into this repo, its commits, or its PRs: no repo names, product names,
+paths, ports, private commit hashes, or PR numbers. Keep the detailed source mapping in
+your chat summary to the user.
+
+## 0. Setup
+
+This skill relies on gitignored local files:
+
+- `.harvest-sources`: one source repo per line, `<path> [<date>]`. The optional date
+  only sets the starting point for that repo's first harvest. If the file is missing,
+  ask the user which repos use the kit and create it.
+- `.harvest-state/`: written by the scan script. It records the branch tips each
+  harvest reviewed. Don't edit it by hand.
+- `.forbidden-terms`: names that must never appear in anything published here. Every
+  source repo's name, former names, and product names belong in it. Add any that are
+  missing.
+
+## 1. Scan
+
+```sh
+scripts/harvest-scan.sh                    # everything not reviewed by an earlier harvest
+scripts/harvest-scan.sh --since <date>     # or a fixed window, ignoring saved state
+```
+
+For every source, the scan lists each changed agent file (local skills, profile,
+`CLAUDE.md`) across all local and remote branches. For each file it shows the newest
+commit and the version the last harvest saw (**diff from**). It flags changes not yet
+on the default branch, and it lists uncommitted edits and stashes, which it doesn't
+scan.
+
+"Already harvested" means reachable from the branch tips the last harvest reviewed,
+not older than a date. So a commit made before the last harvest but pushed after it
+still shows up.
+
+- Always take the **newest version** of a file, wherever it lives.
+- If the newest version is only on an unmerged branch or is uncommitted, it may still
+  change. Bring it over only if the lesson is clearly settled, and tell the user it's
+  ahead of that repo's default branch.
+
+## 2. Read the changes
+
+For each flagged file, read the diff since the last harvest **and the commit
+messages**. The messages usually explain why, and the why is the lesson.
+
+```sh
+git -C <src> diff <diff-from> <newest> -- <file>     # both commits come from the scan
+git -C <src> log --format='%h %cd%n%B' --date=short <diff-from>..<newest> -- <file>
+```
+
+If **diff from** is "none", the file is new since the baseline, so read the whole
+file at `<newest>`. When a file changed on more than one branch, the scan's newest is
+only one of them. Run `git -C <src> log --branches --remotes --not <diff-from> -- <file>`
+to see every new commit.
+
+Check the uncommitted edits and stashes the scan listed with the user before treating
+them as lessons. They aren't settled yet.
+
+Also read each profile's **Kit candidates** section. Those entries are lessons that
+someone already flagged as general.
+
+## 3. Sort each change
+
+| The change is… | Action |
+|---|---|
+| A better workflow step, guardrail, or trap in a common tool (Playwright, GitHub Actions, Dependabot, git, package managers) | Bring it into the matching kit skill |
+| A fact about that repo (its command, port, package pin, env var) | Leave it. If it's a *kind* of fact other repos will also have, add a line to `template.md` for it |
+| A procedure only that repo needs | Leave it in the repo's local skill |
+| Already covered by a kit skill | Skip it, and note that in the report |
+| Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each |
+| A whole new workflow that two or more repos have built separately | Propose a new kit skill to the user before writing it |
+
+Also report any **duplicates**: a source repo's local skill that a kit plugin now
+covers. Those are candidates for the repo to delete once it adopts the kit.
+
+## 4. Write the kit changes
+
+- Generalize. Remove names, paths, ports, and exact scripts. Point to a profile line
+  instead.
+- **Keep the evidence, made anonymous.** "A leftover preview server made an e2e test
+  pass with no rebuild" teaches more than "don't reuse servers".
+- Put each lesson in the one skill where an agent will be reading at the moment it
+  matters, and cross-reference rather than copying.
+- Follow `CLAUDE.md`'s rules for kit skills: profile-first, namespaced
+  cross-references, under ~250 lines.
+- Bump `version` in each changed plugin's `plugin.json`: patch for wording and
+  lessons, minor for new skills or template lines, major for renamed or removed
+  template headings or skills.
+
+## 5. Check, commit, PR
+
+```sh
+git switch -c chore/harvest-<YYYY-MM-DD>
+scripts/check.sh
+```
+
+- **Commit message and PR body:** describe the lessons, citing "a consuming repo"
+  rather than names. Include a table of lesson → kit skill, and list what was skipped
+  and why, also without names.
+- Push and open the PR **only with the user's go-ahead**.
+
+## 6. Close the loop
+
+- Once the harvest PR is open, run `scripts/harvest-scan.sh --mark-harvested`. That
+  saves the branch tips from **this harvest's scan** as reviewed. If you rescanned after
+  reading, so new commits may have landed, rescan and review those first.
+- Tell the user, per source repo:
+  - which **Kit candidates** lines are now covered and can be deleted once this PR
+    merges
+  - which local skills duplicate kit skills
+  - anything you brought over that's still unmerged in that repo
+
+  Don't edit the source repos yourself unless the user asks, and then do it on a branch
+  in that repo.
+
+## Report
+
+End with a table the user can check against the source repos. This goes in chat
+only, never in this repo:
+
+| Source | File @ commit | Lesson | Kit change (or skip reason) |
+|---|---|---|---|
