@@ -1,5 +1,7 @@
 # agent-skills-kit
 
+[![CI](https://github.com/rdandrow/agent-skills-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/rdandrow/agent-skills-kit/actions/workflows/ci.yml)
+
 Reusable [Claude Code](https://claude.com/claude-code) skills for the everyday dev
 loop: run the app, execute a planned work item test-first, check that tests can be
 trusted, verify changes in a browser, and keep CI and dependencies healthy.

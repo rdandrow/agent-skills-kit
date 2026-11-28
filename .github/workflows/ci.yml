@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer push cancels a superseded PR run; runs on main always finish.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    # This name is the required-check name in the main ruleset. Rename both together.
+    name: Kit checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ShellCheck
+        # Preinstalled on GitHub's Ubuntu runners.
+        run: shellcheck --version | head -2 && shellcheck scripts/*.sh plugins/*/skills/*/*.sh
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install Claude Code CLI (plugin validation only; no login needed)
+        # Pinned so a CLI release can't change validation results unannounced.
+        run: npm install -g @anthropic-ai/claude-code@2.1.326
+
+      - name: Kit checks
+        # Without the local-only .forbidden-terms file the project-name check is
+        # skipped here. That check runs on the author's machine; everything else runs here.
+        run: scripts/check.sh
