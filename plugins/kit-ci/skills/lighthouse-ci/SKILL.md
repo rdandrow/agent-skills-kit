@@ -1,0 +1,87 @@
+---
+name: lighthouse-ci
+description: Run, read, and change a repo's Lighthouse CI gate (lighthouserc). Covers score and audit budgets on the median of several runs, quick single-page runs, reading manifest and JSON reports, CI artifacts, score variance, and proving a budget can fail. Use when lhci fails locally or in CI, when a page or asset change might affect performance, accessibility, SEO, or best practices, or before touching a budget or assertion.
+---
+
+Read **CI → Lighthouse / perf budgets** in `.claude/project-profile.md` for this repo's
+command, config file, port, budgets, page list, and exceptions.
+
+Lighthouse CI should audit the **production build**, never the dev server, and assert on
+the **median** of several runs (usually 3). A single run is a hint, not a verdict.
+
+## Budgets: never relax them silently
+
+**Tightening is welcome. Loosening needs the user's agreement**, plus a written reason in
+three places: a comment in the config, the PR body, and the repo's testing doc if it has
+one. Useful tightenings beyond category scores:
+
+- `color-contrast` as an error: one AA failure alone can still score 0.95 for a11y.
+- `errors-in-console` as an error: one console error can still score 0.96 for best
+  practices.
+- Core Web Vitals (LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms) as warnings.
+
+Pages that are `noindex` by design (a 404 page) can turn off `categories:seo` while
+keeping the individual SEO audits as errors.
+
+## Run it
+
+```sh
+<profile's lhci command>                     # full gate, the same way CI runs it
+CI=1 <profile's lhci command>                # CI env
+# Quick look at one page (one run, so no median; not the gate):
+<build> && npx lhci autorun --collect.numberOfRuns=1 --collect.url=http://localhost:<port>/<path>
+```
+
+Before it runs, make sure that:
+
+- **The port is free.** Otherwise LHCI audits whatever stale server is answering. If
+  you started that server, stop it. If you didn't, ask.
+- **The build exists and is current.**
+- **A Chrome is available.** Prefer Playwright's Chromium (`CHROME_PATH`), so e2e and
+  Lighthouse test the same browser.
+
+A good config checks all three and refuses to run with a clear message.
+
+## Read the results
+
+- Terminal: each failing assertion prints `✘ <audit> failure` with expected vs.
+  found and the URL. Warnings print `⚠️`.
+- `.lighthouseci/**/manifest.json` has one entry per run (`url`, `summary`,
+  `isRepresentativeRun` for the median, and `htmlPath` / `jsonPath`).
+- Pull one audit from a JSON report:
+  `node -e "const r=require('<path>.report.json'); console.log(r.audits['largest-contentful-paint'])"`.
+- In CI, download the report artifact:
+  `gh run download <run-id> -n <artifact> -D "$SCRATCH/lh"`.
+
+## Variance
+
+CI runners are slower and noisier than a laptop. Simulated throttling makes scores
+mostly CPU-independent, but a page close to a budget can still flip. When CI fails
+and local passes, compare the failing metric across all runs first. A real regression
+shows in every run; noise shows in one.
+
+Never "fix" a flaky budget by adding runs, lowering the score, or re-running until
+green. Find what moved (the LCP element, render-blocking CSS, image weight, a layout
+shift) and fix that.
+
+## Prove an assertion can fail (mutation check)
+
+Mutate the site, not the config. Use a single run for speed, then restore from a saved
+copy (not `git checkout -- <file>`):
+
+| Mutation | Expected failure |
+|---|---|
+| an accent color below 4.5:1 contrast | `color-contrast` |
+| `noindex` on a normal page | `categories.seo` on that page |
+| "click here" link text | `link-text` |
+| a ~1.5 s main-thread block in an inline script | `categories.performance`, plus LCP and TBT warnings |
+| `console.error('x')` in an inline script | `errors-in-console` |
+
+Record the mutation and its result in the PR's test plan.
+
+## Don't
+
+- Upload to `temporary-public-storage`. It publishes reports at a public URL. Keep
+  reports on disk or in CI artifacts.
+- Audit the dev server.
+- Install a separate Chrome just for Lighthouse.

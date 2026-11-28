@@ -1,0 +1,106 @@
+---
+name: run-locally
+description: Start this repo's app (and any services it needs, like a database) locally, confirm it is actually serving, run a production build, and stop and clean up everything you started. Use before reporting any user-visible change complete, before backend tests that need a service, when tests fail with connection errors, and at the end of any session that started a server or service.
+---
+
+Read the **Run** section of `.claude/project-profile.md` first. It has this repo's
+start command, ready check, port, services, and quirks. If the profile is missing or
+the Run section is empty, use the `project-profile` skill to fill it in, or ask the
+user for the start command and URL. Don't guess.
+
+The rule throughout: **leave the machine the way you found it.** Anything already
+running belongs to the user; anything you start, you stop.
+
+## 1. Check what's already running
+
+```sh
+lsof -nP -iTCP:<port> -sTCP:LISTEN        # each port the profile lists
+```
+
+Also run the profile's status command if it has one (some dev servers run as detached
+daemons that outlive the shell that started them).
+
+- If something is already listening, it's the user's or an earlier turn's. Use it if
+  it's this app (run the ready check), and don't stop it later. If it's something else,
+  ask before doing anything.
+- Write down what was already running. Step 5 depends on it.
+
+## 2. Start services (only if the profile lists any)
+
+Start each one for this session only. Prefer the "run once" form over anything that
+registers it to start at login (for example `brew services run`, not `start`). Then wait
+on its ready check with a time limit:
+
+```sh
+for i in $(seq 60); do <ready-check> && break; sleep 0.5; done; <ready-check> || echo "NOT READY"
+```
+
+If a service was already running when you arrived, leave it running at the end and
+say so.
+
+## 3. Start the app
+
+Run the start command in the background with its output going to a log in the
+scratchpad (or `/tmp` if there's no scratchpad). Prefer the Bash tool's
+`run_in_background` so the harness owns the process. Otherwise:
+
+```sh
+<start-command> > "$LOG" 2>&1 &
+```
+
+Wait until it actually serves instead of sleeping a fixed time:
+
+```sh
+for i in $(seq 120); do curl -sf <url> >/dev/null && break; sleep 0.5; done
+curl -sf -o /dev/null -w '%{http_code}\n' <url>
+```
+
+If the ready check never passes:
+
+- Read the log before anything else. Most dev servers move to the next free port
+  when theirs is taken and print the real `Local:` URL there.
+- Some start commands exit right away because the server detached itself as a
+  daemon. The profile's Quirks line will say so. Use the status command, not the
+  exit code.
+- A first boot after a dependency change can take longer (dependency
+  re-optimization). Give it one more wait before calling it broken.
+
+Report the URL that actually served, not the default one.
+
+## 4. Production build
+
+Before calling a change done, run the profile's **Production build** command too. Dev
+servers skip things a build validates (type checks, content schemas, generated
+routes, sitemaps). If the profile says the build doesn't type-check, also run the
+types command from the **Test** section.
+
+## 5. Stop and clean up
+
+At the end of the work session, not between commands:
+
+1. Stop the app the way you started it: stop the background task, or use the
+   profile's stop command for daemonized servers.
+2. Check the port is free. Package-manager wrappers (`npm run`, `composer`) often fork
+   the real server as a child, so stopping the wrapper can leave the port bound. If it's
+   still bound **and you confirmed in step 1 that it was free**, stop that listener.
+   Never kill by port when you didn't start the process.
+3. Stop the services you started (not the ones that were already running) and clear
+   any state the profile says goes stale, such as per-worker test databases.
+4. Confirm nothing was left set to auto-start at login.
+
+In your final message, say what you stopped and what you left running.
+
+## Things that break a running server
+
+- **Installing dependencies under it.** `npm ci`, `composer install`, or switching to a
+  branch with different lockfiles replaces files out from under the server, and
+  bundlers often exit or keep serving stale output. Stop the app first and restart it
+  afterwards.
+- **Port collisions with test runners.** E2E and Lighthouse configs often bind their
+  own ports. Check the profile so a leftover dev server isn't mistaken for the server
+  under test.
+
+## Updating the profile
+
+If you hit a quirk that cost time and isn't in the profile (a hang, a port clash, a
+command that exits early), add one line under **Run → Quirks**.

@@ -1,0 +1,104 @@
+---
+name: dependency-upgrades
+description: Review and merge Dependabot PRs (security, grouped minor/patch, grouped major), clear audit findings (npm audit, composer audit, etc.), and run planned major upgrades one package at a time from the official upgrade guide. Use when a Dependabot PR or alert needs handling, when asked to "update dependencies" or fix audit findings, and when the plan schedules a major upgrade.
+---
+
+Read **Dependencies**, **Test**, and **Branching** in `.claude/project-profile.md` for
+the package managers, lockfiles, upgrade policy, held or pinned packages (and why),
+and the baseline command. Known traps for specific packages belong in the profile's
+**Dependencies** section, not here.
+
+A PR's checks only mean something once they've actually run. Confirm with
+`gh pr checks <n>`, and don't assume.
+
+## 1. Triage the PR
+
+```sh
+gh pr view <n> --json title,files,body -q '.title, (.files[].path)'
+gh pr checks <n>
+gh pr diff <n> --name-only
+gh pr diff <n> | awk '/^diff --git/{p = /(package|composer|pyproject)\.(json|toml)$/} p'   # constraint changes
+```
+
+| PR kind | Handling |
+|---|---|
+| Security update | First priority. Read the linked advisory, then step 2. If it's a major bump, also follow section 3 (guide, grep, config diff) on the Dependabot PR itself. |
+| Grouped minor/patch, no build tooling | Green checks plus a changelog skim, then merge (with the user's go-ahead). |
+| Grouped minor/patch touching build tooling or the framework (bundler, CSS tooling, framework packages, test runner) | Step 2, then merge. |
+| Grouped major | Don't merge a group of majors as is. Leave it open until it's scheduled, then follow section 3, one major per PR. |
+
+Don't let minor/patch PRs pile up. Dependabot stops opening PRs at its open-PR limit.
+
+## 2. Verify locally
+
+```sh
+gh pr checkout <n>
+<install from lockfiles exactly>     # npm ci, composer install, uv sync --frozen; never `npm install`
+<baseline from the profile> && <production build>
+```
+
+For tooling or framework changes, also run the app (`kit-dev:run-locally`) and use
+`kit-browser:browser-check` on the key pages. For CSS, UI-library, or build-tool bumps,
+use its before/after comparison against the base branch and read the diff.
+
+**Afterwards, go back to the previous branch and reinstall its dependencies.**
+Otherwise `node_modules/` and `vendor/` keep the PR's versions, and later test results
+won't match that branch's lockfiles.
+
+If something fails, don't patch around it on the Dependabot branch. Record why, then
+either split the fix into its own PR or tell Dependabot to skip it:
+`@dependabot ignore this minor version` (or `this major version`, `this dependency`).
+On grouped PRs, name the package: `@dependabot ignore <pkg> minor version`. Use
+`@dependabot rebase` to refresh a PR, or `@dependabot recreate` to start it over.
+These commands change over time, so check GitHub's docs if one isn't recognized.
+
+## 3. Major upgrades
+
+Do one major per PR, on a `chore/upgrade-<pkg>-<version>` branch, using
+`kit-dev:work-step` for the PR mechanics.
+
+1. **Read the official upgrade guide and changelog** for the target version before
+   changing anything. These versions are probably newer than your training data, so
+   don't upgrade from memory.
+2. **List what the guide says changes for this codebase.** Grep for each removed or
+   renamed API, config key, and middleware.
+3. **Bump only that package and its required companions** (for example a framework
+   plus its adapter, or a test runner plus its plugins).
+4. **Diff the repo's config against the package's new defaults**, read-only, and port
+   only what the guide requires. Never re-publish or overwrite config with `--force`,
+   which destroys the repo's customizations.
+5. **Regenerate generated files** (route types, codegen). Update snapshots only when
+   you understand the change, never blindly.
+6. **Run the full baseline**, in both parallel and serial modes if the suite has both,
+   plus a run-locally smoke check.
+7. **In the PR body**, link the upgrade guide, list each guide item and what it needed
+   here (or "not applicable"), and note deprecations left for later.
+
+Update the profile's stack line and **Dependencies** section when a major lands.
+
+## Watch for
+
+- **Alerts without PRs (yet).** Security PRs arrive in batches. For a large backlog,
+  compare `gh api --paginate 'repos/{owner}/{repo}/dependabot/alerts?state=open&per_page=100'`
+  with the open PRs. Cover the gap on a `chore/` branch with a targeted update (named
+  packages with their dependencies, never a bare update-everything) and
+  `npm audit fix` (never `--force`, which can downgrade). Confirm with the audit
+  commands.
+- **Several security PRs at once.** Lockfile changes to different packages usually
+  merge cleanly. Check `gh pr view <n> --json mergeable` after each merge instead of
+  waiting for rebases. To verify several at once, merge them into a throwaway branch
+  (`git fetch origin pull/<n>/head:pr-<n>`), and only test them one at a time if the
+  combined run fails.
+- **"The dependabot.yml entry that created this PR has been deleted."** After a
+  config change, older PRs can't be rebased. Close them, and Dependabot re-creates any
+  that are still needed.
+- **Lockfile-only churn.** A PR that rewrites most of a lockfile for a few patches
+  usually means a lockfile-format or package-manager version change. Compare versions
+  before merging.
+- **Native optional packages** (rollup, lightningcss, and similar platform binaries).
+  If a tooling bump breaks CI with a missing native binding, update those pins in the
+  same PR.
+- **`@playwright/test` bumps** need `npx playwright install chromium` locally, because
+  each version pins its own browser build.
+- **Ignore rules** can also suppress security updates. Prefer leaving majors open over
+  ignoring them in config.

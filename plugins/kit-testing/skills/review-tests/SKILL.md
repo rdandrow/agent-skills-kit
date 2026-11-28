@@ -1,0 +1,148 @@
+---
+name: review-tests
+description: Decide whether a branch's tests (unit, feature, or e2e) can be trusted. Check that they assert intended behavior rather than whatever the code happens to do, prove each new or changed test can fail (manual mutation plus any mutation-testing tool), map coverage through refactors and deletions, catch flakiness, and spot traps that future content will spring. Use after /code-review on any branch that changes tests, before rewriting or deleting tests, and for test-suite audits.
+---
+
+`/code-review` reads code for bugs and linters enforce style. This review answers what
+neither can: **would these tests catch a real regression?** You have to run things;
+reading the diff isn't enough.
+
+Read the **Test** and **Branching** sections of `.claude/project-profile.md` for the
+runners, single-test commands, test directories, mutation tool, and base branch. Load
+the profile's **Conventions skill** if it names one.
+
+Work in the scratchpad (`$SCRATCH` below). When you finish, `git status --short` must
+show only intended changes: no scratch specs, mutated sources, or stashes.
+
+## 0. Scope
+
+- **Branch:** `git diff --stat <base>...HEAD -- <test dirs> <source dirs> <test config>`.
+  For a stacked branch, `<base>` is the parent branch. If no tests changed, say so and
+  stop.
+- **Audit:** the directories the user or plan names.
+
+Save the current test list: `vitest list`, `pest --list-tests`,
+`playwright test --list`, `pytest --collect-only -q`, or the profile's equivalent →
+`$SCRATCH/after.txt`.
+
+## 1. Intended vs. current behavior
+
+For each test in scope, read the name and the assertions and ask: is this what the
+product *should* do, or just what the code happens to do? Red flags:
+
+- Authorization tests asserting "everyone can".
+- Tests that mock the very thing they claim to test.
+- Snapshots generated from the code rather than from a spec.
+- Assertions only on status 200, "renders", or "has prop", with nothing about content
+  or side effects.
+- Security-relevant behavior with no negative case (a guest, a lower role, another
+  user's resource).
+- Expectations hardcoded when they should come from the source (titles, counts, URLs).
+
+List every questionable test with the behavior you think was intended. When it isn't
+clear, ask the user. Don't quietly change expectations.
+
+## 2. Can each test fail? (mutation)
+
+**Manual mutation, for every new or changed test.** Break the *app* behavior the test
+claims to check, not the test itself:
+
+| Test asserts | Mutation |
+|---|---|
+| forbidden / redirect for a role | delete the policy check or middleware |
+| validation error | remove the rule |
+| an element, link, label, or prop exists | remove or rename it at its source |
+| an attribute or state (`aria-current`, `href`, `noindex`) | change the logic that sets it |
+| build output (sitemap, robots, generated files) | remove the integration or file |
+| cache invalidation / side effect | comment out the hook that does it |
+| state logic (store, composable, reducer) | change the update logic |
+| CSS or reduced-motion behavior | delete the rule |
+
+Procedure:
+
+1. Copy each file to `$SCRATCH` **before its first mutation**. Keep one backup per
+   file. If you mutate the same file twice, a second copy would capture the
+   already-mutated version.
+2. Mutate, then run only the relevant test with the single-test command from the
+   profile.
+3. Restore from the backup (never `git checkout -- <file>`), then confirm with
+   `git diff <source dirs>`, which should show nothing.
+
+When builds are slow (e2e against a production build), batch related mutations into
+one run, restoring each from its own backup.
+
+For **content-derived expectations**, do a control run first: change only the content
+(flip a flag, edit a title) and confirm everything still passes, which proves the
+expectation follows the source. Then add the code mutation and confirm the test fails.
+
+A test that still passes under its mutation is vacuous. That's the most important
+finding this review can produce. Covering every new test with at least one mutation
+matters more than trying many mutations on one test.
+
+**Automated mutation, for audits.** If the profile lists a mutation tool (Stryker,
+Infection, `pest --mutate`, mutmut, ...), scope it to one module or namespace to keep
+runs short. Confirm it actually runs against this test framework before trusting its
+score. Escaped mutants in auth, policy, or middleware code are findings. Elsewhere,
+judge case by case.
+
+## 3. Coverage kept (refactors and deletions)
+
+When a branch deletes or rewrites tests, list the base's tests from a temporary
+worktree so your working tree is never touched:
+
+```sh
+git worktree add --detach "$SCRATCH/base" <base>
+ln -s "$PWD/node_modules" "$SCRATCH/base/node_modules"   # and/or vendor/, .venv/
+(cd "$SCRATCH/base" && <list-tests command>) > "$SCRATCH/before.txt"
+git worktree remove --force "$SCRATCH/base"
+```
+
+Map **every** removed or rewritten test to the new test(s) that cover the same
+behavior, and put the mapping in the report as a table. Match on what's asserted, not
+on names, since titles change in refactors. Old behavior with no new home is a
+finding, unless the PR drops it on purpose and says why.
+
+## 4. Flakiness
+
+Repeat the changed tests:
+
+```sh
+npx playwright test <files> --repeat-each=10 --workers=4
+for i in $(seq 10); do <single-test command> || break; done   # runners without a repeat flag
+```
+
+If the suite runs in parallel, also run it serially once (and the reverse), since
+isolation bugs often show up in only one mode. Usual causes: real clock or `now()`
+without freezing time, state leaking between tests (cache, globals, DB rows), queries
+with no explicit ordering, random fixture data, and reads that don't retry while the UI
+is still settling.
+
+Any failure is a finding. Fix it without hard waits, retries, or looser assertions
+(`kit-testing:playwright-debug` covers e2e diagnosis).
+
+## 5. Requirements and future-content traps
+
+- If the plan has explicit testing requirements or acceptance criteria, check the
+  *suite* (not just the diff) against them. List what's covered, by which test, and
+  what's still due in a later item. A requirement whose item is already done but has no
+  test is a finding.
+- Ask "what breaks when real content arrives?" Look for locators a new element would
+  make ambiguous, position-based matching (`first()`, `nth()`), loops or filters that
+  could yield zero items without anything failing, and lint rules the conventions
+  claim but the config doesn't enforce. To test the lint, put a scratch test with the
+  forbidden pattern through the linter, then delete it.
+
+## 6. Report
+
+Fix confirmed findings in follow-up commits and re-run the baseline, or record why a
+finding is accepted. Then add this to the PR body:
+
+```markdown
+## Test review (`review-tests`)
+- Intent: N tests checked; <questionable tests and resolution>
+- Mutation: K tests checked; <mutations>; <vacuous tests found and fixed>
+- Mutation tool (if run): <scope>, score X%, <escaped mutants and resolution>
+- Coverage: N old → M new; <mapping, or "no tests removed">
+- Flakiness: <repeat results>
+- Requirements: <covered>; pending: <list>
+```
