@@ -1,0 +1,93 @@
+# Project profile
+
+<!--
+The kit's own profile: this repo uses its published plugins (kit-dev, kit-ci) to
+manage itself. Facts about THIS repo only; rules for writing kit skills live in
+CLAUDE.md.
+-->
+
+## Stack
+
+A Claude Code plugin marketplace: Markdown skills, JSON manifests, and two Bash scripts.
+No app, no build. `package.json` exists only to pin the Claude Code CLI used for plugin
+validation.
+
+## Run
+
+- **Start:** n/a (nothing to serve)
+- **Ready check:** n/a
+- **Port:** n/a
+- **Status / stop:** n/a
+- **Services:** n/a
+- **Production build:** n/a
+- **Quirks:** to try plugin changes in a consuming repo before release, run
+  `/plugin marketplace add ~/code/agent-skills-kit` there, then `/reload-plugins`.
+
+## Test
+
+- **Baseline (all gates):** `scripts/check.sh`. Locally it skips ShellCheck or
+  `claude` with a warning if they're missing; with `CI=1` a missing tool is an error.
+  ShellCheck isn't installed globally on the author's machine. Use a scratchpad venv
+  (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`) and put its `bin`
+  on `PATH`.
+- **Unit / one test:** n/a. Scripts are tested against throwaway repos in the
+  scratchpad, one case per behavior the change claims (see `CLAUDE.md`).
+- **E2E:** n/a
+- **Types / lint / format:** ShellCheck through `scripts/check.sh`
+- **Generated code:** n/a
+- **Mutation testing:** plant the failure the check claims to catch (a machine path,
+  a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,
+  and confirm `scripts/check.sh` fails with the right message.
+- **Test locations:** n/a
+
+## Plan
+
+- **Source of work:** requests from the user, harvests (`.claude/skills/harvest/`),
+  and **Kit candidates** in consuming repos' profiles.
+- **Picking the next item:** ask the user, or run a harvest.
+- **Done when:** the PR's test plan is complete and `Kit checks` is green.
+- **Conventions skill:** n/a. Kit authoring rules are in `CLAUDE.md`.
+
+## Branching
+
+- **Base branch:** `main`, protected by a ruleset: PR required, `Kit checks` must pass,
+  and the branch must be up to date. No bypass.
+- **Branch names:** `feature/<slug>`, `chore/<slug>`, `chore/harvest-<YYYY-MM-DD>`
+- **Merge method:** merge commits
+- **Stacked PRs:** allowed. Retarget to `main` after the parent merges.
+- **PR body:** Summary, then a Test plan recording `scripts/check.sh`, the
+  `/code-review` level and every finding with its resolution, scratch-repo tests for
+  scripts, and the `Kit checks` run. **Never name a consuming repo.** This repo is
+  public.
+
+## Browser
+
+- **Harness:** n/a
+- **URLs / accounts:** n/a
+- **Viewports / themes:** n/a
+- **Stale-build guard:** n/a
+- **PR screenshots:** n/a
+- **Tool quirks:** n/a
+
+## CI
+
+- **Workflows:** `.github/workflows/ci.yml` runs one job, `Kit checks`, on PRs, pushes
+  to `main`, and manual dispatch. It does `npm ci` (the pinned CLI), then
+  `scripts/check.sh` with `CI` set. It takes about 15 s.
+- **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
+  the ruleset.
+- **Lighthouse / perf budgets:** n/a
+
+## Dependencies
+
+- **Package managers / lockfiles:** npm (`package-lock.json`), dev tooling only
+- **Upgrade policy:** Dependabot monthly for GitHub Actions (grouped) and npm. Every PR
+  goes through `kit-ci:dependency-upgrades` before merge. The CLI pin is a tool that
+  runs checks, so diff the validator output between the old and new versions.
+- **Held packages:** none
+- **Tooling traps:** the strict "up to date" rule makes Dependabot PRs go stale after
+  any merge. Refresh them with `@dependabot rebase`, never "Update branch".
+
+## Kit candidates
+
+n/a. This is the kit; lessons go straight into kit PRs.

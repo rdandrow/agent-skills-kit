@@ -73,6 +73,22 @@ comments, a read-only token, a timeout, Node from `.nvmrc`, and npm caching.
 Dependabot bumps the action pins and the CLI pin monthly. The job name is the
 required-check name, so rename it only together with the `main` ruleset.
 
+## Dependabot PRs
+
+Green CI isn't enough. Before merging any Dependabot PR, run
+`kit-ci:dependency-upgrades` (this repo enables the kit's own `kit-dev` and `kit-ci`
+plugins, see `.claude/settings.json`). Post its triage as a PR comment. For the Claude
+Code CLI pin, which runs the checks, run the old and new versions on every target and
+diff the full output. If a PR goes out of date after another merge, comment
+`@dependabot rebase`.
+
+## Using the kit on itself
+
+`.claude/settings.json` declares this repo's own marketplace (from GitHub, so it uses
+the **released** kit) and enables `kit-dev` and `kit-ci`. Those skills read
+`.claude/project-profile.md`, which is the kit's own profile. To try unreleased changes,
+point a consuming repo at the local checkout (see "Developing against a real repo").
+
 ## Releasing
 
 - Bump `version` in the plugin's `plugin.json` for any change to that plugin (semver:
