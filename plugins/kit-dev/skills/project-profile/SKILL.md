@@ -34,7 +34,9 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
    `claude plugin install <plugin>@agent-skills-kit --scope project` (safe to rerun), or
    have the user run `/plugin`. `claude plugin list` shows project-scope installs from
    every project, so it can't confirm this one. The install command may reorder
-   `.claude/settings.json`: if the content is unchanged, restore the file.
+   `.claude/settings.json`. Copy the file to the scratchpad first; afterwards, if the
+   parsed content is unchanged, copy it back (never `git checkout` it, which would also
+   discard the user's uncommitted edits).
 
 ## Update
 

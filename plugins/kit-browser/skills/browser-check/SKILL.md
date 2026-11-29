@@ -84,8 +84,8 @@ Use this for dependency PRs, CSS and layout changes, and refactors that shouldn'
 change the look.
 
 1. **Baseline:** check out the base branch in a throwaway worktree in the scratchpad.
-   Apply the profile's **Run → Worktree setup** (gitignored files, generated code,
-   marker files), then install dependencies there for real. **Don't symlink dependency directories** whose
+   Apply the profile's **Run → Worktree setup** in its order (files to copy, then a
+   real install of dependencies, then generated code and marker files). **Don't symlink dependency directories** whose
    tools resolve paths from their real location (Composer's `vendor/` is the known
    case), or the "before" server ends up running the branch's code. Build it, then
    serve it on a different port from the branch (background task), and wait on a

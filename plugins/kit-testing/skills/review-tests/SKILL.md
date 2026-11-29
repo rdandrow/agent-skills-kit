@@ -7,7 +7,7 @@ description: Decide whether a branch's tests (unit, feature, or e2e) can be trus
 neither can: **would these tests catch a real regression?** You have to run things;
 reading the diff isn't enough.
 
-Read the **Test** and **Branching** sections of `.claude/project-profile.md` for the
+Read the **Test**, **Branching**, and **Run** (for **Worktree setup**) sections of `.claude/project-profile.md` for the
 runners, single-test commands, test directories, mutation tool, and base branch. Load
 the profile's **Conventions skill** if it names one.
 
@@ -92,11 +92,14 @@ worktree so your working tree is never touched:
 
 ```sh
 git worktree add --detach "$SCRATCH/base" <base>
-(cd "$SCRATCH/base" && <install from lockfiles> >/dev/null && <list-tests command> > "$SCRATCH/before.txt")
+(cd "$SCRATCH/base" && <worktree setup: copy files> && <install from lockfiles> >/dev/null \
+  && <worktree setup: generate> && <list-tests command> > "$SCRATCH/before.txt") || echo "BASE LISTING FAILED"
 git worktree remove --force "$SCRATCH/base"
 ```
 
-Apply the profile's **Run → Worktree setup** first. **Don't symlink dependency
+The `<worktree setup>` steps come from the profile's **Run → Worktree setup**. If the
+base listing fails, fix the setup and rerun; never compare against a missing or empty
+`before.txt`. **Don't symlink dependency
 directories in** to save the install. Some tools resolve paths from a directory's real
 location (Composer's `vendor/` autoloads `App\` and `Tests\` from the original
 checkout), so the "base" run would load the branch's code and a removed test could look

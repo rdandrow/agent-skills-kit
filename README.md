@@ -37,8 +37,7 @@ repo's own local skills.
    {
      "extraKnownMarketplaces": {
        "agent-skills-kit": {
-         "source": { "source": "github", "repo": "rdandrow/agent-skills-kit" },
-         "autoUpdate": true
+         "source": { "source": "github", "repo": "rdandrow/agent-skills-kit" }
        }
      },
      "enabledPlugins": {
@@ -78,11 +77,11 @@ To install for yourself only (every repo), use
 Each plugin is versioned separately in its `plugin.json`. A change reaches a repo only
 when that plugin's version is bumped.
 
-- **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin`.
-  Third-party marketplaces default to off. With it on, Claude Code picks up new
-  versions in the background, and `"autoUpdate": true` in the repo's settings (above)
-  does the same for anyone else who opens the repo. Open sessions need a restart or
-  `/reload-plugins`.
+- **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin` →
+  **Marketplaces**. Third-party marketplaces default to off, and it's a per-person
+  setting: Claude Code's docs only document `"autoUpdate": true` in admin-managed
+  settings, not in a repo's committed settings. With it on, new versions arrive in
+  the background. Open sessions need a restart or `/reload-plugins`.
 - **Or update by hand:** `/plugin marketplace update agent-skills-kit`.
 - **A new plugin** never arrives on its own. Each repo opts in by adding it to
   `enabledPlugins`.

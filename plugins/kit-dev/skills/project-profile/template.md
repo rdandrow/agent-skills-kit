@@ -17,10 +17,10 @@ rather than deleting the section, so skills can tell "not applicable" from
 - **Start:** <!-- e.g. `npm run dev`; note whether it stays in the foreground -->
 - **Ready check:** <!-- e.g. `curl -sf http://localhost:5173/` -->
 - **Port:** <!-- default port, and whether it falls back to the next free one -->
-- **Status / stop:** <!-- e.g. a status command, or "stop the background task; npm forks a child, so free the port too" -->
+- **Status / stop:** <!-- for EACH server (dev, preview, ...): a status command if it can run detached, and how to stop it, e.g. "stop the background task; npm forks a child, so free the port too" -->
 - **Services:** <!-- databases, queues, etc. with start/ready/stop commands; "n/a" if none -->
 - **Production build:** <!-- e.g. `npm run build`; anything only validated at build time -->
-- **Worktree setup:** <!-- what a fresh `git worktree` of this repo needs before install and baseline: gitignored files to copy (`.env`), code to generate, dev-server marker files to remove, and directories that must never be symlinked in (e.g. Composer's `vendor/`); "n/a" if a plain install is enough -->
+- **Worktree setup:** <!-- what a fresh `git worktree` of this repo needs. Before install: gitignored files to copy (`.env`). After install, before the baseline: code to generate, dev-server marker files to remove. Also and directories that must never be symlinked in (e.g. Composer's `vendor/`); "n/a" if a plain install is enough -->
 - **Quirks:** <!-- things that have bitten agents before -->
 
 ## Test

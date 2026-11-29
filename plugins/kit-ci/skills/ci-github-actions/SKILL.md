@@ -54,15 +54,18 @@ any such file is tracked:
 - name: No private documents tracked
   run: |
     files=$(git ls-files -- ':(icase)*.pdf' 'docs/private/*') || exit 1
-    files=$(printf '%s\n' "$files" | grep -vxF 'public/allowed.pdf' || true)
+    files=$(printf '%s\n' "$files" | grep -vxF 'public/allowed.pdf') || [ $? -eq 1 ]
     if [ -n "$files" ]; then echo "Tracked private files:"; echo "$files"; exit 1; fi
 ```
 
 - In a plain pathspec (no `:(glob)` magic), `*` also matches `/`, so `'*.pdf'` catches
   `docs/a/b.pdf` and `'docs/private/*'` catches files in subfolders. `:(icase)` catches
-  `.PDF`. Mirror it in `.gitignore` with
-  `*.[pP][dD][fF]`.
-- `|| exit 1` keeps a failing `git ls-files` from passing as "nothing found".
+  `.PDF`. Mirror every pathspec in `.gitignore`, so a plain `git add .` never stages
+  them: `*.[pP][dD][fF]`, `/docs/private/`, and `!/public/allowed.pdf` for the
+  allowlist.
+- `|| exit 1` keeps a failing `git ls-files` from passing as "nothing found", and
+  `|| [ $? -eq 1 ]` does the same for `grep`: 1 means no lines left (clean), 2 is an
+  error. Both forms survive the `bash -e -o pipefail` that GitHub runs steps with.
 - Allowlist intended files exactly (`grep -vxF`), never with a pattern.
 - Prove it fails: commit a dummy file on a `TEMP:` commit, or run the step locally
   after `git add -f`.

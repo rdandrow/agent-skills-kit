@@ -14,15 +14,18 @@ running belongs to the user; anything you start, you stop.
 ## 1. Check what's already running
 
 ```sh
-lsof -nP -iTCP:<port> -sTCP:LISTEN || echo "free"   # each port the profile lists, services too
+lsof -nP -iTCP:<port> -sTCP:LISTEN || echo "no listener visible"   # each port the profile lists, services too
 ```
 
-`lsof` exits 1 when nothing is listening. That's the good outcome, not an error, which
-is why the `|| echo "free"` is there.
+`lsof` exits 1 when it finds nothing, which is the outcome you want, not an error. But
+"nothing visible" isn't proof the port is free: without root, `lsof` may not show
+sockets owned by other users (a system database, a root-owned container proxy), and a
+missing `lsof` also exits non-zero. Before treating a port as free, confirm with the
+ready check or `nc -z 127.0.0.1 <port>` that nothing answers.
 
 Also run each service's ready check (a database that's already up belongs to the user),
-and the profile's status command for **every** server command it lists, not just the
-dev server. Some frameworks detach preview servers into daemons too, when an agent runs
+and the profile's **Status / stop** command for **every** server it lists (dev,
+preview, anything else), not just the dev server. Some frameworks detach preview servers into daemons too, when an agent runs
 them, and those outlive the shell that started them.
 
 - If something is already listening, it's the user's or an earlier turn's. Use it if
@@ -61,10 +64,14 @@ Wait until it actually serves instead of sleeping a fixed time. One command, so 
 works under strict permission rules:
 
 ```sh
-curl --retry 60 --retry-delay 1 --retry-connrefused -sf -o /dev/null -w '%{http_code}\n' <url>
+curl --retry 60 --retry-delay 1 --retry-connrefused --max-time 5 --retry-max-time 120 \
+  -sf -o /dev/null -w '%{http_code}\n' <url>
 ```
 
-`--retry-connrefused` is what makes it wait for a server that isn't listening yet.
+`--retry-connrefused` makes it wait for a server that isn't listening yet. `--max-time`
+stops one attempt from hanging on a server that accepts the connection but never
+answers, and `--retry-max-time` caps the whole wait. Raise them if the profile says the
+first boot is slow.
 
 If the ready check never passes:
 
