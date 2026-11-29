@@ -42,15 +42,10 @@ done
 # The profile contract (see scripts/skill-contract.awk): profile references resolve to
 # template.md, every section a skill uses is named in its opening, and cross-plugin
 # skill references are namespaced and exist.
-plugin_skills=() skill_ids=()
-for skill in plugins/*/skills/*/SKILL.md; do
-	[ -f "$skill" ] || continue
-	plugin_skills+=("$skill")
-	p=${skill#plugins/}; p=${p%%/*}
-	skill_ids+=("$p:$(basename "$(dirname "$skill")")")
-done
+plugin_skills=()
+for skill in plugins/*/skills/*/SKILL.md; do [ -f "$skill" ] && plugin_skills+=("$skill"); done
 if [ ${#plugin_skills[@]} -gt 0 ]; then
-	awk -v skills="${skill_ids[*]}" -f scripts/skill-contract.awk \
+	awk -f scripts/skill-contract.awk \
 		plugins/kit-dev/skills/project-profile/template.md "${plugin_skills[@]}" \
 		|| err "profile contract problems (above)"
 fi

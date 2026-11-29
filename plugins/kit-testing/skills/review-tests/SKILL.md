@@ -9,7 +9,7 @@ reading the diff isn't enough.
 
 Read the **Test**, **Branching**, and **Run** (for **Worktree setup**) sections of `.claude/project-profile.md` for the
 runners, single-test commands, test directories, mutation tool, and base branch. Load
-the profile's **Conventions skill** if it names one.
+the skill named on the profile's **Plan → Conventions skill** line, if there is one.
 
 Work in the scratchpad (`$SCRATCH` below). When you finish, `git status --short` must
 show only intended changes: no scratch specs, mutated sources, or stashes.

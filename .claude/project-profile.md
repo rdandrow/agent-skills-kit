@@ -57,8 +57,9 @@ validation.
 - **Merge method:** merge commits
 - **Stacked PRs:** allowed. Retarget to `main` after the parent merges.
 - **PR body:** Summary, then a Test plan recording `scripts/check.sh`, the
-  `/code-review` level and every finding with its resolution, scratch-repo tests for
-  scripts, and the `Kit checks` run. **Never name a consuming repo.** This repo is
+  `/code-review` level and every finding with its resolution, the other-files search
+  for each changed topic (CLAUDE.md "Before opening a PR" step 3), scratch-repo tests
+  for scripts, and the `Kit checks` run. **Never name a consuming repo.** This repo is
   public.
 
 ## Browser

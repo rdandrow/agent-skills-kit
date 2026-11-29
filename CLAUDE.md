@@ -51,8 +51,9 @@ here spreads. Each PR needs the following, in this order:
 3. **Search the other skills for the same topic.** Each review reads one diff, so it
    misses a contradiction with a skill the branch didn't touch (one skill once said to
    symlink a dependency directory into a worktree while another forbade it). For each
-   tool, command, or rule the branch changes, `grep -rn '<topic>' plugins/` and make the
-   other skills agree, or cross-reference the one that owns it.
+   tool, command, or rule the branch changes, search the whole repo (`git grep -n '<topic>'`,
+   which covers `.claude/`, `CLAUDE.md`, and the README too) and make the other files
+   agree, or cross-reference the one that owns it.
 4. **The PR's test plan** records the check run, the review level, and each finding
    with how it was resolved (or why it was rejected), and the step 3 search.
 5. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
