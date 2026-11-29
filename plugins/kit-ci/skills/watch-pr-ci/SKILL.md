@@ -66,7 +66,7 @@ gh run download "$RUN" -n <artifact> -D "$SCRATCH/<artifact>-$RUN"
 |---|---|---|
 | **Real failure** | Reproduces locally with `CI=1 <command>`. The assertion names app behavior | Fix the cause with the matching skill (`kit-testing:playwright-debug`, `lighthouse-ci`, `ci-github-actions`). Commit, run the local baseline, push, go back to step 1 |
 | **CI-only real failure** | Doesn't reproduce locally, but fails the same way every run (Linux fonts, case-sensitive paths, timezone, runner speed) | Same as a real failure, because CI is the truth here. See "passes locally, fails in CI" in `ci-github-actions` |
-| **Flaky test** | Marked flaky (passed on retry), or different failures across runs | A bug to fix (`--repeat-each`, `playwright-debug`), not something to re-run away. Report it even if the run went green on retry |
+| **Flaky test** | Marked flaky (passed on retry), or different failures across runs | A bug to fix (`--repeat-each`, `kit-testing:playwright-debug` if it's enabled), not something to re-run away. Report it even if the run went green on retry |
 | **Infrastructure** | Registry or apt 5xx, action download errors, lost runner, timeout with no test output | One `gh run rerun "$RUN" --failed`, and say so in the PR. If it fails the same way again, stop and report |
 | **Invalid workflow** | Fails within seconds with "Invalid workflow file", or no jobs | Fix the YAML or expression (`ci-github-actions`) |
 

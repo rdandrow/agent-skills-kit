@@ -3,8 +3,9 @@ name: playwright-debug
 description: Diagnose failing or flaky Playwright e2e tests. Read the failure, reproduce one test, use traces and the HTML report, check for flakiness with --repeat-each, and fix the root cause without adding hard waits, retries, or looser assertions. Use when the e2e suite fails, a test passes intermittently, or a locator times out.
 ---
 
-Read **Test → E2E** in `.claude/project-profile.md`. It tells you whether the suite runs
-against a dev server or a production build, and on which port. A stale build or a
+Read **Test → E2E** in `.claude/project-profile.md`: it tells you whether the suite
+runs against a dev server or a production build, and on which port. Also read **Run**
+for known server quirks. A stale build or a
 leftover server on that port is the first thing to rule out.
 
 ## 1. Read the failure first
@@ -84,4 +85,4 @@ If the **app** is wrong and the test is right, fix the app test-first
 
 Re-run the single test, then the whole suite, then lint. If you touched a page object
 or fixture, run every spec, since they share it. If this cost real time and the cause
-was environmental, add a line to the profile's **Quirks**.
+was environmental, add a line to the profile's **Run → Quirks**.

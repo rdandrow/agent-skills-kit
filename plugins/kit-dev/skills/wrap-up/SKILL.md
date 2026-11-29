@@ -8,7 +8,7 @@ way you found it, the repo state is clear, and anything learned the hard way is 
 down where the next session will find it.
 
 Read `.claude/project-profile.md` first: **Run** (what to stop), **Branching** (base
-branch), and the **Kit candidates** section. If the profile is missing, do the cleanup
+branch), **Plan** (its **Conventions skill** line), and the **Kit candidates** section. If the profile is missing, do the cleanup
 and handoff anyway, and offer to create it with the `project-profile` skill.
 
 **Don't commit, push, or open PRs during wrap-up unless the user says to.** Wrap-up
