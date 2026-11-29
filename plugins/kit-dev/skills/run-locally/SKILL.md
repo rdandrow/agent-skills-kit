@@ -14,11 +14,19 @@ running belongs to the user; anything you start, you stop.
 ## 1. Check what's already running
 
 ```sh
-lsof -nP -iTCP:<port> -sTCP:LISTEN        # each port the profile lists
+lsof -nP -iTCP:<port> -sTCP:LISTEN || echo "no listener visible"   # each port the profile lists, services too
 ```
 
-Also run the profile's status command if it has one (some dev servers run as detached
-daemons that outlive the shell that started them).
+`lsof` exits 1 when it finds nothing, which is the outcome you want, not an error. But
+"nothing visible" isn't proof the port is free: without root, `lsof` may not show
+sockets owned by other users (a system database, a root-owned container proxy), and a
+missing `lsof` also exits non-zero. Before treating a port as free, confirm with the
+ready check or `nc -z 127.0.0.1 <port>` that nothing answers.
+
+Also run each service's ready check (a database that's already up belongs to the user),
+and the profile's **Status / stop** command for **every** server it lists (dev,
+preview, anything else), not just the dev server. Some frameworks detach preview servers into daemons too, when an agent runs
+them, and those outlive the shell that started them.
 
 - If something is already listening, it's the user's or an earlier turn's. Use it if
   it's this app (run the ready check), and don't stop it later. If it's something else,
@@ -35,6 +43,10 @@ on its ready check with a time limit:
 for i in $(seq 60); do <ready-check> && break; sleep 0.5; done; <ready-check> || echo "NOT READY"
 ```
 
+A loop like this is a compound command, so sessions with strict permissions may block it
+or prompt for it. Prefer a single command when the tool can retry on its own (see the
+`curl` form in step 3).
+
 If a service was already running when you arrived, leave it running at the end and
 say so.
 
@@ -48,12 +60,18 @@ scratchpad (or `/tmp` if there's no scratchpad). Prefer the Bash tool's
 <start-command> > "$LOG" 2>&1 &
 ```
 
-Wait until it actually serves instead of sleeping a fixed time:
+Wait until it actually serves instead of sleeping a fixed time. One command, so it
+works under strict permission rules:
 
 ```sh
-for i in $(seq 120); do curl -sf <url> >/dev/null && break; sleep 0.5; done
-curl -sf -o /dev/null -w '%{http_code}\n' <url>
+curl --retry 60 --retry-delay 1 --retry-connrefused --max-time 5 --retry-max-time 120 \
+  -sf -o /dev/null -w '%{http_code}\n' <url>
 ```
+
+`--retry-connrefused` makes it wait for a server that isn't listening yet. `--max-time`
+stops one attempt from hanging on a server that accepts the connection but never
+answers, and `--retry-max-time` caps the whole wait. Raise them if the profile says the
+first boot is slow.
 
 If the ready check never passes:
 

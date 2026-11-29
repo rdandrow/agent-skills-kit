@@ -1,6 +1,6 @@
 {
   "name": "kit-testing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Test trust and Playwright e2e: prove tests can fail, keep coverage, debug flaky specs.",
   "author": { "name": "rdandrow" },
   "repository": "https://github.com/rdandrow/agent-skills-kit",

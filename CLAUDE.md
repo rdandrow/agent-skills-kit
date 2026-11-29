@@ -84,7 +84,8 @@ section.
 
 `.claude/settings.json` declares this repo's own marketplace from GitHub and enables
 `kit-dev` and `kit-ci`. A GitHub source with no ref tracks `main`, so this repo runs the
-kit **as merged**, not the working tree and not a release tag. Those skills read
+kit **as merged**, not the working tree and not a release tag, and only once the
+plugin's version is bumped: an unbumped change on `main` doesn't reach this repo either. Those skills read
 `.claude/project-profile.md`, the kit's own profile.
 
 ## Releasing
@@ -93,7 +94,9 @@ kit **as merged**, not the working tree and not a release tag. Those skills read
   a renamed profile heading or a removed skill is a major change).
 - `scripts/check.sh`, then commit, then `claude plugin tag plugins/<plugin>` to create
   the `<plugin>--v<version>` tag.
-- Consumers pick up changes with `/plugin marketplace update agent-skills-kit`.
+- Consumers with auto-update on get the new version in the background. Others run
+  `/plugin marketplace update agent-skills-kit`. A change without a version bump
+  reaches no one.
 
 ## Harvesting from consuming repos
 

@@ -23,7 +23,20 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 5. Write `n/a` for sections that don't apply. Leave an HTML comment where you need the
    user's answer, then ask them about all of those in one message.
 6. No secrets, tokens, or passwords. Point to where they live (`.env`, a keychain
-   entry) instead.
+   entry) instead. No absolute machine paths (a file in someone's home or Documents
+   folder) either: they leak personal details and break on every other machine. Use
+   repo-relative paths, and put documents the repo depends on inside it (gitignored if
+   private).
+7. **Check that the kit plugins are installed for this project**, not just enabled.
+   `enabledPlugins` in `.claude/settings.json` doesn't install anything, and an
+   enabled plugin that isn't installed fails silently: its skills don't appear, and
+   calling one gives `Unknown skill: kit-dev:work-step`. For each enabled plugin, run
+   `claude plugin install <plugin>@agent-skills-kit --scope project` (safe to rerun), or
+   have the user run `/plugin`. `claude plugin list` shows project-scope installs from
+   every project, so it can't confirm this one. The install command may reorder
+   `.claude/settings.json`. Copy the file to the scratchpad first; afterwards, if the
+   parsed content is unchanged, copy it back (never `git checkout` it, which would also
+   discard the user's uncommitted edits).
 
 ## Update
 

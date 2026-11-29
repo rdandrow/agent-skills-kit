@@ -43,6 +43,33 @@ can fail.
 - Write human-readable results (coverage, scores) to `$GITHUB_STEP_SUMMARY` from a
   small, unit-tested script, not inline shell.
 
+## Guard files that must never be tracked
+
+When a repo keeps private material next to its code (handoff documents, exported PDFs,
+personal notes), `.gitignore` alone isn't enough: `git add -f`, or a file committed
+before the rule existed, gets past it. Back the ignore rule with a CI step that fails if
+any such file is tracked:
+
+```yaml
+- name: No private documents tracked
+  run: |
+    files=$(git ls-files -- ':(icase)*.pdf' 'docs/private/*') || exit 1
+    files=$(printf '%s\n' "$files" | grep -vxF 'public/allowed.pdf') || [ $? -eq 1 ]
+    if [ -n "$files" ]; then echo "Tracked private files:"; echo "$files"; exit 1; fi
+```
+
+- In a plain pathspec (no `:(glob)` magic), `*` also matches `/`, so `'*.pdf'` catches
+  `docs/a/b.pdf` and `'docs/private/*'` catches files in subfolders. `:(icase)` catches
+  `.PDF`. Mirror every pathspec in `.gitignore`, so a plain `git add .` never stages
+  them: `*.[pP][dD][fF]`, `/docs/private/`, and `!/public/allowed.pdf` for the
+  allowlist.
+- `|| exit 1` keeps a failing `git ls-files` from passing as "nothing found", and
+  `|| [ $? -eq 1 ]` does the same for `grep`: 1 means no lines left (clean), 2 is an
+  error. Both forms survive the `bash -e -o pipefail` that GitHub runs steps with.
+- Allowlist intended files exactly (`grep -vxF`), never with a pattern.
+- Prove it fails: commit a dummy file on a `TEMP:` commit, or run the step locally
+  after `git add -f`.
+
 ## CI-only behavior in configs
 
 Test configs usually key off `process.env.CI`: `forbidOnly`, retries, CI reporters.

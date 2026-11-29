@@ -1,9 +1,9 @@
 ---
 name: dependency-upgrades
-description: Review and merge Dependabot PRs (security, grouped minor/patch, grouped major), clear audit findings (npm audit, composer audit, etc.), and run planned major upgrades one package at a time from the official upgrade guide. Use when a Dependabot PR or alert needs handling, when asked to "update dependencies" or fix audit findings, and when the plan schedules a major upgrade.
+description: Review and merge Dependabot PRs (security, grouped minor/patch, grouped major), clear audit findings (npm audit, composer audit, etc.), choose versions when adding a new dependency (registry, peers, engines, holds), and run planned major upgrades one package at a time from the official upgrade guide. Use when a Dependabot PR or alert needs handling, when asked to "update dependencies" or fix audit findings, when adding a package or GitHub Action, and when the plan schedules a major upgrade.
 ---
 
-Read **Dependencies**, **Test**, and **Branching** in `.claude/project-profile.md` for
+Read **Dependencies**, **Test**, **Branching**, and **Run** (for **Worktree setup**) in `.claude/project-profile.md` for
 the package managers, lockfiles, upgrade policy, held or pinned packages (and why),
 and the baseline command. Known traps for specific packages belong in the profile's
 **Dependencies** section, not here.
@@ -30,11 +30,11 @@ gh pr diff <n> | awk '/^diff --git/{p = /(package|composer|pyproject)\.(json|tom
 
 | PR kind | Handling |
 |---|---|
-| Security update | First priority. Read the linked advisory, then step 2. If it's a major bump, also follow section 3 (guide, grep, config diff) on the Dependabot PR itself. |
+| Security update | First priority. Read the linked advisory, then step 2. If it's a major bump, also follow section 4 (guide, grep, config diff) on the Dependabot PR itself. |
 | Grouped minor/patch, no build tooling | Green checks plus a changelog skim. Record that, then merge (with the user's go-ahead). Local verification is optional. |
 | Grouped minor/patch touching build tooling or the framework (bundler, CSS tooling, framework packages, test runner) | Step 2, then merge. |
 | A tool that *runs checks* (linter, type-checker, validator, a CLI used by CI) | Step 2, and run **both versions** on the same tree and diff the full output, warnings included. A new version can pass while changing what it reports. |
-| Grouped major | Don't merge a group of majors as is. Record why, then leave it open until it's scheduled and follow section 3, one major per PR. |
+| Grouped major | Don't merge a group of majors as is. Record why, then leave it open until it's scheduled and follow section 4, one major per PR. |
 
 Don't let minor/patch PRs pile up. Dependabot stops opening PRs at its open-PR limit.
 
@@ -61,8 +61,9 @@ git worktree remove --force "$W"; echo "baseline exit=$rc"   # always clean up, 
 baseline uses are free.
 
 A fresh worktree has none of the gitignored local files: `.env`, local config,
-generated code, certificates. Copy or regenerate the ones the profile's **Run** and
-**Test** sections require before the baseline. If the baseline can't run without
+generated code, certificates. Apply the profile's **Run → Worktree setup** before the
+baseline (or, if that line is missing, work it out from **Run** and **Test** and add
+it). If the baseline can't run without
 state you can't reproduce, verify in your own checkout instead (see below) and say so
 in the record.
 
@@ -98,7 +99,29 @@ On grouped PRs, name the package: `@dependabot ignore <pkg> minor version`. Use
 `@dependabot rebase` to refresh a PR, or `@dependabot recreate` to start it over.
 These commands change over time, so check GitHub's docs if one isn't recognized.
 
-## 3. Major upgrades
+## 3. Adding a new dependency
+
+Choosing a version when a package is first added is the same decision as an upgrade,
+made earlier. Check before you pin:
+
+1. **Read the registry, not memory.** `npm view <pkg> version peerDependencies engines`
+   (or `composer show -a <pkg>`, `pip index versions <pkg>`). The latest release may be
+   newer than your training data, or blocked by something else in the tree. One
+   example: a linter plugin capped the compiler below its latest major. Another: a test
+   runner's new major needs its bundler installed explicitly as a peer.
+2. **Check peers and engines against what's already installed**, and against the
+   runtime pinned in the repo (`.nvmrc`, `engines`). Types packages for the runtime
+   (`@types/node`) follow the runtime's major, not their own latest.
+3. **Declare it in the package that uses it.** In a monorepo, every tool a package's
+   scripts and tests run is listed in that package, not borrowed from the root.
+4. **For GitHub Actions**, read the action's inputs at the tag you pin (its
+   `action.yml` at that SHA), not the README on its default branch.
+5. **Record every hold** at the moment you make it: the profile's
+   **Dependencies → Held packages** line (version, reason, re-check condition), plus a
+   matching Dependabot `ignore` if the hold must survive grouped updates. A review that
+   finds a missing hold later means step 5 was skipped.
+
+## 4. Major upgrades
 
 Do one major per PR, on a `chore/upgrade-<pkg>-<version>` branch, using
 `kit-dev:work-step` for the PR mechanics.
