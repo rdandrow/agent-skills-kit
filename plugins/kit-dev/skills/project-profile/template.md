@@ -20,6 +20,7 @@ rather than deleting the section, so skills can tell "not applicable" from
 - **Status / stop:** <!-- e.g. a status command, or "stop the background task; npm forks a child, so free the port too" -->
 - **Services:** <!-- databases, queues, etc. with start/ready/stop commands; "n/a" if none -->
 - **Production build:** <!-- e.g. `npm run build`; anything only validated at build time -->
+- **Worktree setup:** <!-- what a fresh `git worktree` of this repo needs before install and baseline: gitignored files to copy (`.env`), code to generate, dev-server marker files to remove, and directories that must never be symlinked in (e.g. Composer's `vendor/`); "n/a" if a plain install is enough -->
 - **Quirks:** <!-- things that have bitten agents before -->
 
 ## Test

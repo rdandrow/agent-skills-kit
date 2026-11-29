@@ -14,11 +14,16 @@ running belongs to the user; anything you start, you stop.
 ## 1. Check what's already running
 
 ```sh
-lsof -nP -iTCP:<port> -sTCP:LISTEN        # each port the profile lists
+lsof -nP -iTCP:<port> -sTCP:LISTEN || echo "free"   # each port the profile lists, services too
 ```
 
-Also run the profile's status command if it has one (some dev servers run as detached
-daemons that outlive the shell that started them).
+`lsof` exits 1 when nothing is listening. That's the good outcome, not an error, which
+is why the `|| echo "free"` is there.
+
+Also run each service's ready check (a database that's already up belongs to the user),
+and the profile's status command for **every** server command it lists, not just the
+dev server. Some frameworks detach preview servers into daemons too, when an agent runs
+them, and those outlive the shell that started them.
 
 - If something is already listening, it's the user's or an earlier turn's. Use it if
   it's this app (run the ready check), and don't stop it later. If it's something else,
@@ -35,6 +40,10 @@ on its ready check with a time limit:
 for i in $(seq 60); do <ready-check> && break; sleep 0.5; done; <ready-check> || echo "NOT READY"
 ```
 
+A loop like this is a compound command, so sessions with strict permissions may block it
+or prompt for it. Prefer a single command when the tool can retry on its own (see the
+`curl` form in step 3).
+
 If a service was already running when you arrived, leave it running at the end and
 say so.
 
@@ -48,12 +57,14 @@ scratchpad (or `/tmp` if there's no scratchpad). Prefer the Bash tool's
 <start-command> > "$LOG" 2>&1 &
 ```
 
-Wait until it actually serves instead of sleeping a fixed time:
+Wait until it actually serves instead of sleeping a fixed time. One command, so it
+works under strict permission rules:
 
 ```sh
-for i in $(seq 120); do curl -sf <url> >/dev/null && break; sleep 0.5; done
-curl -sf -o /dev/null -w '%{http_code}\n' <url>
+curl --retry 60 --retry-delay 1 --retry-connrefused -sf -o /dev/null -w '%{http_code}\n' <url>
 ```
+
+`--retry-connrefused` is what makes it wait for a server that isn't listening yet.
 
 If the ready check never passes:
 

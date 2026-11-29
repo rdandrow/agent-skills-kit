@@ -20,6 +20,7 @@ validation.
 - **Status / stop:** n/a
 - **Services:** n/a
 - **Production build:** n/a
+- **Worktree setup:** n/a (nothing gitignored is needed; `npm ci` is enough)
 - **Quirks:** to try plugin changes in a consuming repo before release, run
   `/plugin marketplace add ~/code/agent-skills-kit` there, then `/reload-plugins`.
 

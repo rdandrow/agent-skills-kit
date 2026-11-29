@@ -50,10 +50,14 @@ Chromium build. On a fresh clone, or after a `@playwright/test` bump, run
 means that step was skipped.
 
 1. If the profile names a harness, use it: its variables, its paths, and its login
-   helpers. Otherwise copy `scratch-check.template.ts` (next to this file) into the
-   configured `testDir` as `_scratch-<name>.spec.ts`, so the config discovers it. Keep
-   the `_scratch-` prefix, ideally gitignored. If the repo has e2e page objects and
-   fixtures, use them (`kit-testing:playwright-e2e`).
+   helpers. Otherwise, **before copying the template, check the repo's e2e fixtures
+   and lint rules.** Some repos forbid importing `@playwright/test` directly, or raw
+   locators, in spec files. A copied template then fails lint and CI. If the repo has
+   e2e page objects and fixtures, build the scratch check on them
+   (`kit-testing:playwright-e2e`). If not, copy `scratch-check.template.ts` (next to
+   this file) into the configured `testDir` as `_scratch-<name>.spec.ts`, so the config
+   discovers it. Either way, keep the `_scratch-` prefix, ideally gitignored, and run
+   the repo's lint on it once.
 2. Run only that file: `npx playwright test <path> --project=chromium`. Point output
    at the scratchpad for throwaway runs.
 3. Use role- and label-based locators. Don't guess names: the accessibility tree in
@@ -80,7 +84,8 @@ Use this for dependency PRs, CSS and layout changes, and refactors that shouldn'
 change the look.
 
 1. **Baseline:** check out the base branch in a throwaway worktree in the scratchpad.
-   Install dependencies there for real. **Don't symlink dependency directories** whose
+   Apply the profile's **Run → Worktree setup** (gitignored files, generated code,
+   marker files), then install dependencies there for real. **Don't symlink dependency directories** whose
    tools resolve paths from their real location (Composer's `vendor/` is the known
    case), or the "before" server ends up running the branch's code. Build it, then
    serve it on a different port from the branch (background task), and wait on a

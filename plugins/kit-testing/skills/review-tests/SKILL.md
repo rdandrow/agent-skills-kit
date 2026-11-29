@@ -92,10 +92,15 @@ worktree so your working tree is never touched:
 
 ```sh
 git worktree add --detach "$SCRATCH/base" <base>
-ln -s "$PWD/node_modules" "$SCRATCH/base/node_modules"   # and/or vendor/, .venv/
-(cd "$SCRATCH/base" && <list-tests command>) > "$SCRATCH/before.txt"
+(cd "$SCRATCH/base" && <install from lockfiles> >/dev/null && <list-tests command> > "$SCRATCH/before.txt")
 git worktree remove --force "$SCRATCH/base"
 ```
+
+Apply the profile's **Run → Worktree setup** first. **Don't symlink dependency
+directories in** to save the install. Some tools resolve paths from a directory's real
+location (Composer's `vendor/` autoloads `App\` and `Tests\` from the original
+checkout), so the "base" run would load the branch's code and a removed test could look
+covered. Symlink only when the profile says it's safe for that directory.
 
 Map **every** removed or rewritten test to the new test(s) that cover the same
 behavior, and put the mapping in the report as a table. Match on what's asserted, not

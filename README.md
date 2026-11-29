@@ -37,7 +37,8 @@ repo's own local skills.
    {
      "extraKnownMarketplaces": {
        "agent-skills-kit": {
-         "source": { "source": "github", "repo": "rdandrow/agent-skills-kit" }
+         "source": { "source": "github", "repo": "rdandrow/agent-skills-kit" },
+         "autoUpdate": true
        }
      },
      "enabledPlugins": {
@@ -49,6 +50,9 @@ repo's own local skills.
    }
    ```
 
+   Enabling a plugin doesn't install it. Accept the install prompt, run `/plugin`, or
+   run `claude plugin install <plugin>@agent-skills-kit --scope project` for each one.
+   An enabled plugin that isn't installed fails silently (`Unknown skill: ...`).
 2. Create the profile by asking Claude to "set up the project profile". The
    `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
    any existing local skills.
@@ -71,8 +75,17 @@ To install for yourself only (every repo), use
 
 ## Updating
 
-`/plugin marketplace update agent-skills-kit` pulls the latest version. Each plugin is
-versioned separately in its `plugin.json`.
+Each plugin is versioned separately in its `plugin.json`. A change reaches a repo only
+when that plugin's version is bumped.
+
+- **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin`.
+  Third-party marketplaces default to off. With it on, Claude Code picks up new
+  versions in the background, and `"autoUpdate": true` in the repo's settings (above)
+  does the same for anyone else who opens the repo. Open sessions need a restart or
+  `/reload-plugins`.
+- **Or update by hand:** `/plugin marketplace update agent-skills-kit`.
+- **A new plugin** never arrives on its own. Each repo opts in by adding it to
+  `enabledPlugins`.
 
 ## Contributing / developing
 
