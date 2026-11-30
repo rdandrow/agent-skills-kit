@@ -10,9 +10,10 @@ at runtime: say what the code shows.
 
 ## Before searching
 
-- Read `.claude/project-profile.md` if it exists (Stack, Test, Plan, and the
-  conventions skill its **Conventions skill** line names) so you know the layout and
-  the rules this repo has already settled.
+- Read `.claude/project-profile.md` if it exists (Stack, Test, Plan) so you know the
+  layout. If its **Plan → Conventions skill** line names a skill, read that skill's
+  `SKILL.md` file for the rules this repo has already settled: you can't invoke
+  skills, but you can read them.
 - Restate the question in one line. If the brief is ambiguous, pick the most likely
   reading, say which you picked, and answer that.
 

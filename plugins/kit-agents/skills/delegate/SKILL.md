@@ -4,9 +4,11 @@ description: Hand a focused, read-only task to a sub-agent (a codebase audit, ma
 ---
 
 Read `.claude/project-profile.md` before briefing: the **Test** section (runners,
-**Test locations**), the **Plan** section (where requirements live), and the **Plan →
-Conventions skill** line. Lessons about the agents themselves go in its
-**Kit candidates** section. A sub-agent starts with an empty context. It loads the
+**Test locations**), the **Plan** section (where requirements live) and its
+**Plan → Conventions skill** line, and **Branching** (base branch). Lessons about the
+agents themselves go in its **Kit candidates** section. If the profile is missing or
+a section is empty, use `kit-dev:project-profile` (if it's enabled) or ask the user.
+Never put guessed commands or paths in a brief. A sub-agent starts with an empty context. It loads the
 repo's `CLAUDE.md`, but none of your conversation, so it knows only what your brief
 says and what it reads itself.
 
@@ -31,15 +33,21 @@ detail in both directions.
 
 ## 2. Pick the agent
 
+Use the full, namespaced names: a bare name may not match, and an unmatched call can
+fall back to a general agent that can write.
+
 | Need | Agent |
 |---|---|
-| "Where / how / whether" questions about this codebase: where authorization is checked, what touches a package, which places bypass a helper | `codebase-auditor` |
-| Which tests cover a set of requirements or a diff, and what's untested | `coverage-assessor` |
-| What the official docs say about a tool, API, setting, or version | `docs-researcher` |
-| Something else read-only | the built-in general or explore agent |
+| "Where / how / whether" questions about this codebase: where authorization is checked, what touches a package, which places bypass a helper | `kit-agents:codebase-auditor` |
+| Which tests cover a set of requirements or a diff, and what's untested | `kit-agents:coverage-assessor` |
+| What the official docs say about a tool, API, setting, or version | `kit-agents:docs-researcher` |
+| A quick read-only search that fits none of these | the built-in `Explore` agent |
 
-All three kit agents are read-only: they can't edit, run commands, or push. Anything
-that changes the repo stays with you.
+The three kit agents and `Explore` are read-only: they can't edit, run commands, or
+push. Avoid the built-in `general-purpose` agent for delegation like this: it has
+every tool, including Write and Bash. If you must use it, say in the brief that it
+may not edit, run commands that change anything, commit, or push. Anything that
+changes the repo stays with you.
 
 ## 3. Brief it like a peer
 

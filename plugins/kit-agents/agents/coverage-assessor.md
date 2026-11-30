@@ -12,8 +12,8 @@ percentage.
 
 - Read `.claude/project-profile.md`: the **Test** section (runners, **Test
   locations**, naming patterns) and the **Plan** section (where requirements and "Done
-  when" criteria live). Load the conventions skill named on its **Conventions skill**
-  line if there is one.
+  when" criteria live). If its **Plan → Conventions skill** line names a skill, read
+  that skill's `SKILL.md` file: you can't invoke skills, but you can read them.
 - Build the requirement list first, numbered, from the brief: plan items, acceptance
   criteria, or the behavior changes in a diff. Split compound requirements ("admins can
   edit and delete") into separate rows.
@@ -48,8 +48,8 @@ broke (it asserts a constant, a mock's return value, or only that something exis
 
 ## Suggested mutations
 <for each covered row worth proving: the one-line change to the app code that should
-make that test fail, so the caller can run it (for example with review-tests'
-mutate.sh)>
+make that test fail, so the caller can run it (for example with the `mutate.sh`
+script from `kit-testing:review-tests`, if it's enabled)>
 
 ## Not checked
 <test types, directories, or runtime behavior you couldn't assess>

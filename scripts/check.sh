@@ -20,17 +20,23 @@ else
 	echo "⚠ no .forbidden-terms file: skipping the project-name check (see CLAUDE.md)"
 fi
 
+# Frontmatter shared by skills and agents: present, `name` matches, and a description
+# under the 1024-character limit. Sets $fm for the caller's extra checks.
+check_frontmatter() { # <file> <expected name>
+	fm=""
+	head -1 "$1" | grep -qx -- '---' || { err "$1: missing frontmatter"; return 1; }
+	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$1")
+	grep -qx "name: $2" <<<"$fm" || err "$1: frontmatter name must be '$2'"
+	desc=$(sed -n 's/^description: //p' <<<"$fm")
+	[ -n "$desc" ] || err "$1: missing description"
+	[ ${#desc} -le 1024 ] || err "$1: description is ${#desc} chars (max 1024)"
+	return 0
+}
+
 for skill in plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
 	[ -f "$skill" ] || continue
-	dir=$(dirname "$skill")
-	name=$(basename "$dir")
-
-	head -1 "$skill" | grep -qx -- '---' || err "$skill: missing frontmatter"
-	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$skill")
-	grep -qx "name: $name" <<<"$fm" || err "$skill: frontmatter name must be '$name'"
-	desc=$(sed -n 's/^description: //p' <<<"$fm")
-	[ -n "$desc" ] || err "$skill: missing description"
-	[ ${#desc} -le 1024 ] || err "$skill: description is ${#desc} chars (max 1024)"
+	name=$(basename "$(dirname "$skill")")
+	check_frontmatter "$skill" "$name" || continue
 
 	# Plugin skills run in consuming repos, so they must read the project profile.
 	case "$skill" in plugins/*)
@@ -45,23 +51,23 @@ done
 # rather than silent no-ops.
 for agent in plugins/*/agents/*.md; do
 	[ -f "$agent" ] || continue
-	name=$(basename "$agent" .md)
-	head -1 "$agent" | grep -qx -- '---' || { err "$agent: missing frontmatter"; continue; }
-	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$agent")
-	grep -qx "name: $name" <<<"$fm" || err "$agent: frontmatter name must be '$name' (no ':')"
-	desc=$(sed -n 's/^description: //p' <<<"$fm")
-	[ -n "$desc" ] || err "$agent: missing description"
-	[ ${#desc} -le 1024 ] || err "$agent: description is ${#desc} chars (max 1024)"
+	check_frontmatter "$agent" "$(basename "$agent" .md)" || continue
 	tools=$(sed -n 's/^tools: //p' <<<"$fm")
 	if [ -z "$tools" ]; then
 		err "$agent: needs an explicit tools list (omitting it grants every tool)"
 	else
-		for t in Write Edit MultiEdit NotebookEdit Bash; do
-			grep -qwF "$t" <<<"$tools" && err "$agent: tool '$t' breaks the read-only rule for kit agents"
+		# Allow-list, not a deny-list: any other tool (Bash, Write, Agent/Task, which can
+		# start a writing sub-agent, MCP tools, "*") could change something.
+		IFS=',' read -ra tool_list <<<"$tools"
+		for t in "${tool_list[@]}"; do
+			t=$(echo "$t" | xargs)
+			case "$t" in Read | Grep | Glob | WebFetch | WebSearch) ;;
+				*) err "$agent: tool '$t' isn't on the read-only allow-list (Read, Grep, Glob, WebFetch, WebSearch)" ;;
+			esac
 		done
 	fi
 	for f in hooks mcpServers permissionMode initialPrompt; do
-		grep -q "^$f:" <<<"$fm" && err "$agent: '$f' is ignored for plugin agents; remove it"
+		if grep -q "^$f:" <<<"$fm"; then err "$agent: '$f' is ignored for plugin agents; remove it"; fi
 	done
 	grep -q 'project-profile' "$agent" || err "$agent: never mentions the project profile"
 done
