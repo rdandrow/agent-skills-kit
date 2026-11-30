@@ -74,10 +74,24 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
 4. **The PR's test plan** records the check run, the review level, and each finding
    with how it was resolved (or why it was rejected), and the step 3 search.
 5. **Scan the PR title and body before posting them.** They never pass through
-   `git push`, so the hook can't see them. Write the body to a file, then run
-   `scripts/scan-terms.sh <body-file>` (and pipe the title to `scripts/scan-terms.sh -`)
-   as its own step, before `gh pr create` or `gh pr edit`. Don't hand-type
-   `grep -f .forbidden-terms`: it misses terms on lines with inline comments.
+   `git push`. In Claude Code sessions in this repo, a `PreToolUse` hook
+   (`.claude/hooks/scan-pr-text.sh`, set in `.claude/settings.json`) blocks
+   `gh pr|issue|release` commands that post text to this repo when the command or its
+   `--body-file` names a consuming repo, and fails closed when it can't tell. Still
+   scan first, so a block isn't the first you hear of it: write the body to a file and
+   run `scripts/scan-terms.sh <body-file>` (pipe the title to `scripts/scan-terms.sh -`).
+   Don't hand-type `grep -f .forbidden-terms`: it misses terms on lines with inline
+   comments. It's a safety net for **accidental** leaks, not a security boundary: it
+   reads shell text, so an obfuscated command could get past it, and this scan step
+   stays the primary control. Read-only `gh` commands (`pr view`, `run list`, an `api`
+   GET, ...) pass.
+   Any other `gh` call gets its whole command and body files scanned, unless the
+   command has exactly one `gh` call and it names another repo with a literal,
+   unquoted `--repo owner/name` (those repos may name themselves): from this session,
+   always pass `--repo` when posting to another repo, in its own command. The hook
+   reads the raw command, so text that merely looks like a `gh` call (a quoted example,
+   `$(...)`, a relative body file after `cd`) can be blocked too; put such text in a
+   file and pass absolute paths.
 6. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
