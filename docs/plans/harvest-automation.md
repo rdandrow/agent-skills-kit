@@ -1,7 +1,9 @@
 # Plan: a safer, less manual harvest loop
 
-Status: **approved to build, phase by phase.** Started 2026-11-30. Update the
-checkboxes and the **Progress log** as each step merges.
+Status: **approved: build Phases 1 and 2, then reassess** (decision D4). Started
+2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
+completes it; add the PR number in a follow-up commit on the same branch once
+`gh pr create` returns it.
 
 This plan is the source of work for the kit repo until it's done (see
 `.claude/project-profile.md` → **Plan**). Build it with `kit-dev:work-step`: one step
@@ -60,27 +62,49 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 ### Phase 1: Guardrails that don't depend on memory
 
-- [ ] **1.1 Pre-push hook.** `scripts/hooks/pre-push` runs `scripts/check.sh`
-  (including the forbidden-terms scan) and fails the push on any error. A one-time
-  `scripts/install-hooks.sh` sets `core.hooksPath`. CLAUDE.md's **Before opening a
-  PR** says to run it once per clone.
-  - The hook must also scan **PR text that isn't in git**: document that PR bodies
-    are written to a file and scanned with
-    `grep -inwFf .forbidden-terms <file>` in its own step before `gh pr create`.
-  - Done when: a commit adding a forbidden term (from a scratch `.forbidden-terms`) is
-    rejected on push in a throwaway clone; a clean push passes; `git push --no-verify`
-    is documented as "never".
+- [ ] **1.1 One shared scan, and a pre-push hook that uses it.**
+  - `scripts/scan-terms.sh <file>...` (or `-` for stdin): reads `.forbidden-terms`
+    the way `check.sh` does (strips `# comments`, trims, skips blanks), and fails on
+    any whole-word, case-insensitive match. `check.sh` calls it instead of its own
+    loop. **It fails when `.forbidden-terms` is missing** outside CI.
+    Why: the hand-typed `grep -inwFf .forbidden-terms <file>` used for PR bodies
+    treats a line like `term  # note` as the literal pattern, so it misses that
+    term. Three lines of the real file had inline comments. A rescan on 2026-11-30
+    with comments stripped found no leak in any kit PR, commit message, or tracked
+    file at any commit.
+  - `scripts/hooks/pre-push`: reads the pushed ranges from stdin and scans the
+    **pushed commits** (`git log -p <remote>..<local>`: messages and diffs) with
+    `scan-terms.sh`, then runs `check.sh` on the working tree. Scanning only the
+    working tree misses a term that a pushed commit adds and a later uncommitted edit
+    removes. A one-time `scripts/install-hooks.sh` sets `core.hooksPath`; CLAUDE.md's
+    **Before opening a PR** says to run it once per clone or worktree.
+  - Done when (throwaway clone, scratch `.forbidden-terms` with an inline comment):
+    a pushed commit adding a term is rejected; a term added and then reverted in the
+    working tree but present in a pushed commit is rejected; a missing
+    `.forbidden-terms` fails; a clean push passes. `git push --no-verify` is
+    documented as "never".
+- [ ] **1.4 Scan PR text before it's posted.** PR titles and bodies never pass
+  through `git push`, so the hook can't see them. Add a Claude Code `PreToolUse`
+  hook in the kit's `.claude/settings.json` for Bash commands running `gh pr create`
+  or `gh pr edit` that runs `scan-terms.sh` on the `--body-file` and the title, and
+  blocks on a match. Check the hooks docs for the input shape first (Phase 2's rule).
+  Until it exists, PR bodies are scanned with `scan-terms.sh <file>` in its own step.
+  - Done when: a scratch `gh pr create --body-file` containing a term is blocked
+    (tested with a dry-run command, not a real PR); a clean one passes.
 - [ ] **1.2 Version-bump check.** `scripts/check.sh` compares each
-  `plugins/<plugin>/` against `origin/main` (or the merge base). If any file under it
-  changed and `plugin.json`'s version didn't, fail with the plugin name.
-  - Skip when there's no `origin/main` (fresh clone without fetch): warn locally,
-    fail in CI.
+  `plugins/<plugin>/` against the **merge base** with `origin/main`. If any file under
+  it changed and `plugin.json`'s version didn't, fail with the plugin name.
+  - CI: `actions/checkout` fetches one commit, so `ci.yml` must fetch the base
+    (`fetch-depth: 0`, or `git fetch origin main` before the check). Without it,
+    every PR's `Kit checks` fails.
+  - Locally: fetch first, or a stale `origin/main` gives false failures. With no
+    `origin/main` at all: warn locally, fail in CI.
   - Done when: a scratch branch changing a skill without a bump fails; with a bump it
     passes; a docs-only change outside `plugins/` passes.
 - [ ] **1.3 Release tags from CI.** A workflow on push to `main` reads each
   `plugin.json` version, and creates and pushes `<plugin>--v<version>` for any version
   without a tag. Same conventions as `ci.yml` (SHA-pinned actions, timeout).
-  - **Needs approval:** `permissions: contents: write` on this one job, the only
+  - `permissions: contents: write` on this one job only (decision D1), the only
     exception to the read-only token rule. Document why in the workflow.
   - Done when: merging a version bump creates exactly that tag; a merge without a
     bump creates none; the workflow is idempotent if re-run.
@@ -147,7 +171,9 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 - [ ] **4.1 `scripts/sync-installs.sh`.** For each repo in `.harvest-sources`: back up
   `.claude/settings.json`; for each enabled kit plugin, `claude plugin update` (or
-  `install` if missing); restore the backup; run `check-installs.sh`; print a
+  `install` if missing); restore the backup; run
+  `plugins/kit-dev/skills/project-profile/check-installs.sh` (reuse it, don't copy
+  it); print a
   table of plugin × repo. Handle a checkout whose branch doesn't enable a plugin
   `main` enables (report it as "enabled on the base branch only").
   - Run under bash, not zsh (zsh doesn't word-split unquoted variables; this bit a
@@ -164,8 +190,11 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   in a throwaway worktree from its base branch, create a local branch that marks
   covered candidates `covered: kit#<PR>` (assigning IDs to old-format lines) and adds
   missing template lines as `<!-- TODO -->` placeholders for a session to fill. If
-  `claude agents --json` shows an active session in that repo, write a handoff file
-  instead of a branch. Never push.
+  `claude agents --json` shows an active session in that repo (decision D3), write a
+  handoff file instead of a branch. Never push. `claude agents --json` was observed
+  on 2026-11-30 to list running sessions with `pid`, `cwd`, `kind`, and `status`;
+  re-check its output shape when building 4.3, and fail closed (treat the repo as
+  busy) if it errors or the shape differs.
   - Done when: a scratch repo gets the expected branch; a scratch repo with a fake
     active session gets a handoff file and no branch.
 
@@ -183,16 +212,19 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 | # | Question | Recommendation | Decision |
 |---|---|---|---|
-| D1 | Allow `contents: write` on the tag job (1.3)? | Yes, on that one job only | open |
-| D2 | Change the Kit candidates format in every consuming repo (3.1, rolled out by 4.3)? | Yes | open |
-| D3 | For a repo with an active session, a handoff file instead of a branch (4.3)? | Yes | open |
-| D4 | Scope: all five phases, or stop after 1 and 2 and reassess? | Build 1 and 2, then reassess at the next harvest | open |
+| D1 | Allow `contents: write` on the tag job (1.3)? | Yes, on that one job only | **Yes**, that job only (2026-11-30) |
+| D2 | Change the Kit candidates format in every consuming repo (3.1, rolled out by 4.3)? | Yes | **Yes** (2026-11-30) |
+| D3 | For a repo with an active session, a handoff file instead of a branch (4.3)? | Yes | **Yes**, a handoff file (2026-11-30) |
+| D4 | Scope: all five phases, or stop after 1 and 2 and reassess? | Build 1 and 2, then reassess at the next harvest | **Build 1 and 2, then reassess** (2026-11-30) |
 
 ## 6. Order
 
-1 → 2 → 3.1 → 4.1 → 4.2 → 3.2 → 3.3 → 4.3 → 5. Phases 1 and 2 address what caused
-real trouble. 3.1 (the ID format) lands before 4.3, which applies it. 4.1 is
-independent and saves the most time, so it comes early.
+1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3, then **stop and reassess** with the user
+(D4) before 3.1 → 4.1 → 4.2 → 3.2 → 3.3 → 4.3 → 5. Steps marked "(Optional)" are
+skipped unless the user asks. Phases 1 and 2 address what caused real trouble; 1.1
+and 1.4 come first because they guard every later push. In Phases 3 to 5, 3.1 (the
+ID format) lands before 4.3, which applies it, and 4.1 comes early because it saves
+the most time.
 
 ## 7. Progress log
 
