@@ -23,9 +23,10 @@ leaks between them.
 | `kit-testing` | `review-tests`, `playwright-e2e`, `playwright-debug`, `db-integration-tests` | The repo has tests, Playwright e2e tests, or tests against a real database |
 | `kit-browser` | `browser-check` | The repo has a UI |
 | `kit-ci` | `watch-pr-ci`, `ci-github-actions`, `lighthouse-ci`, `dependency-upgrades` | The repo uses GitHub Actions or Dependabot |
+| `kit-agents` | `delegate` skill, plus read-only sub-agents `codebase-auditor`, `coverage-assessor`, `docs-researcher` | You want focused audits, coverage mapping, or docs research handed to sub-agents, with the findings verified before use |
 
-Skills are namespaced by plugin (`kit-dev:run-locally`), so they never clash with a
-repo's own local skills.
+Skills and agents are namespaced by plugin (`kit-dev:run-locally`,
+`kit-agents:codebase-auditor`), so they never clash with a repo's own.
 
 ## Use it in a repo
 

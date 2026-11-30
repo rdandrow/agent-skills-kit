@@ -24,6 +24,11 @@
       "name": "kit-ci",
       "source": "./plugins/kit-ci",
       "description": "CI and maintenance: GitHub Actions, watching PR checks, Lighthouse CI, dependency upgrades."
+    },
+    {
+      "name": "kit-agents",
+      "source": "./plugins/kit-agents",
+      "description": "Delegate focused, read-only work to sub-agents (codebase audits, test-coverage mapping, docs research) and verify what they report before acting on it."
     }
   ]
 }

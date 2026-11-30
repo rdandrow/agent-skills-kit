@@ -20,17 +20,23 @@ else
 	echo "⚠ no .forbidden-terms file: skipping the project-name check (see CLAUDE.md)"
 fi
 
+# Frontmatter shared by skills and agents: present, `name` matches, and a description
+# under the 1024-character limit. Sets $fm for the caller's extra checks.
+check_frontmatter() { # <file> <expected name>
+	fm=""
+	head -1 "$1" | grep -qx -- '---' || { err "$1: missing frontmatter"; return 1; }
+	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$1")
+	grep -qx "name: $2" <<<"$fm" || err "$1: frontmatter name must be '$2'"
+	desc=$(sed -n 's/^description: //p' <<<"$fm")
+	[ -n "$desc" ] || err "$1: missing description"
+	[ ${#desc} -le 1024 ] || err "$1: description is ${#desc} chars (max 1024)"
+	return 0
+}
+
 for skill in plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
 	[ -f "$skill" ] || continue
-	dir=$(dirname "$skill")
-	name=$(basename "$dir")
-
-	head -1 "$skill" | grep -qx -- '---' || err "$skill: missing frontmatter"
-	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$skill")
-	grep -qx "name: $name" <<<"$fm" || err "$skill: frontmatter name must be '$name'"
-	desc=$(sed -n 's/^description: //p' <<<"$fm")
-	[ -n "$desc" ] || err "$skill: missing description"
-	[ ${#desc} -le 1024 ] || err "$skill: description is ${#desc} chars (max 1024)"
+	name=$(basename "$(dirname "$skill")")
+	check_frontmatter "$skill" "$name" || continue
 
 	# Plugin skills run in consuming repos, so they must read the project profile.
 	case "$skill" in plugins/*)
@@ -39,11 +45,38 @@ for skill in plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
 	esac
 done
 
+# Plugin agents (plugins/*/agents/*.md). Kit agents are read-only by design: the
+# delegating skill verifies their reports and makes every change itself. Plugin agents
+# ignore hooks, mcpServers, permissionMode, and initialPrompt, so those are errors here
+# rather than silent no-ops.
+for agent in plugins/*/agents/*.md; do
+	[ -f "$agent" ] || continue
+	check_frontmatter "$agent" "$(basename "$agent" .md)" || continue
+	tools=$(sed -n 's/^tools: //p' <<<"$fm")
+	if [ -z "$tools" ]; then
+		err "$agent: needs an explicit tools list (omitting it grants every tool)"
+	else
+		# Allow-list, not a deny-list: any other tool (Bash, Write, Agent/Task, which can
+		# start a writing sub-agent, MCP tools, "*") could change something.
+		IFS=',' read -ra tool_list <<<"$tools"
+		for t in "${tool_list[@]}"; do
+			t=$(echo "$t" | xargs)
+			case "$t" in Read | Grep | Glob | WebFetch | WebSearch) ;;
+				*) err "$agent: tool '$t' isn't on the read-only allow-list (Read, Grep, Glob, WebFetch, WebSearch)" ;;
+			esac
+		done
+	fi
+	for f in hooks mcpServers permissionMode initialPrompt; do
+		if grep -q "^$f:" <<<"$fm"; then err "$agent: '$f' is ignored for plugin agents; remove it"; fi
+	done
+	grep -q 'project-profile' "$agent" || err "$agent: never mentions the project profile"
+done
+
 # The profile contract (see scripts/skill-contract.awk): profile references resolve to
 # template.md, every section a skill uses is named in its opening, and cross-plugin
 # skill references are namespaced and exist.
 plugin_skills=()
-for skill in plugins/*/skills/*/SKILL.md; do [ -f "$skill" ] && plugin_skills+=("$skill"); done
+for skill in plugins/*/skills/*/SKILL.md plugins/*/agents/*.md; do [ -f "$skill" ] && plugin_skills+=("$skill"); done
 if [ ${#plugin_skills[@]} -gt 0 ]; then
 	awk -f scripts/skill-contract.awk \
 		plugins/kit-dev/skills/project-profile/template.md "${plugin_skills[@]}" \
