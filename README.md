@@ -82,9 +82,38 @@ when that plugin's version is bumped.
   setting: Claude Code's docs only document `"autoUpdate": true` in admin-managed
   settings, not in a repo's committed settings. With it on, new versions arrive in
   the background. Open sessions need a restart or `/reload-plugins`.
-- **Or update by hand:** `/plugin marketplace update agent-skills-kit`.
+- **Or update by hand.** `/plugin marketplace update agent-skills-kit` only refreshes
+  the catalog. The plugins installed for a repo move when you run, from that repo:
+
+  ```sh
+  claude plugin update <plugin>@agent-skills-kit --scope project
+  ```
+
 - **A new plugin** never arrives on its own. Each repo opts in by adding it to
   `enabledPlugins`.
+
+### Check that a repo is actually up to date
+
+Don't assume auto-update ran. In practice, repos have stayed several releases behind
+with the toggle on, and a repo can have plugins enabled that were never installed for
+it. Kit plugins are installed per project, so check per project, from the repo's root
+directory (the path must match exactly):
+
+```sh
+python3 -c "import json,os,sys; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json')))['plugins']; [print(k, e['version']) for k,v in d.items() if k.endswith('@agent-skills-kit') for e in v if e.get('projectPath')==sys.argv[1]]" "$PWD"
+```
+
+Compare the versions with each plugin's `plugin.json` on `main`. Then:
+
+- **Behind:** run `claude plugin update` (above) for each plugin, then `/reload-plugins`.
+- **Missing** (an enabled plugin with no line): run
+  `claude plugin install <plugin>@agent-skills-kit --scope project`. Don't trust
+  `claude plugin update` here: for a plugin that isn't installed in this project it
+  can report "already at the latest version". `claude plugin list` doesn't help
+  either, because it shows project-scope installs from every project.
+
+Installing can reorder the repo's `.claude/settings.json`. If the content is unchanged,
+put the original back (copy it before installing).
 
 ## Contributing / developing
 
