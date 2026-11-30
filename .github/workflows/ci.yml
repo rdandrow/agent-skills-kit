@@ -65,8 +65,8 @@ jobs:
     permissions:
       contents: write
     concurrency:
-      # One tagging run at a time; a newer pending run covers anything an older one
-      # would have tagged (the script tags every untagged version at HEAD).
+      # One tagging run at a time. A cancelled pending run's versions are tagged by the
+      # next run (it tags every untagged version on main).
       group: release-tags
       cancel-in-progress: false
     steps:
@@ -75,24 +75,43 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      # 1. Which versions need a tag? Needs only git and jq, so most pushes (nothing
+      #    to tag) stop here without installing anything.
+      - name: Find untagged plugin versions
+        id: plan
+        run: |
+          scripts/release-tags.sh --list > "$RUNNER_TEMP/release-tags.txt"
+          echo "count=$(grep -c . "$RUNNER_TEMP/release-tags.txt" || true)" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/release-tags.txt"
+
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.plan.outputs.count != '0'
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Install the pinned Claude Code CLI (for `claude plugin tag`)
+        if: steps.plan.outputs.count != '0'
         run: npm ci --no-audit --no-fund
 
-      - name: Tag new plugin versions
-        env:
-          TOKEN: ${{ github.token }}
+      # 2. Create the tags locally. No token in this step: the claude CLI runs here.
+      - name: Create release tags
+        if: steps.plan.outputs.count != '0'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # The script gives TAG_PUSH_HEADER to its `git push` calls only and unsets it
-          # before anything else runs (the claude CLI included). The checkout keeps
-          # persist-credentials: false.
+          scripts/release-tags.sh > "$RUNNER_TEMP/release-tags.txt"
+          cat "$RUNNER_TEMP/release-tags.txt"
+
+      # 3. Push them. The only step with the token, and it runs nothing but git.
+      - name: Push release tags
+        if: steps.plan.outputs.count != '0'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
           echo "::add-mask::$auth"
-          unset TOKEN   # the raw token mustn't reach the script's other commands either
-          TAG_PUSH_HEADER="AUTHORIZATION: basic $auth" scripts/release-tags.sh
+          refs=()
+          while IFS= read -r tag; do [ -n "$tag" ] && refs+=("refs/tags/$tag"); done < "$RUNNER_TEMP/release-tags.txt"
+          [ ${#refs[@]} -gt 0 ] || { echo "nothing to push"; exit 0; }
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "${refs[@]}"
