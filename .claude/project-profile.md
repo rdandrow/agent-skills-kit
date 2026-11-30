@@ -26,8 +26,9 @@ validation.
 
 ## Test
 
-- **Baseline (all gates):** `scripts/check.sh`. Locally it skips ShellCheck or
-  `claude` with a warning if they're missing; with `CI=1` a missing tool is an error.
+- **Baseline (all gates):** `scripts/check.sh` (fetch `origin/main` first, for the
+  version-bump check). Locally it skips ShellCheck, `claude`, or `jq` with a warning if
+  they're missing; with `CI=1` a missing tool is an error.
   ShellCheck isn't installed globally on the author's machine. Use a scratchpad venv
   (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`) and put its `bin`
   on `PATH`.

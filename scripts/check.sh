@@ -110,16 +110,13 @@ need_tool() {
 
 # Version bumps. A change under plugins/<p>/ reaches consuming repos only through a
 # new version in its plugin.json, so a change without a bump is shipped to no one.
-# The base is the merge base with origin/main, so a stale local main or a branch that
-# main has moved past doesn't count main's own changes; on main itself (HEAD is
-# origin/main) it's HEAD's first parent, so the commit that landed is checked.
 # Uncommitted and untracked files count, so the bump is caught before the commit.
 # Every git call here is guarded: under set -e an unguarded failure would end
 # check.sh with no message and skip the checks after it.
 plugin_version() { # <plugin.json path or - for stdin>; empty if missing or unparseable
 	jq -r '.version // empty' "$1" 2>/dev/null || true
 }
-semver_ok() { [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
+semver_ok() { [[ "$1" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; }
 semver_gt() { # <a> <b>: a > b, for plain MAJOR.MINOR.PATCH
 	local a1 a2 a3 b1 b2 b3
 	IFS=. read -r a1 a2 a3 <<<"$1"; IFS=. read -r b1 b2 b3 <<<"$2"
@@ -127,16 +124,18 @@ semver_gt() { # <a> <b>: a > b, for plain MAJOR.MINOR.PATCH
 	[ "$a2" -ne "$b2" ] && { [ "$a2" -gt "$b2" ]; return; }
 	[ "$a3" -gt "$b3" ]
 }
-base=""
-if head_sha=$(git rev-parse -q --verify HEAD 2>/dev/null) && main_sha=$(git rev-parse -q --verify origin/main 2>/dev/null); then
-	if [ "$head_sha" = "$main_sha" ]; then
-		# On main: the commit that landed (first parent), or HEAD itself for a root
-		# commit, which still catches uncommitted changes.
-		base=$(git rev-parse -q --verify "HEAD^1" 2>/dev/null || echo "$head_sha")
-	else
-		base=$(git merge-base HEAD origin/main 2>/dev/null || true)
-		[ -n "$base" ] || err "no merge base between HEAD and origin/main: can't run the version-bump check"
-	fi
+# Base: KIT_BASE when CI passes one (the PR's base commit, or the commit before a
+# push to main), so every commit a push or PR adds is checked. Otherwise the merge base
+# with origin/main; on main itself that's HEAD, which still checks uncommitted edits.
+base="" base_note=""
+if [ -n "${KIT_BASE:-}" ] && [ "${KIT_BASE}" != "0000000000000000000000000000000000000000" ]; then
+	base=$(git rev-parse -q --verify "${KIT_BASE}^{commit}" 2>/dev/null || true)
+	[ -n "$base" ] || base_note="KIT_BASE ${KIT_BASE} isn't a commit in this checkout"
+elif git rev-parse -q --verify origin/main >/dev/null 2>&1; then
+	base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+	[ -n "$base" ] || base_note="no merge base between HEAD and origin/main"
+else
+	base_note="no origin/main"
 fi
 if ! command -v jq >/dev/null; then
 	need_tool jq "the version-bump check"
@@ -151,7 +150,7 @@ elif [ -n "$base" ]; then
 			&& [ -z "$(git ls-files -o --exclude-standard -- "plugins/$p" 2>/dev/null || true)" ]; then
 			continue   # unchanged
 		fi
-		old=$(git show "$base:$pj" 2>/dev/null | plugin_version -)
+		old=$( (git show "$base:$pj" 2>/dev/null || true) | plugin_version -)
 		if [ ! -f "$pj" ]; then
 			err "plugins/$p changed but $pj is missing"; continue
 		fi
@@ -166,10 +165,10 @@ elif [ -n "$base" ]; then
 			err "plugins/$p: version went from $old down to $new"
 		fi
 	done
-elif [ -n "${GITHUB_ACTIONS:-}" ]; then
-	err "no origin/main to compare plugin versions against (checkout needs fetch-depth: 0)"
+elif [ "$base_note" = "no origin/main" ] && [ -z "${GITHUB_ACTIONS:-}" ]; then
+	echo "⚠ version-bump check skipped: no origin/main (git fetch origin main)"
 else
-	echo "⚠ no origin/main: skipping the version-bump check (git fetch origin main)"
+	err "version-bump check can't run: $base_note"
 fi
 
 # Plugin manifests must agree with the marketplace.
@@ -178,7 +177,6 @@ for manifest in plugins/*/.claude-plugin/plugin.json; do
 	grep -q "\"name\": \"$p\"" "$manifest" || err "$manifest: name must be '$p'"
 	grep -q "\"./plugins/$p\"" .claude-plugin/marketplace.json || err "marketplace.json is missing $p"
 done
-
 
 # ShellCheck every shell script: repo scripts, git hooks (no extension), and any script
 # shipped with a skill.
