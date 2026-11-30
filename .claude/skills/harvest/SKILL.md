@@ -106,6 +106,9 @@ scripts/check.sh
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, and list what was skipped
   and why, also without names.
+- Before pushing, scan the PR body file in its own step:
+  `scripts/scan-terms.sh <body-file>`. The pre-push hook (`scripts/install-hooks.sh`)
+  covers the commits, but not PR text.
 - Push and open the PR **only with the user's go-ahead**.
 
 ## 6. Close the loop

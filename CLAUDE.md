@@ -49,10 +49,16 @@ tooling quirks) in its own `.claude/project-profile.md`.
 ## Before opening a PR
 
 Every skill here becomes instructions for every repo that enables the kit, so a bug
-here spreads. Each PR needs the following, in this order:
+here spreads. Each PR needs the following, in this order.
+
+**Once per clone:** run `scripts/install-hooks.sh`. Its pre-push hook scans every
+commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
+`scripts/check.sh`, and refuses the push on any failure. Never bypass it with
+`git push --no-verify`: fix the commit instead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
-   the local `.forbidden-terms`), so this local run is the only thing that check runs in.
+   the local `.forbidden-terms`), so local runs and the pre-push hook are the only
+   places that check runs. A missing `.forbidden-terms` fails the check.
 2. **`/code-review` on `main...HEAD`**: `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
@@ -65,7 +71,12 @@ here spreads. Each PR needs the following, in this order:
    agree, or cross-reference the one that owns it.
 4. **The PR's test plan** records the check run, the review level, and each finding
    with how it was resolved (or why it was rejected), and the step 3 search.
-5. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
+5. **Scan the PR title and body before posting them.** They never pass through
+   `git push`, so the hook can't see them. Write the body to a file, then run
+   `scripts/scan-terms.sh <body-file>` (and pipe the title to `scripts/scan-terms.sh -`)
+   as its own step, before `gh pr create` or `gh pr edit`. Don't hand-type
+   `grep -f .forbidden-terms`: it misses terms on lines with inline comments.
+6. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 
@@ -127,7 +138,8 @@ Run the repo-local `harvest` skill (`.claude/skills/harvest/`) to bring lessons 
 consuming repos back into the kit. It relies on two gitignored local files:
 
 - `.harvest-sources`: which repos to scan, and when each was last harvested
-- `.forbidden-terms`: names that must never be published
+- `.forbidden-terms`: names that must never be published (read by
+  `scripts/scan-terms.sh`; `#` starts a comment)
 
 `scripts/harvest-scan.sh` does the read-only scan. **Never name a consuming repo** in
 commits, PRs, or files here.

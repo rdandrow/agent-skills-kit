@@ -7,19 +7,6 @@ cd "$(dirname "$0")/.."
 fail=0
 err() { echo "✘ $*"; fail=1; }
 
-# Project-specific strings (consuming repo names, product names) that must never appear
-# in shared skills. They live in the gitignored .forbidden-terms file (one per line, #
-# comments allowed) so the list itself isn't published. Add to it when you onboard a repo.
-FORBIDDEN_TERMS=()
-if [ -f .forbidden-terms ]; then
-	while IFS= read -r line; do
-		line=${line%%#*}; line=$(echo "$line" | xargs)
-		[ -n "$line" ] && FORBIDDEN_TERMS+=("$line")
-	done < .forbidden-terms
-else
-	echo "⚠ no .forbidden-terms file: skipping the project-name check (see CLAUDE.md)"
-fi
-
 # Frontmatter shared by skills and agents: present, `name` matches, and a description
 # under the 1024-character limit. Sets $fm for the caller's extra checks.
 check_frontmatter() { # <file> <expected name>
@@ -95,10 +82,17 @@ done < <(git ls-files -z -co --exclude-standard)
 if grep -nE '/Users/|/home/[a-z]|C:\\\\Users' "${publishable[@]}" | grep -v '^scripts/check.sh:'; then
 	err "absolute machine paths found (above)"
 fi
-for term in ${FORBIDDEN_TERMS[@]+"${FORBIDDEN_TERMS[@]}"}; do
-	# -F: terms are literal strings, not regexes.
-	if grep -niwF -- "$term" "${publishable[@]}"; then err "project-specific term '$term' found (above)"; fi
-done
+# Project-specific strings (consuming repo names, product names) must never appear in
+# anything published. They live in the gitignored .forbidden-terms file, read by
+# scripts/scan-terms.sh. Locally a missing file is an error (fail closed); CI has no
+# copy, so there the check is skipped and this local run is the only one.
+if [ -f .forbidden-terms ]; then
+	scripts/scan-terms.sh "${publishable[@]}" || err "project-specific terms found (above)"
+elif [ -n "${CI:-}" ]; then
+	echo "ℹ CI has no .forbidden-terms: the project-name check runs locally and in the pre-push hook"
+else
+	err "no .forbidden-terms file: create it before committing (see CLAUDE.md)"
+fi
 
 # Plugin manifests must agree with the marketplace.
 for manifest in plugins/*/.claude-plugin/plugin.json; do
@@ -113,10 +107,11 @@ need_tool() {
 	if [ -n "${CI:-}" ]; then err "$1 not found; CI must run this check"; else echo "⚠ $1 not found: skipping $2"; fi
 }
 
-# ShellCheck every shell script: repo scripts and any script shipped with a skill.
+# ShellCheck every shell script: repo scripts, git hooks (no extension), and any script
+# shipped with a skill.
 shell_scripts=()
 while IFS= read -r -d '' f; do shell_scripts+=("$f"); done \
-	< <(find scripts plugins .claude -type f -name '*.sh' -print0 2>/dev/null)
+	< <(find scripts plugins .claude -type f \( -name '*.sh' -o -path 'scripts/hooks/*' \) -print0 2>/dev/null)
 if [ ${#shell_scripts[@]} -gt 0 ]; then
 	if command -v shellcheck >/dev/null; then
 		shellcheck "${shell_scripts[@]}" || err "shellcheck found problems (above)"

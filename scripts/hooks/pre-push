@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# pre-push: refuse to publish anything that names a consuming repo, and anything
+# scripts/check.sh rejects. Installed by scripts/install-hooks.sh (core.hooksPath).
+#
+# Git passes one line per ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+# For each, this scans the commits being pushed (messages and diffs, via `git log -p`)
+# with scripts/scan-terms.sh. Scanning only the working tree would miss a term that a
+# pushed commit adds and a later commit or an uncommitted edit removes: the commit is
+# still published. Then it runs scripts/check.sh on the working tree.
+#
+# Never bypass it with `git push --no-verify`. If it blocks a push, fix the commit
+# (amend or rebase before pushing), don't skip the check.
+set -uo pipefail
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+zero=0000000000000000000000000000000000000000
+remote=${1:-origin}
+
+failed=0
+scanned=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+	[ "$local_sha" = "$zero" ] && continue   # deleting a ref publishes nothing new
+	if [ "$remote_sha" = "$zero" ]; then
+		# New ref on the remote: every commit not already on any of its branches.
+		range=("$local_sha" --not "--remotes=$remote")
+	else
+		range=("$remote_sha..$local_sha")
+	fi
+	count=$(git rev-list --count "${range[@]}") || { echo "✘ pre-push: can't list commits for $local_ref" >&2; exit 1; }
+	[ "$count" -eq 0 ] && continue
+	scanned=$((scanned + count))
+	git log -p --format='commit %H%n%B' "${range[@]}" | scripts/scan-terms.sh -
+	rc=$?
+	case $rc in
+		0) ;;
+		1) echo "✘ pre-push: $local_ref -> $remote_ref: a commit being pushed contains a forbidden term" >&2; failed=1 ;;
+		*) echo "✘ pre-push: couldn't scan $local_ref (see above); refusing to push unscanned commits" >&2; failed=1 ;;
+	esac
+done
+
+if [ $failed -ne 0 ]; then
+	echo "✘ pre-push: push refused. Rewrite the commit(s) above, then push again." >&2
+	exit 1
+fi
+
+if ! scripts/check.sh; then
+	echo "✘ pre-push: scripts/check.sh failed; push refused." >&2
+	exit 1
+fi
+echo "✔ pre-push: $scanned commit(s) scanned, checks passed"

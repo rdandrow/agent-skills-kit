@@ -62,7 +62,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 ### Phase 1: Guardrails that don't depend on memory
 
-- [ ] **1.1 One shared scan, and a pre-push hook that uses it.**
+- [x] **1.1 One shared scan, and a pre-push hook that uses it.**
   - `scripts/scan-terms.sh <file>...` (or `-` for stdin): reads `.forbidden-terms`
     the way `check.sh` does (strips `# comments`, trims, skips blanks), and fails on
     any whole-word, case-insensitive match. `check.sh` calls it instead of its own
@@ -231,3 +231,4 @@ the most time.
 | Date | Step | PR | Notes |
 |---|---|---|---|
 | 2026-11-30 | Plan written | kit#14 | Decisions D1–D4 made |
+| 2026-11-30 | 1.1 scan-terms.sh + pre-push hook | (pending) | 13 throwaway-repo cases; check.sh uses the shared scan and fails without a terms file |
