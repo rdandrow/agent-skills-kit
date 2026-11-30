@@ -33,23 +33,21 @@ them, and those outlive the shell that started them.
   ask before doing anything.
 - Write down what was already running. Step 5 depends on it.
 - For services managed by a service manager, also write down whether each is
-  **registered** to start at login or boot. That's the user's setup, and step 5 must
-  keep it. For Homebrew, this succeeds **only** when it's definitely not registered:
+  **registered** to start at login or boot (the user's setup, which you never change).
+  For Homebrew, this prints "not registered" only when that's certain:
 
   ```sh
   brew services info <formula> --json | jq -e '.[0].registered == false' >/dev/null && echo "not registered"
   ```
 
-  Treat anything else (registered, a brew error, a missing field, no `jq`) as
-  "registered: keep". On Linux, `registered` means a unit file exists, which
-  `brew services run` also creates, so there it can be true without the user having
-  set anything up; keeping it is still the safe side.
+  Anything else (registered, a brew error, a missing field, no `jq`) counts as
+  registered. Step 5 runs it again to spot a registration made during the session.
 
 ## 2. Start services (only if the profile lists any)
 
-Start each one for this session only. Prefer the "run once" form over anything that
-registers it to start at login (for example `brew services run`, not `start`). Then wait
-on its ready check with a time limit:
+Start each one for this session only, with the "run once" form. For Homebrew that's
+`brew services run`: **never `start` or `restart`**, which register the service to
+launch at login (or boot). Then wait on its ready check with a time limit:
 
 ```sh
 for i in $(seq 60); do <ready-check> && break; sleep 0.5; done; <ready-check> || echo "NOT READY"
@@ -127,20 +125,22 @@ At the end of the work session, not between commands:
    stale, such as per-worker test databases. Run the profile's leak check for
    throwaway resources (for example, count databases with the test prefix) and remove
    leftovers you created.
-4. **Stop services without changing their registration.** For Homebrew, plain
-   `brew services stop` also **unregisters** the service (it deletes the login or boot
-   registration). Use the step 1 result:
-   - definitely not registered: `brew services stop <formula>`
-   - registered, or unknown: `brew services stop --keep <formula>`, which stops it and
-     keeps the registration
+4. **Stop services without changing their registration.** This rule overrides a
+   profile stop command that uses plain `brew services stop`, because plain `stop`
+   also **unregisters** the service (it deletes the login or boot registration).
+   - **macOS:** `brew services stop --keep <formula>`. `run` never registers a service
+     on macOS, so `--keep` leaves nothing of yours behind and never removes the user's.
+   - **Linux:** `run` installs a unit file, so use plain `brew services stop` only if
+     step 1 printed "not registered"; otherwise `stop --keep`.
+   - Older Homebrew without `--keep` (`brew services stop --help` doesn't list it):
+     ask the user before stopping a service that may be registered.
+   - Don't use `brew services kill`: it refuses to stop services set to restart
+     automatically (the Postgres formulas are), so the server keeps running.
 
-   Don't use `brew services kill`: it refuses to stop services set to restart
-   automatically (the Postgres formulas are, and other database formulas may be), so the server keeps
-   running. Never `brew services start` during a session: it registers the service.
-   Don't grep `~/Library/LaunchAgents` to judge registration: it matches other
-   versions' files and misses `sudo` registrations in `/Library/LaunchDaemons`. If
-   something did register a service during the session (a setup script ran `start`),
-   tell the user rather than undoing it yourself.
+   Then run step 1's check again. If a service was "not registered" at the start and
+   isn't now, something registered it during the session: tell the user, and don't
+   undo it yourself. Don't grep `~/Library/LaunchAgents` for any of this: it matches
+   other versions' files and misses `sudo` registrations in `/Library/LaunchDaemons`.
 
 In your final message, say what you stopped and what you left running.
 
