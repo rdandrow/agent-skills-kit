@@ -81,8 +81,11 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
    scan first, so a block isn't the first you hear of it: write the body to a file and
    run `scripts/scan-terms.sh <body-file>` (pipe the title to `scripts/scan-terms.sh -`).
    Don't hand-type `grep -f .forbidden-terms`: it misses terms on lines with inline
-   comments. Commands aimed at other repos (`--repo`, or run inside another checkout)
-   aren't checked, since those repos may name themselves.
+   comments. The only exemption is a `gh` call that names another repo with a literal,
+   unquoted `--repo owner/name`, since those repos may name themselves: from this
+   session, always pass `--repo` when posting to another repo. The hook reads the raw
+   command, so text that merely looks like a `gh` publishing call (a quoted example,
+   `$(...)` near one) can be blocked too; put such text in a file instead.
 6. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
