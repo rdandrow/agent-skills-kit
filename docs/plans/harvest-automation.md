@@ -93,7 +93,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   Until it exists, PR bodies are scanned with `scan-terms.sh <file>` in its own step.
   - Done when: a scratch `gh pr create --body-file` containing a term is blocked
     (tested with a dry-run command, not a real PR); a clean one passes.
-- [ ] **1.2 Version-bump check.** `scripts/check.sh` compares each
+- [x] **1.2 Version-bump check.** `scripts/check.sh` compares each
   `plugins/<plugin>/` against the **merge base** with `origin/main`. If any file under
   it changed and `plugin.json`'s version didn't, fail with the plugin name.
   - CI: `actions/checkout` fetches one commit, so `ci.yml` must fetch the base
@@ -235,3 +235,4 @@ the most time.
 | 2026-11-30 | Plan written | kit#14 | Decisions D1–D4 made |
 | 2026-11-30 | 1.1 scan-terms.sh + pre-push hook | kit#15 | 22 throwaway-repo cases after two high reviews (commit diffs, messages, file names and renames, ref names, tag messages, merges, binary-flagged files, `++ ` lines, rebase force-push, push to a URL, removal commits, linked worktree, a branch without the hook, check.sh on the pushed commit not the working tree); check.sh uses the shared scan |
 | 2026-11-30 | 1.4 PR-text hook | kit#16 | PreToolUse hook on Bash; scans every gh publishing call (pr, issue, release, api writes, merge subjects) unless it is read-only or a single call with a literal --repo to another repo; scans the whole command; 71 scripted inputs after three high reviews (shell-style tokenizer); fork-remote case; live runs: blocked, allowed, exemption, and onFailure: block against a crashing hook. Scoped as a safety net for accidental leaks |
+| 2026-11-30 | 1.2 version-bump check | (pending) | Merge-base comparison incl. uncommitted and untracked files; fails on a lowered version; CI checkout fetch-depth: 0; 12 throwaway-repo cases |

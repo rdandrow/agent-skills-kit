@@ -139,7 +139,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 ## Releasing
 
 - Bump `version` in the plugin's `plugin.json` for any change to that plugin (semver:
-  a renamed profile heading or a removed skill is a major change).
+  a renamed profile heading or a removed skill is a major change). `scripts/check.sh`
+  fails when files under `plugins/<plugin>/` differ from the merge base with
+  `origin/main` (uncommitted and untracked files included) and the version didn't go
+  up, so fetch `origin/main` first. CI's checkout fetches full history for this.
 - `scripts/check.sh`, then commit, then `claude plugin tag plugins/<plugin>` to create
   the `<plugin>--v<version>` tag.
 - A change without a version bump reaches no one. With the bump, auto-update may

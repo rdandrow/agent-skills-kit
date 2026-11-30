@@ -102,6 +102,33 @@ else
 	echo "ℹ GitHub Actions has no .forbidden-terms: the project-name check runs locally and in the pre-push hook"
 fi
 
+# Version bumps. A change under plugins/<p>/ reaches consuming repos only through a
+# new version in its plugin.json, so a change without a bump is shipped to no one.
+# Compared against the merge base with origin/main, so a stale local main or a branch
+# that main has moved past doesn't count main's own changes. Uncommitted and untracked
+# files count, so the check catches the bump before the commit too.
+plugin_version() { sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' | head -1; }
+if base=$(git merge-base HEAD origin/main 2>/dev/null); then
+	for dir in plugins/*/; do
+		p=$(basename "$dir")
+		old=$(git show "$base:plugins/$p/.claude-plugin/plugin.json" 2>/dev/null | plugin_version)
+		[ -n "$old" ] || continue   # new plugin: nothing to compare with
+		changed=$( { git diff --name-only "$base" -- "plugins/$p"
+			git ls-files -o --exclude-standard -- "plugins/$p"; } | head -1)
+		[ -n "$changed" ] || continue
+		new=$(plugin_version <"plugins/$p/.claude-plugin/plugin.json")
+		if [ "$new" = "$old" ]; then
+			err "plugins/$p changed since origin/main but its version is still $old: bump plugin.json"
+		elif [ "$(printf '%s\n%s\n' "$old" "$new" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" != "$new" ]; then
+			err "plugins/$p: version went from $old down to $new"
+		fi
+	done
+elif [ -n "${GITHUB_ACTIONS:-}" ]; then
+	err "no origin/main to compare plugin versions against (checkout needs fetch-depth: 0)"
+else
+	echo "⚠ no origin/main: skipping the version-bump check (git fetch origin main)"
+fi
+
 # Plugin manifests must agree with the marketplace.
 for manifest in plugins/*/.claude-plugin/plugin.json; do
 	p=$(basename "$(dirname "$(dirname "$manifest")")")
