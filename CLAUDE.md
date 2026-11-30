@@ -102,8 +102,9 @@ plan.
 
 ## CI
 
-`.github/workflows/ci.yml` runs one job, **`Kit checks`**, on every PR and push to
-`main`. The job runs `scripts/check.sh`, the same script you run locally:
+`.github/workflows/ci.yml` runs **`Kit checks`** on every PR and push to `main`, and
+after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` runs
+`scripts/check.sh`, the same script you run locally:
 
 - the skill and manifest lint, plus the publishable-file scan (minus the
   project-name check, which needs the local `.forbidden-terms`)
@@ -118,8 +119,16 @@ CLI locally instead of your global one, run `npm ci`.
 
 The workflow follows `kit-ci:ci-github-actions`: SHA-pinned actions with version
 comments, a read-only token, a timeout, Node from `.nvmrc`, and npm caching.
-Dependabot bumps the action pins and the CLI pin monthly. The job name is the
+Dependabot bumps the action pins and the CLI pin monthly. `Kit checks` is the
 required-check name, so rename it only together with the `main` ruleset.
+
+`Release tags` is the only job with write access (`contents: write`), in three steps:
+`scripts/release-tags.sh --list` finds plugin versions not yet tagged on the remote
+(git and jq only, so most pushes stop there); `scripts/release-tags.sh` creates them
+with `claude plugin tag`, with no token in that step; then a separate step that runs
+only `git push` gets the token and pushes them. The CLI never runs where the token is.
+Only commits on `main` are tagged. To retry a failed tagging run, run the workflow
+manually on `main`.
 
 ## Dependabot PRs
 
@@ -146,8 +155,13 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   on `main` itself that's `HEAD`. CI passes `KIT_BASE` (the merge commit's first parent
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
-- `scripts/check.sh`, then commit, then `claude plugin tag plugins/<plugin>` to create
-  the `<plugin>--v<version>` tag.
+- Tagging is automatic: after the PR merges and `Kit checks` passes on `main`, CI's
+  `Release tags` job creates and pushes `<plugin>--v<version>` for each new version.
+  Check it ran (`gh run list --branch main`). `scripts/release-tags.sh --dry-run` shows
+  what it would tag from any branch. The job fails when a plugin changed since its
+  version's tag (a reused version number, such as two PRs bumping to the same one).
+  Never tag or push release tags by hand: nothing can stop a hand-pushed tag, and one
+  made before the final commit points consumers at unreviewed content.
 - A change without a version bump reaches no one. With the bump, auto-update may
   deliver it, but don't count on it: tell consumers to run
   `kit-dev:project-profile`'s `check-installs.sh --refresh`, which says whether each repo is
