@@ -20,7 +20,7 @@ leaks between them.
 | Plugin | Skills | Enable when |
 |---|---|---|
 | `kit-dev` | `project-profile`, `run-locally`, `work-step`, `wrap-up` | Always. It's the base the others build on |
-| `kit-testing` | `review-tests`, `playwright-e2e`, `playwright-debug` | The repo has tests, or Playwright e2e tests |
+| `kit-testing` | `review-tests`, `playwright-e2e`, `playwright-debug`, `db-integration-tests` | The repo has tests, Playwright e2e tests, or tests against a real database |
 | `kit-browser` | `browser-check` | The repo has a UI |
 | `kit-ci` | `watch-pr-ci`, `ci-github-actions`, `lighthouse-ci`, `dependency-upgrades` | The repo uses GitHub Actions or Dependabot |
 
