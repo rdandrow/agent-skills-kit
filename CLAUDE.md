@@ -81,7 +81,10 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
    scan first, so a block isn't the first you hear of it: write the body to a file and
    run `scripts/scan-terms.sh <body-file>` (pipe the title to `scripts/scan-terms.sh -`).
    Don't hand-type `grep -f .forbidden-terms`: it misses terms on lines with inline
-   comments. Read-only `gh` commands (`pr view`, `run list`, an `api` GET, ...) pass.
+   comments. It's a safety net for **accidental** leaks, not a security boundary: it
+   reads shell text, so an obfuscated command could get past it, and this scan step
+   stays the primary control. Read-only `gh` commands (`pr view`, `run list`, an `api`
+   GET, ...) pass.
    Any other `gh` call gets its whole command and body files scanned, unless the
    command has exactly one `gh` call and it names another repo with a literal,
    unquoted `--repo owner/name` (those repos may name themselves): from this session,

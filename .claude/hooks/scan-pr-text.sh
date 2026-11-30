@@ -1,128 +1,182 @@
 #!/usr/bin/env bash
 # Claude Code PreToolUse hook (Bash): block GitHub text that names a consuming repo
-# before it's posted. PR, issue, release, and comment text never pass through
+# before it's posted. PR, issue, release, gist, and comment text never pass through
 # `git push`, so the pre-push hook can't see it.
 #
-# Design: don't try to parse shell. Slicing a command into "the gh part" with regexes
-# kept missing text (quotes, parentheses, continuation lines, escaped quotes), and
-# every miss let a term through. Instead:
-#   1. Find every gh invocation. If each one is a known read-only command (pr view,
-#      run list, an api GET, ...), allow.
-#   2. Allow one narrow exemption: the command has exactly one gh invocation, and it
-#      names another repo with a literal, unquoted `--repo owner/name`. That's how
-#      this session posts to consuming repos, which may name themselves.
-#   3. Otherwise scan the WHOLE command (continuation lines joined) and every file it
-#      names as a body or field source, with scripts/scan-terms.sh. Block what can't
-#      be seen: command substitution, a pipe into gh, stdin bodies, relative body
-#      files after a `cd`, unreadable files.
-# Any gh subcommand not on the read-only list counts as publishing, so new or
-# unusual subcommands are scanned, not waved through.
+# Scope: a safety net for ACCIDENTAL leaks (a repo name in a title, body, or body
+# file). It reads shell text, so a deliberately obfuscated command can get past it.
+# The primary controls stay the pre-push hook and scanning PR text with
+# scripts/scan-terms.sh before posting (CLAUDE.md "Before opening a PR").
 #
-# Exit 0 = allow, 2 = block (stderr is what Claude sees). Settings also set
-# "onFailure": "block", so a crash or timeout blocks too.
+# How it decides, using a small shell tokenizer (quotes, escapes, and ; & | ( )
+# newline separators are respected):
+#   1. Find every gh call (a `gh` token, or a path ending in /gh, up to the next
+#      separator). If every call is a known read-only command, allow.
+#   2. One exemption: exactly one gh call, whose own arguments name another repo with
+#      a literal --repo/-R owner/name (not a variable; "another" means none of this
+#      repo's remotes).
+#   3. Otherwise: block what can't be seen (command substitution, a pipe into gh,
+#      stdin or /dev, /proc paths, a relative file after `cd`, a body file the same
+#      command touches before gh, unreadable files); then scan the whole command and
+#      every file a gh call reads: body/notes/input flags, -F/--field key=@file, and
+#      any argument that is an existing file (gist and release uploads).
+# Unknown gh subcommands count as publishing. Exit 0 = allow, 2 = block (stderr is
+# what Claude sees). Settings also set "onFailure": "block" for crashes and timeouts.
 set -uo pipefail
 
 block() { echo "scan-pr-text: $*" >&2; exit 2; }
 
 input=$(cat) || block "couldn't read the hook input"
-case "$input" in *gh*) ;; *) exit 0 ;; esac   # fast path: nothing mentions gh
-command -v jq >/dev/null || block "jq is missing, so this gh command can't be checked; install jq"
+case "$input" in *gh*) ;; *) exit 0 ;; esac   # fast path
+command -v jq >/dev/null || block "jq is missing, so this command can't be checked; install jq"
 tool=$(jq -r '.tool_name // ""' <<<"$input" 2>/dev/null) || block "couldn't parse the hook input"
 [ "$tool" = "Bash" ] || exit 0
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input" 2>/dev/null) || block "couldn't read the command"
 cwd=$(jq -r '.cwd // "."' <<<"$input" 2>/dev/null) || cwd=.
 
-# Join backslash-continued lines, so flags on later lines belong to their command.
-joined=$(awk '{ if (sub(/\\$/, "")) printf "%s ", $0; else print }' <<<"$cmd")
+# Tokenize like the shell: one token per line; separators as "\001SEP<char>".
+# Newlines inside a quoted token become spaces.
+tokens=$(printf '%s' "$cmd" | awk 'BEGIN { RS = "\001" }
+function emit() { if (has || tok != "") { gsub(/\n/, " ", tok); print tok }; tok = ""; has = 0 }
+{
+	s = $0; n = length(s); tok = ""; has = 0; q = ""
+	for (i = 1; i <= n; i++) {
+		c = substr(s, i, 1)
+		if (q == "1") { if (c == "\047") q = ""; else tok = tok c; continue }
+		if (q == "2") {
+			if (c == "\\" && i < n) { i++; tok = tok substr(s, i, 1); continue }
+			if (c == "\"") q = ""; else tok = tok c; continue
+		}
+		if (c == "\\" && i < n) { i++; d = substr(s, i, 1); if (d != "\n") tok = tok d; has = 1; continue }
+		if (c == "\047") { q = "1"; has = 1; continue }
+		if (c == "\"") { q = "2"; has = 1; continue }
+		if (c == " " || c == "\t") { emit(); continue }
+		if (c == ";" || c == "&" || c == "|" || c == "(" || c == ")" || c == "\n") { emit(); print "\001SEP" c; continue }
+		tok = tok c
+	}
+	emit()
+}')
+toks=()
+while IFS= read -r t; do toks+=("$t"); done <<<"$tokens"
+sep=$'\001SEP'
+is_gh() { case "$1" in gh | */gh) return 0 ;; *) return 1 ;; esac; }
 
-# A gh word: not part of a longer word; may be quoted, escaped, or a path (/x/gh).
-gh_any='(^|[^[:alnum:]_.-])["'"'"'\\]?gh["'"'"']?([^[:alnum:]_.-]|$)'
-grep -qE -- "$gh_any" <<<"$joined" || exit 0
+# Locate gh calls: start index of each `gh` token, and the token before it.
+starts=()
+for i in "${!toks[@]}"; do is_gh "${toks[$i]}" && starts+=("$i"); done
+[ ${#starts[@]} -gt 0 ] || exit 0
+
+# Token range of call k: (start+1 .. next separator - 1).
+call_end() {
+	local j=$(($1 + 1))
+	while [ "$j" -lt ${#toks[@]} ] && [ "${toks[$j]:0:4}" != "$sep" ]; do j=$((j + 1)); done
+	echo "$j"
+}
+
+api_is_write() { # tokens of an api call as args
+	local t m=""
+	for t in "$@"; do
+		case "$t" in
+			-f* | -F* | --field | --field=* | --raw-field | --raw-field=* | --input | --input=*) return 0 ;;
+			-X | --method) m=next ;;
+			-X* | --method=*) m=${t#-X}; m=${m#--method=} ;;
+			*) [ "$m" = next ] && m=$t ;;
+		esac
+		case "$m" in [Pp][Oo][Ss][Tt] | [Pp][Aa][Tt][Cc][Hh] | [Pp][Uu][Tt] | [Dd][Ee][Ll][Ee][Tt][Ee]) return 0 ;; esac
+	done
+	return 1
+}
+
+publishing=0
+for s in "${starts[@]}"; do
+	e=$(call_end "$s")
+	args=("${toks[@]:$((s + 1)):$((e - s - 1))}")
+	sub=${args[0]:-} verb=${args[1]:-}
+	case "$sub $verb" in
+		"pr view" | "pr list" | "pr checks" | "pr diff" | "pr status" | "pr checkout" | \
+		"issue view" | "issue list" | "issue status" | \
+		"run list" | "run view" | "run watch" | "run download" | \
+		"release view" | "release list" | "release download" | \
+		"repo view" | "repo clone" | "auth status" | "workflow list" | "workflow view" | \
+		"label list" | "ruleset list" | "ruleset view" | "cache list" | "status "* | "search "*) ;;
+		"api "*) api_is_write "${args[@]}" && publishing=1 ;;
+		*) publishing=1 ;;
+	esac
+done
+[ $publishing -eq 1 ] || exit 0
 
 kit=${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}
 scan=$kit/scripts/scan-terms.sh
 [ -x "$scan" ] || block "can't find $scan"
-# owner/repo from any remote form (https, ssh, ssh host aliases), lowercased.
 slug() { sed -E 's#\.git$##; s#/+$##; s#^.*[:/]([^/:]+/[^/:]+)$#\1#' <<<"$1" | tr '[:upper:]' '[:lower:]'; }
-kit_slug=$(slug "$(git -C "$kit" remote get-url origin 2>/dev/null)")
-case "$kit_slug" in */*) ;; *) block "can't read this repo's origin" ;; esac
+kit_slugs=" "
+for r in $(git -C "$kit" remote 2>/dev/null); do
+	kit_slugs="$kit_slugs$(slug "$(git -C "$kit" remote get-url "$r" 2>/dev/null)") "
+done
+[ "$kit_slugs" != " " ] || block "can't read this repo's remotes"
 
-# Every gh invocation with its next two words.
-calls=$(grep -oE -- '(^|[^[:alnum:]_.-])["'"'"'\\]?gh["'"'"']?[[:space:]]+[[:alnum:]_-]+([[:space:]]+[[:alnum:]_-]+)?' <<<"$joined" \
-	| sed -E 's/^[^g]*gh["'"'"']?[[:space:]]+//')
-n_words=$(grep -oE -- "$gh_any" <<<"$joined" | wc -l | tr -d ' ')
-n_calls=$(grep -c . <<<"$calls")
-
-api_write='(^|[[:space:]])(-f|-F|--field|--raw-field|--input|-X[[:space:]]*(POST|PATCH|PUT|DELETE)|--method[[:space:]=]+(POST|PATCH|PUT|DELETE))([[:space:]=]|$)'
-publishing=0
-[ "$n_calls" -eq "$n_words" ] || publishing=1    # a gh word we couldn't read as a call
-while IFS= read -r call; do
-	[ -n "$call" ] || continue
-	read -r sub verb _ <<<"$call"
-	case "$sub $verb" in
-		"pr view"|"pr list"|"pr checks"|"pr diff"|"pr status"|"pr checkout"|\
-		"issue view"|"issue list"|"issue status"|\
-		"run list"|"run view"|"run watch"|"run download"|\
-		"release view"|"release list"|"release download"|\
-		"repo view"|"repo clone"|"auth status"|"workflow list"|"workflow view"|\
-		"label list"|"ruleset list"|"ruleset view"|"cache list"|"status "*|"search "*)
-			;;
-		"api "*)
-			grep -qE -- "$api_write" <<<"$joined" && publishing=1 ;;
-		*) publishing=1 ;;
-	esac
-done <<<"$calls"
-[ $publishing -eq 1 ] || exit 0
-
-# The one exemption: a single gh invocation naming another repo with a literal,
-# unquoted --repo. Escaped characters and quoted text are removed first, so a body
-# can't smuggle in its own --repo.
-if [ "$n_words" -eq 1 ]; then
-	bare=$(sed -E 's/\\.//g' <<<"$joined" | sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g")
-	repo=$(grep -oE '(^|[[:space:]])(-R|--repo)(=|[[:space:]]+)[^[:space:]]+' <<<"$bare" | head -1 \
-		| sed -E 's/^[[:space:]]*(-R|--repo)(=|[[:space:]]+)//')
-	if grep -qE '^([^/[:space:]$-][^/[:space:]$]*/[^/[:space:]$]+|https?://[^[:space:]$]+)$' <<<"$repo" \
-		&& [ "$(slug "$repo")" != "$kit_slug" ]; then
-		exit 0
+# The one exemption, from the single gh call's own arguments.
+if [ ${#starts[@]} -eq 1 ]; then
+	s=${starts[0]}; e=$(call_end "$s"); repo=""
+	for ((i = s + 1; i < e; i++)); do
+		case "${toks[$i]}" in
+			-R | --repo) repo=${toks[$((i + 1))]:-} ;;
+			--repo=*) repo=${toks[$i]#--repo=} ;;
+			-R?*) repo=${toks[$i]#-R} ;;
+		esac
+	done
+	if grep -qE '^([^/[:space:]$-][^/[:space:]$]*/[^/[:space:]$]+|https?://[^[:space:]$]+)$' <<<"$repo"; then
+		case "$kit_slugs" in *" $(slug "$repo") "*) ;; *) exit 0 ;; esac
 	fi
 fi
 
 # Text the hook can't see.
-grep -qE '\$\(|`' <<<"$joined" && block "this command builds text with command substitution, which can't be checked; write it to a file and pass --body-file"
-grep -qE -- '\|[[:space:]]*["'"'"'\\]?([^[:space:]|]*/)?gh["'"'"']?[[:space:]]' <<<"$joined" \
-	&& block "this command pipes into gh, which can't be checked; write the text to a file and pass --body-file"
-grep -qE -- '(--body-file|--notes-file|--input|-F|--field)(=|[[:space:]]*)(-|/dev/stdin)([[:space:]]|$)|=@(-|/dev/stdin)([[:space:]]|$)' <<<"$joined" \
-	&& block "the text comes from stdin, which can't be checked; write it to a file and pass --body-file"
+grep -qE '\$\(|`' <<<"$cmd" && block "this command builds text with command substitution, which can't be checked; write it to a file and pass --body-file"
+for s in "${starts[@]}"; do
+	[ "$s" -gt 0 ] && [ "${toks[$((s - 1))]}" = "${sep}|" ] \
+		&& block "this command pipes into gh, which can't be checked; write the text to a file and pass --body-file"
+done
+has_cd=0
+for t in "${toks[@]}"; do case "$t" in cd | pushd) has_cd=1 ;; esac; done
 
-# Scan the whole command.
-"$scan" - --label "gh command" <<<"$joined" >&2
+# Scan the whole command text.
+"$scan" - --label "gh command" <<<"$cmd" >&2
 case $? in 0) ;; 1) block "the command's text names a consuming repo (match above). Remove it before posting." ;; *) block "couldn't scan the command" ;; esac
 
-# Scan every file named as a body or field source, after the first gh word (so an
-# earlier `grep -F pattern` isn't mistaken for one).
-after_gh=$(grep -oE -- "${gh_any}.*" <<<"$joined" | head -1)
-files=$( { grep -oE -- '(^|[[:space:]])(--body-file|--notes-file|--input)(=|[[:space:]]+)("[^"]*"|'"'"'[^'"'"']*'"'"'|[^[:space:]]+)' <<<"$after_gh" \
-		| sed -E 's/^[[:space:]]*(--body-file|--notes-file|--input)(=|[[:space:]]+)//'
-	grep -oE -- '(^|[[:space:]])-F[[:space:]]*("[^"]*"|'"'"'[^'"'"']*'"'"'|[^[:space:]]+)' <<<"$after_gh" \
-		| sed -E 's/^[[:space:]]*-F[[:space:]]*//'
-	grep -oE -- '=@("[^"]*"|'"'"'[^'"'"']*'"'"'|[^[:space:]]+)' <<<"$after_gh" | sed -E 's/^=@//'
-	} | sed -E 's/^["'"'"']//; s/["'"'"']$//')
-has_cd=0
-grep -qE '(^|[^[:alnum:]_.-])(cd|pushd)[[:space:]]' <<<"$joined" && has_cd=1
-while IFS= read -r f; do
-	[ -n "$f" ] || continue
-	case "$f" in
-		*=@*) f=${f#*=@} ;;
-		*=*) continue ;;   # -F key=value: inline text, already scanned with the command
-	esac
+# Files each gh call reads, then scan them.
+scan_file() { # <path as written> <first token index of the gh call>
+	local f=$1 at=$2 k
+	case "$f" in -) block "the text comes from stdin, which can't be checked; write it to a file and pass --body-file" ;; esac
 	f=${f/#\~/$HOME}
+	case "$f" in /dev/* | /proc/*) block "'$f' can't be checked; write the text to a regular file and pass --body-file" ;; esac
 	case "$f" in
 		/*) ;;
-		*) [ $has_cd -eq 0 ] || block "relative file '$f' after a cd: can't tell which file gh will read; use an absolute path"
+		*) [ $has_cd -eq 0 ] || block "relative file '$1' after a cd: can't tell which file gh reads; use an absolute path"
 		   f=$cwd/$f ;;
 	esac
+	for ((k = 0; k < at; k++)); do
+		[ "${toks[$k]}" = "$1" ] && block "'$1' is used earlier in the same command; post it in a separate command so the hook scans what gh reads"
+	done
 	[ -r "$f" ] || block "can't read $f (the text this gh call posts)"
 	"$scan" "$f" >&2
 	case $? in 0) ;; 1) block "$f names a consuming repo (match above). Remove it before posting." ;; *) block "couldn't scan $f" ;; esac
-done <<<"$files"
+}
+for s in "${starts[@]}"; do
+	e=$(call_end "$s")
+	for ((i = s + 1; i < e; i++)); do
+		t=${toks[$i]} nxt=${toks[$((i + 1))]:-}
+		case "$t" in
+			--body-file | --notes-file | --input) scan_file "$nxt" "$s" ;;
+			--body-file=* | --notes-file=* | --input=*) scan_file "${t#*=}" "$s" ;;
+			-F | --field) case "$nxt" in *=@*) scan_file "${nxt#*=@}" "$s" ;; *=*) ;; *) scan_file "$nxt" "$s" ;; esac ;;
+			--field=*=@*) scan_file "${t#*=@}" "$s" ;;
+			-F?*) v=${t#-F}; case "$v" in *=@*) scan_file "${v#*=@}" "$s" ;; *=*) ;; *) scan_file "$v" "$s" ;; esac ;;
+			-f?*=@* | --raw-field=*) ;;
+			-*) ;;
+			*)  # positional: an existing file is uploaded (gist, release assets)
+				p=${t/#\~/$HOME}; case "$p" in /*) ;; *) p=$cwd/$p ;; esac
+				[ -f "$p" ] && scan_file "$t" "$s" ;;
+		esac
+	done
+done
 exit 0
