@@ -1,6 +1,6 @@
 ---
 name: project-profile
-description: Create, fill in, or update this repo's .claude/project-profile.md, and check that the kit plugins are installed and current for it, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, when kit skills are missing ("Unknown skill") or may be out of date, or after the project's commands, ports, or conventions change.
+description: Create, fill in, or update this repo's .claude/project-profile.md, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Also checks that the kit plugins are installed and current for this repo. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, when kit skills are missing ("Unknown skill") or may be out of date, or after the project's commands, ports, or conventions change.
 ---
 
 Every kit skill holds a workflow; `.claude/project-profile.md` holds the facts that
@@ -27,19 +27,12 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
    folder) either: they leak personal details and break on every other machine. Use
    repo-relative paths, and put documents the repo depends on inside it (gitignored if
    private).
-7. **Check that the kit plugins are installed for this project**, not just enabled.
-   `enabledPlugins` in `.claude/settings.json` doesn't install anything, and an
-   enabled plugin that isn't installed fails silently: its skills don't appear, and
-   calling one gives `Unknown skill: kit-dev:work-step`. Run `check-installs.sh` (next
-   to this file) from the repo. It reports each enabled plugin as `ok`, `BEHIND`, or
-   `MISSING`, and prints the fix commands, which change `.claude/settings.json`'s key
-   order: copy the file to the scratchpad first, and if the parsed content is
-   unchanged afterwards, copy it back (never `git checkout` it, which would also
-   discard the user's uncommitted edits). Rerun the check until it exits 0.
+7. Run **Check installs** (below).
 
 ## Update
 
 - Change only the lines that are now wrong or missing; keep the headings.
+- After a kit release, or when kit skills are missing, run **Check installs** (below).
 - Compare the profile's headings with `template.md`. If the template gained a heading
   or line since this profile was written (for example **Kit candidates**), add it.
 - Lessons from the end of a session go in through the `wrap-up` skill, which decides
@@ -47,6 +40,24 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 - When a kit skill hits a quirk that cost time (a hang, a port clash, a flaky
   command), add one line under that section's **Quirks** / **Tool quirks** so the next
   session doesn't rediscover it.
+
+## Check installs
+
+Do this when setting the kit up, after a kit release, and whenever a kit skill is
+missing (`Unknown skill: kit-dev:work-step`) or seems out of date. `enabledPlugins` in
+`.claude/settings.json` doesn't install anything, and an enabled plugin that isn't
+installed for this project fails silently.
+
+1. Run `check-installs.sh --refresh` (next to this file) from the repo. It refreshes the
+   catalog, then reports each enabled plugin as `ok`, `BEHIND`, `MISSING`,
+   `MAIN-ONLY` (a worktree whose install is recorded only for the main checkout), or
+   `NO-CATALOG`, and prints the fix commands. Without `--refresh` it compares with the
+   cached catalog, which may be stale.
+2. The fix commands can reorder `.claude/settings.json`. Copy it to the scratchpad
+   first, and if the parsed content is unchanged afterwards, copy it back (never
+   `git checkout` it, which would also discard the user's uncommitted edits).
+3. Rerun the check until it exits 0, then tell the user to `/reload-plugins` in open
+   sessions.
 
 ## Keep it short
 

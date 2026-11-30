@@ -107,7 +107,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   the `<plugin>--v<version>` tag.
 - A change without a version bump reaches no one. With the bump, auto-update may
   deliver it, but don't count on it: tell consumers to run
-  `kit-dev:project-profile`'s `check-installs.sh`, which says whether each repo is
+  `kit-dev:project-profile`'s `check-installs.sh --refresh`, which says whether each repo is
   behind and prints the update commands (catalog refresh first, then
   `claude plugin update --scope project`). See the README's "Check that a repo is
   actually up to date".

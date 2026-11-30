@@ -95,16 +95,19 @@ when that plugin's version is bumped.
 Don't assume auto-update ran. In practice, repos have stayed several releases behind
 with the per-person `/plugin` toggle on, and a repo can have plugins enabled that were
 never installed for it. Ask Claude to "check the kit plugins are installed and up to
-date" (the `kit-dev:project-profile` skill runs the check), or run the script yourself
-from anywhere in the repo:
+date" (the `kit-dev:project-profile` skill runs the check), or run it yourself from
+anywhere in the repo. Refresh the catalog first: the script ships in it, so an old
+catalog may not have it yet.
 
 ```sh
-bash ~/.claude/plugins/marketplaces/agent-skills-kit/plugins/kit-dev/skills/project-profile/check-installs.sh
+claude plugin marketplace update agent-skills-kit
+bash "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/marketplaces/agent-skills-kit/plugins/kit-dev/skills/project-profile/check-installs.sh" --refresh
 ```
 
-It reads the repo's `enabledPlugins`, the installs recorded for this repo's path (or
-for you at user scope), and the cached catalog, then prints each plugin as `ok`,
-`BEHIND`, or `MISSING` with the commands that fix it. It changes nothing. Two traps it
+It reads `enabledPlugins` (user, project, and local settings), the installs recorded
+for this repo's path (or for you at user scope), and the catalog, then prints each
+plugin's status with the commands that fix it. It doesn't install anything; only
+`--refresh` touches anything (the cached catalog). Two traps it
 works around:
 
 - `claude plugin update` can report "already at the latest version" for a plugin that
