@@ -1,6 +1,6 @@
 ---
 name: harvest
-description: Pull general lessons from the repos that use the kit back into the kit's shared skills. Scan each source repo's local skills, project profile (including Kit candidates), and CLAUDE.md across all branches since the last harvest, sort each change into kit material vs. project-only, write the kit changes without project names, and open a PR. Use when asked to "harvest", "sync from the repos", "check what changed in the project skills", or "update the kit from the source repos", and before tagging a release.
+description: Pull general lessons from the repos that use the kit back into the kit's shared skills. Scan each source repo's local skills, project profile (including Kit candidates), and CLAUDE.md across all branches since the last harvest, sort each change into kit material vs. project-only, write the kit changes without project names, and open a PR. Use when asked to "harvest", "sync from the repos", "check what changed in the project skills", or "update the kit from the source repos", and before merging a plugin version bump (CI tags releases automatically after merge).
 ---
 
 The kit stays useful only while it keeps learning from the repos that use it. This

@@ -56,7 +56,8 @@ jobs:
     # Kit checks, so releases don't depend on someone running `claude plugin tag`.
     name: Release tags
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Pushes to main, and manual runs on main (to retry a failed tagging run).
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The only job allowed to write (decision D1 in docs/plans/harvest-automation.md):
@@ -88,11 +89,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Credentials for this step's git push only, through git's environment
-          # config, so the checkout keeps persist-credentials: false.
+          # The script gives TAG_PUSH_HEADER to its `git push` calls only and unsets it
+          # before anything else runs (the claude CLI included). The checkout keeps
+          # persist-credentials: false.
           auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
           echo "::add-mask::$auth"
-          export GIT_CONFIG_COUNT=1
-          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
-          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
-          scripts/release-tags.sh
+          unset TOKEN   # the raw token mustn't reach the script's other commands either
+          TAG_PUSH_HEADER="AUTHORIZATION: basic $auth" scripts/release-tags.sh

@@ -124,9 +124,11 @@ required-check name, so rename it only together with the `main` ruleset.
 
 `Release tags` is the only job with write access (`contents: write`). It runs
 `scripts/release-tags.sh`, which tags each plugin version that isn't tagged on the
-remote yet, using `claude plugin tag`, and pushes the tags. Its token reaches
-`git push` through environment config in that one step; the checkout still doesn't
-persist credentials.
+remote yet, using `claude plugin tag`, and pushes the tags. It tags only when HEAD is
+`main`'s tip, so a superseded run or a feature branch tags nothing. The token is
+handed to the script's `git push` calls only; the claude CLI and everything else run
+without it, and the checkout doesn't persist credentials. To retry a failed tagging
+run, run the workflow manually on `main`.
 
 ## Dependabot PRs
 
@@ -156,8 +158,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 - Tagging is automatic: after the PR merges and `Kit checks` passes on `main`, CI's
   `Release tags` job creates and pushes `<plugin>--v<version>` for each new version.
   Check it ran (`gh run list --branch main`). `scripts/release-tags.sh --dry-run` shows
-  what it would tag. A version tag that already exists outside `main`'s history
-  fails the job, since it means a version number was reused.
+  what it would tag from any branch. The job fails when a plugin changed since its
+  version's tag (a reused version number, such as two PRs bumping to the same one).
+  Don't tag by hand: a local tag that isn't on `main`'s tip is refused.
 - A change without a version bump reaches no one. With the bump, auto-update may
   deliver it, but don't count on it: tell consumers to run
   `kit-dev:project-profile`'s `check-installs.sh --refresh`, which says whether each repo is
