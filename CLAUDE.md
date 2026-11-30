@@ -105,9 +105,12 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   a renamed profile heading or a removed skill is a major change).
 - `scripts/check.sh`, then commit, then `claude plugin tag plugins/<plugin>` to create
   the `<plugin>--v<version>` tag.
-- Consumers with auto-update on get the new version in the background. Others run
-  `/plugin marketplace update agent-skills-kit`. A change without a version bump
-  reaches no one.
+- A change without a version bump reaches no one. With the bump, auto-update may
+  deliver it, but don't count on it: tell consumers to run
+  `kit-dev:project-profile`'s `check-installs.sh`, which says whether each repo is
+  behind and prints the update commands (catalog refresh first, then
+  `claude plugin update --scope project`). See the README's "Check that a repo is
+  actually up to date".
 
 ## Harvesting from consuming repos
 

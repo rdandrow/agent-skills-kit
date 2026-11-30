@@ -1,6 +1,6 @@
 ---
 name: project-profile
-description: Create, fill in, or update this repo's .claude/project-profile.md, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, or after the project's commands, ports, or conventions change.
+description: Create, fill in, or update this repo's .claude/project-profile.md, and check that the kit plugins are installed and current for it, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, when kit skills are missing ("Unknown skill") or may be out of date, or after the project's commands, ports, or conventions change.
 ---
 
 Every kit skill holds a workflow; `.claude/project-profile.md` holds the facts that
@@ -30,13 +30,12 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 7. **Check that the kit plugins are installed for this project**, not just enabled.
    `enabledPlugins` in `.claude/settings.json` doesn't install anything, and an
    enabled plugin that isn't installed fails silently: its skills don't appear, and
-   calling one gives `Unknown skill: kit-dev:work-step`. For each enabled plugin, run
-   `claude plugin install <plugin>@agent-skills-kit --scope project` (safe to rerun), or
-   have the user run `/plugin`. `claude plugin list` shows project-scope installs from
-   every project, so it can't confirm this one. The install command may reorder
-   `.claude/settings.json`. Copy the file to the scratchpad first; afterwards, if the
-   parsed content is unchanged, copy it back (never `git checkout` it, which would also
-   discard the user's uncommitted edits).
+   calling one gives `Unknown skill: kit-dev:work-step`. Run `check-installs.sh` (next
+   to this file) from the repo. It reports each enabled plugin as `ok`, `BEHIND`, or
+   `MISSING`, and prints the fix commands, which change `.claude/settings.json`'s key
+   order: copy the file to the scratchpad first, and if the parsed content is
+   unchanged afterwards, copy it back (never `git checkout` it, which would also
+   discard the user's uncommitted edits). Rerun the check until it exits 0.
 
 ## Update
 

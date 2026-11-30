@@ -80,40 +80,37 @@ when that plugin's version is bumped.
 - **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin` →
   **Marketplaces**. Third-party marketplaces default to off, and it's a per-person
   setting: Claude Code's docs only document `"autoUpdate": true` in admin-managed
-  settings, not in a repo's committed settings. With it on, new versions arrive in
-  the background. Open sessions need a restart or `/reload-plugins`.
-- **Or update by hand.** `/plugin marketplace update agent-skills-kit` only refreshes
-  the catalog. The plugins installed for a repo move when you run, from that repo:
-
-  ```sh
-  claude plugin update <plugin>@agent-skills-kit --scope project
-  ```
-
+  settings, not in a repo's committed settings. (This repo's own settings carry the
+  key only because the `/plugin` toggle wrote it there. Don't copy it as a fix.) With
+  it on, new versions should arrive in the background. Open sessions need a restart or `/reload-plugins`.
+- **Or update by hand,** from the repo, in this order: refresh the catalog with
+  `claude plugin marketplace update agent-skills-kit`, then move this repo's installs
+  with `claude plugin update <plugin>@agent-skills-kit --scope project`. The catalog
+  refresh alone doesn't change what's installed.
 - **A new plugin** never arrives on its own. Each repo opts in by adding it to
   `enabledPlugins`.
 
 ### Check that a repo is actually up to date
 
 Don't assume auto-update ran. In practice, repos have stayed several releases behind
-with the toggle on, and a repo can have plugins enabled that were never installed for
-it. Kit plugins are installed per project, so check per project, from the repo's root
-directory (the path must match exactly):
+with the per-person `/plugin` toggle on, and a repo can have plugins enabled that were
+never installed for it. Ask Claude to "check the kit plugins are installed and up to
+date" (the `kit-dev:project-profile` skill runs the check), or run the script yourself
+from anywhere in the repo:
 
 ```sh
-python3 -c "import json,os,sys; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json')))['plugins']; [print(k, e['version']) for k,v in d.items() if k.endswith('@agent-skills-kit') for e in v if e.get('projectPath')==sys.argv[1]]" "$PWD"
+bash ~/.claude/plugins/marketplaces/agent-skills-kit/plugins/kit-dev/skills/project-profile/check-installs.sh
 ```
 
-Compare the versions with each plugin's `plugin.json` on `main`. Then:
+It reads the repo's `enabledPlugins`, the installs recorded for this repo's path (or
+for you at user scope), and the cached catalog, then prints each plugin as `ok`,
+`BEHIND`, or `MISSING` with the commands that fix it. It changes nothing. Two traps it
+works around:
 
-- **Behind:** run `claude plugin update` (above) for each plugin, then `/reload-plugins`.
-- **Missing** (an enabled plugin with no line): run
-  `claude plugin install <plugin>@agent-skills-kit --scope project`. Don't trust
-  `claude plugin update` here: for a plugin that isn't installed in this project it
-  can report "already at the latest version". `claude plugin list` doesn't help
-  either, because it shows project-scope installs from every project.
-
-Installing can reorder the repo's `.claude/settings.json`. If the content is unchanged,
-put the original back (copy it before installing).
+- `claude plugin update` can report "already at the latest version" for a plugin that
+  isn't installed in this project at all. Install those instead.
+- `claude plugin list` shows project-scope installs from every project, so it can't
+  tell you about this one.
 
 ## Contributing / developing
 
