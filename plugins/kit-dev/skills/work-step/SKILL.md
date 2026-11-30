@@ -13,6 +13,10 @@ Rules that apply throughout:
 - Product decisions belong to the user. If the item needs one (copy, naming, who can
   see what, a budget to relax), ask before writing code, or leave a clearly marked
   placeholder and list it in the PR.
+- So do facts nobody has confirmed (measurements read off an approximate drawing,
+  prices, a business name). Leave them empty or marked as placeholders in code and
+  data, never guessed, and list each under the PR's "Left for the user". Put your
+  reading of an approximate source in the PR as a reference, not into the data.
 - Tooling may be newer than your training data. Check `--help` and the official docs
   instead of relying on flags you remember.
 - Actions outside the local checkout need the user's OK every time. That means

@@ -38,6 +38,10 @@ product *should* do, or just what the code happens to do? Red flags:
 - Security-relevant behavior with no negative case (a guest, a lower role, another
   user's resource).
 - Expectations hardcoded when they should come from the source (titles, counts, URLs).
+- A test that promises "for every input" but checks a few hand-picked examples. Test
+  every input when the space is small, or a dense grid when it isn't. In one repo, a
+  contrast test claimed every brand color met WCAG AA and passed with 6 samples; an
+  exhaustive 16×16×16 grid found 38 failing colors.
 
 List every questionable test with the behavior you think was intended. When it isn't
 clear, ask the user. Don't quietly change expectations.
@@ -77,6 +81,13 @@ file up, applies it, runs the test, restores the file, and confirms the restore 
 byte-identical with `cmp`. It prints a Markdown table for the report. **Read the log of
 each kill**: a test that fails on an import or compile error proves nothing about the
 behavior.
+
+The script matches one exact, single-line string. Two limits: **neither old nor new
+text can contain a TAB** anywhere (TABs separate the fields), so drop leading
+indentation and avoid aligned columns, or use the manual procedure; and it **can't
+pick one of several identical lines**. If the identical line has a unique neighbour,
+mutate that instead when it proves the same thing. Otherwise use the manual procedure
+below.
 
 For a mutation the script can't express (several lines, several files at once):
 

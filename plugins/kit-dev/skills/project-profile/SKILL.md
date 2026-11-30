@@ -19,7 +19,13 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
      facts into the profile and leave any project-only workflow in the local skill
    - `git branch -r`, `gh pr list --state all --limit 10` for base branch and PR style
 4. Verify what you can cheaply: run the ready check against a running server, confirm
-   the baseline commands exist. Mark anything unverified with `(unverified)`.
+   the baseline commands and the **Run → Start** command exist (not just "planned").
+   Mark anything unverified with `(unverified)`. Once the app runs, follow the README's
+   quick start once from a fresh worktree: it catches steps that only work on a
+   machine that's already set up. For example, a framework may read `.env` files from
+   the **app's** directory in a monorepo, not the root, so "copy `.env.example` to
+   `.env.local`" at the root does nothing. Afterwards, stop anything the quick start
+   started (`run-locally` step 5) and remove the worktree.
 5. Write `n/a` for sections that don't apply. Leave an HTML comment where you need the
    user's answer, then ask them about all of those in one message.
 6. No secrets, tokens, or passwords. Point to where they live (`.env`, a keychain

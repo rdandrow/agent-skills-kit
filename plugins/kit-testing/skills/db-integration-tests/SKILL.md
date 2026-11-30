@@ -78,6 +78,11 @@ database by accident often pass in file order and fail shuffled.
   a mock, not the database.
 - App-level checks (a friendly "already taken" message) are a second layer. Test the
   constraint without them, so removing the app check can't hide a missing constraint.
+- **Test every CHECK constraint with NULL input**, not just bad values. A CHECK passes
+  when its expression is NULL, and three-valued logic makes that easy to hit: in one
+  repo a check meant to reject duplicate array elements compared each element with
+  `= any(...)`, a NULL element made the whole sum NULL, and the bad row was accepted.
+  Reject NULLs explicitly in the expression, and keep the NULL test.
 
 ## 5. Scoped access (tenants, organizations, owners)
 
@@ -98,6 +103,15 @@ another organization's row and a delete removed it. Wrap the caller's condition,
 keep a regression test whose filter is `<own row> or <other tenant's row>`, for select,
 update, and delete.
 
+**Scoping isn't only about queries.** A child row can point at another tenant's
+parent (a room referencing another organization's building) even when every query is
+scoped. Make the reference carry the tenant: a composite foreign key
+`(parent_id, tenant_id) → parent(id, tenant_id)`, with `unique(id, tenant_id)` on the
+parent, and **`tenant_id NOT NULL`** on the child (or `MATCH FULL`): under the default
+`MATCH SIMPLE`, a NULL in either column skips the check entirely. Test it by inserting
+a child with the other tenant's parent id and expecting the foreign-key error
+(Postgres `23503`) with that constraint's name, and test a NULL tenant too.
+
 Also test that unscoped access isn't exported: the package's public entry points and
 the methods on a handle are exactly the intended ones.
 
@@ -113,16 +127,56 @@ For anything the database must serialise (double booking, unique claims, counter
 ## 7. Migrations
 
 - A migration test gets its **own empty database**. It applies every migration, and a
-  second run must be a no-op (applied count unchanged).
+  second run must be a no-op (applied count unchanged). This is the test that catches
+  ordering bugs, so keep it.
+- **Assert against the schema definition, not a hand-written list.** A test that lists
+  the expected tables by hand breaks on every new table and isn't a spec. Derive the
+  list from the schema module (for example Drizzle's `getTableConfig` over its
+  tables), so the test says "migrations create exactly what the schema defines".
+- **Read generated SQL before committing it.** Generators can emit statements in an
+  order the database rejects: one wrote a composite foreign key before the parent's
+  matching unique constraint ("there is no unique constraint matching given keys").
+  Reordering statements in an unmerged migration is the one hand edit that's fine,
+  because the end state, and so the generator's snapshot, doesn't change. Confirm
+  with the drift check below.
 - Migrations only move forward. Never edit one that has shipped, including for
   formatting. Keep generated migration files out of the formatter.
-- If the toolkit can compare migrations with the schema definition (for example
-  `drizzle-kit check`), run it in the baseline.
+- **Regenerate unmerged migrations instead of changing their content by hand.** A
+  content edit leaves the generator's snapshot stale, and the next `generate` emits a
+  spurious change: change the schema and regenerate.
+- **Drift check:** run the generator again and require its "no changes" result. Don't
+  rely on a tool's built-in `check` command until you know what it compares: Drizzle's
+  `drizzle-kit check` only checks that migration snapshots agree with each other, not
+  that the SQL matches the schema, so a hand-edited migration passes it. Treat the
+  generator's output as the result, not its exit code: one exited 0 after printing an
+  `ENOENT` error (`kit-ci:ci-github-actions`, if it's enabled, covers proving such a
+  gate fails).
 - Timestamps that the database sets (`updated_at`) use the database clock. Don't
   compare them with the test process's clock without a tolerance, or freeze one of
   them explicitly.
 
-## 8. CI
+## 8. Seeds
+
+Seeds that may ever run against a real deployment must not fight the owner's data:
+
+- **Bootstrap an empty database only:** skip entirely if the root table (organizations,
+  tenants) has any row. "Insert what's missing by key" brings back rows the owner
+  deleted and duplicates rows they renamed.
+- **Lock first, then check:** in the seed's transaction, take a lock that conflicts
+  with itself on the root table (Postgres:
+  `lock table <root> in share row exclusive mode`) **before** the "any rows?" check.
+  Checking first, or a lock mode that doesn't conflict with itself, lets two runs both
+  see an empty table and both insert.
+- Leave facts nobody has confirmed (sizes, prices, names) **empty or marked as
+  placeholders**, never guessed, and list them in the PR's "Left for the user".
+- Tests, each on its own empty database: it seeds the expected rows; unconfirmed
+  fields stay empty; a second run reports "skipped" with an identical snapshot (ids
+  included); after the owner edits, deletes, and renames, a re-run changes nothing;
+  N concurrent runs on separate connections give exactly one "seeded"; an unrelated
+  existing tenant makes it skip.
+- Mutations to prove it: remove the skip guard, remove the lock.
+
+## 9. CI
 
 - The CI service container uses the same major version, pinned by tag and digest
   (`kit-ci:ci-github-actions`, if it's enabled).
@@ -131,7 +185,7 @@ For anything the database must serialise (double booking, unique claims, counter
 - Use the same global setup as local runs, so CI creates and drops its own database
   too.
 
-## 9. Before calling it done
+## 10. Before calling it done
 
 - Baseline green, plus one shuffled run of the DB tests.
 - Mutation checks for each new test (`review-tests` step 2): remove the scope filter,
