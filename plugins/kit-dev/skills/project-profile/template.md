@@ -20,7 +20,7 @@ shared configs live, the package naming scope, and a reference package to copy. 
 - **Ready check:** <!-- e.g. `curl -sf http://localhost:5173/` -->
 - **Port:** <!-- default port, and whether it falls back to the next free one -->
 - **Status / stop:** <!-- for EACH server (dev, preview, ...): a status command if it can run detached, and how to stop it, e.g. "stop the background task; npm forks a child, so free the port too" -->
-- **Services:** <!-- databases, queues, etc. with start/ready/stop commands, the version (match CI and production), how tests get their database or other resources (the harness), the prefix for throwaway test resources plus a leak check, and the fixed ones that should remain; "n/a" if none -->
+- **Services:** <!-- databases, queues, etc. with start/ready/stop commands (for Homebrew: `run` to start and `stop --keep` to stop, per kit-dev:run-locally, never `start` or plain `stop`), the version (match CI and production), how tests get their database or other resources (the harness), the prefix for throwaway test resources plus a leak check, and the fixed ones that should remain; "n/a" if none -->
 - **Production build:** <!-- e.g. `npm run build`; anything only validated at build time -->
 - **Worktree setup:** <!-- what a fresh `git worktree` of this repo needs. Before install: gitignored files to copy (`.env`). After install, before the baseline: code to generate, dev-server marker files to remove. Also and directories that must never be symlinked in (e.g. Composer's `vendor/`); "n/a" if a plain install is enough -->
 - **Quirks:** <!-- things that have bitten agents before -->

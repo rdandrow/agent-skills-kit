@@ -32,12 +32,22 @@ them, and those outlive the shell that started them.
   it's this app (run the ready check), and don't stop it later. If it's something else,
   ask before doing anything.
 - Write down what was already running. Step 5 depends on it.
+- For services managed by a service manager, also write down whether each is
+  **registered** to start at login or boot (the user's setup, which you never change).
+  For Homebrew, this prints "not registered" only when that's certain:
+
+  ```sh
+  brew services info <formula> --json | jq -e '.[0].registered == false' >/dev/null && echo "not registered"
+  ```
+
+  Anything else (registered, a brew error, a missing field, no `jq`) counts as
+  registered. Step 5 runs it again to spot a registration made during the session.
 
 ## 2. Start services (only if the profile lists any)
 
-Start each one for this session only. Prefer the "run once" form over anything that
-registers it to start at login (for example `brew services run`, not `start`). Then wait
-on its ready check with a time limit:
+Start each one for this session only, with the "run once" form. For Homebrew that's
+`brew services run`: **never `start` or `restart`**, which register the service to
+launch at login (or boot). Then wait on its ready check with a time limit:
 
 ```sh
 for i in $(seq 60); do <ready-check> && break; sleep 0.5; done; <ready-check> || echo "NOT READY"
@@ -110,19 +120,27 @@ At the end of the work session, not between commands:
    the real server as a child, so stopping the wrapper can leave the port bound. If it's
    still bound **and you confirmed in step 1 that it was free**, stop that listener.
    Never kill by port when you didn't start the process.
-3. Stop the services you started (not the ones that were already running) and clear
-   any state the profile says goes stale, such as per-worker test databases. Run the
-   profile's leak check for throwaway resources (for example, count databases with the
-   test prefix) and remove leftovers you created.
-4. Confirm nothing was left set to auto-start at login. For Homebrew services, read
-   `brew services info <formula> --json`: `registered` is true only when it starts at
-   login. Don't grep `~/Library/LaunchAgents`: that matches other versions' files,
-   misses `sudo` starts in `/Library/LaunchDaemons`, and `grep -c` exits 1 on the good
-   result. Two traps: `brew services start` on a service already running from `run`
-   does nothing, so test registration from a stopped state; and running `stop` to
-   unregister also stops the server, so follow it with `run` if it's still needed.
-   **Only unregister what this session registered.** If a service was registered
-   before you started (step 1), it's the user's: report it, don't change it.
+3. Stop the services you started (not the ones that were already running), in a way
+   that keeps the user's registrations (item 4). Clear any state the profile says goes
+   stale, such as per-worker test databases. Run the profile's leak check for
+   throwaway resources (for example, count databases with the test prefix) and remove
+   leftovers you created.
+4. **Stop services without changing their registration.** This rule overrides a
+   profile stop command that uses plain `brew services stop`, because plain `stop`
+   also **unregisters** the service (it deletes the login or boot registration).
+   - **macOS:** `brew services stop --keep <formula>`. `run` never registers a service
+     on macOS, so `--keep` leaves nothing of yours behind and never removes the user's.
+   - **Linux:** `run` installs a unit file, so use plain `brew services stop` only if
+     step 1 printed "not registered"; otherwise `stop --keep`.
+   - Older Homebrew without `--keep` (`brew services stop --help` doesn't list it):
+     ask the user before stopping a service that may be registered.
+   - Don't use `brew services kill`: it refuses to stop services set to restart
+     automatically (the Postgres formulas are), so the server keeps running.
+
+   Then run step 1's check again. If a service was "not registered" at the start and
+   isn't now, something registered it during the session: tell the user, and don't
+   undo it yourself. Don't grep `~/Library/LaunchAgents` for any of this: it matches
+   other versions' files and misses `sudo` registrations in `/Library/LaunchDaemons`.
 
 In your final message, say what you stopped and what you left running.
 
