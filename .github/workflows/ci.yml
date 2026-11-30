@@ -26,6 +26,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history, so check.sh's version-bump check can compare against the
+          # merge base with origin/main.
+          fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -36,6 +39,12 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Kit checks
+        # KIT_BASE is the commit to compare plugin versions against, so every commit a
+        # PR or push adds is checked. For a PR, the checkout is GitHub's merge commit,
+        # whose first parent is the base it was built on (HEAD^1). For a push to main,
+        # the commit before the push. Empty on manual runs: check.sh uses the merge base.
+        env:
+          KIT_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
         # The same script contributors run locally. ShellCheck is preinstalled on
         # GitHub's Ubuntu runners. With CI set, a missing tool fails the check instead
         # of being skipped. The project-name check needs the local-only

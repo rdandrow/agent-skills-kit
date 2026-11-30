@@ -139,7 +139,13 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 ## Releasing
 
 - Bump `version` in the plugin's `plugin.json` for any change to that plugin (semver:
-  a renamed profile heading or a removed skill is a major change).
+  a renamed profile heading or a removed skill is a major change). `scripts/check.sh`
+  (it needs `jq`) fails when files under `plugins/<plugin>/` changed and the version
+  didn't go up to a plain `MAJOR.MINOR.PATCH`. Locally it compares against the merge
+  base with `origin/main` (uncommitted and untracked files included), so fetch first;
+  on `main` itself that's `HEAD`. CI passes `KIT_BASE` (the merge commit's first parent
+  for a PR, the commit before a push to `main`), so every commit a PR or push adds is
+  checked; its checkout fetches full history for this.
 - `scripts/check.sh`, then commit, then `claude plugin tag plugins/<plugin>` to create
   the `<plugin>--v<version>` tag.
 - A change without a version bump reaches no one. With the bump, auto-update may
