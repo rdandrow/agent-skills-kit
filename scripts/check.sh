@@ -83,19 +83,23 @@ if grep -nE '/Users/|/home/[a-z]|C:\\\\Users' "${publishable[@]}" | grep -v '^sc
 	err "absolute machine paths found (above)"
 fi
 # Project-specific strings (consuming repo names, product names) must never appear in
-# anything published. They live in the gitignored .forbidden-terms file, read by
-# scripts/scan-terms.sh. Locally a missing file is an error (fail closed); CI has no
-# copy, so there the check is skipped and this local run is the only one.
-# (scan-terms.sh finds it in the main clone, so linked worktrees work too.)
-if [ -f "$(scripts/scan-terms.sh --terms-path)" ] || [ -z "${CI:-}" ]; then
-	scripts/scan-terms.sh "${publishable[@]}"
-	case $? in
+# anything published: file contents or file names. They live in the gitignored
+# .forbidden-terms file, read by scripts/scan-terms.sh (from the main clone, so linked
+# worktrees work too). Locally a missing file is an error (fail closed). GitHub Actions
+# has no copy, so only there is the check skipped; a local `CI=1` doesn't skip it.
+if [ -f "$(scripts/scan-terms.sh --terms-path)" ] || [ -z "${GITHUB_ACTIONS:-}" ]; then
+	rc=0
+	scripts/scan-terms.sh "${publishable[@]}" || rc=$?
+	if [ $rc -eq 0 ]; then
+		printf '%s\n' "${publishable[@]}" | scripts/scan-terms.sh - --label "file name" || rc=$?
+	fi
+	case $rc in
 		0) ;;
 		1) err "project-specific terms found (above)" ;;
 		*) err "the project-name scan couldn't run (above)" ;;
 	esac
 else
-	echo "ℹ CI has no .forbidden-terms: the project-name check runs locally and in the pre-push hook"
+	echo "ℹ GitHub Actions has no .forbidden-terms: the project-name check runs locally and in the pre-push hook"
 fi
 
 # Plugin manifests must agree with the marketplace.

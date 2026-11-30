@@ -76,8 +76,10 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     **pushed commits** (`git log -p <remote>..<local>`: messages and diffs) with
     `scan-terms.sh`, then runs `check.sh` on the working tree. Scanning only the
     working tree misses a term that a pushed commit adds and a later uncommitted edit
-    removes. A one-time `scripts/install-hooks.sh` sets `core.hooksPath`; CLAUDE.md's
-    **Before opening a PR** says to run it once per clone (worktrees share it).
+    removes. A one-time `scripts/install-hooks.sh` points `core.hooksPath` at a stub in
+    the shared git dir, so every worktree uses it and a checkout without the hook
+    script refuses the push. CLAUDE.md's **Before opening a PR** says to run it once
+    per clone.
   - Done when (throwaway clone, scratch `.forbidden-terms` with an inline comment):
     a pushed commit adding a term is rejected; a term added and then reverted in the
     working tree but present in a pushed commit is rejected; a missing
@@ -231,4 +233,4 @@ the most time.
 | Date | Step | PR | Notes |
 |---|---|---|---|
 | 2026-11-30 | Plan written | kit#14 | Decisions D1–D4 made |
-| 2026-11-30 | 1.1 scan-terms.sh + pre-push hook | (pending) | 21 throwaway-repo cases (pushed commits, messages, ref names, tag messages, merges, binary-flagged files, rebase force-push, removal commits, linked worktree); check.sh uses the shared scan and fails without a terms file |
+| 2026-11-30 | 1.1 scan-terms.sh + pre-push hook | (pending) | 22 throwaway-repo cases after two high reviews (commit diffs, messages, file names and renames, ref names, tag messages, merges, binary-flagged files, `++ ` lines, rebase force-push, push to a URL, removal commits, linked worktree, a branch without the hook, check.sh on the pushed commit not the working tree); check.sh uses the shared scan |

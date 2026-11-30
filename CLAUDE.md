@@ -95,7 +95,8 @@ plan.
   project-name check, which needs the local `.forbidden-terms`)
 - the profile contract (`scripts/skill-contract.awk`): profile references, openings,
   and cross-plugin skill names
-- ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`
+- ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`, and every
+  file in `scripts/hooks/` (git hooks have no extension, so keep only hooks there)
 - `claude plugin validate` using the CLI pinned in `package.json`
 
 With `CI` set, a missing tool is an error. Locally it's a warning. To use the pinned
