@@ -26,7 +26,8 @@ the way the real one does, so a test against a mock proves nothing about them.
 
 ## 2. Pick the harness
 
-Choose by what the machine and CI have, and record the choice in the profile:
+Choose by what the machine and CI have, and record the choice on the profile's
+**Run → Services** line:
 
 | Option | Good when |
 |---|---|
@@ -46,8 +47,8 @@ Choose by what the machine and CI have, and record the choice in the profile:
   (Laravel's `--parallel` does) and keep them afterwards. Clean those up explicitly at
   the end of the session.
 - **Leak check:** after a run, count databases with the prefix. It should be zero (or
-  just the fixed ones the profile lists). Put the query on the profile's **Services**
-  line.
+  just the fixed ones the profile lists). Put the query on the profile's
+  **Run → Services** line.
 
 ## 3. Isolation between tests
 

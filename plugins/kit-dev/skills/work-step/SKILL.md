@@ -87,8 +87,9 @@ Change it on purpose and call it out in the PR. Never delete a test just to get 
   back. Copy the file to the scratchpad first and restore it from the copy. Never use
   `git checkout -- <file>`, which throws away uncommitted work. A test that still
   passes is vacuous, so fix the test. For several single-line mutations,
-  `kit-testing:review-tests`' `mutate.sh` (if it's enabled) does the backup, the
-  exact-match check, and a byte-identical restore.
+  load `kit-testing:review-tests` (if it's enabled): its step 2 explains the
+  `mutate.sh` script in that skill's directory, which does the backup, the exact-match
+  check, and a byte-identical restore.
 - For user-visible changes, run the app (`run-locally`) and look at it
   (`kit-browser:browser-check` if it's enabled) at the profile's viewports and themes.
   Read the screenshots: a passing run only proves there were no errors.

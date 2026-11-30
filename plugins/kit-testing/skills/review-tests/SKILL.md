@@ -66,11 +66,12 @@ mutation per line in a spec file in `$SCRATCH`, as four TAB-separated fields:
 ```
 
 ```sh
-<this skill's directory>/mutate.sh "$SCRATCH/mutations.tsv"
+<this skill's directory>/mutate.sh "$SCRATCH/mutations.tsv" "$SCRATCH"
 ```
 
 It checks the whole spec first and changes nothing if any old text is missing or
-appears more than once. A `sed` pattern that silently doesn't match makes a mutation
+appears more than once, or if a test command already fails on the unmutated code
+(a typo'd command would otherwise make every mutation look killed). A `sed` pattern that silently doesn't match makes a mutation
 look "survived", which is a false vacuous-test finding. Then, per mutation, it backs the
 file up, applies it, runs the test, restores the file, and confirms the restore is
 byte-identical with `cmp`. It prints a Markdown table for the report. **Read the log of
