@@ -80,11 +80,40 @@ when that plugin's version is bumped.
 - **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin` →
   **Marketplaces**. Third-party marketplaces default to off, and it's a per-person
   setting: Claude Code's docs only document `"autoUpdate": true` in admin-managed
-  settings, not in a repo's committed settings. With it on, new versions arrive in
-  the background. Open sessions need a restart or `/reload-plugins`.
-- **Or update by hand:** `/plugin marketplace update agent-skills-kit`.
+  settings, not in a repo's committed settings. (This repo's own settings carry the
+  key only because the `/plugin` toggle wrote it there. Don't copy it as a fix.) With
+  it on, new versions should arrive in the background. Open sessions need a restart or `/reload-plugins`.
+- **Or update by hand,** from the repo, in this order: refresh the catalog with
+  `claude plugin marketplace update agent-skills-kit`, then move this repo's installs
+  with `claude plugin update <plugin>@agent-skills-kit --scope project`. The catalog
+  refresh alone doesn't change what's installed.
 - **A new plugin** never arrives on its own. Each repo opts in by adding it to
   `enabledPlugins`.
+
+### Check that a repo is actually up to date
+
+Don't assume auto-update ran. In practice, repos have stayed several releases behind
+with the per-person `/plugin` toggle on, and a repo can have plugins enabled that were
+never installed for it. Ask Claude to "check the kit plugins are installed and up to
+date" (the `kit-dev:project-profile` skill runs the check), or run it yourself from
+anywhere in the repo. Refresh the catalog first: the script ships in it, so an old
+catalog may not have it yet.
+
+```sh
+claude plugin marketplace update agent-skills-kit
+bash "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/marketplaces/agent-skills-kit/plugins/kit-dev/skills/project-profile/check-installs.sh" --refresh
+```
+
+It reads `enabledPlugins` (user, project, and local settings), the installs recorded
+for this repo's path (or for you at user scope), and the catalog, then prints each
+plugin's status with the commands that fix it. It doesn't install anything; only
+`--refresh` touches anything (the cached catalog). Two traps it
+works around:
+
+- `claude plugin update` can report "already at the latest version" for a plugin that
+  isn't installed in this project at all. Install those instead.
+- `claude plugin list` shows project-scope installs from every project, so it can't
+  tell you about this one.
 
 ## Contributing / developing
 

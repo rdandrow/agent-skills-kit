@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Report whether this repo's enabled agent-skills-kit plugins are installed for it, and
+# whether each install is behind the marketplace catalog.
+#
+# Usage (from anywhere inside the repo, including a subdirectory):
+#   check-installs.sh            # compare with the locally cached catalog; changes nothing
+#   check-installs.sh --refresh  # first refresh that catalog from its source
+#                                #   (claude plugin marketplace update), then compare
+#
+# Without --refresh, "ok" only means "matches the catalog as of its last refresh", and
+# a stale catalog is the usual reason repos fall behind. Use --refresh unless you're
+# offline.
+#
+# It reads: the enabledPlugins in ~/.claude/settings.json, the repo's
+# .claude/settings.json, and .claude/settings.local.json (later ones win); the installs
+# in ~/.claude/plugins/installed_plugins.json; and the catalog that
+# ~/.claude/plugins/known_marketplaces.json points to. These are Claude Code's internal
+# files: if their shape isn't what this script expects, it says so and exits 2 instead
+# of guessing.
+#
+# Exit: 0 every enabled plugin is installed and current, 1 something is missing or
+# behind (the output says what to run), 2 the check itself couldn't run.
+set -euo pipefail
+
+refresh=0
+case "${1:-}" in
+	"") ;;
+	--refresh) refresh=1 ;;
+	*) echo "usage: check-installs.sh [--refresh]" >&2; exit 2 ;;
+esac
+
+command -v python3 >/dev/null || { echo "check-installs: needs python3" >&2; exit 2; }
+root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "check-installs: run it inside a git repo" >&2; exit 2; }
+# The main checkout, if this is a linked worktree (otherwise the same as root).
+main=$root
+common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+case "$common" in */.git) main=${common%/.git} ;; esac
+
+if [ $refresh -eq 1 ]; then
+	command -v claude >/dev/null || { echo "check-installs: --refresh needs the claude CLI" >&2; exit 2; }
+	claude plugin marketplace update agent-skills-kit >&2 || { echo "check-installs: catalog refresh failed" >&2; exit 2; }
+fi
+
+exec python3 - "$root" "$main" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$refresh" <<'PY'
+import json, os, sys
+
+root, main, config, refreshed = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+real = os.path.realpath
+MARKET = "agent-skills-kit"
+
+def bail(msg):
+    print(f"check-installs: {msg}", file=sys.stderr)
+    sys.exit(2)
+
+def load(path, what):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as e:
+        bail(f"can't read {what} ({path}): {e}")
+
+def obj(value, what):
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        bail(f"{what} has an unexpected shape; check /plugin instead")
+    return value
+
+try:
+    # Enabled plugins: user, then project, then local settings; later ones win, and a
+    # `false` turns a plugin off.
+    state = {}
+    for path in (os.path.join(config, "settings.json"),
+                 os.path.join(root, ".claude", "settings.json"),
+                 os.path.join(root, ".claude", "settings.local.json")):
+        s = obj(load(path, "settings"), path)
+        for k, v in obj(s.get("enabledPlugins"), f"enabledPlugins in {path}").items():
+            if k.endswith("@" + MARKET):
+                state[k.split("@")[0]] = bool(v)
+    enabled = sorted(k for k, v in state.items() if v)
+    if not enabled:
+        print(f"No {MARKET} plugins are enabled for {root}.")
+        sys.exit(0)
+
+    installed = obj(load(os.path.join(config, "plugins", "installed_plugins.json"),
+                         "installed plugins"), "installed_plugins.json")
+    plugins = obj(installed.get("plugins"), "installed_plugins.json")
+
+    markets = obj(load(os.path.join(config, "plugins", "known_marketplaces.json"),
+                       "known marketplaces"), "known_marketplaces.json")
+    market = obj(markets.get(MARKET), f"the {MARKET} entry in known_marketplaces.json")
+    catalog_dir = market.get("installLocation")
+    if not catalog_dir or not os.path.isdir(catalog_dir):
+        bail(f"no local catalog for {MARKET} (installLocation: {catalog_dir!r}). "
+             f"Run: claude plugin marketplace add rdandrow/{MARKET}")
+
+    def catalog_version(name):
+        m = obj(load(os.path.join(catalog_dir, "plugins", name, ".claude-plugin", "plugin.json"),
+                     f"{name}'s plugin.json"), f"{name}'s plugin.json")
+        return m.get("version")
+
+    def key(v):
+        return tuple(int(p) if p.isdigit() else 0 for p in str(v or "0").split("."))
+
+    here_paths = {real(root)}
+    main_path = real(main)
+    rows, fixes = [], []
+    for name in enabled:
+        entries = plugins.get(f"{name}@{MARKET}", [])
+        if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+            bail(f"installed_plugins.json entry for {name} has an unexpected shape")
+        def at(paths):
+            return [e for e in entries if e.get("projectPath") and real(e["projectPath"]) in paths]
+        here = at(here_paths)
+        user = [e for e in entries if e.get("scope") == "user"]
+        main_only = at({main_path}) if main_path not in here_paths else []
+        latest = catalog_version(name)
+        use = (here or user or [None])[0]
+        if use is None and main_only:
+            # Unverified whether Claude Code applies the main checkout's install to a
+            # linked worktree, so don't call it ok.
+            status, have = "MAIN-ONLY", f"{main_only[0].get('version', '?')} (main checkout)"
+            fixes.append(f"claude plugin install {name}@{MARKET} --scope project   "
+                         f"# from this worktree, if its skills are missing")
+        elif use is None:
+            status, have = "MISSING", "-"
+            fixes.append(f"claude plugin install {name}@{MARKET} --scope project")
+        else:
+            scope = use.get("scope", "project")
+            have = f"{use.get('version', '?')} ({scope})"
+            if not latest:
+                status = "NO-CATALOG"
+                fixes.append(f"# {name} isn't in the catalog at {catalog_dir}: renamed or removed?")
+            elif key(use.get("version")) < key(latest):
+                status = "BEHIND"
+                fixes.append(f"claude plugin update {name}@{MARKET} --scope {scope}")
+            else:
+                status = "ok"
+        rows.append((name, have, latest or "?", status))
+except (AttributeError, TypeError, KeyError) as e:
+    bail(f"Claude Code's plugin files have an unexpected shape ({e}); check /plugin instead")
+
+print(f"Repo: {root}")
+print(f"Catalog: {catalog_dir} (refreshed {market.get('lastUpdated', 'unknown')}"
+      f"{', just now' if refreshed else ''}; auto-update {'on' if market.get('autoUpdate') else 'off'})")
+print()
+print(f"{'plugin':<14} {'installed':<24} {'catalog':<9} status")
+for name, have, latest, status in rows:
+    print(f"{name:<14} {have:<24} {latest:<9} {status}")
+
+if fixes:
+    print()
+    print("To fix, from the repo root:")
+    if not refreshed:
+        print(f"  0. Refresh the catalog first (or rerun with --refresh): "
+              f"claude plugin marketplace update {MARKET}")
+    print("  1. Copy .claude/settings.json somewhere safe (installs can reorder it).")
+    print("  2. Run:")
+    for f in fixes:
+        print(f"       {f}")
+    print("     ('update' can wrongly say \"already at the latest version\" for a plugin")
+    print("     that isn't installed here; MISSING plugins need 'install'.)")
+    print("  3. If settings.json's content is unchanged, copy the original back.")
+    print("  4. Rerun this check, then /reload-plugins in open sessions.")
+    sys.exit(1)
+print()
+if refreshed:
+    print("All enabled kit plugins are installed and match the freshly refreshed catalog.")
+else:
+    print("All enabled kit plugins match the cached catalog. That catalog may be stale;")
+    print("rerun with --refresh to compare with the latest release.")
+PY
