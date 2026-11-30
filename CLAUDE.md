@@ -22,10 +22,13 @@ tooling quirks) in its own `.claude/project-profile.md`.
    part of this. Add new consuming repos' names to the gitignored `.forbidden-terms` file (one term per line), which `scripts/check.sh` reads.
 2. **Read the profile first.** Every skill except `project-profile` opens by naming the
    profile sections it needs, and falls back to the `project-profile` skill or asking
-   the user. Never guess.
+   the user. Never guess. `scripts/check.sh` enforces the mechanical part: every
+   `**Heading → Line**` or `profile's **X**` reference must exist in `template.md`, and
+   its section must be named in the skill's opening (the text before its first `##`).
 3. **Cross-references use the namespaced name** for skills in other plugins
    (`kit-testing:review-tests`) and say "if it's enabled". Within a plugin, the bare
-   name is fine.
+   name is fine. `scripts/check.sh` flags a backticked bare name from another plugin,
+   and a namespaced name that doesn't exist.
 4. **Keep the guardrails** that came from real incidents: no hard waits, never weaken a
    gate, never `git checkout -- <file>` to undo a mutation, only stop what you started,
    push only with approval, never use `max`/`ultra` review unless asked.
@@ -45,9 +48,15 @@ here spreads. Each PR needs the following, in this order:
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
    it, then fix confirmed findings in follow-up commits on the branch.
-3. **The PR's test plan** records the check run, the review level, and each finding
-   with how it was resolved (or why it was rejected).
-4. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
+3. **Search the other skills for the same topic.** Each review reads one diff, so it
+   misses a contradiction with a skill the branch didn't touch (one skill once said to
+   symlink a dependency directory into a worktree while another forbade it). For each
+   tool, command, or rule the branch changes, search the whole repo (`git grep -n '<topic>'`,
+   which covers `.claude/`, `CLAUDE.md`, and the README too) and make the other files
+   agree, or cross-reference the one that owns it.
+4. **The PR's test plan** records the check run, the review level, and each finding
+   with how it was resolved (or why it was rejected), and the step 3 search.
+5. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 
@@ -62,6 +71,8 @@ plan.
 
 - the skill and manifest lint, plus the publishable-file scan (minus the
   project-name check, which needs the local `.forbidden-terms`)
+- the profile contract (`scripts/skill-contract.awk`): profile references, openings,
+  and cross-plugin skill names
 - ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`
 - `claude plugin validate` using the CLI pinned in `package.json`
 

@@ -39,6 +39,17 @@ for skill in plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
 	esac
 done
 
+# The profile contract (see scripts/skill-contract.awk): profile references resolve to
+# template.md, every section a skill uses is named in its opening, and cross-plugin
+# skill references are namespaced and exist.
+plugin_skills=()
+for skill in plugins/*/skills/*/SKILL.md; do [ -f "$skill" ] && plugin_skills+=("$skill"); done
+if [ ${#plugin_skills[@]} -gt 0 ]; then
+	awk -f scripts/skill-contract.awk \
+		plugins/kit-dev/skills/project-profile/template.md "${plugin_skills[@]}" \
+		|| err "profile contract problems (above)"
+fi
+
 # No machine paths or project names in anything git would publish (tracked files plus
 # new files that aren't ignored). This script is skipped for the path check because the
 # pattern itself matches.
