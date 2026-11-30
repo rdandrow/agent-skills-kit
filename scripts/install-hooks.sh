@@ -8,5 +8,6 @@ root=$(git rev-parse --show-toplevel)
 cd "$root"
 chmod +x scripts/hooks/*
 git config core.hooksPath scripts/hooks
-[ -f .forbidden-terms ] || echo "⚠ no .forbidden-terms yet: create it, or every push will be refused (see CLAUDE.md)"
+[ -f "$(scripts/scan-terms.sh --terms-path)" ] \
+	|| echo "⚠ no .forbidden-terms yet: create it in the main clone, or every push will be refused (see CLAUDE.md)"
 echo "✔ hooks installed: core.hooksPath = scripts/hooks"

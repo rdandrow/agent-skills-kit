@@ -28,7 +28,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
 1. **No project facts.** No repo names, absolute paths, ports, specific npm scripts, or
    one project's quirks. If a skill needs a fact, read it from a profile heading. If the
    heading doesn't exist, add it to `template.md` first. `scripts/check.sh` enforces
-   part of this. Add new consuming repos' names to the gitignored `.forbidden-terms` file (one term per line), which `scripts/check.sh` reads.
+   part of this. Add new consuming repos' names to the gitignored `.forbidden-terms`
+   file (one term per line, `#` for comments), which `scripts/scan-terms.sh` reads for
+   `check.sh`, the pre-push hook, and PR-text scans.
 2. **Read the profile first.** Every skill except `project-profile` opens by naming the
    profile sections it needs, and falls back to the `project-profile` skill or asking
    the user. Never guess. `scripts/check.sh` enforces the mechanical part: every

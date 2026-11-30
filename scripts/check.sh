@@ -86,12 +86,16 @@ fi
 # anything published. They live in the gitignored .forbidden-terms file, read by
 # scripts/scan-terms.sh. Locally a missing file is an error (fail closed); CI has no
 # copy, so there the check is skipped and this local run is the only one.
-if [ -f .forbidden-terms ]; then
-	scripts/scan-terms.sh "${publishable[@]}" || err "project-specific terms found (above)"
-elif [ -n "${CI:-}" ]; then
-	echo "ℹ CI has no .forbidden-terms: the project-name check runs locally and in the pre-push hook"
+# (scan-terms.sh finds it in the main clone, so linked worktrees work too.)
+if [ -f "$(scripts/scan-terms.sh --terms-path)" ] || [ -z "${CI:-}" ]; then
+	scripts/scan-terms.sh "${publishable[@]}"
+	case $? in
+		0) ;;
+		1) err "project-specific terms found (above)" ;;
+		*) err "the project-name scan couldn't run (above)" ;;
+	esac
 else
-	err "no .forbidden-terms file: create it before committing (see CLAUDE.md)"
+	echo "ℹ CI has no .forbidden-terms: the project-name check runs locally and in the pre-push hook"
 fi
 
 # Plugin manifests must agree with the marketplace.
