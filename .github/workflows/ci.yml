@@ -50,3 +50,49 @@ jobs:
         # of being skipped. The project-name check needs the local-only
         # .forbidden-terms file, so it runs only on the author's machine.
         run: scripts/check.sh
+
+  release-tags:
+    # Tags each new plugin version (<plugin>--v<version>) after a push to main passes
+    # Kit checks, so releases don't depend on someone running `claude plugin tag`.
+    name: Release tags
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job allowed to write (decision D1 in docs/plans/harvest-automation.md):
+    # it pushes tags. Every other job keeps the read-only default.
+    permissions:
+      contents: write
+    concurrency:
+      # One tagging run at a time; a newer pending run covers anything an older one
+      # would have tagged (the script tags every untagged version at HEAD).
+      group: release-tags
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install the pinned Claude Code CLI (for `claude plugin tag`)
+        run: npm ci --no-audit --no-fund
+
+      - name: Tag new plugin versions
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Credentials for this step's git push only, through git's environment
+          # config, so the checkout keeps persist-credentials: false.
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          scripts/release-tags.sh

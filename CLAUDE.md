@@ -102,8 +102,9 @@ plan.
 
 ## CI
 
-`.github/workflows/ci.yml` runs one job, **`Kit checks`**, on every PR and push to
-`main`. The job runs `scripts/check.sh`, the same script you run locally:
+`.github/workflows/ci.yml` runs **`Kit checks`** on every PR and push to `main`, and
+after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` runs
+`scripts/check.sh`, the same script you run locally:
 
 - the skill and manifest lint, plus the publishable-file scan (minus the
   project-name check, which needs the local `.forbidden-terms`)
@@ -118,8 +119,14 @@ CLI locally instead of your global one, run `npm ci`.
 
 The workflow follows `kit-ci:ci-github-actions`: SHA-pinned actions with version
 comments, a read-only token, a timeout, Node from `.nvmrc`, and npm caching.
-Dependabot bumps the action pins and the CLI pin monthly. The job name is the
+Dependabot bumps the action pins and the CLI pin monthly. `Kit checks` is the
 required-check name, so rename it only together with the `main` ruleset.
+
+`Release tags` is the only job with write access (`contents: write`). It runs
+`scripts/release-tags.sh`, which tags each plugin version that isn't tagged on the
+remote yet, using `claude plugin tag`, and pushes the tags. Its token reaches
+`git push` through environment config in that one step; the checkout still doesn't
+persist credentials.
 
 ## Dependabot PRs
 
@@ -146,8 +153,11 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   on `main` itself that's `HEAD`. CI passes `KIT_BASE` (the merge commit's first parent
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
-- `scripts/check.sh`, then commit, then `claude plugin tag plugins/<plugin>` to create
-  the `<plugin>--v<version>` tag.
+- Tagging is automatic: after the PR merges and `Kit checks` passes on `main`, CI's
+  `Release tags` job creates and pushes `<plugin>--v<version>` for each new version.
+  Check it ran (`gh run list --branch main`). `scripts/release-tags.sh --dry-run` shows
+  what it would tag. A version tag that already exists outside `main`'s history
+  fails the job, since it means a version number was reused.
 - A change without a version bump reaches no one. With the bump, auto-update may
   deliver it, but don't count on it: tell consumers to run
   `kit-dev:project-profile`'s `check-installs.sh --refresh`, which says whether each repo is

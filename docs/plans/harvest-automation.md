@@ -103,7 +103,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     `origin/main` at all: warn locally, fail in CI.
   - Done when: a scratch branch changing a skill without a bump fails; with a bump it
     passes; a docs-only change outside `plugins/` passes.
-- [ ] **1.3 Release tags from CI.** A workflow on push to `main` reads each
+- [x] **1.3 Release tags from CI.** A workflow on push to `main` reads each
   `plugin.json` version, and creates and pushes `<plugin>--v<version>` for any version
   without a tag. Same conventions as `ci.yml` (SHA-pinned actions, timeout).
   - `permissions: contents: write` on this one job only (decision D1), the only
@@ -236,3 +236,4 @@ the most time.
 | 2026-11-30 | 1.1 scan-terms.sh + pre-push hook | kit#15 | 22 throwaway-repo cases after two high reviews (commit diffs, messages, file names and renames, ref names, tag messages, merges, binary-flagged files, `++ ` lines, rebase force-push, push to a URL, removal commits, linked worktree, a branch without the hook, check.sh on the pushed commit not the working tree); check.sh uses the shared scan |
 | 2026-11-30 | 1.4 PR-text hook | kit#16 | PreToolUse hook on Bash; scans every gh publishing call (pr, issue, release, api writes, merge subjects) unless it is read-only or a single call with a literal --repo to another repo; scans the whole command; 71 scripted inputs after three high reviews (shell-style tokenizer); fork-remote case; live runs: blocked, allowed, exemption, and onFailure: block against a crashing hook. Scoped as a safety net for accidental leaks |
 | 2026-11-30 | 1.2 version-bump check | kit#17 | CI passes KIT_BASE (PR: merge commit's first parent; push: the commit before); locally the merge base with origin/main; jq-parsed plain semver; every git call guarded; 20 throwaway-repo cases after two high reviews, each failure required to print its own message |
+| 2026-11-30 | 1.3 release tags from CI | (pending) | `Release tags` job after `Kit checks` on pushes to main; scripts/release-tags.sh with `claude plugin tag` (annotated, validated), idempotent, reused versions fail; token via env config for one step; 9 throwaway-remote cases. Real tagging is proven by the next version bump |
