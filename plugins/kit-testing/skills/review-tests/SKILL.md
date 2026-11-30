@@ -58,7 +58,27 @@ claims to check, not the test itself:
 | state logic (store, composable, reducer) | change the update logic |
 | CSS or reduced-motion behavior | delete the rule |
 
-Procedure:
+Procedure: use `mutate.sh` (next to this file) for single-line mutations. Write one
+mutation per line in a spec file in `$SCRATCH`, as four TAB-separated fields:
+
+```text
+<file>	<exact old text>	<new text, or empty to delete>	<single-test command>
+```
+
+```sh
+<this skill's directory>/mutate.sh "$SCRATCH/mutations.tsv" "$SCRATCH"
+```
+
+It checks the whole spec first and changes nothing if any old text is missing or
+appears more than once, or if a test command already fails on the unmutated code
+(a typo'd command would otherwise make every mutation look killed). A `sed` pattern that silently doesn't match makes a mutation
+look "survived", which is a false vacuous-test finding. Then, per mutation, it backs the
+file up, applies it, runs the test, restores the file, and confirms the restore is
+byte-identical with `cmp`. It prints a Markdown table for the report. **Read the log of
+each kill**: a test that fails on an import or compile error proves nothing about the
+behavior.
+
+For a mutation the script can't express (several lines, several files at once):
 
 1. Copy each file to `$SCRATCH` **before its first mutation**. Keep one backup per
    file. If you mutate the same file twice, a second copy would capture the
@@ -66,7 +86,7 @@ Procedure:
 2. Mutate, then run only the relevant test with the single-test command from the
    profile.
 3. Restore from the backup (never `git checkout -- <file>`), then confirm with
-   `git diff <source dirs>`, which should show nothing.
+   `cmp <backup> <file>` and `git diff <source dirs>`, which should show nothing.
 
 When builds are slow (e2e against a production build), batch related mutations into
 one run, restoring each from its own backup.
@@ -120,7 +140,12 @@ for i in $(seq 10); do <single-test command> || break; done   # runners without 
 ```
 
 If the suite runs in parallel, also run it serially once (and the reverse), since
-isolation bugs often show up in only one mode. Usual causes: real clock or `now()`
+isolation bugs often show up in only one mode. Then run it once in **shuffled order**
+(Vitest `--sequence.shuffle`, Pest `--order-by=random`, pytest with `pytest-randomly`,
+or the runner's equivalent) and record the seed of any failure so it can be replayed.
+Repeats and serial runs keep the same order, so they miss tests that depend on running
+after another one: in one repo, ten repeats and a serial run were green, and a single
+shuffled run showed two tests sharing one database. Usual causes: real clock or `now()`
 without freezing time, state leaking between tests (cache, globals, DB rows), queries
 with no explicit ordering, random fixture data, and reads that don't retry while the UI
 is still settling.

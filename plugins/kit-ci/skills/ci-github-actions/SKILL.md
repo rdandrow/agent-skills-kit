@@ -4,7 +4,8 @@ description: Change, debug, or extend a repo's GitHub Actions CI. Covers workflo
 ---
 
 Read **CI** and **Test** in `.claude/project-profile.md` for this repo's workflow files, job and
-check names, artifacts, and known CI-only behavior. If those aren't recorded, read
+check names, artifacts, and known CI-only behavior, plus **Run** and **Dependencies**
+when a job uses service containers. If those aren't recorded, read
 `.github/workflows/*` and add them to the profile.
 
 Treat workflow changes like code: keep them small, get them reviewed, and prove they
@@ -22,6 +23,12 @@ can fail.
   `gh api repos/<owner>/<action>/commits/<tag> -q .sha`. Use official (`actions/*`) or
   well-maintained actions, and prefer a plain `run:` step over an action that just
   wraps a script.
+- **Pin service containers too** (`services:` images such as `postgres:18.7`), by tag
+  plus digest (`image: postgres:18.7@sha256:<digest>`), and keep the major in line with
+  production and the profile's **Run → Services** line. Dependabot's `github-actions`
+  updates cover `uses:` lines, so check whether anything in the repo bumps these
+  images. If nothing does, record the pin under the profile's
+  **Dependencies → Held packages** with when to re-check it.
 - **Least privilege:** set top-level `permissions: contents: read` and
   `persist-credentials: false` on checkout. Grant more per job, only where a step needs
   it. Never use `pull_request_target` to reach secrets.

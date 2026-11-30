@@ -50,6 +50,14 @@ or prompt for it. Prefer a single command when the tool can retry on its own (se
 If a service was already running when you arrived, leave it running at the end and
 say so.
 
+- **Check it's the right one.** More than one version of a service can be installed,
+  and only one can hold the port. Confirm the version that answers matches the
+  profile's **Services** line (which should match CI and production), not just that
+  something answers.
+- **Throwaway test resources** (databases, buckets, queues created per run) get a fixed
+  name prefix, so a leak check can count them afterwards. A setup that fails partway
+  must still remove what it created.
+
 ## 3. Start the app
 
 Run the start command in the background with its output going to a log in the
@@ -103,7 +111,9 @@ At the end of the work session, not between commands:
    still bound **and you confirmed in step 1 that it was free**, stop that listener.
    Never kill by port when you didn't start the process.
 3. Stop the services you started (not the ones that were already running) and clear
-   any state the profile says goes stale, such as per-worker test databases.
+   any state the profile says goes stale, such as per-worker test databases. Run the
+   profile's leak check for throwaway resources (for example, count databases with the
+   test prefix) and remove leftovers you created.
 4. Confirm nothing was left set to auto-start at login.
 
 In your final message, say what you stopped and what you left running.

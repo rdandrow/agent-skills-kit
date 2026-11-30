@@ -13,7 +13,7 @@
     {
       "name": "kit-testing",
       "source": "./plugins/kit-testing",
-      "description": "Test trust and Playwright e2e: prove tests can fail, keep coverage, debug flaky specs."
+      "description": "Test trust, Playwright e2e, and real-database integration tests: prove tests can fail, keep coverage, debug flaky specs."
     },
     {
       "name": "kit-browser",

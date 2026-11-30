@@ -120,6 +120,12 @@ made earlier. Check before you pin:
    **Dependencies → Held packages** line (version, reason, re-check condition), plus a
    matching Dependabot `ignore` if the hold must survive grouped updates. A review that
    finds a missing hold later means step 5 was skipped.
+6. **Install it the way CI will** before pushing: `CI=true <pm> install` with the
+   frozen-lockfile flag (`pnpm install --frozen-lockfile`, `npm ci`). Some package
+   managers only warn locally about things CI-mode rejects. One example: a package
+   manager that warns about a new dependency's unreviewed install scripts, but fails
+   the CI install on them. Settle it in the repo's config (allow or deny those scripts
+   explicitly), not with a CI-only flag.
 
 ## 4. Major upgrades
 

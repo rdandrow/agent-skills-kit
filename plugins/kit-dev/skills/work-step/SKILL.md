@@ -36,6 +36,12 @@ Stop stale servers first (`run-locally` step 1), then run the profile's
 **Baseline (all gates)** command. If it isn't green, fix that first, in its own
 commit, before starting the item.
 
+Make the result readable before you trust it. Turn color off (`NO_COLOR=1`,
+`FORCE_COLOR=0`) or use a terse or JSON reporter, so pass and fail counts aren't buried
+in escape codes. A task runner that stops at the first failing task (Turborepo does by
+default) hides every later gate: when one gate fails, rerun with its continue flag
+(`--continue`) to see them all before fixing anything.
+
 ## 3. Branch
 
 From the profile's base branch (or the parent branch for stacked work), using its
@@ -80,7 +86,10 @@ Change it on purpose and call it out in the PR. Never delete a test just to get 
   field, remove an integration) and confirm a test or the build fails. Then put it
   back. Copy the file to the scratchpad first and restore it from the copy. Never use
   `git checkout -- <file>`, which throws away uncommitted work. A test that still
-  passes is vacuous, so fix the test.
+  passes is vacuous, so fix the test. For several single-line mutations,
+  load `kit-testing:review-tests` (if it's enabled): its step 2 explains the
+  `mutate.sh` script in that skill's directory, which does the backup, the exact-match
+  check, and a byte-identical restore.
 - For user-visible changes, run the app (`run-locally`) and look at it
   (`kit-browser:browser-check` if it's enabled) at the profile's viewports and themes.
   Read the screenshots: a passing run only proves there were no errors.
