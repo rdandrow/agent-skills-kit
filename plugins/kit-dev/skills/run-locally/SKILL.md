@@ -32,6 +32,18 @@ them, and those outlive the shell that started them.
   it's this app (run the ready check), and don't stop it later. If it's something else,
   ask before doing anything.
 - Write down what was already running. Step 5 depends on it.
+- For services managed by a service manager, also write down whether each is
+  **registered** to start at login or boot. That's the user's setup, and step 5 must
+  keep it. For Homebrew, this succeeds **only** when it's definitely not registered:
+
+  ```sh
+  brew services info <formula> --json | jq -e '.[0].registered == false' >/dev/null && echo "not registered"
+  ```
+
+  Treat anything else (registered, a brew error, a missing field, no `jq`) as
+  "registered: keep". On Linux, `registered` means a unit file exists, which
+  `brew services run` also creates, so there it can be true without the user having
+  set anything up; keeping it is still the safe side.
 
 ## 2. Start services (only if the profile lists any)
 
@@ -110,19 +122,25 @@ At the end of the work session, not between commands:
    the real server as a child, so stopping the wrapper can leave the port bound. If it's
    still bound **and you confirmed in step 1 that it was free**, stop that listener.
    Never kill by port when you didn't start the process.
-3. Stop the services you started (not the ones that were already running) and clear
-   any state the profile says goes stale, such as per-worker test databases. Run the
-   profile's leak check for throwaway resources (for example, count databases with the
-   test prefix) and remove leftovers you created.
-4. Confirm nothing was left set to auto-start at login. For Homebrew services, read
-   `brew services info <formula> --json`: `registered` is true only when it starts at
-   login. Don't grep `~/Library/LaunchAgents`: that matches other versions' files,
-   misses `sudo` starts in `/Library/LaunchDaemons`, and `grep -c` exits 1 on the good
-   result. Two traps: `brew services start` on a service already running from `run`
-   does nothing, so test registration from a stopped state; and running `stop` to
-   unregister also stops the server, so follow it with `run` if it's still needed.
-   **Only unregister what this session registered.** If a service was registered
-   before you started (step 1), it's the user's: report it, don't change it.
+3. Stop the services you started (not the ones that were already running), in a way
+   that keeps the user's registrations (item 4). Clear any state the profile says goes
+   stale, such as per-worker test databases. Run the profile's leak check for
+   throwaway resources (for example, count databases with the test prefix) and remove
+   leftovers you created.
+4. **Stop services without changing their registration.** For Homebrew, plain
+   `brew services stop` also **unregisters** the service (it deletes the login or boot
+   registration). Use the step 1 result:
+   - definitely not registered: `brew services stop <formula>`
+   - registered, or unknown: `brew services stop --keep <formula>`, which stops it and
+     keeps the registration
+
+   Don't use `brew services kill`: it refuses to stop services set to restart
+   automatically (the Postgres formulas are, and other database formulas may be), so the server keeps
+   running. Never `brew services start` during a session: it registers the service.
+   Don't grep `~/Library/LaunchAgents` to judge registration: it matches other
+   versions' files and misses `sudo` registrations in `/Library/LaunchDaemons`. If
+   something did register a service during the session (a setup script ran `start`),
+   tell the user rather than undoing it yourself.
 
 In your final message, say what you stopped and what you left running.
 
