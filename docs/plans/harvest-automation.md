@@ -85,7 +85,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     working tree but present in a pushed commit is rejected; a missing
     `.forbidden-terms` fails; a clean push passes. `git push --no-verify` is
     documented as "never".
-- [ ] **1.4 Scan PR text before it's posted.** PR titles and bodies never pass
+- [x] **1.4 Scan PR text before it's posted.** PR titles and bodies never pass
   through `git push`, so the hook can't see them. Add a Claude Code `PreToolUse`
   hook in the kit's `.claude/settings.json` for Bash commands running `gh pr create`
   or `gh pr edit` that runs `scan-terms.sh` on the `--body-file` and the title, and
@@ -234,3 +234,4 @@ the most time.
 |---|---|---|---|
 | 2026-11-30 | Plan written | kit#14 | Decisions D1–D4 made |
 | 2026-11-30 | 1.1 scan-terms.sh + pre-push hook | kit#15 | 22 throwaway-repo cases after two high reviews (commit diffs, messages, file names and renames, ref names, tag messages, merges, binary-flagged files, `++ ` lines, rebase force-push, push to a URL, removal commits, linked worktree, a branch without the hook, check.sh on the pushed commit not the working tree); check.sh uses the shared scan |
+| 2026-11-30 | 1.4 PR-text hook | (pending) | PreToolUse hook on Bash, onFailure: block; scans gh pr/issue/release text and body files aimed at this repo; 21 scripted inputs plus two live headless runs (blocked, allowed) |

@@ -74,10 +74,15 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
 4. **The PR's test plan** records the check run, the review level, and each finding
    with how it was resolved (or why it was rejected), and the step 3 search.
 5. **Scan the PR title and body before posting them.** They never pass through
-   `git push`, so the hook can't see them. Write the body to a file, then run
-   `scripts/scan-terms.sh <body-file>` (and pipe the title to `scripts/scan-terms.sh -`)
-   as its own step, before `gh pr create` or `gh pr edit`. Don't hand-type
-   `grep -f .forbidden-terms`: it misses terms on lines with inline comments.
+   `git push`. In Claude Code sessions in this repo, a `PreToolUse` hook
+   (`.claude/hooks/scan-pr-text.sh`, set in `.claude/settings.json`) blocks
+   `gh pr|issue|release` commands that post text to this repo when the command or its
+   `--body-file` names a consuming repo, and fails closed when it can't tell. Still
+   scan first, so a block isn't the first you hear of it: write the body to a file and
+   run `scripts/scan-terms.sh <body-file>` (pipe the title to `scripts/scan-terms.sh -`).
+   Don't hand-type `grep -f .forbidden-terms`: it misses terms on lines with inline
+   comments. Commands aimed at other repos (`--repo`, or run inside another checkout)
+   aren't checked, since those repos may name themselves.
 6. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
