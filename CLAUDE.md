@@ -28,7 +28,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
 1. **No project facts.** No repo names, absolute paths, ports, specific npm scripts, or
    one project's quirks. If a skill needs a fact, read it from a profile heading. If the
    heading doesn't exist, add it to `template.md` first. `scripts/check.sh` enforces
-   part of this. Add new consuming repos' names to the gitignored `.forbidden-terms` file (one term per line), which `scripts/check.sh` reads.
+   part of this. Add new consuming repos' names to the gitignored `.forbidden-terms`
+   file (one term per line, `#` for comments), which `scripts/scan-terms.sh` reads for
+   `check.sh`, the pre-push hook, and PR-text scans.
 2. **Read the profile first.** Every skill except `project-profile` opens by naming the
    profile sections it needs, and falls back to the `project-profile` skill or asking
    the user. Never guess. `scripts/check.sh` enforces the mechanical part: every
@@ -49,10 +51,16 @@ tooling quirks) in its own `.claude/project-profile.md`.
 ## Before opening a PR
 
 Every skill here becomes instructions for every repo that enables the kit, so a bug
-here spreads. Each PR needs the following, in this order:
+here spreads. Each PR needs the following, in this order.
+
+**Once per clone:** run `scripts/install-hooks.sh`. Its pre-push hook scans every
+commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
+`scripts/check.sh`, and refuses the push on any failure. Never bypass it with
+`git push --no-verify`: fix the commit instead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
-   the local `.forbidden-terms`), so this local run is the only thing that check runs in.
+   the local `.forbidden-terms`), so local runs and the pre-push hook are the only
+   places that check runs. A missing `.forbidden-terms` fails the check.
 2. **`/code-review` on `main...HEAD`**: `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
@@ -65,7 +73,12 @@ here spreads. Each PR needs the following, in this order:
    agree, or cross-reference the one that owns it.
 4. **The PR's test plan** records the check run, the review level, and each finding
    with how it was resolved (or why it was rejected), and the step 3 search.
-5. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
+5. **Scan the PR title and body before posting them.** They never pass through
+   `git push`, so the hook can't see them. Write the body to a file, then run
+   `scripts/scan-terms.sh <body-file>` (and pipe the title to `scripts/scan-terms.sh -`)
+   as its own step, before `gh pr create` or `gh pr edit`. Don't hand-type
+   `grep -f .forbidden-terms`: it misses terms on lines with inline comments.
+6. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 
@@ -82,7 +95,8 @@ plan.
   project-name check, which needs the local `.forbidden-terms`)
 - the profile contract (`scripts/skill-contract.awk`): profile references, openings,
   and cross-plugin skill names
-- ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`
+- ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`, and every
+  file in `scripts/hooks/` (git hooks have no extension, so keep only hooks there)
 - `claude plugin validate` using the CLI pinned in `package.json`
 
 With `CI` set, a missing tool is an error. Locally it's a warning. To use the pinned
@@ -127,7 +141,8 @@ Run the repo-local `harvest` skill (`.claude/skills/harvest/`) to bring lessons 
 consuming repos back into the kit. It relies on two gitignored local files:
 
 - `.harvest-sources`: which repos to scan, and when each was last harvested
-- `.forbidden-terms`: names that must never be published
+- `.forbidden-terms`: names that must never be published (read by
+  `scripts/scan-terms.sh`; `#` starts a comment)
 
 `scripts/harvest-scan.sh` does the read-only scan. **Never name a consuming repo** in
 commits, PRs, or files here.

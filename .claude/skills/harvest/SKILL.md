@@ -106,6 +106,10 @@ scripts/check.sh
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, and list what was skipped
   and why, also without names.
+- Before pushing, scan the PR title and body in their own step:
+  `scripts/scan-terms.sh <body-file>` and `printf '%s\n' "<title>" | scripts/scan-terms.sh -`.
+  The pre-push hook (`scripts/install-hooks.sh`) covers commits and branch names, but
+  not PR text. Harvest titles are the likeliest place for a repo name to slip in.
 - Push and open the PR **only with the user's go-ahead**.
 
 ## 6. Close the loop
