@@ -39,11 +39,38 @@ for skill in plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
 	esac
 done
 
+# Plugin agents (plugins/*/agents/*.md). Kit agents are read-only by design: the
+# delegating skill verifies their reports and makes every change itself. Plugin agents
+# ignore hooks, mcpServers, permissionMode, and initialPrompt, so those are errors here
+# rather than silent no-ops.
+for agent in plugins/*/agents/*.md; do
+	[ -f "$agent" ] || continue
+	name=$(basename "$agent" .md)
+	head -1 "$agent" | grep -qx -- '---' || { err "$agent: missing frontmatter"; continue; }
+	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$agent")
+	grep -qx "name: $name" <<<"$fm" || err "$agent: frontmatter name must be '$name' (no ':')"
+	desc=$(sed -n 's/^description: //p' <<<"$fm")
+	[ -n "$desc" ] || err "$agent: missing description"
+	[ ${#desc} -le 1024 ] || err "$agent: description is ${#desc} chars (max 1024)"
+	tools=$(sed -n 's/^tools: //p' <<<"$fm")
+	if [ -z "$tools" ]; then
+		err "$agent: needs an explicit tools list (omitting it grants every tool)"
+	else
+		for t in Write Edit MultiEdit NotebookEdit Bash; do
+			grep -qwF "$t" <<<"$tools" && err "$agent: tool '$t' breaks the read-only rule for kit agents"
+		done
+	fi
+	for f in hooks mcpServers permissionMode initialPrompt; do
+		grep -q "^$f:" <<<"$fm" && err "$agent: '$f' is ignored for plugin agents; remove it"
+	done
+	grep -q 'project-profile' "$agent" || err "$agent: never mentions the project profile"
+done
+
 # The profile contract (see scripts/skill-contract.awk): profile references resolve to
 # template.md, every section a skill uses is named in its opening, and cross-plugin
 # skill references are namespaced and exist.
 plugin_skills=()
-for skill in plugins/*/skills/*/SKILL.md; do [ -f "$skill" ] && plugin_skills+=("$skill"); done
+for skill in plugins/*/skills/*/SKILL.md plugins/*/agents/*.md; do [ -f "$skill" ] && plugin_skills+=("$skill"); done
 if [ ${#plugin_skills[@]} -gt 0 ]; then
 	awk -f scripts/skill-contract.awk \
 		plugins/kit-dev/skills/project-profile/template.md "${plugin_skills[@]}" \

@@ -10,6 +10,12 @@ tooling quirks) in its own `.claude/project-profile.md`.
   listed here.
 - `plugins/<plugin>/.claude-plugin/plugin.json`: name, version, description.
 - `plugins/<plugin>/skills/<skill>/SKILL.md`, plus any supporting files next to it.
+- `plugins/<plugin>/agents/<agent>.md`: sub-agent definitions (`kit-agents`). They're
+  **read-only** (an explicit `tools` list with no Write, Edit, or Bash: Bash can't be
+  limited per command in an agent file), read the profile, and return a fixed report
+  format. The skill that delegates to them verifies every finding and makes every
+  change. `scripts/check.sh` enforces the read-only rule and rejects the frontmatter
+  fields plugin agents ignore (`hooks`, `mcpServers`, `permissionMode`, `initialPrompt`).
 - `plugins/kit-dev/skills/project-profile/template.md`: the profile skeleton.
   **Its headings are the contract** that every skill reads by name.
 - `scripts/check.sh`: run it before every commit.
