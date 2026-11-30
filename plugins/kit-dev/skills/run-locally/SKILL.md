@@ -114,7 +114,13 @@ At the end of the work session, not between commands:
    any state the profile says goes stale, such as per-worker test databases. Run the
    profile's leak check for throwaway resources (for example, count databases with the
    test prefix) and remove leftovers you created.
-4. Confirm nothing was left set to auto-start at login.
+4. Confirm nothing was left set to auto-start at login. For Homebrew services, read
+   `brew services info <formula> --json`: `registered` is true only when it starts at
+   login. Don't grep `~/Library/LaunchAgents`: that matches other versions' files,
+   misses `sudo` starts in `/Library/LaunchDaemons`, and `grep -c` exits 1 on the good
+   result. Two traps: `brew services start` on a service already running from `run`
+   does nothing, so test registration from a stopped state; and running `stop` to
+   unregister also stops the server, so follow it with `run` if it's still needed.
 
 In your final message, say what you stopped and what you left running.
 

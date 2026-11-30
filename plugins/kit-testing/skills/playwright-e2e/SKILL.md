@@ -38,6 +38,17 @@ tag.
   pass against stale output with no warning. With it off, a busy port fails fast.
 - In CI (`process.env.CI`), set `forbidOnly`, `retries: 2`, the `github` reporter,
   and traces `on-first-retry`.
+- **When the app needs a database**, make `webServer.command` a script that recreates
+  a **fixed** e2e database (named outside the throwaway-test prefix, so the leak check
+  ignores it), migrates and seeds it, builds, then `exec`s the server on its own port.
+  Specs derive expectations from the seed data and the app's own code (theme tokens,
+  constants), not from copied text.
+- **Set `testMatch`** (for example `**/*.spec.ts`). Playwright's default also picks up
+  `*.test.ts`, so unit tests for e2e support helpers get run as e2e specs and crash.
+- Lint rules for app code can misfire on fixtures: React hooks rules flag a fixture's
+  `use()` callback as a hook. Scope framework lint rules to the app's source.
+- **A suspiciously fast green run** (seconds, including a build) means read the log
+  before trusting it: the build or the server step may not have run.
 
 ## Specs
 

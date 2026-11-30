@@ -37,6 +37,18 @@ can fail.
 - **CI runs the repo's scripts, not inline commands**, so `npm run <x>` (or the
   equivalent) locally is exactly what CI ran. A new suite gets a script first, then a
   step.
+- **One pre-push script for every gate** (for example `verify`): it runs each gate
+  even after one fails, prints a summary of all of them, and is what CI runs too. Then
+  "before pushing" is one command, and local and CI can't drift: in one repo, gates
+  kept as separate manual steps were skipped, and CI failed on the one nobody ran. The
+  profile's **Test → Baseline (all gates)** line names that script. Prove it by
+  breaking every gate at once and checking the summary lists them all.
+- **Secret scanning over history needs the history:** `actions/checkout` fetches one
+  commit by default, so a history scan (gitleaks and similar) checks only that commit.
+  Set `fetch-depth: 0` on that job. If a local pre-commit hook does the same scan and
+  is installed by a `prepare` script, check it in a fresh worktree: some package
+  managers skip `prepare` when the install has nothing to do. Prove both layers with a
+  randomly generated fake token in a **throwaway worktree**, never on the branch.
 - **Artifacts:** upload with `if: ${{ !cancelled() }}` so failures keep their reports.
   Also set `retention-days`, `if-no-files-found: ignore`, and
   `include-hidden-files: true` for dot-directories.
@@ -119,12 +131,22 @@ gh run rerun <run-id> --failed       # only after diagnosing, never to "fix" fla
 gh workflow run <file>.yml           # trigger a scheduled or manual workflow by hand
 ```
 
+**Color codes in logs:** `gh run view --log` can print them as literal text (`^[[2m`,
+the characters `^`, `[`, `[`), not escape bytes. Then the usual
+`sed 's/\x1b\[[0-9;]*m//g'` strips nothing, and a grep for a pass count silently
+matches nothing. Strip both forms
+(`sed -e 's/\x1b\[[0-9;]*m//g' -e 's/\^\[\[[0-9;]*m//g'`), or check with `od -c` first.
+
 ## Changing CI
 
 1. Edit workflows on a branch, never on the default branch.
 2. Prove a new or changed gate can fail: push a deliberately broken `TEMP:` commit
    (with push approval) or run the broken command locally with `CI=1`, see it go red,
-   then revert. Note it in the PR's test plan.
+   then revert. Note it in the PR's test plan. **Tools can fail silently:** one code
+   generator printed `Error: ENOENT` and exited 0, so a gate that trusted the exit code
+   always passed. Grepping for known error text wasn't enough either (a thrown
+   `TypeError` also exited 0). Require the tool's **success** output and treat
+   anything else as a failure, and test the gate with each way it can go wrong.
 3. Run `actionlint` before pushing if it's installed. Otherwise GitHub validates only
    on push, and a YAML or expression error shows up as a run that fails instantly with
    "Invalid workflow file". Check `gh run list` right after pushing.

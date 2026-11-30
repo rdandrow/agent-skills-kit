@@ -10,7 +10,9 @@ rather than deleting the section, so skills can tell "not applicable" from
 
 ## Stack
 
-<!-- One or two lines: language, framework, app type (static site, SPA, server app, monorepo). -->
+<!-- One or two lines: language, framework, app type (static site, SPA, server app, monorepo).
+For a monorepo, also: the workspace tool and package globs, the task runner, where the
+shared configs live, the package naming scope, and a reference package to copy. -->
 
 ## Run
 
@@ -27,6 +29,7 @@ rather than deleting the section, so skills can tell "not applicable" from
 
 - **Baseline (all gates):** <!-- one command chain that must be green before and after a change -->
 - **Unit / one test:** <!-- full suite, and how to run a single file or name -->
+- **Scoped runs:** <!-- monorepos: every gate for one package, and for changed packages only; the task runner's continue / no-cache flags; "n/a" for a single package -->
 - **E2E:** <!-- command, what it serves against, port -->
 - **Types / lint / format:** <!-- each command, check-only variants -->
 - **Generated code:** <!-- what's generated and gitignored (route types, API clients), and the ONE script both the local build and CI run to generate it; "n/a" if none -->

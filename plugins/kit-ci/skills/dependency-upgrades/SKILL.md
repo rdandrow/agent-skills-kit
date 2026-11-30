@@ -126,6 +126,26 @@ made earlier. Check before you pin:
    manager that warns about a new dependency's unreviewed install scripts, but fails
    the CI install on them. Settle it in the repo's config (allow or deny those scripts
    explicitly), not with a CI-only flag.
+7. **Check the release age.** Never pin "latest" without looking at when it was
+   published: in one repo, "latest" was a few hours old (three releases that day), and
+   earlier picks were 1 to 4 days old. Prefer the newest release that has been out for
+   a few days, and enforce it where the tooling allows:
+   - the package manager's minimum release age (pnpm `minimumReleaseAge`), **set
+     explicitly**. In one repo, pnpm's non-strict default quietly added the too-new
+     version to its exclusion list during install, switching the check off exactly
+     where it mattered.
+   - a matching Dependabot `cooldown` (version updates only; security updates skip
+     it, so a fresh security fix can still fail the package manager's age check: see
+     **Watch for**)
+   - when turning it on in an existing repo, lower each too-new direct range to its
+     newest mature release and re-resolve the lockfile, rather than exempting dozens
+     of transitive packages. Never script exemptions in a loop.
+8. **Check what the package ships besides code.** Some package managers can link
+   *agent skills* shipped inside dependencies into the repo's skill folders (pnpm
+   reports them as "awaiting approval: skills"). Those become instructions for coding
+   agents, written by a third party. Keep them off by default repo-wide (pnpm:
+   `skills: dirs: []` in `pnpm-workspace.yaml`), and opt in per package only after
+   reading what it ships. The same goes for install scripts (step 6).
 
 ## 4. Major upgrades
 
@@ -152,6 +172,13 @@ Do one major per PR, on a `chore/upgrade-<pkg>-<version>` branch, using
 Update the profile's stack line and **Dependencies** section when a major lands.
 
 ## Watch for
+
+- **Failed Dependabot update jobs.** A job that fails opens no PR, so nothing shows in
+  the PR list. Security updates skip Dependabot's cooldown but not the package
+  manager's minimum release age, so a fresh security fix may fail the job instead of
+  opening a PR. Check the repo's Dependabot job logs (Insights → Dependency graph →
+  Dependabot) after enabling a release-age rule, and handle a blocked security fix by
+  hand.
 
 - **Alerts without PRs (yet).** Security PRs arrive in batches. For a large backlog,
   compare `gh api --paginate 'repos/{owner}/{repo}/dependabot/alerts?state=open&per_page=100'`
