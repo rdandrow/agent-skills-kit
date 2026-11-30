@@ -230,4 +230,4 @@ the most time.
 
 | Date | Step | PR | Notes |
 |---|---|---|---|
-| 2026-11-30 | Plan written | (this PR) | |
+| 2026-11-30 | Plan written | kit#14 | Decisions D1–D4 made |
