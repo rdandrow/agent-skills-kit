@@ -43,9 +43,13 @@ validation.
 
 ## Plan
 
-- **Source of work:** requests from the user, harvests (`.claude/skills/harvest/`),
-  and **Kit candidates** in consuming repos' profiles.
-- **Picking the next item:** ask the user, or run a harvest.
+- **Source of work:** the active plan in `docs/plans/` (currently
+  `docs/plans/harvest-automation.md`), requests from the user, harvests
+  (`.claude/skills/harvest/`), and **Kit candidates** in consuming repos' profiles.
+- **Picking the next item:** the first unchecked step of the active plan, in the
+  plan's **Order** section and respecting its open decisions; otherwise ask the user,
+  or run a harvest. Tick the step and add a **Progress log** row in the PR that
+  completes it.
 - **Done when:** the PR's test plan is complete and `Kit checks` is green.
 - **Conventions skill:** n/a. Kit authoring rules are in `CLAUDE.md`.
 

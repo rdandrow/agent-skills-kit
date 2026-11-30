@@ -19,6 +19,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `plugins/kit-dev/skills/project-profile/template.md`: the profile skeleton.
   **Its headings are the contract** that every skill reads by name.
 - `scripts/check.sh`: run it before every commit.
+- `docs/plans/`: multi-PR plans for the kit itself. The active one is the profile's
+  **Plan → Source of work**. Like everything here, plans are public: no consuming-repo
+  names.
 
 ## Rules for kit skills
 
