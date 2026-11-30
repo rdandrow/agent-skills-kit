@@ -48,7 +48,11 @@ can fail.
   Set `fetch-depth: 0` on that job. If a local pre-commit hook does the same scan and
   is installed by a `prepare` script, check it in a fresh worktree: some package
   managers skip `prepare` when the install has nothing to do. Prove both layers with a
-  randomly generated fake token in a **throwaway worktree**, never on the branch.
+  randomly generated fake token in a **throwaway worktree**, never on the branch:
+  commit it there (the hook should block it; then `--no-verify`), and run the CI job's
+  scan command locally against that worktree's history. Don't push a token-shaped
+  string to prove the CI side: it lands in remote history and can trigger push
+  protection or secret-scanning alerts.
 - **Artifacts:** upload with `if: ${{ !cancelled() }}` so failures keep their reports.
   Also set `retention-days`, `if-no-files-found: ignore`, and
   `include-hidden-files: true` for dot-directories.

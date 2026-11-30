@@ -121,6 +121,8 @@ At the end of the work session, not between commands:
    result. Two traps: `brew services start` on a service already running from `run`
    does nothing, so test registration from a stopped state; and running `stop` to
    unregister also stops the server, so follow it with `run` if it's still needed.
+   **Only unregister what this session registered.** If a service was registered
+   before you started (step 1), it's the user's: report it, don't change it.
 
 In your final message, say what you stopped and what you left running.
 

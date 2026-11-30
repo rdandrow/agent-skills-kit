@@ -82,11 +82,12 @@ byte-identical with `cmp`. It prints a Markdown table for the report. **Read the
 each kill**: a test that fails on an import or compile error proves nothing about the
 behavior.
 
-The script matches one exact, single-line string. Two limits and their workarounds:
-**old text can't start with a tab** (tab-indented SQL or Go is common), so drop the
-leading whitespace from it; and it **can't pick one of several identical lines**, so
-target a nearby line that's unique, or include more of the line. Otherwise use the
-manual procedure below.
+The script matches one exact, single-line string. Two limits: **neither old nor new
+text can contain a TAB** anywhere (TABs separate the fields), so drop leading
+indentation and avoid aligned columns, or use the manual procedure; and it **can't
+pick one of several identical lines**. If the identical line has a unique neighbour,
+mutate that instead when it proves the same thing. Otherwise use the manual procedure
+below.
 
 For a mutation the script can't express (several lines, several files at once):
 

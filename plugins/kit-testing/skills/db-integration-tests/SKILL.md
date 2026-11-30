@@ -107,8 +107,10 @@ update, and delete.
 parent (a room referencing another organization's building) even when every query is
 scoped. Make the reference carry the tenant: a composite foreign key
 `(parent_id, tenant_id) → parent(id, tenant_id)`, with `unique(id, tenant_id)` on the
-parent. Test it by inserting a child with the other tenant's parent id and expecting
-the foreign-key error (Postgres `23503`) with that constraint's name.
+parent, and **`tenant_id NOT NULL`** on the child (or `MATCH FULL`): under the default
+`MATCH SIMPLE`, a NULL in either column skips the check entirely. Test it by inserting
+a child with the other tenant's parent id and expecting the foreign-key error
+(Postgres `23503`) with that constraint's name, and test a NULL tenant too.
 
 Also test that unscoped access isn't exported: the package's public entry points and
 the methods on a handle are exactly the intended ones.
@@ -134,10 +136,14 @@ For anything the database must serialise (double booking, unique claims, counter
 - **Read generated SQL before committing it.** Generators can emit statements in an
   order the database rejects: one wrote a composite foreign key before the parent's
   matching unique constraint ("there is no unique constraint matching given keys").
+  Reordering statements in an unmerged migration is the one hand edit that's fine,
+  because the end state, and so the generator's snapshot, doesn't change. Confirm
+  with the drift check below.
 - Migrations only move forward. Never edit one that has shipped, including for
   formatting. Keep generated migration files out of the formatter.
-- **Regenerate unmerged migrations instead of hand-editing them.** A hand edit leaves
-  the generator's snapshot stale, and the next `generate` emits a spurious change.
+- **Regenerate unmerged migrations instead of changing their content by hand.** A
+  content edit leaves the generator's snapshot stale, and the next `generate` emits a
+  spurious change: change the schema and regenerate.
 - **Drift check:** run the generator again and require its "no changes" result. Don't
   rely on a tool's built-in `check` command until you know what it compares: Drizzle's
   `drizzle-kit check` only checks that migration snapshots agree with each other, not
@@ -156,7 +162,11 @@ Seeds that may ever run against a real deployment must not fight the owner's dat
 - **Bootstrap an empty database only:** skip entirely if the root table (organizations,
   tenants) has any row. "Insert what's missing by key" brings back rows the owner
   deleted and duplicates rows they renamed.
-- Take a table lock in the seed's transaction, so concurrent runs serialise.
+- **Lock first, then check:** in the seed's transaction, take a lock that conflicts
+  with itself on the root table (Postgres:
+  `lock table <root> in share row exclusive mode`) **before** the "any rows?" check.
+  Checking first, or a lock mode that doesn't conflict with itself, lets two runs both
+  see an empty table and both insert.
 - Leave facts nobody has confirmed (sizes, prices, names) **empty or marked as
   placeholders**, never guessed, and list them in the PR's "Left for the user".
 - Tests, each on its own empty database: it seeds the expected rows; unconfirmed

@@ -41,6 +41,9 @@ tag.
 - **When the app needs a database**, make `webServer.command` a script that recreates
   a **fixed** e2e database (named outside the throwaway-test prefix, so the leak check
   ignores it), migrates and seeds it, builds, then `exec`s the server on its own port.
+  Two runs at once against the same database server (two worktrees, or you and the
+  user) would drop each other's database, so either include something unique in the
+  name (the port or the worktree) or document that e2e runs one at a time.
   Specs derive expectations from the seed data and the app's own code (theme tokens,
   constants), not from copied text.
 - **Set `testMatch`** (for example `**/*.spec.ts`). Playwright's default also picks up

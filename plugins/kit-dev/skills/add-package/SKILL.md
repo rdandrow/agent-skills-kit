@@ -9,7 +9,9 @@ runner, shared configs, naming scope, a reference package), **Test** (its
 **Plan → Conventions skill** line too: package names and boundaries are usually
 decided there. If the profile doesn't say how this monorepo is laid out, read the root
 `package.json` `workspaces` (or `pnpm-workspace.yaml`), the task-runner config, and
-one existing package, then add those facts to **Stack** before going on.
+one existing package, and propose the **Stack** lines through `kit-dev:project-profile`
+(it marks what's unverified), or ask the user. If there's no profile at all, start
+with that skill. Never guess the layout.
 
 Copy the repo's smallest existing package of the same kind rather than writing files
 from memory: its configs are the ones CI already accepts.
@@ -25,8 +27,10 @@ from memory: its configs are the ones CI already accepts.
   files, but it doesn't resolve extensionless imports. If anything loads the package
   with plain Node (a CLI, an Electron main process, a script), either:
   - keep it source-first, write **explicit `.ts` extensions** in relative imports
-    (with the TypeScript option that allows them), and add a CI step that imports the
-    package with plain Node and calls one export, or
+    (with the TypeScript option that allows them), use only syntax Node can strip
+    (no `enum`, `namespace`, or parameter properties: TypeScript's
+    `erasableSyntaxOnly` enforces this), and add a CI step that imports the package
+    with plain Node and calls one export, or
   - make it a built package (`dist/`, a `build` script, `exports` pointing at `dist`).
 
   Bundlers and Vitest hide extensionless imports, so without that Node check the
@@ -105,12 +109,14 @@ boundary nobody has seen fail isn't enforced.
 
 Use the profile's **Test → Scoped runs** commands. In order:
 
-1. The CI-mode install (`CI=true <pm> install` with the frozen-lockfile flag), so
+1. A normal install, so the lockfile picks up the new package and its dependencies.
+   Commit the lockfile.
+2. The CI-mode install (`CI=true <pm> install` with the frozen-lockfile flag), so
    CI-only install errors show first.
-2. This package alone, every gate, with the runner's continue flag.
-3. The whole workspace **without the cache** (the runner's force or no-cache flag).
+3. This package alone, every gate, with the runner's continue flag.
+4. The whole workspace **without the cache** (the runner's force or no-cache flag).
    A cached green run proves nothing about new wiring.
-4. The repo's full pre-push check, if it has one.
+5. The repo's full pre-push check, if it has one.
 
 Then make the first real test fail on purpose (`kit-testing:review-tests` step 2, if
 it's enabled), so you know the package's tests are actually collected and run.

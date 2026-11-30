@@ -143,9 +143,9 @@ made earlier. Check before you pin:
 8. **Check what the package ships besides code.** Some package managers can link
    *agent skills* shipped inside dependencies into the repo's skill folders (pnpm
    reports them as "awaiting approval: skills"). Those become instructions for coding
-   agents, written by a third party. Keep them off by default repo-wide (pnpm:
-   `skills: dirs: []` in `pnpm-workspace.yaml`), and opt in per package only after
-   reading what it ships. The same goes for install scripts (step 6).
+   agents, written by a third party. Keep them off by default repo-wide (pnpm: in
+   `pnpm-workspace.yaml`, a `skills:` key with `dirs: []` nested under it), and opt in
+   per package only after reading what it ships. The same goes for install scripts (step 6).
 
 ## 4. Major upgrades
 
