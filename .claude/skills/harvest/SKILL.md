@@ -97,6 +97,13 @@ covers. Those are candidates for the repo to delete once it adopts the kit.
   lesson says, on every platform the kit text will cover. Keep a note of what
   confirmed each one: the PR's test plan lists them under **Checked against the
   tool**. If you can't check one, write "unverified" next to it in the skill text.
+- **Trial a behavior change before the PR.** If a lesson changes what a skill does (a
+  command it runs, what it stops or deletes, its order of steps), run the changed
+  skill once, headless, as `CLAUDE.md`'s **Before opening a PR** describes, and
+  summarize the recording with `summarize-run.sh` (next to this file). The source
+  repo the lesson came from is the best place to see it work, in a throwaway worktree
+  from its base branch, never its checkout. Scan the summary with
+  `scripts/scan-terms.sh` before any of it goes into the PR.
 - Follow `CLAUDE.md`'s rules for kit skills: profile-first, namespaced
   cross-references, under ~250 lines.
 - Bump `version` in each changed plugin's `plugin.json`: patch for wording and
@@ -112,7 +119,7 @@ scripts/check.sh
 
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, list what was skipped
-  and why, also without names, and the **Checked against the tool** list from
+  and why, also without names, and the **Checked against the tool** list and **Trial run** summary from
   section 4.
 - Before pushing, scan the PR title and body in their own step:
   `scripts/scan-terms.sh <body-file>` and `printf '%s\n' "<title>" | scripts/scan-terms.sh -`.

@@ -123,7 +123,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   `kit-dev:work-step` builds the PR from.
   - Done when: all three files say it, and this step's own PR has a "Checked against
     the tool" section. (Observed later, not a gate: the next harvest PR has one.)
-- [ ] **2.2 Trial behavior changes before release.** A change to how a skill acts
+- [x] **2.2 Trial behavior changes before release.** A change to how a skill acts
   (commands it runs, what it stops or deletes, its order of steps), not just wording,
   gets one headless run with the working-tree plugin
   (`claude -p --plugin-dir <kit>/plugins/<plugin> --output-format stream-json --verbose`),
@@ -266,3 +266,4 @@ the most time.
 | 2026-11-30 | 1.2 version-bump check | kit#17 | CI passes KIT_BASE (PR: merge commit's first parent; push: the commit before); locally the merge base with origin/main; jq-parsed plain semver; every git call guarded; 20 throwaway-repo cases after two high reviews, each failure required to print its own message |
 | 2026-11-30 | 1.3 release tags from CI | kit#18 | `Release tags` job on main: list (git+jq only) → create with claude plugin tag (no token) → push (token, git only); only commits on main; reuse detected by content; remote refs fetched to refs/kit-remote/; 12 throwaway-remote cases after two high reviews. First real run on merge (nothing to tag); first real tag on the next bump |
 | 2026-12-01 | 2.1 check it against the tool | (pending) | A numbered step before review in CLAUDE.md, the harvest skill's section 4, and the profile's PR body line; test plans carry a "Checked against the tool" list |
+| 2026-12-01 | 2.2 trial runs + summarize-run.sh | (pending) | A numbered step before review; the summarizer (bash + jq) tested on two recorded runs (a throwaway repo with a denied call; a repo with the same plugin installed, where the working-tree copy replaced it) and on cut-short, errored, sub-agent, long-input, and non-recording inputs |
