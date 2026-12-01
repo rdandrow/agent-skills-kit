@@ -190,10 +190,11 @@ Update the profile's stack line and **Dependencies** section when a major lands.
   commands.
 - **Several security PRs at once.** Lockfile changes to different packages usually
   merge cleanly. Check `gh pr view <n> --json mergeable` after each merge instead of
-  waiting for rebases. To verify several at once, merge each into one scratch worktree
-  (step 2's, then `git fetch origin pull/<n>/head && git merge FETCH_HEAD` per PR, so
-  no local `pr-<n>` branch is left behind), and only test them one at a time if the
-  combined run fails.
+  waiting for rebases. To verify several at once, make one scratch worktree `$W` as in
+  step 2, then for each further PR run
+  `git -C "$W" fetch origin pull/<n>/head && git -C "$W" merge --no-edit FETCH_HEAD`
+  (always with `-C "$W"`, or the merge lands in your own checkout; no local `pr-<n>`
+  branch is left behind). Only test them one at a time if the combined run fails.
 - **"The dependabot.yml entry that created this PR has been deleted."** After a
   config change, older PRs can't be rebased. Close them, and Dependabot re-creates any
   that are still needed.
