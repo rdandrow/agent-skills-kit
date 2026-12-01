@@ -23,6 +23,8 @@ for i in $(seq 60); do
 done; echo "${RUN:-NO RUN}"
 ```
 
+This loop can run for five minutes, longer than a foreground command is allowed, so
+run it in the background too (step 2) when the run doesn't show up at once.
 A bounded until-loop that waits for a condition is fine. A fixed `sleep 300` "to give
 CI time" is not.
 

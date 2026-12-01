@@ -1,7 +1,7 @@
 # Project profile
 
 <!--
-Read by agent-skills-kit skills (kit-dev, kit-testing, kit-browser, kit-ci).
+Read by agent-skills-kit skills and agents (every kit plugin).
 Facts about THIS repo only: commands, ports, paths, conventions. The workflows
 live in the kit. Keep the headings; write "n/a" for anything that doesn't apply
 rather than deleting the section, so skills can tell "not applicable" from
@@ -22,7 +22,7 @@ shared configs live, the package naming scope, and a reference package to copy. 
 - **Status / stop:** <!-- for EACH server (dev, preview, ...): a status command if it can run detached, and how to stop it, e.g. "stop the background task; npm forks a child, so free the port too" -->
 - **Services:** <!-- databases, queues, etc. with start/ready/stop commands (for Homebrew: `run` to start and `stop --keep` to stop, per kit-dev:run-locally, never `start` or plain `stop`), the version (match CI and production), how tests get their database or other resources (the harness), the prefix for throwaway test resources plus a leak check, and the fixed ones that should remain; "n/a" if none -->
 - **Production build:** <!-- e.g. `npm run build`; anything only validated at build time -->
-- **Worktree setup:** <!-- what a fresh `git worktree` of this repo needs. Before install: gitignored files to copy (`.env`). After install, before the baseline: code to generate, dev-server marker files to remove. Also and directories that must never be symlinked in (e.g. Composer's `vendor/`); "n/a" if a plain install is enough -->
+- **Worktree setup:** <!-- what a fresh `git worktree` of this repo needs. Before install: gitignored files to copy (`.env`). After install, before the baseline: code to generate, dev-server marker files to remove. Also list directories that must never be symlinked in (e.g. Composer's `vendor/`); "n/a" if a plain install is enough -->
 - **Quirks:** <!-- things that have bitten agents before -->
 
 ## Test

@@ -28,6 +28,8 @@ gh pr diff <n> --name-only
 gh pr diff <n> | awk '/^diff --git/{p = /(package|composer|pyproject)\.(json|toml)$/} p'   # constraint changes
 ```
 
+Merging is always the user's call: every "merge" below means "with the user's go-ahead".
+
 | PR kind | Handling |
 |---|---|
 | Security update | First priority. Read the linked advisory, then step 2. If it's a major bump, also follow section 4 (guide, grep, config diff) on the Dependabot PR itself. |
@@ -188,8 +190,9 @@ Update the profile's stack line and **Dependencies** section when a major lands.
   commands.
 - **Several security PRs at once.** Lockfile changes to different packages usually
   merge cleanly. Check `gh pr view <n> --json mergeable` after each merge instead of
-  waiting for rebases. To verify several at once, merge them into a throwaway branch
-  (`git fetch origin pull/<n>/head:pr-<n>`), and only test them one at a time if the
+  waiting for rebases. To verify several at once, merge each into one scratch worktree
+  (step 2's, then `git fetch origin pull/<n>/head && git merge FETCH_HEAD` per PR, so
+  no local `pr-<n>` branch is left behind), and only test them one at a time if the
   combined run fails.
 - **"The dependabot.yml entry that created this PR has been deleted."** After a
   config change, older PRs can't be rebased. Close them, and Dependabot re-creates any
