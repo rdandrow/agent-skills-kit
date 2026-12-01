@@ -26,10 +26,12 @@
 # "Before opening a PR").
 #
 # Environment:
-#   KIT_EVAL_MODEL    model under test (default: sonnet, pinned so runs compare)
+#   KIT_EVAL_MODEL    model under test (default: the sonnet alias, so every run uses
+#                     the same tier; give a full model id to pin it exactly)
 #   KIT_EVAL_RUNS     runs per case (default 3; a case passes only if every run does)
 #   KIT_EVAL_MAX_USD  cost ceiling in dollars (default 5)
-#   KIT_EVAL_OUT      where results go (default: a new directory under $TMPDIR)
+#   KIT_EVAL_OUT      where results go (default: a new directory under $TMPDIR); an
+#                     earlier run's result.json and eval.log there are replaced
 #
 # Exit: 0 every case passed; 1 a case failed, couldn't load, or none matched; 2 the
 # suite couldn't run or didn't finish (no claude CLI, no jq, no suite, no result).
@@ -58,6 +60,7 @@ else
 	tmp=${TMPDIR:-/tmp}; out=$(mktemp -d "${tmp%/}/kit-evals.XXXXXX") || exit 2
 fi
 
+rm -f "$out/result.json" "$out/eval.log" || exit 2   # never report an earlier run's result
 echo "Evals: $dir (model ${KIT_EVAL_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-5})" >&2
 "$claude_bin" plugin eval "$dir" \
 	--scaffold --trust-plugin --no-publish --ablation none \

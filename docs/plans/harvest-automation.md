@@ -158,8 +158,8 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   - The eval dir must sit inside the plugin, so a change to a case needs a version
     bump like any other plugin file. That's accepted: no exemption in `check.sh` or
     `release-tags.sh`.
-  - Each run bills the account that runs it. Local runs use `--runs 1` and
-    `--max-cost-usd`. CI would need an API key as a repo secret: decision D5.
+  - Each run bills the account that runs it. `scripts/run-evals.sh` sets three
+    runs per case and a `--max-cost-usd` ceiling. CI would need an API key as a repo secret: decision D5.
   - Done when: the suite runs locally and fails on a deliberately broken skill copy.
   - May become its own plan if the eval tooling needs more than one PR.
 
