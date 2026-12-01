@@ -79,17 +79,28 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
      --plugin-dir <kit>/plugins/<plugin> --output-format stream-json --verbose \
      --permission-mode dontAsk --allowedTools "<only what the trial needs>" \
      --max-budget-usd 2 --no-session-persistence </dev/null > "$SCRATCH/run.jsonl"
-   .claude/skills/harvest/summarize-run.sh "$SCRATCH/run.jsonl"
+   <kit>/.claude/skills/harvest/summarize-run.sh "$SCRATCH/run.jsonl"
    ```
+
+   Run both from the trial directory, not from the kit: the skill acts on the
+   directory `claude -p` starts in.
 
    - **Where:** a throwaway repo in the scratchpad with a small profile, when that
      can show the behavior. Otherwise a throwaway worktree of a consuming repo, cut
      from its base branch. Never a consuming repo's own checkout.
    - `--plugin-dir` replaces an installed copy of the same plugin for that run. The
      summary's `plugins:` line proves it: the copy under trial shows as `@inline`.
-   - `dontAsk` refuses every tool call outside `--allowedTools` and the run carries
-     on, so the summary shows what the skill *tried* (`DENIED`) without it happening.
-     Allow only commands that are safe in that directory: the run is real.
+   - `dontAsk` refuses a tool call nothing allows and the run carries on, so the
+     summary shows what the skill *tried* (`DENIED`) without it happening. Two things
+     allow a call besides `--allowedTools`. Commands the CLI treats as read-only
+     (`echo`, and the like) run regardless: observed, a `touch` was refused and an
+     `echo` ran. And `permissions.allow` rules in the settings in effect still apply
+     (the user's; a project's only once its directory is trusted, which a fresh
+     worktree isn't). If the user's settings allow commands the trial must not run,
+     add `--setting-sources ""`: no user, project, or local settings load, which
+     also drops the repo's other enabled plugins, so pass each one the skill needs
+     with another `--plugin-dir`. Allow only commands that are safe in that
+     directory: the run is real.
    - The PR's test plan gets the summary's lines that matter, under **Trial run**.
      Run `scripts/scan-terms.sh` on the summary first: a run recorded in a consuming
      repo holds its file names.

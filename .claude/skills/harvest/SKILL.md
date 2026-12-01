@@ -100,9 +100,10 @@ covers. Those are candidates for the repo to delete once it adopts the kit.
 - **Trial a behavior change before the PR.** If a lesson changes what a skill does (a
   command it runs, what it stops or deletes, its order of steps), run the changed
   skill once, headless, as `CLAUDE.md`'s **Before opening a PR** describes, and
-  summarize the recording with `summarize-run.sh` (next to this file). The source
-  repo the lesson came from is the best place to see it work, in a throwaway worktree
-  from its base branch, never its checkout. Scan the summary with
+  summarize the recording with `summarize-run.sh` (next to this file). Where
+  to run it is decided there too: a throwaway repo in the scratchpad if that can show
+  the behavior; a throwaway worktree of the source repo, from its base branch, only
+  when the behavior needs that repo's setup. Never its checkout. Scan the summary with
   `scripts/scan-terms.sh` before any of it goes into the PR.
 - Follow `CLAUDE.md`'s rules for kit skills: profile-first, namespaced
   cross-references, under ~250 lines.
@@ -125,6 +126,9 @@ scripts/check.sh
   `scripts/scan-terms.sh <body-file>` and `printf '%s\n' "<title>" | scripts/scan-terms.sh -`.
   The pre-push hook (`scripts/install-hooks.sh`) covers commits and branch names, but
   not PR text. Harvest titles are the likeliest place for a repo name to slip in.
+- A harvest PR is a kit PR like any other: before it's opened, do the rest of
+  `CLAUDE.md`'s **Before opening a PR** too (`/code-review`, the other-skills search,
+  the test plan), and watch `Kit checks` afterwards.
 - Push and open the PR **only with the user's go-ahead**.
 
 ## 6. Close the loop

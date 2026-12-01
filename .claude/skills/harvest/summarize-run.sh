@@ -36,7 +36,10 @@ done
 [ -r "$file" ] || { echo "✘ summarize-run: can't read $file" >&2; exit 2; }
 command -v jq >/dev/null || { echo "✘ summarize-run: needs jq" >&2; exit 2; }
 
-jq -rs --arg home "${HOME:-}" --argjson full "$full" '
+# -R: read raw lines and parse each one here, so a recording cut off mid-line (a killed
+# run) still summarizes: an unparsable LAST line is dropped and the run counts as cut
+# short. An unparsable line anywhere else means this isn't a recording.
+out=$(jq -rRs --arg home "${HOME:-}" --argjson full "$full" '
 def lit($from; $to): if $from == "" then . else split($from) | join($to) end;
 def tidy($cwd): lit($cwd; "<cwd>") | lit($home; "~") | gsub("[\\n\\r\\t]+"; " ");
 def short: if $full == 1 or length <= 200 then . else .[0:200] + "…" end;
@@ -53,11 +56,14 @@ def detail:
 		($i.pattern | tostring) + (if $i.path then "  in \($i.path)" else "" end)
 	  else ($i | tojson) end;
 
-if (map(type == "object") | all | not) then error("not stream-json: a line is not a JSON object") else . end
+[ split("\n")[] | select(test("\\S")) | (try fromjson catch "\u0000bad") ]
+| (length > 0 and .[-1] == "\u0000bad") as $torn
+| (if $torn then .[0:-1] else . end)
+| if (map(type == "object") | all | not) then error("not stream-json: a line is not a JSON object") else . end
 | (map(select(.type == "system" and .subtype == "init")) | first) as $init
 | if $init == null then error("not stream-json: no init event (was --verbose passed?)") else . end
 | ($init.cwd // "") as $cwd
-| (map(select(.type == "result")) | last) as $result
+| (if $torn then null else (map(select(.type == "result")) | last) end) as $result
 | ([ .[] | select(.type == "system" and .subtype == "permission_denied") | .tool_use_id ]
    + [ ($result.permission_denials // [])[] | .tool_use_id ]) as $denied
 | ([ .[] | select(.type == "user") | (.message.content // []) | if type == "array" then .[] else empty end
@@ -83,12 +89,10 @@ if (map(type == "object") | all | not) then error("not stream-json: a line is no
         elif $errors[$c.id] then "error" else "ok" end ) as $outcome
     | "  \(.key + 1 | tostring | if length < 2 then " " + . else . end)  \($outcome + "         " | .[0:9])  \($c.name)\(if $c.sub then " (sub-agent)" else "" end)  \($c.detail | tidy($cwd) | short)" ),
   ( if $result == null or $result.is_error == true or (($result.subtype // "success") != "success") then "EXIT1" else empty end )
-' "$file" >"${TMPDIR:-/tmp}/summarize-run.$$" 2>"${TMPDIR:-/tmp}/summarize-run.$$.err"
+' "$file" 2>&1)
 rc=$?
-out=$(cat "${TMPDIR:-/tmp}/summarize-run.$$"); errtext=$(cat "${TMPDIR:-/tmp}/summarize-run.$$.err")
-rm -f "${TMPDIR:-/tmp}/summarize-run.$$" "${TMPDIR:-/tmp}/summarize-run.$$.err"
 if [ $rc -ne 0 ]; then
-	echo "✘ summarize-run: $file isn't a stream-json recording: ${errtext:-jq failed}" >&2
+	echo "✘ summarize-run: $file isn't a stream-json recording: ${out:-jq failed}" >&2
 	exit 2
 fi
 case "$out" in
