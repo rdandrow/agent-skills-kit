@@ -143,7 +143,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     consuming repo holds its paths.
   - Done when: the script is in the repo and tested on a recorded run; CLAUDE.md
     says when a trial is required.
-- [ ] **2.3 Regression evals.** A small `claude plugin eval` suite in
+- [x] **2.3 Regression evals.** A small `claude plugin eval` suite in
   `plugins/kit-dev/evals/` for `kit-dev:run-locally` and `kit-dev:work-step`: does
   the skill trigger on its phrases, does it read the profile first, does it never use
   `brew services start`, does it ask before pushing. Run it before each kit-dev
@@ -152,9 +152,9 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     `evals/<case>/prompt.md` plus `graders/*.md`; each run starts in an empty
     directory, so a profile fixture needs `case.yaml` with a `scaffold_script` and
     the `--scaffold` flag; Bash exists only when the operator passes `--allow-tools`,
-    and then really runs, in the OS sandbox. So cases grade what the agent *tries*
-    (the trace) in a workspace where the risky tools are missing or the commands are
-    harmless.
+    and then really runs, in the OS sandbox. So the suite grants no Bash: cases
+    grade which skill loads, what it reads, and the commands it proposes, and 2.2's
+    trial run covers real execution.
   - The eval dir must sit inside the plugin, so a change to a case needs a version
     bump like any other plugin file. That's accepted: no exemption in `check.sh` or
     `release-tags.sh`.
@@ -267,3 +267,4 @@ the most time.
 | 2026-11-30 | 1.3 release tags from CI | kit#18 | `Release tags` job on main: list (git+jq only) → create with claude plugin tag (no token) → push (token, git only); only commits on main; reuse detected by content; remote refs fetched to refs/kit-remote/; 12 throwaway-remote cases after two high reviews. First real run on merge (nothing to tag); first real tag on the next bump |
 | 2026-12-01 | 2.1 check it against the tool | (pending) | A numbered step before review in CLAUDE.md, the harvest skill's section 4, and the profile's PR body line; test plans carry a "Checked against the tool" list |
 | 2026-12-01 | 2.2 trial runs + summarize-run.sh | (pending) | A numbered step before review; the summarizer (bash + jq) tested on two recorded runs (a throwaway repo with a denied call; a repo with the same plugin installed, where the working-tree copy replaced it) and on cut-short, errored, sub-agent, long-input, and non-recording inputs |
+| 2026-12-01 | 2.3 regression evals | (pending) | Five cases in `plugins/kit-dev/evals/` (run-locally: trigger, start a service, stop a service; work-step: next item, ask before push) and `scripts/run-evals.sh`. 5/5 on the real skills, three runs each; 2/5 on a copy with the brew and go-ahead rules broken. Local only until D5 |
