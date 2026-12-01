@@ -119,22 +119,47 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   a change recommends is checked against the tool's `--help`, official docs, or
   source **before** review. The PR's test plan lists how each was checked, and
   anything that couldn't be checked is marked unverified in the skill text itself.
-  - Done when: both files say it; the next harvest PR's test plan has a "Checked
-    against the tool" section.
+  The profile's **PR body** line names the section too, because that line is what
+  `kit-dev:work-step` builds the PR from.
+  - Done when: all three files say it, and this step's own PR has a "Checked against
+    the tool" section. (Observed later, not a gate: the next harvest PR has one.)
 - [ ] **2.2 Trial behavior changes before release.** A change to how a skill acts
   (commands it runs, what it stops or deletes, its order of steps), not just wording,
-  gets one headless run in a consuming repo with
-  `claude -p --plugin-dir <kit>/plugins/<plugin> --output-format stream-json`, and the
-  PR records the tool calls that matter. Add this to CLAUDE.md and the `harvest`
-  skill, with the stream-json summary snippet as a supporting file
-  (`.claude/skills/harvest/summarize-run.py` or similar).
-  - Done when: the snippet is in the repo and tested on a recorded run; CLAUDE.md
+  gets one headless run with the working-tree plugin
+  (`claude -p --plugin-dir <kit>/plugins/<plugin> --output-format stream-json --verbose`),
+  and the PR records the tool calls that matter. Add this to CLAUDE.md and the
+  `harvest` skill, with a script that summarizes the recording as a supporting file
+  (`.claude/skills/harvest/summarize-run.sh`: bash and jq, which `check.sh` already
+  needs and lints; no new language).
+  - Where: a throwaway repo in the scratchpad when the behavior can be shown there;
+    otherwise a throwaway worktree of a consuming repo, cut from its base branch.
+    Never a consuming repo's own checkout (section 3).
+  - How: `--permission-mode dontAsk` with an `--allowedTools` list for exactly what
+    the trial needs, so nothing outside the list runs and every refusal is recorded;
+    `--max-budget-usd`; `--no-session-persistence`.
+  - The summary names the plugins the run loaded (name, source, version), so the PR
+    shows the working-tree copy was the one under trial. It goes through
+    `scripts/scan-terms.sh` before it is pasted into a PR: a recording made in a
+    consuming repo holds its paths.
+  - Done when: the script is in the repo and tested on a recorded run; CLAUDE.md
     says when a trial is required.
-- [ ] **2.3 Regression evals (research first).** Read the `claude plugin eval` docs,
-  then write a small suite for `kit-dev:run-locally` and `kit-dev:work-step`: does
+- [ ] **2.3 Regression evals.** A small `claude plugin eval` suite in
+  `plugins/kit-dev/evals/` for `kit-dev:run-locally` and `kit-dev:work-step`: does
   the skill trigger on its phrases, does it read the profile first, does it never use
   `brew services start`, does it ask before pushing. Run it before each kit-dev
-  release, in CI if the tool supports it.
+  release.
+  - Researched 2026-12-01 (docs: "Test plugins with evals"): a case is
+    `evals/<case>/prompt.md` plus `graders/*.md`; each run starts in an empty
+    directory, so a profile fixture needs `case.yaml` with a `scaffold_script` and
+    the `--scaffold` flag; Bash exists only when the operator passes `--allow-tools`,
+    and then really runs, in the OS sandbox. So cases grade what the agent *tries*
+    (the trace) in a workspace where the risky tools are missing or the commands are
+    harmless.
+  - The eval dir must sit inside the plugin, so a change to a case needs a version
+    bump like any other plugin file. That's accepted: no exemption in `check.sh` or
+    `release-tags.sh`.
+  - Each run bills the account that runs it. Local runs use `--runs 1` and
+    `--max-cost-usd`. CI would need an API key as a repo secret: decision D5.
   - Done when: the suite runs locally and fails on a deliberately broken skill copy.
   - May become its own plan if the eval tooling needs more than one PR.
 
@@ -218,6 +243,9 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 | D2 | Change the Kit candidates format in every consuming repo (3.1, rolled out by 4.3)? | Yes | **Yes** (2026-11-30) |
 | D3 | For a repo with an active session, a handoff file instead of a branch (4.3)? | Yes | **Yes**, a handoff file (2026-11-30) |
 | D4 | Scope: all five phases, or stop after 1 and 2 and reassess? | Build 1 and 2, then reassess at the next harvest | **Build 1 and 2, then reassess** (2026-11-30) |
+| D5 | Run the eval suite (2.3) in CI? It needs an API key as a repo secret and bills on every run. | No for now: run it locally before each kit-dev release, and revisit once its cost and flakiness are known | open |
+| D6 | Keep each script's throwaway-repo cases as a runnable suite (`scripts/tests/`, run by `check.sh`)? Phase 1's ~125 cases exist only as counts in PR text, so the next change to those scripts re-creates them by hand or goes untested. | Yes, as a step before Phase 3, which adds more scripts | open |
+| D7 | Run the forbidden-terms scan in CI too, from a repo secret holding the terms? Today a push from a clone without the hook installed is checked by nothing. | Yes, if the terms may live in GitHub's secret store; the job must not print matches | open |
 
 ## 6. Order
 
