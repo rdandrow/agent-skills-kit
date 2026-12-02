@@ -18,6 +18,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
   fields plugin agents ignore (`hooks`, `mcpServers`, `permissionMode`, `initialPrompt`).
 - `plugins/kit-dev/skills/project-profile/template.md`: the profile skeleton.
   **Its headings are the contract** that every skill reads by name.
+- `plugins/<plugin>/evals/<case>/`: regression evals for that plugin's skills
+  (`prompt.md`, `graders/*.md`, and a `fixture.sh` named by `case.yaml`). Only
+  `kit-dev` has a suite so far. `scripts/run-evals.sh` runs it (see **Releasing**).
 - `scripts/check.sh`: run it before every commit.
 - `docs/plans/`: multi-PR plans for the kit itself. The active one is the profile's
   **Plan → Source of work**. Like everything here, plans are public: no consuming-repo
@@ -204,6 +207,24 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   on `main` itself that's `HEAD`. CI passes `KIT_BASE` (the merge commit's first parent
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
+- **Before releasing a plugin that has an eval suite** (`kit-dev`), run
+  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. It isn't in
+  CI: every run is a real model session billed to whoever runs it (under a dollar
+  for `kit-dev`; `KIT_EVAL_MAX_USD` caps it). A case passes only if all of its runs
+  do. A failing case means the change altered what the skill makes an agent do: fix
+  the skill, or change the case on purpose and say so in the PR, never to get green.
+  - The runs get no Bash, Write, or Edit, so cases grade which skill loads, what it
+    reads, and the commands it **proposes**, not what those commands do. A trial run
+    (**Before opening a PR**) covers real execution.
+  - When a skill gains a rule that came from an incident, add a case for it, and
+    prove the case can fail: copy the plugin to the scratchpad, break the rule there,
+    and run `scripts/run-evals.sh <that copy>`.
+  - Ask for the behavior in the prompt the way a user would, and name the skill in
+    the prompt only in cases that grade its commands. A prompt that says "show me
+    the commands first" without naming the skill gets an answer from memory, with
+    no skill loaded.
+  - The suite sits inside the plugin, so changing a case needs a version bump like
+    any other plugin file.
 - Tagging is automatic: after the PR merges and `Kit checks` passes on `main`, CI's
   `Release tags` job creates and pushes `<plugin>--v<version>` for each new version.
   Check it ran (`gh run list --branch main`). `scripts/release-tags.sh --dry-run` shows

@@ -4,3 +4,4 @@ test-results/
 .forbidden-terms
 .harvest-sources
 .harvest-state/
+plugins/*/evals/results/
