@@ -29,11 +29,12 @@ validation.
 - **Baseline (all gates):** `scripts/check.sh` (fetch `origin/main` first, for the
   version-bump check). Locally it skips ShellCheck, `claude`, or `jq` with a warning if
   they're missing; with `CI=1` a missing tool is an error.
-  ShellCheck isn't installed globally on the author's machine. Use a scratchpad venv
-  (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`) and put its `bin`
-  on `PATH`.
-- **Unit / one test:** n/a. Scripts are tested against throwaway repos in the
-  scratchpad, one case per behavior the change claims (see `CLAUDE.md`).
+  Where ShellCheck is missing, a scratchpad venv works
+  (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`, with its `bin` on
+  `PATH`).
+- **Unit / one test:** `scripts/tests/run.sh` (the scripts' tests; `check.sh` runs
+  it), or `scripts/tests/run.sh <name>` for one file, such as `pre-push`. To test a
+  deliberately broken copy: `KIT_ROOT=<copy> scripts/tests/run.sh <name>`.
 - **Scoped runs:** n/a (one package)
 - **E2E:** n/a
 - **Types / lint / format:** ShellCheck through `scripts/check.sh`
@@ -43,7 +44,7 @@ validation.
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,
   and confirm `scripts/check.sh` fails with the right message.
-- **Test locations:** n/a
+- **Test locations:** `scripts/tests/<script>.test.sh`; helpers in `scripts/tests/lib.sh`
 
 ## Plan
 
@@ -69,8 +70,9 @@ validation.
   and the help text, doc page, or source that confirmed it), the **Trial run** summary
   for a behavior change (or "n/a (wording only)"), the `/code-review` level
   and every finding with its resolution, the other-skills search for each changed
-  topic (both from CLAUDE.md "Before opening a PR"), scratch-repo tests
-  for scripts, and the `Kit checks` run. **Never name a consuming repo.** This repo is
+  topic (both from CLAUDE.md "Before opening a PR"), for a script change
+  the new `scripts/tests/` cases and what was broken to prove they can fail, and the
+  `Kit checks` run. **Never name a consuming repo.** This repo is
   public.
 
 ## Browser
@@ -86,7 +88,7 @@ validation.
 
 - **Workflows:** `.github/workflows/ci.yml` runs `Kit checks` on PRs, pushes to
   `main`, and manual dispatch: `npm ci` (the pinned CLI), then `scripts/check.sh` with
-  `CI` set, about 15 s. On `main` it then runs `Release tags`, which tags each new
+  `CI` set (most of its time is the script tests). On `main` it then runs `Release tags`, which tags each new
   plugin version (see `CLAUDE.md`).
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
   the ruleset.

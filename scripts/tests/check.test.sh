@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016  # patterns and commands here hold literal $ and backticks
+# Cases for scripts/check.sh: each one plants a single problem in a throwaway copy of
+# this repo and requires check.sh to fail with that problem's own message.
+#
+# The copy is every file git would publish from $KIT, committed fresh, with a remote
+# whose main is that commit (the version-bump check compares against origin/main). The
+# nested check.sh runs with KIT_SKIP_SCRIPT_TESTS, so it doesn't start this suite again,
+# and on a PATH without shellcheck and claude, so a case takes a fraction of a second:
+# those two tools' own findings aren't what these cases are about.
+# shellcheck source=scripts/tests/lib.sh
+. "$(dirname "$0")/lib.sh"
+
+command -v jq >/dev/null || { echo "  ✘ these cases need jq"; exit 2; }
+copy=$T/kit
+mkdir -p "$copy"
+# List the files with the user's own git config (lib.sh hides it for everything else):
+# the real check.sh honors their global excludes file, so the copy must too.
+(cd "$KIT" && env -u GIT_CONFIG_GLOBAL -u GIT_CONFIG_NOSYSTEM git ls-files -co --exclude-standard -z | tar --null -T - -cf -) \
+	| tar -xf - -C "$copy" || exit 2
+git init -q -b main "$copy" && cd "$copy" || exit 2
+git add -A && git commit -qm "the kit" || exit 2
+git init -q --bare "$T/remote.git" && git remote add origin "$T/remote.git" && git push -q origin main 2>/dev/null || exit 2
+# A made-up term, written in two pieces so that this file doesn't contain it: the copy
+# includes this file, and the scan would find it there.
+term="zeta""quux"
+printf '%s  # a made-up consuming repo\n' "$term" >"$T/terms"
+
+# The tools check.sh needs, and nothing else (no shellcheck, no claude).
+mkdir -p "$T/bin" "$T/bin-nojq"
+# (`type -P`: the file on disk, even for names that are also shell builtins. GNU xargs
+# runs `echo` from PATH, so it's on the list.)
+for tool in bash sh git awk grep sed head tail basename dirname wc find xargs cat tr sort mktemp rm env printf echo cut jq; do
+	path=$(type -P "$tool") || { echo "  ✘ these cases need $tool"; exit 2; }
+	ln -s "$path" "$T/bin/$tool"
+	[ "$tool" = jq ] || ln -s "$path" "$T/bin-nojq/$tool"
+done
+
+check() { # [VAR=value...]: run the copy's check.sh in a clean environment
+	env -i HOME="$T" PATH="$T/bin" FORBIDDEN_TERMS_FILE="$T/terms" KIT_SKIP_SCRIPT_TESTS=1 \
+		GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+		GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid \
+		"$@" scripts/check.sh
+}
+# restore: put the copy back to its committed state before the next case.
+restore() { git reset -q --hard HEAD; git clean -fdq; }
+# planted <name> <want rc> <pattern> [VAR=value...]: run check, then restore.
+planted() { local name=$1 rc=$2 pattern=$3; shift 3; t "$name" "$rc" "$pattern" check "$@"; restore; }
+edit() { # <file> <sed expression>. A case built on an edit that changed nothing proves nothing.
+	sed "$2" "$1" >"$T/edit.tmp" || return
+	if cmp -s "$T/edit.tmp" "$1"; then _report FAIL "fixture: sed '$2' changed nothing in $1" "the file these cases edit has changed; update the case"; fi
+	cat "$T/edit.tmp" >"$1"
+}
+bump() { # <plugin> <new version>
+	jq --arg v "$2" '.version = $v' "plugins/$1/.claude-plugin/plugin.json" >"$T/pj.tmp" && cat "$T/pj.tmp" >"plugins/$1/.claude-plugin/plugin.json"
+}
+version() { jq -r .version "plugins/$1/.claude-plugin/plugin.json"; }
+skill=plugins/kit-ci/skills/lighthouse-ci/SKILL.md
+agent=plugins/kit-agents/agents/docs-researcher.md
+market=.claude-plugin/marketplace.json
+
+t "the untouched copy passes" 0 'kit checks passed' check
+
+# --- skills and agents -------------------------------------------------------------------
+edit "$skill" '1d';                                planted "a skill without frontmatter"        1 "lighthouse-ci/SKILL.md: missing frontmatter"
+edit "$skill" 's/^name: lighthouse-ci$/name: lighthouse/'; planted "a skill named differently from its directory" 1 "frontmatter name must be 'lighthouse-ci'"
+edit "$skill" '/^description: /d';                 planted "a skill without a description"      1 "lighthouse-ci/SKILL.md: missing description"
+long=$(printf 'word %.0s' $(seq 260))
+edit "$skill" "s/^description: .*/description: $long/"; planted "a description over 1024 characters" 1 "description is [0-9]+ chars \(max 1024\)"
+for i in $(seq 260); do echo "filler line $i" >>"$skill"; done
+bump kit-ci 9.9.9;                                 planted "a skill over 250 lines only warns"  0 "lighthouse-ci/SKILL.md is [0-9]+ lines"
+edit "$agent" 's/^tools: .*/tools: Read, Bash/';   planted "an agent with a tool that can change things" 1 "tool 'Bash' isn't on the read-only allow-list"
+edit "$agent" '/^tools: /d';                       planted "an agent with no tools list"        1 "needs an explicit tools list"
+edit "$agent" 's/^tools: \(.*\)/tools: \1\
+permissionMode: plan/';                            planted "an agent with a field plugins ignore" 1 "'permissionMode' is ignored for plugin agents"
+
+# --- the profile contract (skill-contract.awk) ---------------------------------------------
+echo 'See the profile'"'"'s **No Such Line** for details.' >>"$skill"
+planted "a profile reference the template doesn't have" 1 "\*\*No Such Line\*\* isn't a heading or line in template.md"
+edit "$skill" 's/`kit-dev:project-profile`/the profile skill/'
+planted "an opening with no missing-profile fallback"   1 "opening doesn't say what to do when the profile is missing"
+echo 'Then run `run-locally`.' >>"$skill"
+planted "a bare skill name from another plugin"         1 '`run-locally` is in another plugin; write `kit-dev:run-locally`'
+echo 'Then run `kit-dev:no-such-skill`.' >>"$skill"
+planted "a namespaced name that doesn't exist"          1 "\`kit-dev:no-such-skill\` isn't a kit skill or agent"
+
+# --- nothing machine- or project-specific is published --------------------------------------
+home_dir="/Us""ers/someone/code"   # split, so this file doesn't trip the check itself
+echo "see $home_dir" >>README.md;                  planted "an absolute machine path"           1 "absolute machine paths found"
+echo "as used by $term" >>README.md;           planted "a forbidden term in a file"         1 "project-specific terms found"
+echo "x" >"docs/$term.md";                         planted "a forbidden term in a file name"    1 "file name:.*$term"
+planted "no terms file, locally: an error"              1 "the project-name scan couldn't run" FORBIDDEN_TERMS_FILE="$T/nope"
+planted "no terms file, on GitHub Actions: skipped"     0 "GitHub Actions has no .forbidden-terms" FORBIDDEN_TERMS_FILE="$T/nope" GITHUB_ACTIONS=true
+
+# --- version bumps ------------------------------------------------------------------------------
+echo "a new sentence" >>"$skill";                  planted "a plugin changed without a bump"    1 "plugins/kit-ci changed since its base but its version is still $(version kit-ci)"
+echo "a new sentence" >>"$skill"; bump kit-ci 9.9.9; planted "…with a bump it passes"           0 'kit checks passed'
+echo "x" >plugins/kit-ci/skills/lighthouse-ci/new-untracked.md; planted "an untracked file in a plugin counts as a change" 1 "plugins/kit-ci changed since its base"
+echo "a new sentence" >>"$skill"; bump kit-ci 0.0.1; planted "a version that goes down"         1 "plugins/kit-ci: version went from .* down to 0\.0\.1"
+echo "a new sentence" >>"$skill"; bump kit-ci 9.9;   planted "a version that isn't MAJOR.MINOR.PATCH" 1 "version '9\.9' isn't plain MAJOR\.MINOR\.PATCH"
+echo "a new sentence" >>"$skill"; bump kit-ci 9.9.9-beta; planted "a pre-release suffix"         1 "isn't plain MAJOR\.MINOR\.PATCH"
+echo "more docs" >>README.md;                      planted "a change outside plugins/ needs no bump" 0 'kit checks passed'
+echo "a new sentence" >>"$skill"; rm "plugins/kit-ci/.claude-plugin/plugin.json"
+planted "a changed plugin whose manifest is gone"       1 "plugins/kit-ci changed but .* is missing"
+# A committed, unbumped change: caught against origin/main, and against KIT_BASE.
+echo "a new sentence" >>"$skill"; git commit -qam "an unbumped change"
+t "a committed change without a bump"                   1 "plugins/kit-ci changed since its base" check
+t "KIT_BASE names the commit to compare with"           1 "plugins/kit-ci changed since its base" check KIT_BASE=HEAD~1
+t "KIT_BASE at the current commit: nothing changed"     0 'kit checks passed'                     check KIT_BASE=HEAD
+t "a KIT_BASE that isn't a commit"                      1 "KIT_BASE nonsense isn't a commit"      check KIT_BASE=nonsense
+t "an all-zero KIT_BASE falls back to origin/main"      1 "plugins/kit-ci changed since its base" check KIT_BASE=0000000000000000000000000000000000000000
+git reset -q --hard origin/main
+git remote rename origin elsewhere
+t "no origin/main, locally: a warning"                  0 "version-bump check skipped: no origin/main" check
+t "no origin/main, on GitHub Actions: an error"         1 "version-bump check can't run: no origin/main" check GITHUB_ACTIONS=true FORBIDDEN_TERMS_FILE="$T/terms"
+git remote rename elsewhere origin
+
+# --- manifests and the marketplace ----------------------------------------------------------------
+mj() { jq "$1" "$market" >"$T/m.tmp" && cat "$T/m.tmp" >"$market"; }
+jq -c '.version = "9.9.9"' plugins/kit-ci/.claude-plugin/plugin.json >"$T/c.tmp" && cat "$T/c.tmp" >plugins/kit-ci/.claude-plugin/plugin.json
+planted "a reformatted manifest still passes"           0 'kit checks passed'
+jq '.name = "kit-cix"' plugins/kit-ci/.claude-plugin/plugin.json >"$T/c.tmp" && cat "$T/c.tmp" >plugins/kit-ci/.claude-plugin/plugin.json
+planted "a manifest named differently from its directory" 1 "plugin.json: name must be 'kit-ci' \(found 'kit-cix'\)"
+mj 'del(.plugins[] | select(.name == "kit-ci"))';  planted "a plugin the marketplace doesn't list"  1 "must list kit-ci exactly once, .* \(found: no entry\)"
+mj '(.plugins[] | select(.name == "kit-ci")).source = "./plugins/kit-dev"'
+planted "a marketplace entry with the wrong path"       1 "must list kit-ci exactly once, with source ./plugins/kit-ci"
+mj '.plugins += [{"name": "kit-ci", "source": "./plugins/kit-dev"}]'
+planted "a name listed twice"                           1 "must list kit-ci exactly once"
+mj '.plugins += [{"name": "kit-ghost", "source": "./plugins/kit-ghost"}]'
+planted "an entry for a plugin that doesn't exist"      1 "lists 'kit-ghost' at ./plugins/kit-ghost, which isn't a plugin"
+mj '.plugins += [{"source": "./plugins/kit-ci"}]'; planted "an entry with no name"                  1 "every entry has a name"
+mj '.plugins += [{"name": "elsewhere", "source": {"source": "github", "repo": "o/r"}}]'
+planted "an entry hosted elsewhere is left to the CLI"  0 'kit checks passed'
+echo '{' >"$market";                               planted "a marketplace that isn't JSON"      1 "needs a plugins list"
+
+# --- missing tools ----------------------------------------------------------------------------------
+t "no shellcheck or claude, locally: warnings"          0 "shellcheck not found: skipping"        check
+t "…and the claude one"                                 0 "claude not found: skipping"            check
+t "with CI set, a missing tool is an error"             1 "shellcheck not found; CI must run this check" check CI=true
+t "no jq, locally: the checks that need it are skipped" 0 "jq not found: skipping the version-bump check" check PATH="$T/bin-nojq"
+t "no jq, with CI set: an error"             1 "jq not found; CI must run this check" check CI=true PATH="$T/bin-nojq"
+
+# --- this suite is part of check.sh -------------------------------------------------------------------
+printf '#!/usr/bin/env bash\necho "  planted failure"; exit 1\n' >scripts/tests/zz-planted.test.sh
+t "check.sh runs the script tests, and fails with them" 1 "script tests failed" check KIT_SKIP_SCRIPT_TESTS= KIT_TESTS_ONLY=zz-planted
+t "KIT_SKIP_SCRIPT_TESTS leaves them out"               0 'kit checks passed'   check
+restore
+
+done_testing

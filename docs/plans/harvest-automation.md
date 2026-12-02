@@ -177,16 +177,18 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   - Done when: the suite runs locally and fails on a deliberately broken skill copy.
   - May become its own plan if the eval tooling needs more than one PR.
 
-- [ ] **2.4 A runnable test suite for the scripts (D6).** Phase 1's roughly 125
+- [x] **2.4 A runnable test suite for the scripts (D6).** Phase 1's roughly 125
   throwaway-repo cases exist only as counts in PR text, so the next change to those
   scripts re-creates them by hand or goes untested. Add `scripts/tests/`, run by
   `check.sh` (so the pre-push hook and CI run it), with each case required to print
   its own message, as the PR test plans already demand.
-  - First PR: the harness, plus the two table-driven scripts: `scan-pr-text.sh`
-    (hook input → allow or block) and `scan-terms.sh`.
-  - Second PR: the scripts that need throwaway repos and remotes (`pre-push`,
-    `release-tags.sh`, the version-bump and manifest checks in `check.sh`), plus
-    `summarize-run.sh` on a small hand-made recording with no machine paths.
+  - One PR (the user asked for a single one): the harness; the two table-driven
+    scripts, `scan-pr-text.sh` (hook input → allow or block) and `scan-terms.sh`; the
+    scripts that need throwaway repos and remotes (`pre-push` with
+    `install-hooks.sh`, `release-tags.sh`, and `check.sh` with the contract check);
+    and `summarize-run.sh` on a small hand-made recording with no machine paths.
+  - Not covered yet: `harvest-scan.sh`, `run-evals.sh`, and the scripts shipped
+    inside skills (`mutate.sh`, `check-installs.sh`, `publish-shots.sh`).
   - The cases were never saved, so they are re-derived from the PR descriptions and
     the code. New script cases go into the suite from then on, not into PR text.
   - Done when: `check.sh` runs the suite; breaking each script in a scratch copy
@@ -299,3 +301,4 @@ the most time.
 | 2026-12-01 | 2.2 trial runs + summarize-run.sh | kit#21 | A numbered step before review; the summarizer (bash + jq) tested on two recorded runs (a throwaway repo with a denied call; a repo with the same plugin installed, where the working-tree copy replaced it) and on cut-short, errored, sub-agent, long-input, and non-recording inputs |
 | 2026-12-01 | 2.3 regression evals | kit#22 | Five cases in `plugins/kit-dev/evals/` (run-locally: trigger, start a service, stop a service; work-step: next item, ask before push) and `scripts/run-evals.sh`. 5/5 on the real skills, three runs each; 2/5 on a copy with the brew and go-ahead rules broken. Local only until D5 |
 | 2026-12-01 | Decisions D5 to D7 | kit#28 | Evals stay local; script test suite added as 2.4 and the terms scan in CI as 1.5, both ahead of the reassessment |
+| 2026-12-01 | 2.4 script test suite | kit#29 | `scripts/tests/`: 213 cases in six files, run by `check.sh` (so the pre-push hook and CI); 23 deliberate breaks across the scripts, each caught. Phase 2 complete |

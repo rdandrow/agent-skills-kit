@@ -22,6 +22,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
   (`prompt.md`, `graders/*.md`, and a `fixture.sh` named by `case.yaml`). Only
   `kit-dev` has a suite so far. `scripts/run-evals.sh` runs it (see **Releasing**).
 - `scripts/check.sh`: run it before every commit.
+- `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
+  per script, each a list of cases (`lib.sh` explains the format) against throwaway
+  repos and made-up term lists.
 - `docs/plans/`: multi-PR plans for the kit itself. The active one is the profile's
   **Plan → Source of work**. Like everything here, plans are public: no consuming-repo
   names.
@@ -149,9 +152,15 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 
-New or changed scripts also need a test run against a throwaway repo in the
-scratchpad, covering each case the change claims to handle. Record it in the test
-plan.
+**New or changed scripts need cases in `scripts/tests/`**, one for each behavior the
+change claims, each requiring the script's own message (an exit code alone can pass
+for the wrong reason). Then prove the new cases can fail: copy the repo to the
+scratchpad, break the behavior there, and run
+`KIT_ROOT=<that copy> scripts/tests/run.sh <name>`. The test plan records the case
+count and what was broken; the cases themselves live in the repo, not in PR text.
+Keep made-up terms and paths out of the way of the real checks: a fixture that holds
+a home-directory path, or a test term the copy-based `check.sh` cases scan for, fails
+the checks it sits beside.
 
 ## CI
 
@@ -166,6 +175,8 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
 - ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`, and every
   file in `scripts/hooks/` (git hooks have no extension, so keep only hooks there)
 - `claude plugin validate` using the CLI pinned in `package.json`
+- the script tests (`scripts/tests/run.sh`): about 200 cases, most of the time
+  `check.sh` takes. They need `jq`; without it they're skipped locally with a warning
 
 With `CI` set, a missing tool is an error. Locally it's a warning. To use the pinned
 CLI locally instead of your global one, run `npm ci`.
