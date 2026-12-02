@@ -50,7 +50,7 @@ tooling quirks) in its own `.claude/project-profile.md`.
 5. **Descriptions decide when a skill triggers.** Write them as "what it does + Use
    when …", with concrete trigger phrases. Keep them under 1024 characters.
 6. Keep each SKILL.md under ~250 lines. Move long reference material into supporting
-   files next to it.
+   files next to it. `scripts/check.sh` warns past 250.
 
 ## Before opening a PR
 

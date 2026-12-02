@@ -25,6 +25,15 @@ for skill in plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
 	name=$(basename "$(dirname "$skill")")
 	check_frontmatter "$skill" "$name" || continue
 
+	# CLAUDE.md rule 6: keep a SKILL.md under ~250 lines. A warning, not an error: the
+	# limit is a judgment call, but it shouldn't pass unnoticed.
+	lines=$(($(wc -l <"$skill")))
+	if [ "$lines" -gt 250 ]; then
+		echo "⚠ $skill is $lines lines (rule 6: keep it under ~250; move reference material into a file next to it)"
+		# On GitHub Actions, also annotate the run, so a green check still shows it.
+		[ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning file=$skill::$lines lines; rule 6 asks for under ~250"
+	fi
+
 done
 # (That plugin skills read the profile, and say what to do without one, is checked by
 # scripts/skill-contract.awk below.)
@@ -168,12 +177,34 @@ else
 	err "version-bump check can't run: $base_note"
 fi
 
-# Plugin manifests must agree with the marketplace.
-for manifest in plugins/*/.claude-plugin/plugin.json; do
-	p=$(basename "$(dirname "$(dirname "$manifest")")")
-	grep -q "\"name\": \"$p\"" "$manifest" || err "$manifest: name must be '$p'"
-	grep -q "\"./plugins/$p\"" .claude-plugin/marketplace.json || err "marketplace.json is missing $p"
-done
+# Plugin manifests must agree with the marketplace, both ways: every plugin here is
+# listed once, under its own name and path, and every local entry in the list is a
+# plugin here. Parsed with jq, so reformatting a manifest can't hide a mismatch.
+# (`claude plugin validate`, below, checks the rest of both schemas.)
+if command -v jq >/dev/null; then
+	market=.claude-plugin/marketplace.json
+	if ! jq -e '(.plugins | type == "array") and all(.plugins[]; (.name | type) == "string")' "$market" >/dev/null 2>&1; then
+		err "$market: needs a plugins list in which every entry has a name"
+	else
+		for manifest in plugins/*/.claude-plugin/plugin.json; do
+			[ -f "$manifest" ] || continue
+			p=$(basename "$(dirname "$(dirname "$manifest")")")
+			name=$(jq -r '.name // empty' "$manifest" 2>/dev/null || true)
+			[ "$name" = "$p" ] || err "$manifest: name must be '$p' (found '${name:-none or unreadable}')"
+			listed=$(jq -r --arg p "$p" '[.plugins[] | select(.name == $p) | .source | tostring] | join(" ")' "$market" 2>/dev/null || true)
+			[ "$listed" = "./plugins/$p" ] \
+				|| err "$market must list $p exactly once, with source ./plugins/$p (found: ${listed:-no entry})"
+		done
+		# Entries whose source is a local path; one that points elsewhere (an object
+		# source) is validated by the CLI, not here.
+		while IFS=$'\t' read -r listed src; do
+			[ -n "$listed" ] || continue
+			[ -f "${src#./}/.claude-plugin/plugin.json" ] || err "$market lists '$listed' at $src, which isn't a plugin"
+		done < <(jq -r '.plugins[] | select(.source | type == "string") | [.name, .source] | @tsv' "$market" 2>/dev/null || true)
+	fi
+elif [ -z "${CI:-}" ]; then
+	need_tool jq "the manifest and marketplace check"   # in CI the version-bump check already reported it
+fi
 
 # ShellCheck every shell script: repo scripts, git hooks (no extension), and any script
 # shipped with a skill.
