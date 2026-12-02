@@ -84,6 +84,13 @@ For every finding you intend to use:
 - When findings conflict with what you know, check the evidence, not which source
   sounds surer.
 
+What that looks like when it works, from one session: a coverage brief that gave the
+requirements and files but no opinion returned 15 rows. Checked against the code, 4
+gaps held (one led to a real bug), 1 claim had already been disproved by an earlier
+mutation run, and 3 were correctly "not applicable yet". A docs brief pinned to the
+exact installed version gave claims that held when that version was installed and
+run, including two the agent had marked as inferred.
+
 Drop or downgrade anything you couldn't confirm. If the report was mostly wrong,
 re-brief with what went wrong instead of patching around it.
 

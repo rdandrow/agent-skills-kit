@@ -43,6 +43,13 @@ repeated calls can make the hang worse. Instead:
 As soon as a check needs more than one action in sequence, or any MCP call hangs
 once, switch to section 2. Record the quirk in the profile's **Tool quirks**.
 
+**If screenshots hang against a dev server, take them against a production build.**
+In one repo, `page.screenshot` timed out intermittently against a framework's dev
+server, at a different step each try, even after the routes were warmed; the same
+flow against a production build ran cleanly the first time. Don't debug the dev-mode
+hang: build, serve the build on its own port (the profile's **Run → Production
+build**), and check that.
+
 ## 2. Playwright CLI scratch checks
 
 Browsers aren't installed by `npm ci`, and each Playwright version pins its own

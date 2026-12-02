@@ -23,6 +23,27 @@ one. Useful tightenings beyond category scores:
 Pages that are `noindex` by design (a 404 page) can turn off `categories:seo` while
 keeping the individual SEO audits as errors.
 
+**With `collect.staticDistDir` and no `url` list, check which pages are audited.**
+Autodiscovery has two quiet limits (read from `@lhci/cli` 0.16's source):
+
+- It stops at **5 pages** (`maxAutodiscoverUrls`, default 5). Set it to `0` for no
+  limit. One static site had 9 pages, and the run reported "Checking assertions
+  against 5 URL(s)" with no warning, so four pages were never audited.
+- It looks only **2 folders deep** (`staticDirFileDiscoveryDepth`, default 2), and
+  skips folders with a `.` in their name. Raise it for deeper routes.
+
+After a run, compare the log's "against N URL(s)" with the number of HTML files in the
+folder (`find <dir> -name '*.html' | wc -l`).
+
+It audits **every** HTML file it finds, including a static export's 404 pages, which
+fail SEO by design. Give those their own rules with `assertMatrix` and
+`matchingUrlPattern`, and write the main entry's pattern as "everything except the
+404 pages" (a negative lookahead), never as a list of the pages you have today: **a
+URL that matches no entry gets no assertions at all**, so a page added later would
+pass unbudgeted. A missing favicon failed
+`errors-in-console` on every page in one repo (the browser's `/favicon.ico` request
+404s; unverified beyond that repo).
+
 ## Run it
 
 ```sh

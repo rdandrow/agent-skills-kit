@@ -81,7 +81,17 @@ look "survived", which is a false vacuous-test finding. Then, per mutation, it b
 file up, applies it, runs the test, restores the file, and confirms the restore is
 byte-identical with `cmp`. It prints a Markdown table for the report. **Read the log of
 each kill**: a test that fails on an import or compile error proves nothing about the
-behavior.
+behavior. The script marks a kill **`killed?`** (and exits 1) when its log has common
+syntax, compile, or import error text, so a mutation that broke the build isn't
+counted as a caught one: rewrite it so the code still builds. That check is a guess
+from the log's text, so it doesn't replace reading the logs.
+
+**Rebuild after a mutation session.** The script restores the source, not what the
+test command built from it. When the test command builds (an e2e server that
+exports or compiles first), the output on disk afterwards comes from the *last
+mutation*: in one repo, screenshots taken after a run showed a broken logo though
+the source was correct. Run the build (or the suite) once more before serving,
+screenshotting, or auditing.
 
 The script matches one exact, single-line string. Two limits: **neither old nor new
 text can contain a TAB** anywhere (TABs separate the fields), so drop leading
@@ -171,6 +181,13 @@ Any failure is a finding. Fix it without hard waits, retries, or looser assertio
   *suite* (not just the diff) against them. List what's covered, by which test, and
   what's still due in a later item. A requirement whose item is already done but has no
   test is a finding.
+- **A protection the suite switches off has no test.** E2E often runs with rate
+  limits, email sending, or captchas turned off so tests can run in parallel. Then
+  nothing notices when the protection is missing altogether: in one repo, sign-in
+  through server-side calls skipped the auth library's rate limits entirely (they
+  applied only in its HTTP layer), and e2e couldn't see it. For each thing the e2e
+  setup disables, look for one test that runs with it **on** and expects the refusal
+  (N+1 attempts, then a 429). None is a finding.
 - Ask "what breaks when real content arrives?" Look for locators a new element would
   make ambiguous, position-based matching (`first()`, `nth()`), loops or filters that
   could yield zero items without anything failing, and lint rules the conventions

@@ -18,11 +18,19 @@
 #
 # Output: a Markdown table, one row per mutation. "killed" means the test failed under
 # the mutation, which is what you want. "SURVIVED" means it still passed, so the test
-# can't detect that change. Read each kill's log to confirm it came from an assertion,
-# not a compile or import error.
+# can't detect that change. "killed?" means it failed, but its log looks like the code
+# didn't compile, parse, or import (a syntax, transform, type, or module-not-found
+# error), so the test may never have run: a mutation like that proves nothing. Rewrite
+# it so the code still builds. The check is a guess from common error text, so still
+# read each kill's log to confirm it came from an assertion.
 #
-# Exit: 0 all killed, 1 any survived, 2 bad spec or a baseline command failed (nothing
-# was changed), 3 a backup or restore failed (the message says what to do).
+# The source is restored after every mutation, but anything the test command BUILT
+# from the mutated source is not: after the run, build output on disk comes from the
+# last mutation. Rebuild before serving, screenshotting, or auditing it.
+#
+# Exit: 0 all killed, 1 any survived or any "killed?", 2 bad spec or a baseline command
+# failed (nothing was changed), 3 a backup or restore failed (the message says what to
+# do).
 set -uo pipefail
 
 [ $# -ge 1 ] && [ $# -le 2 ] && [ -f "$1" ] || { echo "usage: mutate.sh <spec-file> [<work-dir>]" >&2; exit 2; }
@@ -108,7 +116,9 @@ done
 
 echo "| # | File | Mutation | Result | Log |"
 echo "|---|---|---|---|---|"
-survived=0
+# Error text that means the mutated code never ran: it didn't parse, compile, or load.
+not_run='SyntaxError|Syntax error|syntax error|Parse error|ParseError|Unexpected token|Transform failed|Failed to (resolve|parse|compile)|Cannot find module|Module not found|ModuleNotFoundError|ImportError|error TS[0-9]+|Compilation failed|compilation error|cannot find symbol'
+survived=0 doubtful=0
 for i in "${!files[@]}"; do
 	target=${files[$i]}
 	if ! cp -p "$target" "$work/backup-$i"; then
@@ -125,6 +135,8 @@ for i in "${!files[@]}"; do
 	log="$work/run-$i.log"
 	if bash -c "${cmds[$i]}" >"$log" 2>&1; then
 		result="SURVIVED"; survived=1
+	elif grep -Eq "$not_run" "$log"; then
+		result="killed?"; doubtful=1
 	else
 		result="killed"
 	fi
@@ -135,4 +147,6 @@ for i in "${!files[@]}"; do
 done
 rm -f "$work"/backup-*
 echo "Logs: $work (delete it when you're done)" >&2
-[ $survived -eq 0 ]
+[ $doubtful -eq 0 ] || echo "killed? = the log shows a syntax, compile, or import error, so the test may not have run; rewrite that mutation" >&2
+echo "Build output on disk now comes from the last mutation: rebuild before serving or screenshotting it." >&2
+[ $survived -eq 0 ] && [ $doubtful -eq 0 ]
