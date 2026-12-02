@@ -11,6 +11,7 @@ Read the **Test → E2E** and **Test locations** lines in `.claude/project-profi
 for this repo's command, server, port, and directory layout. Where the repo enforces a
 convention with lint (`eslint-plugin-playwright` or custom rules), **the lint config
 wins** over this skill. If the repo has a local e2e conventions skill, load it too.
+If the profile is missing or those lines aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 ## Layout (default; follow the repo's if it differs)
 

@@ -10,6 +10,7 @@ reading the diff isn't enough.
 Read the **Test**, **Branching**, and **Run** (for **Worktree setup**) sections of `.claude/project-profile.md` for the
 runners, single-test commands, test directories, mutation tool, and base branch. Load
 the skill named on the profile's **Plan → Conventions skill** line, if there is one.
+If the profile is missing or those sections aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 Work in the scratchpad (`$SCRATCH` below). When you finish, `git status --short` must
 show only intended changes: no scratch specs, mutated sources, or stashes.
@@ -179,7 +180,10 @@ Any failure is a finding. Fix it without hard waits, retries, or looser assertio
 ## 6. Report
 
 Fix confirmed findings in follow-up commits and re-run the baseline, or record why a
-finding is accepted. Then add this to the PR body:
+finding is accepted. Then add this to the PR body. Start from the body the PR has now
+(`gh pr view <n> --json body -q .body > <file>`), add the section to that file (or
+replace the one an earlier run added), and post it with
+`gh pr edit <n> --body-file <file>`, so nothing else there is lost:
 
 ```markdown
 ## Test review (`review-tests`)

@@ -37,8 +37,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
 2. **Read the profile first.** Every skill except `project-profile` opens by naming the
    profile sections it needs, and falls back to the `project-profile` skill or asking
    the user. Never guess. `scripts/check.sh` enforces the mechanical part: every
-   `**Heading → Line**` or `profile's **X**` reference must exist in `template.md`, and
-   its section must be named in the skill's opening (the text before its first `##`).
+   `**Heading → Line**` or `profile's **X**` reference must exist in `template.md`, its section must be named
+   in the skill's opening (the text before its first `##`), and that opening must
+   name the `project-profile` skill as the fallback.
 3. **Cross-references use the namespaced name** for skills in other plugins
    (`kit-testing:review-tests`) and say "if it's enabled". Within a plugin, the bare
    name is fine. `scripts/check.sh` flags a backticked bare name from another plugin,

@@ -6,7 +6,7 @@ description: Review and merge Dependabot PRs (security, grouped minor/patch, gro
 Read **Dependencies**, **Test**, **Branching**, and **Run** (for **Worktree setup**) in `.claude/project-profile.md` for
 the package managers, lockfiles, upgrade policy, held or pinned packages (and why),
 and the baseline command. Known traps for specific packages belong in the profile's
-**Dependencies** section, not here.
+**Dependencies** section, not here. If the profile is missing or those sections aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 A PR's checks only mean something once they've actually run. Confirm with
 `gh pr checks <n>`, and don't assume.
@@ -70,7 +70,7 @@ state you can't reproduce, verify in your own checkout instead (see below) and s
 in the record.
 
 For tooling or framework changes, also run the app (`kit-dev:run-locally`) and use
-`kit-browser:browser-check` on the key pages. For CSS, UI-library, or build-tool bumps,
+`kit-browser:browser-check` on the key pages (each if it's enabled). For CSS, UI-library, or build-tool bumps,
 use its before/after comparison against the base branch and read the diff.
 
 **If you used `gh pr checkout` in your own checkout instead**, go back to the previous
@@ -152,7 +152,7 @@ made earlier. Check before you pin:
 ## 4. Major upgrades
 
 Do one major per PR, on a `chore/upgrade-<pkg>-<version>` branch, using
-`kit-dev:work-step` for the PR mechanics.
+`kit-dev:work-step` (if it's enabled) for the PR mechanics.
 
 1. **Read the official upgrade guide and changelog** for the target version before
    changing anything. These versions are probably newer than your training data, so
@@ -168,7 +168,8 @@ Do one major per PR, on a `chore/upgrade-<pkg>-<version>` branch, using
    you understand the change, never blindly.
 6. **Run the full baseline**, in both parallel and serial modes if the suite has both,
    plus a run-locally smoke check.
-7. **In the PR body**, link the upgrade guide, list each guide item and what it needed
+7. **In the PR body** (for an open PR, start from its current body:
+   `gh pr view <n> --json body -q .body`; never post a fresh one), link the upgrade guide, list each guide item and what it needed
    here (or "not applicable"), and note deprecations left for later.
 
 Update the profile's stack line and **Dependencies** section when a major lands.

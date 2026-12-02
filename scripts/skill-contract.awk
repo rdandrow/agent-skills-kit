@@ -12,7 +12,9 @@
 # 2. Every profile section a skill uses is named in its opening, the text before its
 #    first "## " heading: as **Heading**, or as the left side of **Heading → Line**.
 #    An agent reading only the opening then knows which sections to load. The
-#    project-profile skill is exempt: it is the profile.
+#    project-profile skill is exempt: it is the profile. The opening must also name
+#    the `project-profile` skill (`kit-dev:project-profile` outside kit-dev): what to
+#    do when the profile is missing or has a gap, instead of guessing.
 # 3. Cross-plugin references use the namespaced name (`kit-ci:watch-pr-ci`,
 #    `kit-agents:codebase-auditor`), and every namespaced name points at a skill or
 #    agent that exists.
@@ -36,6 +38,8 @@ function finish_skill(   h) {
 	if (cur == "" || cur_skill == "project-profile" || cur_agent) return
 	for (h in needed)
 		if (!(h in opening)) fail("uses profile section **" h "** but its opening doesn't name it")
+	if (!names_fallback)
+		fail("its opening doesn't say what to do when the profile is missing: name the `" (cur_plugin == "kit-dev" ? "" : "kit-dev:") "project-profile` skill there")
 }
 
 function profile_ref(span) {
@@ -74,7 +78,7 @@ FNR == 1 {
 	finish_skill()
 	cur = FILENAME
 	path_parts(FILENAME); cur_plugin = part_plugin; cur_skill = part_skill; cur_agent = part_agent
-	delete needed; delete opening
+	delete needed; delete opening; names_fallback = 0
 	in_fm = 0; fm_done = 0; in_open = 1; in_code = 0; prev_tail = 0
 }
 !fm_done && /^---$/ { if (in_fm) fm_done = 1; in_fm = 1; next }
@@ -105,6 +109,7 @@ in_code { next }
 		}
 	}
 	prev_tail = ($0 ~ /profile('|’)s[ \t]*$/)
+	if (in_open && $0 ~ /`(kit-dev:)?project-profile`/) names_fallback = 1
 	# Backticked skill names.
 	line = $0
 	while (match(line, /`[a-z0-9:-]+`/)) {

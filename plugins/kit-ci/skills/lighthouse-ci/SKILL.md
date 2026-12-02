@@ -4,7 +4,7 @@ description: Run, read, and change a repo's Lighthouse CI gate (lighthouserc). C
 ---
 
 Read **CI → Lighthouse / perf budgets** in `.claude/project-profile.md` for this repo's
-command, config file, port, budgets, page list, and exceptions.
+command, config file, port, budgets, page list, and exceptions. If the profile is missing or that line isn't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 Lighthouse CI should audit the **production build**, never the dev server, and assert on
 the **median** of several runs (usually 3). A single run is a hint, not a verdict.
@@ -77,7 +77,7 @@ copy (not `git checkout -- <file>`):
 | a ~1.5 s main-thread block in an inline script | `categories.performance`, plus LCP and TBT warnings |
 | `console.error('x')` in an inline script | `errors-in-console` |
 
-Record the mutation and its result in the PR's test plan.
+Record the mutation and its result in the PR's test plan. If the PR is already open, edit the body it has now (`gh pr view <n> --json body -q .body > <file>`, change that file, `gh pr edit <n> --body-file <file>`); a body written from scratch erases the other sections.
 
 ## Don't
 
