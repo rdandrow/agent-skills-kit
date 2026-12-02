@@ -32,8 +32,9 @@ validation.
   ShellCheck isn't installed globally on the author's machine. Use a scratchpad venv
   (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`) and put its `bin`
   on `PATH`.
-- **Unit / one test:** n/a. Scripts are tested against throwaway repos in the
-  scratchpad, one case per behavior the change claims (see `CLAUDE.md`).
+- **Unit / one test:** `scripts/tests/run.sh` (the scripts' tests; `check.sh` runs
+  it), or `scripts/tests/run.sh <name>` for one file, such as `pre-push`. To test a
+  deliberately broken copy: `KIT_ROOT=<copy> scripts/tests/run.sh <name>`.
 - **Scoped runs:** n/a (one package)
 - **E2E:** n/a
 - **Types / lint / format:** ShellCheck through `scripts/check.sh`
@@ -43,7 +44,7 @@ validation.
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,
   and confirm `scripts/check.sh` fails with the right message.
-- **Test locations:** n/a
+- **Test locations:** `scripts/tests/<script>.test.sh`; helpers in `scripts/tests/lib.sh`
 
 ## Plan
 
@@ -86,7 +87,7 @@ validation.
 
 - **Workflows:** `.github/workflows/ci.yml` runs `Kit checks` on PRs, pushes to
   `main`, and manual dispatch: `npm ci` (the pinned CLI), then `scripts/check.sh` with
-  `CI` set, about 15 s. On `main` it then runs `Release tags`, which tags each new
+  `CI` set, about 45 s (most of it the script tests). On `main` it then runs `Release tags`, which tags each new
   plugin version (see `CLAUDE.md`).
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
   the ruleset.
