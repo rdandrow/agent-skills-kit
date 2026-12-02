@@ -149,8 +149,8 @@ has been tried: every clone downloads it, and its history only grows.
 Put the links in the PR body under `## Screenshots`. For before/after, use a
 two-column table: `| Before (<base>) | After (this branch) |`. Give the baseline copies
 a `-before` suffix so names don't collide. Start from the body the PR has now
-(`gh pr view <n> --json body -q .body > <file>`), add the section to that file, check
-its size, then run `gh pr edit <n> --body-file <file>`. A body written from scratch
+(`gh pr view <n> --json body -q .body > <file>`), add the section to that file (or
+replace the one an earlier run added), check its size, then run `gh pr edit <n> --body-file <file>`. A body written from scratch
 erases what other steps recorded there.
 
 **Secret gists are unlisted, not private.** Anyone with the link can open them, and a

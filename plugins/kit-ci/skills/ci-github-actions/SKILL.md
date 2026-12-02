@@ -5,9 +5,10 @@ description: Change, debug, or extend a repo's GitHub Actions CI. Covers workflo
 
 Read **CI** and **Test** in `.claude/project-profile.md` for this repo's workflow files, job and
 check names, artifacts, and known CI-only behavior, plus **Run** and **Dependencies**
-when a job uses service containers. If those aren't recorded, read
-`.github/workflows/*` and add them to the profile (with `kit-dev:project-profile`, if
-it's enabled, when there's no profile at all).
+when a job uses service containers. If the CI facts aren't recorded, read
+`.github/workflows/*` and add them to the profile. If the profile is missing, or a
+line you need from another section is, use `kit-dev:project-profile` (if it's enabled)
+or ask the user. Don't guess.
 
 Treat workflow changes like code: keep them small, get them reviewed, and prove they
 can fail.
@@ -147,7 +148,8 @@ matches nothing. Strip both forms
 1. Edit workflows on a branch, never on the default branch.
 2. Prove a new or changed gate can fail: push a deliberately broken `TEMP:` commit
    (with push approval) or run the broken command locally with `CI=1`, see it go red,
-   then revert. Note it in the PR's test plan. **Tools can fail silently:** one code
+   then revert. Note it in the PR's test plan (for an open PR, start from its current
+   body: `gh pr view <n> --json body -q .body`; never post a fresh one). **Tools can fail silently:** one code
    generator printed `Error: ENOENT` and exited 0, so a gate that trusted the exit code
    always passed. Grepping for known error text wasn't enough either (a thrown
    `TypeError` also exited 0). Require the tool's **success** output and treat

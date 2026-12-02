@@ -168,7 +168,8 @@ Do one major per PR, on a `chore/upgrade-<pkg>-<version>` branch, using
    you understand the change, never blindly.
 6. **Run the full baseline**, in both parallel and serial modes if the suite has both,
    plus a run-locally smoke check.
-7. **In the PR body**, link the upgrade guide, list each guide item and what it needed
+7. **In the PR body** (for an open PR, start from its current body:
+   `gh pr view <n> --json body -q .body`; never post a fresh one), link the upgrade guide, list each guide item and what it needed
    here (or "not applicable"), and note deprecations left for later.
 
 Update the profile's stack line and **Dependencies** section when a major lands.

@@ -25,12 +25,9 @@ for skill in plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md; do
 	name=$(basename "$(dirname "$skill")")
 	check_frontmatter "$skill" "$name" || continue
 
-	# Plugin skills run in consuming repos, so they must read the project profile.
-	case "$skill" in plugins/*)
-		grep -q 'project-profile' "$skill" || [ "$name" = project-profile ] \
-			|| err "$skill: never mentions the project profile" ;;
-	esac
 done
+# (That plugin skills read the profile, and say what to do without one, is checked by
+# scripts/skill-contract.awk below.)
 
 # Plugin agents (plugins/*/agents/*.md). Kit agents are read-only by design: the
 # delegating skill verifies their reports and makes every change itself. Plugin agents

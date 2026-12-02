@@ -77,7 +77,7 @@ copy (not `git checkout -- <file>`):
 | a ~1.5 s main-thread block in an inline script | `categories.performance`, plus LCP and TBT warnings |
 | `console.error('x')` in an inline script | `errors-in-console` |
 
-Record the mutation and its result in the PR's test plan.
+Record the mutation and its result in the PR's test plan. If the PR is already open, edit the body it has now (`gh pr view <n> --json body -q .body > <file>`, change that file, `gh pr edit <n> --body-file <file>`); a body written from scratch erases the other sections.
 
 ## Don't
 

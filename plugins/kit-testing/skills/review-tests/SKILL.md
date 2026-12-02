@@ -181,8 +181,9 @@ Any failure is a finding. Fix it without hard waits, retries, or looser assertio
 
 Fix confirmed findings in follow-up commits and re-run the baseline, or record why a
 finding is accepted. Then add this to the PR body. Start from the body the PR has now
-(`gh pr view <n> --json body -q .body > <file>`), add the section to that file, and
-post it with `gh pr edit <n> --body-file <file>`, so nothing already there is lost:
+(`gh pr view <n> --json body -q .body > <file>`), add the section to that file (or
+replace the one an earlier run added), and post it with
+`gh pr edit <n> --body-file <file>`, so nothing else there is lost:
 
 ```markdown
 ## Test review (`review-tests`)
