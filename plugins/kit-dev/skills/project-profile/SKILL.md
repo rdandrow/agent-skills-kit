@@ -44,7 +44,7 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 - Lessons from the end of a session go in through the `wrap-up` skill, which decides
   whether each belongs here, in `CLAUDE.md`, or in **Kit candidates**.
 - When a kit skill hits a quirk that cost time (a hang, a port clash, a flaky
-  command), add one line under that section's **Quirks** / **Tool quirks** so the next
+  command), add one line under that section's **Quirks** / **Tool quirks** / **CI quirks** so the next
   session doesn't rediscover it.
 
 ## Check installs

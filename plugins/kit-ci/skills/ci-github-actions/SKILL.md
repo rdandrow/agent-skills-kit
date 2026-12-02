@@ -4,7 +4,7 @@ description: Change, debug, or extend a repo's GitHub Actions CI. Covers workflo
 ---
 
 Read **CI** and **Test** in `.claude/project-profile.md` for this repo's workflow files, job and
-check names, artifacts, and known CI-only behavior, plus **Run** and **Dependencies**
+check names, artifacts, and known CI-only behavior (**CI → CI quirks**), plus **Run** and **Dependencies**
 when a job uses service containers. If the CI facts aren't recorded, read
 `.github/workflows/*` and add them to the profile. If the profile is missing, or a
 line you need from another section is, use `kit-dev:project-profile` (if it's enabled)

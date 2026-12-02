@@ -90,7 +90,10 @@ validation.
   plugin version (see `CLAUDE.md`).
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
   the ruleset.
+- **Artifacts:** n/a (nothing uploaded)
 - **Lighthouse / perf budgets:** n/a
+- **CI quirks:** the project-name check can't run in CI (no `.forbidden-terms`
+  there); a PR run compares plugin versions against the merge commit's first parent.
 
 ## Dependencies
 
