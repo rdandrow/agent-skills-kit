@@ -41,13 +41,20 @@ ask the user before stopping it if you didn't.
 
 ```sh
 npx playwright test <file>:<line> --trace on
-npx playwright show-trace test-results/<test-dir>/trace.zip
-npx playwright show-report               # set PW_TEST_HTML_REPORT_OPEN=never in agent shells
 ```
 
 The trace's DOM snapshots and action log tell you more than screenshots do. Don't set
-`trace: 'on'` in the config, because it slows every run. `--debug` and `--ui` are
-interactive, so suggest the user runs them with `! npx playwright test … --ui`.
+`trace: 'on'` in the config, because it slows every run.
+
+The viewers are for the user, not for an agent shell. `npx playwright show-report`
+starts a server and never returns; `npx playwright show-trace <trace.zip>` opens a
+viewer window; `--debug` and `--ui` are interactive. Suggest the user runs them
+(`! npx playwright show-report`). `PW_TEST_HTML_REPORT_OPEN=never` doesn't change
+that: it only stops the HTML reporter from opening the report by itself after a
+failed `playwright test` run (checked on Playwright 1.65: `show-report` served and
+blocked with it set). Set it for test runs if the config uses the HTML reporter. To
+read a trace yourself, unzip it in the scratchpad: the `*.trace` and `*.network`
+files are JSON lines (actions, errors, requests), next to the screenshots.
 
 To look yourself, add a temporary
 `await page.screenshot({ path: '<scratchpad>/x.png' })` to the failing test, run it,
