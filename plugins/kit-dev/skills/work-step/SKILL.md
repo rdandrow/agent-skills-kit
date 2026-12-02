@@ -36,8 +36,10 @@ Rules that apply throughout:
 
 ## 2. Baseline
 
-Stop stale servers first (`run-locally` step 1), then run the profile's
-**Baseline (all gates)** command. If it isn't green, fix that first, in its own
+Check what's listening on the ports the baseline uses (`run-locally` step 1): a
+leftover server there can get tested instead of a fresh build. Stop one you started.
+One you didn't start is the user's: ask before going on, and never stop it yourself.
+Then run the profile's **Baseline (all gates)** command. If it isn't green, fix that first, in its own
 commit, before starting the item.
 
 Make the result readable before you trust it. Turn color off (`NO_COLOR=1`,

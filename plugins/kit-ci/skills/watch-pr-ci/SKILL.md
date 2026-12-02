@@ -23,6 +23,9 @@ for i in $(seq 60); do
 done; echo "${RUN:-NO RUN}"
 ```
 
+This loop can run for five minutes, so give the command a timeout longer than that
+(a foreground command's default is often shorter). Note the run id it prints: a later
+command is a new shell, where `$RUN` is empty.
 A bounded until-loop that waits for a condition is fine. A fixed `sleep 300` "to give
 CI time" is not.
 

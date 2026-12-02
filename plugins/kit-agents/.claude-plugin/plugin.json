@@ -1,6 +1,6 @@
 {
   "name": "kit-agents",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Delegate focused, read-only work to sub-agents (codebase audits, test-coverage mapping, docs research) and verify what they report before acting on it.",
   "author": { "name": "rdandrow" },
   "repository": "https://github.com/rdandrow/agent-skills-kit",

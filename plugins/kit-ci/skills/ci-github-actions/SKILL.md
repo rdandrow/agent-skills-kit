@@ -127,7 +127,7 @@ If it passes locally but fails in CI, suspect:
 ## Read a failed run
 
 ```sh
-gh pr checks --watch
+gh pr checks <n>            # a snapshot; to wait for a run, see kit-ci's watch-pr-ci
 gh run list --workflow <file>.yml --branch "$(git branch --show-current)" --limit 5
 gh run view <run-id> --log-failed
 gh run download <run-id> -n <artifact> -D "$SCRATCH/<artifact>"

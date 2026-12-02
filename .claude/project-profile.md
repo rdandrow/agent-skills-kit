@@ -8,7 +8,7 @@ CLAUDE.md.
 
 ## Stack
 
-A Claude Code plugin marketplace: Markdown skills, JSON manifests, and two Bash scripts.
+A Claude Code plugin marketplace: Markdown skills, JSON manifests, and Bash scripts.
 No app, no build. `package.json` exists only to pin the Claude Code CLI used for plugin
 validation.
 
@@ -34,6 +34,7 @@ validation.
   on `PATH`.
 - **Unit / one test:** n/a. Scripts are tested against throwaway repos in the
   scratchpad, one case per behavior the change claims (see `CLAUDE.md`).
+- **Scoped runs:** n/a (one package)
 - **E2E:** n/a
 - **Types / lint / format:** ShellCheck through `scripts/check.sh`
 - **Generated code:** n/a
@@ -60,7 +61,7 @@ validation.
 
 - **Base branch:** `main`, protected by a ruleset: PR required, `Kit checks` must pass,
   and the branch must be up to date. No bypass.
-- **Branch names:** `feature/<slug>`, `chore/<slug>`, `chore/harvest-<YYYY-MM-DD>`
+- **Branch names:** `feature/<slug>` (not `feat/`), `chore/<slug>`, `chore/harvest-<YYYY-MM-DD>`
 - **Merge method:** merge commits
 - **Stacked PRs:** allowed. Retarget to `main` after the parent merges.
 - **PR body:** Summary, then a Test plan recording `scripts/check.sh`, a **Checked
@@ -83,9 +84,10 @@ validation.
 
 ## CI
 
-- **Workflows:** `.github/workflows/ci.yml` runs one job, `Kit checks`, on PRs, pushes
-  to `main`, and manual dispatch. It does `npm ci` (the pinned CLI), then
-  `scripts/check.sh` with `CI` set. It takes about 15 s.
+- **Workflows:** `.github/workflows/ci.yml` runs `Kit checks` on PRs, pushes to
+  `main`, and manual dispatch: `npm ci` (the pinned CLI), then `scripts/check.sh` with
+  `CI` set, about 15 s. On `main` it then runs `Release tags`, which tags each new
+  plugin version (see `CLAUDE.md`).
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
   the ruleset.
 - **Lighthouse / perf budgets:** n/a

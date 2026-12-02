@@ -43,8 +43,9 @@ fall back to a general agent that can write.
 | What the official docs say about a tool, API, setting, or version | `kit-agents:docs-researcher` |
 | A quick read-only search that fits none of these | the built-in `Explore` agent |
 
-The three kit agents and `Explore` are read-only: they can't edit, run commands, or
-push. Avoid the built-in `general-purpose` agent for delegation like this: it has
+The three kit agents are read-only: they can't edit, run commands, or push. `Explore`
+can't edit files, but it has a shell, so give it the same line in its brief as below.
+Avoid the built-in `general-purpose` agent for delegation like this: it has
 every tool, including Write and Bash. If you must use it, say in the brief that it
 may not edit, run commands that change anything, commit, or push. Anything that
 changes the repo stays with you.
