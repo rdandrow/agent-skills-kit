@@ -69,22 +69,60 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
    login registration, which the tool's help and source would have shown. If something can't be
    checked (the tool isn't installed, the docs don't say), say "unverified" next to
    it **in the skill text**, so the agent that follows the skill knows to check first.
-3. **`/code-review` on `main...HEAD`**: `high` if the branch touches `scripts/`,
+3. **Trial a behavior change.** When the branch changes how a skill acts (a command
+   it runs, what it stops or deletes, the order of its steps), not just its wording,
+   run the changed skill once, headless, from the working tree, and read what it
+   actually did:
+
+   ```sh
+   claude -p "<a request that should trigger the changed behavior>" \
+     --plugin-dir <kit>/plugins/<plugin> --output-format stream-json --verbose \
+     --permission-mode dontAsk --allowedTools "<only what the trial needs>" \
+     --max-budget-usd 2 --no-session-persistence </dev/null > "$SCRATCH/run.jsonl"
+   <kit>/.claude/skills/harvest/summarize-run.sh "$SCRATCH/run.jsonl"
+   ```
+
+   Run both from the trial directory, not from the kit: the skill acts on the
+   directory `claude -p` starts in.
+
+   - **Where:** a throwaway repo in the scratchpad with a small profile, when that
+     can show the behavior. Otherwise a throwaway worktree of a consuming repo, cut
+     from its base branch. Never a consuming repo's own checkout.
+   - `--plugin-dir` replaces an installed copy of the same plugin for that run. The
+     summary's `plugins:` line proves it: the copy under trial shows as `@inline`.
+   - `dontAsk` refuses a tool call nothing allows and the run carries on, so the
+     summary shows what the skill *tried* (`DENIED`) without it happening. Two things
+     allow a call besides `--allowedTools`. Commands the CLI treats as read-only
+     (`echo`, and the like) run regardless: observed, a `touch` was refused and an
+     `echo` ran. And `permissions.allow` rules in the settings in effect still apply
+     (the user's; a project's only once its directory is trusted, which a fresh
+     worktree isn't). If the user's settings allow commands the trial must not run,
+     add `--setting-sources ""`: no user, project, or local settings load, which
+     also drops the repo's other enabled plugins, so pass each one the skill needs
+     with another `--plugin-dir`. Allow only commands that are safe in that
+     directory: the run is real.
+   - The PR's test plan gets the summary's lines that matter, under **Trial run**.
+     Run `scripts/scan-terms.sh` on the summary first: a run recorded in a consuming
+     repo holds its file names.
+
+   A wording-only branch says "Trial run: n/a (wording only)".
+4. **`/code-review` on `main...HEAD`**: `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
    it, then fix confirmed findings in follow-up commits on the branch.
-4. **Search the other skills for the same topic.** Each review reads one diff, so it
+5. **Search the other skills for the same topic.** Each review reads one diff, so it
    misses a contradiction with a skill the branch didn't touch (one skill once said to
    symlink a dependency directory into a worktree while another forbade it). For each
    tool, command, or rule the branch changes, search the whole repo (`git grep -n '<topic>'`,
    which covers `.claude/`, `CLAUDE.md`, and the README too) and make the other files
    agree, or cross-reference the one that owns it.
-5. **The PR's test plan** records the check run, a **Checked against the tool**
+6. **The PR's test plan** records the check run, a **Checked against the tool**
    list (each command, flag, or behavior, and the help text, doc page, or source that
-   confirmed it; "none" for a branch that recommends no commands), the review level,
+   confirmed it; "none" for a branch that recommends no commands), the **Trial run**
+   summary or why none was needed, the review level,
    each finding with how it was resolved (or why it was rejected), and the
    other-skills search.
-6. **Scan the PR title and body before posting them.** They never pass through
+7. **Scan the PR title and body before posting them.** They never pass through
    `git push`. In Claude Code sessions in this repo, a `PreToolUse` hook
    (`.claude/hooks/scan-pr-text.sh`, set in `.claude/settings.json`) blocks
    `gh pr|issue|release` commands that post text to this repo when the command or its
@@ -103,7 +141,7 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
    reads the raw command, so text that merely looks like a `gh` call (a quoted example,
    `$(...)`, a relative body file after `cd`) can be blocked too; put such text in a
    file and pass absolute paths.
-7. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
+8. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 
