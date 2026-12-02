@@ -4,7 +4,7 @@ description: Run, read, and change a repo's Lighthouse CI gate (lighthouserc). C
 ---
 
 Read **CI → Lighthouse / perf budgets** in `.claude/project-profile.md` for this repo's
-command, config file, port, budgets, page list, and exceptions.
+command, config file, port, budgets, page list, and exceptions. If the profile is missing or that line isn't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 Lighthouse CI should audit the **production build**, never the dev server, and assert on
 the **median** of several runs (usually 3). A single run is a hint, not a verdict.

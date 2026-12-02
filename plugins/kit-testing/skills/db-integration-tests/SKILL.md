@@ -6,8 +6,9 @@ description: Write and review integration tests that run against a real database
 Read the **Run** (**Services**: engine, version, test-resource prefix, leak check) and
 **Test** (commands, **Test locations**) sections of `.claude/project-profile.md`, and
 load the skill on its **Plan → Conventions skill** line if there is one: it may already
-settle the harness and the data rules. If the profile doesn't say how the test database
-is created, ask before inventing a setup.
+settle the harness and the data rules. If the profile is missing, use
+`kit-dev:project-profile` (if it's enabled) or ask the user. If it doesn't say how the
+test database is created, ask before inventing a setup.
 
 The point of these tests: **the database is where the guarantees live** (uniqueness,
 foreign keys, exclusion constraints, row scoping). A mock of the database can't break

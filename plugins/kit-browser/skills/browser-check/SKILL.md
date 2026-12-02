@@ -5,8 +5,9 @@ description: Look at the running app in a real browser to verify a user-visible 
 
 Read the **Browser** and **Run** sections of `.claude/project-profile.md`. They cover the
 harness (a repo-specific Playwright check suite, browser MCP tools, or neither), which
-pages and accounts to check, viewports and themes, and known tool quirks. Start the app
-with `kit-dev:run-locally` first.
+pages and accounts to check, viewports and themes, and known tool quirks. If the profile is missing or those sections aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
+Start the app first (`kit-dev:run-locally`, if it's enabled; otherwise the profile's
+**Run** commands).
 
 **Read every screenshot you cite.** A passing run only proves there were no errors. It
 doesn't prove the page looks right.
@@ -54,7 +55,7 @@ means that step was skipped.
    and lint rules.** Some repos forbid importing `@playwright/test` directly, or raw
    locators, in spec files. A copied template then fails lint and CI. If the repo has
    e2e page objects and fixtures, build the scratch check on them
-   (`kit-testing:playwright-e2e`). If not, copy `scratch-check.template.ts` (next to
+   (`kit-testing:playwright-e2e`, if it's enabled). If not, copy `scratch-check.template.ts` (next to
    this file) into the configured `testDir` as `_scratch-<name>.spec.ts`, so the config
    discovers it. Either way, keep the `_scratch-` prefix, ideally gitignored, and run
    the repo's lint on it once.
@@ -147,8 +148,10 @@ has been tried: every clone downloads it, and its history only grows.
 
 Put the links in the PR body under `## Screenshots`. For before/after, use a
 two-column table: `| Before (<base>) | After (this branch) |`. Give the baseline copies
-a `-before` suffix so names don't collide. Write the body to a file, check its size,
-then run `gh pr edit <n> --body-file <file>`.
+a `-before` suffix so names don't collide. Start from the body the PR has now
+(`gh pr view <n> --json body -q .body > <file>`), add the section to that file, check
+its size, then run `gh pr edit <n> --body-file <file>`. A body written from scratch
+erases what other steps recorded there.
 
 **Secret gists are unlisted, not private.** Anyone with the link can open them, and a
 public PR shows them. Only publish seeded or fake data. Never publish 2FA setup pages,
@@ -159,4 +162,5 @@ first-screen shots, plus a full-page shot only when the whole layout is the poin
 
 - Delete scratch checks and large scratch output.
 - Stop any extra servers you started and remove worktrees.
-- Then follow `kit-dev:run-locally` step 5.
+- Then follow `kit-dev:run-locally` step 5 (if it's enabled): stop what you started,
+  and nothing else.

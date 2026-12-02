@@ -6,7 +6,7 @@ description: Diagnose failing or flaky Playwright e2e tests. Read the failure, r
 Read **Test → E2E** in `.claude/project-profile.md`: it tells you whether the suite
 runs against a dev server or a production build, and on which port. Also read **Run**
 for known server quirks. A stale build or a
-leftover server on that port is the first thing to rule out.
+leftover server on that port is the first thing to rule out. If the profile is missing or those lines aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 ## 1. Read the failure first
 
@@ -79,7 +79,7 @@ Never:
 - `test.skip` it without telling the user
 
 If the **app** is wrong and the test is right, fix the app test-first
-(`kit-dev:work-step` step 4). The test just did its job.
+(`kit-dev:work-step` step 4, if it's enabled). The test just did its job.
 
 ## 6. Confirm
 

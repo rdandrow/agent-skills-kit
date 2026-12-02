@@ -5,7 +5,7 @@ description: Watch a pull request's GitHub Actions checks after a push and act o
 
 This is the loop around `ci-github-actions`, which explains what the jobs do and how to
 read a failed run. Read **CI** in `.claude/project-profile.md` for workflow file names,
-required check names, artifacts, and typical durations.
+required check names, artifacts, and typical durations. If the profile is missing or that section isn't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 **Merging is always the user's call.** This skill never merges, never approves, and
 never changes repo settings.
@@ -54,8 +54,10 @@ the session has to end before CI finishes, say so and give the run URL. Don't le
 2. Skim the logs for new warnings:
    `gh run view "$RUN" --log | grep -iE "warn|deprecat"`. Report anything new, but
    don't fix it unasked.
-3. Add the run link and check results to the PR body's test plan. Write the body to a
-   file, then `gh pr edit <n> --body-file <file>`. Report the checks and durations to
+3. Add the run link and check results to the PR body's test plan. Start from the body the PR
+   has now (`gh pr view <n> --json body -q .body > <file>`), edit that file, then
+   `gh pr edit <n> --body-file <file>`: a body written from scratch erases what other
+   steps recorded there. Report the checks and durations to
    the user, plus any score tables from the run summary or artifacts.
 
 ## 4. On failure: triage before touching anything

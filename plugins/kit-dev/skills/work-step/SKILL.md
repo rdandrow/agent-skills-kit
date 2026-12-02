@@ -111,7 +111,7 @@ are the costly multi-agent levels.
 
 - Fix confirmed findings in follow-up commits and re-run the baseline.
 - Rejecting a finding is fine. Say why in the PR.
-- If the branch changes tests, run `kit-testing:review-tests` next and include its
+- If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) next and include its
   report in the PR.
 
 ## 7. Commit and PR
@@ -154,6 +154,11 @@ are the costly multi-agent levels.
   <placeholders and decisions, or "none">
   ```
 
+- **Changing the body of an open PR: start from the body it has now.**
+  `gh pr view <n> --json body -q .body > <file>`, edit that file, then
+  `gh pr edit <n> --body-file <file>`. Several skills add a section after the PR is
+  open (CI results, screenshots, a test review), and a body written from scratch
+  erases the ones before it.
 - After pushing, CI must be green before the work counts as done. Use
   `kit-ci:watch-pr-ci` if it's enabled. "No checks reported" usually means the PR
   conflicts with its base: GitHub doesn't run `pull_request` workflows when it can't
