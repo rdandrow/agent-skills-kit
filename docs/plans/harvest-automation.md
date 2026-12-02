@@ -112,6 +112,20 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     bump creates none; the workflow is idempotent if re-run.
   - CLAUDE.md **Releasing** drops the manual `claude plugin tag` step.
 
+- [ ] **1.5 The forbidden-terms scan in CI (D7).** Today a push from a clone without
+  the hook installed is checked by nothing. Store the terms in a repo secret and have
+  `Kit checks` write them to a file outside the checkout and run the project-name
+  scan (`FORBIDDEN_TERMS_FILE`), so `check.sh` no longer skips it on GitHub Actions.
+  - The repo and its logs are public: the job prints **file names only**, never the
+    matching line or the term. `scan-terms.sh` gets a mode for that.
+  - A small script sets the secret from the local `.forbidden-terms`
+    (`gh secret set`), so the two can't drift without someone noticing.
+  - It detects a leak after the push, when the commit is already public. The
+    pre-push hook stays the barrier; this covers the clone that never installed it.
+  - Fork PRs get no secrets: the check says it was skipped there, and doesn't fail.
+  - Done when: a scratch run with a planted term fails and its log shows the file
+    name but not the term; a clean run passes; a run without the secret says so.
+
 ### Phase 2: Verify guidance before it ships
 
 - [x] **2.1 "Check it against the tool" step.** Add to the `harvest` skill (section
@@ -162,6 +176,21 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     runs per case and a `--max-cost-usd` ceiling. CI would need an API key as a repo secret: decision D5.
   - Done when: the suite runs locally and fails on a deliberately broken skill copy.
   - May become its own plan if the eval tooling needs more than one PR.
+
+- [ ] **2.4 A runnable test suite for the scripts (D6).** Phase 1's roughly 125
+  throwaway-repo cases exist only as counts in PR text, so the next change to those
+  scripts re-creates them by hand or goes untested. Add `scripts/tests/`, run by
+  `check.sh` (so the pre-push hook and CI run it), with each case required to print
+  its own message, as the PR test plans already demand.
+  - First PR: the harness, plus the two table-driven scripts: `scan-pr-text.sh`
+    (hook input → allow or block) and `scan-terms.sh`.
+  - Second PR: the scripts that need throwaway repos and remotes (`pre-push`,
+    `release-tags.sh`, the version-bump and manifest checks in `check.sh`), plus
+    `summarize-run.sh` on a small hand-made recording with no machine paths.
+  - The cases were never saved, so they are re-derived from the PR descriptions and
+    the code. New script cases go into the suite from then on, not into PR text.
+  - Done when: `check.sh` runs the suite; breaking each script in a scratch copy
+    fails at least one case.
 
 ### Phase 3: Harvest as structured data
 
@@ -243,14 +272,14 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 | D2 | Change the Kit candidates format in every consuming repo (3.1, rolled out by 4.3)? | Yes | **Yes** (2026-11-30) |
 | D3 | For a repo with an active session, a handoff file instead of a branch (4.3)? | Yes | **Yes**, a handoff file (2026-11-30) |
 | D4 | Scope: all five phases, or stop after 1 and 2 and reassess? | Build 1 and 2, then reassess at the next harvest | **Build 1 and 2, then reassess** (2026-11-30) |
-| D5 | Run the eval suite (2.3) in CI? It needs an API key as a repo secret and bills on every run. | No for now: run it locally before each kit-dev release, and revisit once its cost and flakiness are known | open |
-| D6 | Keep each script's throwaway-repo cases as a runnable suite (`scripts/tests/`, run by `check.sh`)? Phase 1's ~125 cases exist only as counts in PR text, so the next change to those scripts re-creates them by hand or goes untested. | Yes, as a step before Phase 3, which adds more scripts | open |
-| D7 | Run the forbidden-terms scan in CI too, from a repo secret holding the terms? Today a push from a clone without the hook installed is checked by nothing. | Yes, if the terms may live in GitHub's secret store; the job must not print matches | open |
+| D5 | Run the eval suite (2.3) in CI? It needs an API key as a repo secret and bills on every run. | No for now: run it locally before each kit-dev release, and revisit once its cost and flakiness are known | **No for now**: run it locally before each kit-dev release (2026-12-01) |
+| D6 | Keep each script's throwaway-repo cases as a runnable suite (`scripts/tests/`, run by `check.sh`)? Phase 1's ~125 cases exist only as counts in PR text, so the next change to those scripts re-creates them by hand or goes untested. | Yes, as a step before Phase 3, which adds more scripts | **Yes**, as step 2.4, before Phase 3 (2026-12-01) |
+| D7 | Run the forbidden-terms scan in CI too, from a repo secret holding the terms? Today a push from a clone without the hook installed is checked by nothing. | Yes, if the terms may live in GitHub's secret store; the job must not print matches | **Yes**, as step 1.5; the job prints file names only (2026-12-01) |
 
 ## 6. Order
 
-1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3, then **stop and reassess** with the user
-(D4) before 3.1 → 4.1 → 4.2 → 3.2 → 3.3 → 4.3 → 5. Steps marked "(Optional)" are
+1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3 → 2.4 → 1.5, then **stop and reassess** with
+the user (D4) before 3.1 → 4.1 → 4.2 → 3.2 → 3.3 → 4.3 → 5. Steps marked "(Optional)" are
 skipped unless the user asks. Phases 1 and 2 address what caused real trouble; 1.1
 and 1.4 come first because they guard every later push. In Phases 3 to 5, 3.1 (the
 ID format) lands before 4.3, which applies it, and 4.1 comes early because it saves
@@ -269,3 +298,4 @@ the most time.
 | 2026-12-01 | 2.1 check it against the tool | kit#20 | A numbered step before review in CLAUDE.md, the harvest skill's section 4, and the profile's PR body line; test plans carry a "Checked against the tool" list |
 | 2026-12-01 | 2.2 trial runs + summarize-run.sh | kit#21 | A numbered step before review; the summarizer (bash + jq) tested on two recorded runs (a throwaway repo with a denied call; a repo with the same plugin installed, where the working-tree copy replaced it) and on cut-short, errored, sub-agent, long-input, and non-recording inputs |
 | 2026-12-01 | 2.3 regression evals | kit#22 | Five cases in `plugins/kit-dev/evals/` (run-locally: trigger, start a service, stop a service; work-step: next item, ask before push) and `scripts/run-evals.sh`. 5/5 on the real skills, three runs each; 2/5 on a copy with the brew and go-ahead rules broken. Local only until D5 |
+| 2026-12-01 | Decisions D5 to D7 | (pending) | Evals stay local; script test suite added as 2.4 and the terms scan in CI as 1.5, both ahead of the reassessment |
