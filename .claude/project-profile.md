@@ -70,8 +70,9 @@ validation.
   and the help text, doc page, or source that confirmed it), the **Trial run** summary
   for a behavior change (or "n/a (wording only)"), the `/code-review` level
   and every finding with its resolution, the other-skills search for each changed
-  topic (both from CLAUDE.md "Before opening a PR"), scratch-repo tests
-  for scripts, and the `Kit checks` run. **Never name a consuming repo.** This repo is
+  topic (both from CLAUDE.md "Before opening a PR"), for a script change
+  the new `scripts/tests/` cases and what was broken to prove they can fail, and the
+  `Kit checks` run. **Never name a consuming repo.** This repo is
   public.
 
 ## Browser
