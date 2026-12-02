@@ -175,8 +175,8 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
 - ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`, and every
   file in `scripts/hooks/` (git hooks have no extension, so keep only hooks there)
 - `claude plugin validate` using the CLI pinned in `package.json`
-- the script tests (`scripts/tests/run.sh`): about 200 cases, most of `check.sh`'s
-  30 seconds or so
+- the script tests (`scripts/tests/run.sh`): about 200 cases, most of the time
+  `check.sh` takes. They need `jq`; without it they're skipped locally with a warning
 
 With `CI` set, a missing tool is an error. Locally it's a warning. To use the pinned
 CLI locally instead of your global one, run `npm ci`.

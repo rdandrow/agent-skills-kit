@@ -14,7 +14,10 @@
 command -v jq >/dev/null || { echo "  ✘ these cases need jq"; exit 2; }
 copy=$T/kit
 mkdir -p "$copy"
-(cd "$KIT" && git ls-files -co --exclude-standard -z | tar --null -T - -cf -) | tar -xf - -C "$copy" || exit 2
+# List the files with the user's own git config (lib.sh hides it for everything else):
+# the real check.sh honors their global excludes file, so the copy must too.
+(cd "$KIT" && env -u GIT_CONFIG_GLOBAL -u GIT_CONFIG_NOSYSTEM git ls-files -co --exclude-standard -z | tar --null -T - -cf -) \
+	| tar -xf - -C "$copy" || exit 2
 git init -q -b main "$copy" && cd "$copy" || exit 2
 git add -A && git commit -qm "the kit" || exit 2
 git init -q --bare "$T/remote.git" && git remote add origin "$T/remote.git" && git push -q origin main 2>/dev/null || exit 2
@@ -25,8 +28,10 @@ printf '%s  # a made-up consuming repo\n' "$term" >"$T/terms"
 
 # The tools check.sh needs, and nothing else (no shellcheck, no claude).
 mkdir -p "$T/bin" "$T/bin-nojq"
-for tool in bash sh git awk grep sed head tail basename dirname wc find xargs cat tr sort mktemp rm env printf cut jq; do
-	path=$(command -v "$tool") || { echo "  ✘ these cases need $tool"; exit 2; }
+# (`type -P`: the file on disk, even for names that are also shell builtins. GNU xargs
+# runs `echo` from PATH, so it's on the list.)
+for tool in bash sh git awk grep sed head tail basename dirname wc find xargs cat tr sort mktemp rm env printf echo cut jq; do
+	path=$(type -P "$tool") || { echo "  ✘ these cases need $tool"; exit 2; }
 	ln -s "$path" "$T/bin/$tool"
 	[ "$tool" = jq ] || ln -s "$path" "$T/bin-nojq/$tool"
 done
@@ -41,8 +46,10 @@ check() { # [VAR=value...]: run the copy's check.sh in a clean environment
 restore() { git reset -q --hard HEAD; git clean -fdq; }
 # planted <name> <want rc> <pattern> [VAR=value...]: run check, then restore.
 planted() { local name=$1 rc=$2 pattern=$3; shift 3; t "$name" "$rc" "$pattern" check "$@"; restore; }
-edit() { # <file> <sed expression>
-	sed "$2" "$1" >"$T/edit.tmp" && cat "$T/edit.tmp" >"$1"
+edit() { # <file> <sed expression>. A case built on an edit that changed nothing proves nothing.
+	sed "$2" "$1" >"$T/edit.tmp" || return
+	if cmp -s "$T/edit.tmp" "$1"; then _report FAIL "fixture: sed '$2' changed nothing in $1" "the file these cases edit has changed; update the case"; fi
+	cat "$T/edit.tmp" >"$1"
 }
 bump() { # <plugin> <new version>
 	jq --arg v "$2" '.version = $v' "plugins/$1/.claude-plugin/plugin.json" >"$T/pj.tmp" && cat "$T/pj.tmp" >"plugins/$1/.claude-plugin/plugin.json"

@@ -235,14 +235,19 @@ fi
 
 # The scripts' own tests (scripts/tests/): every case a script claims to handle, run
 # against throwaway repos. A test that runs check.sh itself sets KIT_SKIP_SCRIPT_TESTS,
-# so the suite doesn't start itself again; KIT_TESTS_ONLY narrows it to one file.
-if [ -z "${KIT_SKIP_SCRIPT_TESTS:-}" ]; then
-	if out=$(scripts/tests/run.sh ${KIT_TESTS_ONLY:+"$KIT_TESTS_ONLY"} 2>&1); then
-		echo "✔ script tests: $(grep -Eo '✔ [0-9]+ cases' <<<"$out" | awk '{n += $2} END {print n + 0}') cases"
-	else
-		echo "$out"
-		err "script tests failed (above)"
-	fi
+# so the suite doesn't start itself again; KIT_TESTS_ONLY narrows it to one file. Both
+# say so in the output, so a stray export can't quietly thin the check. KIT_ROOT (which
+# points the suite at another checkout) is dropped: check.sh tests THIS checkout.
+unset KIT_ROOT
+if [ -n "${KIT_SKIP_SCRIPT_TESTS:-}" ]; then
+	echo "ℹ script tests skipped (KIT_SKIP_SCRIPT_TESTS is set)"
+elif ! command -v jq >/dev/null; then
+	[ -n "${CI:-}" ] || need_tool jq "the script tests"   # in CI the version-bump check already reported it
+elif out=$(scripts/tests/run.sh ${KIT_TESTS_ONLY:+"$KIT_TESTS_ONLY"} 2>&1); then
+	echo "✔ script tests: $(grep -Eo '✔ [0-9]+ cases' <<<"$out" | awk '{n += $2} END {print n + 0}') cases${KIT_TESTS_ONLY:+ (only: $KIT_TESTS_ONLY)}"
+else
+	echo "$out"
+	err "script tests failed (above)"
 fi
 
 [ $fail -eq 0 ] && echo "✔ kit checks passed"

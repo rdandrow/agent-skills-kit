@@ -29,9 +29,9 @@ validation.
 - **Baseline (all gates):** `scripts/check.sh` (fetch `origin/main` first, for the
   version-bump check). Locally it skips ShellCheck, `claude`, or `jq` with a warning if
   they're missing; with `CI=1` a missing tool is an error.
-  ShellCheck isn't installed globally on the author's machine. Use a scratchpad venv
-  (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`) and put its `bin`
-  on `PATH`.
+  Where ShellCheck is missing, a scratchpad venv works
+  (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`, with its `bin` on
+  `PATH`).
 - **Unit / one test:** `scripts/tests/run.sh` (the scripts' tests; `check.sh` runs
   it), or `scripts/tests/run.sh <name>` for one file, such as `pre-push`. To test a
   deliberately broken copy: `KIT_ROOT=<copy> scripts/tests/run.sh <name>`.
@@ -87,7 +87,7 @@ validation.
 
 - **Workflows:** `.github/workflows/ci.yml` runs `Kit checks` on PRs, pushes to
   `main`, and manual dispatch: `npm ci` (the pinned CLI), then `scripts/check.sh` with
-  `CI` set, about 45 s (most of it the script tests). On `main` it then runs `Release tags`, which tags each new
+  `CI` set (most of its time is the script tests). On `main` it then runs `Release tags`, which tags each new
   plugin version (see `CLAUDE.md`).
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
   the ruleset.

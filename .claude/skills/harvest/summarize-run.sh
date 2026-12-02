@@ -81,8 +81,7 @@ def detail:
   ( ($init.plugin_errors // []) | if length > 0 then "plugin errors: \(tojson | tidy($cwd))" else empty end ),
   ( [ ($init.plugins // [])[] | select(.path != "builtin") | .name ] | group_by(.) | map(select(length > 1) | .[0])
     | if length > 0 then "⚠ loaded more than once: \(join(", ")); the trial may not have used the working-tree copy" else empty end ),
-  ([ $calls[] | select(.id as $id | $denied | index($id) != null) ] | length) as $ndenied
-  | "tool calls: \($calls | length)\(if $ndenied > 0 then " (\($ndenied) denied)" else "" end)",
+  "tool calls: \($calls | length)\(if ($denied | length) > 0 then " (\($denied | unique | length) denied)" else "" end)",
   ( $calls | to_entries[]
     | .value as $c
     | ( if ($denied | index($c.id)) != null then "DENIED"

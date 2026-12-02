@@ -41,7 +41,8 @@ t  "a call with no result says so"                0 ' 6  no result +Agent  Explo
 
 # Long inputs.
 long=$(printf 'x%.0s' $(seq 300))
-{ echo "$init"; use c1 Bash "{\"command\":\"echo $long\"}"; res c1 false; echo "$result"; } >"$T/long.jsonl"
+{ echo "$init"; use c1 Bash "{\"command\":\"echo $long\"}"; res c1 false; echo '{"type":"result","subtype":"success","is_error":false,"num_turns":1,"total_cost_usd":0}'; } >"$T/long.jsonl"
+tn "no denials: the count line doesn't mention them" 0 'denied'        "$sum" "$T/long.jsonl"
 t  "a long command is shortened"                  0 'echo x{195}…$'  "$sum" "$T/long.jsonl"
 t  "--full keeps it whole"                        0 'echo x{150}x{150}$'   "$sum" --full "$T/long.jsonl"
 

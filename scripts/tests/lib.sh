@@ -25,6 +25,9 @@ export GIT_COMMITTER_NAME=tester GIT_COMMITTER_EMAIL=tester@example.invalid
 
 # shellcheck disable=SC2034  # used by the test files that source this
 KIT=${KIT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
+# A mistyped KIT_ROOT would fail every case, which looks just like a break being caught.
+case "$KIT" in /*) ;; *) echo "  ✘ KIT_ROOT must be an absolute path: $KIT" >&2; exit 2 ;; esac
+[ -f "$KIT/scripts/check.sh" ] || { echo "  ✘ KIT_ROOT isn't a checkout of the kit (no scripts/check.sh): $KIT" >&2; exit 2; }
 T=$(mktemp -d "${TMPDIR:-/tmp}/kit-tests.XXXXXX") || exit 2
 trap 'rm -rf "$T"' EXIT
 cases=0 failures=0

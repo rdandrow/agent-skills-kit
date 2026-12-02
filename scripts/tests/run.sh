@@ -16,13 +16,24 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 only=${1:-}
 status=0 ran=0
+# The files are independent (each has its own scratch directory), so they run side by
+# side; their output is held and printed in name order.
+out=$(mktemp -d "${TMPDIR:-/tmp}/kit-tests-out.XXXXXX") || exit 2
+trap 'rm -rf "$out"' EXIT
+names=()
 for f in "$here"/*.test.sh; do
 	[ -f "$f" ] || continue
 	name=$(basename "$f" .test.sh)
 	case "$name" in *"$only"*) ;; *) continue ;; esac
+	names+=("$name")
+	( bash "$f" >"$out/$name.log" 2>&1; echo $? >"$out/$name.rc" ) &
+done
+wait
+for name in ${names[@]+"${names[@]}"}; do
 	ran=$((ran + 1))
 	echo "$name"
-	bash "$f"; rc=$?
+	cat "$out/$name.log"
+	rc=$(cat "$out/$name.rc" 2>/dev/null || echo 2)
 	case $rc in
 		0) ;;
 		1) status=1 ;;
