@@ -1,6 +1,6 @@
 {
   "name": "kit-browser",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Verify user-visible changes in a real browser: screenshots, console errors, interactions.",
   "author": { "name": "rdandrow" },
   "repository": "https://github.com/rdandrow/agent-skills-kit",

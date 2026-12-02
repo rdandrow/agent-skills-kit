@@ -59,8 +59,12 @@ means that step was skipped.
    this file) into the configured `testDir` as `_scratch-<name>.spec.ts`, so the config
    discovers it. Either way, keep the `_scratch-` prefix, ideally gitignored, and run
    the repo's lint on it once.
-2. Run only that file: `npx playwright test <path> --project=chromium`. Point output
-   at the scratchpad for throwaway runs.
+2. Run only that file, in one project. `npx playwright test <path> --list` shows the
+   config's projects in brackets (`[desktop] › …`): pass the desktop Chromium one as
+   `--project=<name>`, or the check runs once per project, needing browsers that may
+   not be installed and writing over its own screenshots. A name the config doesn't
+   define fails with "Project(s) … not found", and a config without projects needs
+   no flag. Point output at the scratchpad for throwaway runs.
 3. Use role- and label-based locators. Don't guess names: the accessibility tree in
    `error-context.md` next to a failure shows the real ones.
 4. **Pass `animations: 'disabled'` to every screenshot** taken after opening something
@@ -92,7 +96,13 @@ change the look.
    serve it on a different port from the branch (background task), and wait on a
    ready check.
 2. Capture the baseline with `toHaveScreenshot` and `--update-snapshots=all`, pointing
-   at the baseline port and an output dir in the scratchpad.
+   at the baseline port and an output dir in the scratchpad. Do this from a
+   `_scratch-` spec, never from a harness spec whose baselines are committed:
+   `--update-snapshots` would overwrite them. The output dir only holds results: the
+   baseline images themselves are written **beside the spec**, in
+   `<spec file>-snapshots/`, inside the repo (unless the config sets
+   `expect.toHaveScreenshot.pathTemplate`, `snapshotPathTemplate`, or `snapshotDir`;
+   then find them with `git status --short`). Step 3 needs them there.
 3. Run the same check against the branch's port, without the update flag. Failures
    write `-expected.png`, `-actual.png`, and `-diff.png`. Read the diff, then decide
    whether each difference is intended, a regression, or noise.
@@ -103,7 +113,10 @@ change the look.
    killing one process of a multi-process dev command can take the rest down with it.
    Then build, and serve the build on its own in the background.
 6. **Clean up:** stop the baseline server you started, then
-   `git worktree remove --force <dir>`.
+   `git worktree remove --force <dir>`, and delete the baseline images step 2 wrote.
+   Only delete what this run created: `git ls-files <snapshots dir>` must print
+   nothing first. An ignore rule for `_scratch-*.spec.ts` doesn't cover
+   `_scratch-x.spec.ts-snapshots/`, so check `git status --short` shows none left.
 
 **Make sure you're checking your working tree, not a stale build.** Some stacks
 silently fall back to the last production build when the dev server dies, or when its
@@ -160,7 +173,8 @@ first-screen shots, plus a full-page shot only when the whole layout is the poin
 
 ## Cleanup
 
-- Delete scratch checks and large scratch output.
+- Delete scratch checks, the `-snapshots/` directories they created (section 3 step 6),
+  and large scratch output.
 - Stop any extra servers you started and remove worktrees.
 - Then follow `kit-dev:run-locally` step 5 (if it's enabled): stop what you started,
   and nothing else.
