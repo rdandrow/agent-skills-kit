@@ -1,6 +1,6 @@
 ---
 name: playwright-debug
-description: Diagnose failing or flaky Playwright e2e tests. Read the failure, reproduce one test, use traces and the HTML report, check for flakiness with --repeat-each, and fix the root cause without adding hard waits, retries, or looser assertions. Use when the e2e suite fails, a test passes intermittently, or a locator times out.
+description: Diagnose failing or flaky Playwright e2e tests. Read the failure, reproduce one test, record a trace and read it from the command line, check for flakiness with --repeat-each, and fix the root cause without adding hard waits, retries, or looser assertions. Use when the e2e suite fails, a test passes intermittently, or a locator times out.
 ---
 
 Read **Test → E2E** in `.claude/project-profile.md`: it tells you whether the suite
@@ -40,21 +40,30 @@ ask the user before stopping it if you didn't.
 ## 3. Look at what the browser saw
 
 ```sh
-npx playwright test <file>:<line> --trace on
+npx playwright test <file>:<line> --trace on        # writes trace.zip under the config's outputDir
+npx playwright trace open test-results/<test-dir>/trace.zip
+npx playwright trace actions --errors-only          # then: trace errors, trace console --errors-only, trace requests --failed
+npx playwright trace close
 ```
 
-The trace's DOM snapshots and action log tell you more than screenshots do. Don't set
-`trace: 'on'` in the config, because it slows every run.
+The trace's action log, errors, console, and requests tell you more than screenshots
+do. Don't set `trace: 'on'` in the config, because it slows every run.
 
-The viewers are for the user, not for an agent shell. `npx playwright show-report`
-starts a server and never returns; `npx playwright show-trace <trace.zip>` opens a
-viewer window; `--debug` and `--ui` are interactive. Suggest the user runs them
-(`! npx playwright show-report`). `PW_TEST_HTML_REPORT_OPEN=never` doesn't change
-that: it only stops the HTML reporter from opening the report by itself after a
-failed `playwright test` run (checked on Playwright 1.65: `show-report` served and
-blocked with it set). Set it for test runs if the config uses the HTML reporter. To
-read a trace yourself, unzip it in the scratchpad: the `*.trace` and `*.network`
-files are JSON lines (actions, errors, requests), next to the screenshots.
+- `playwright trace` reads a trace from the command line, with no viewer (checked on
+  Playwright 1.65; `npx playwright trace --help` shows whether your version has it).
+  `trace open` extracts into `.playwright-cli/` in the current directory: run
+  `trace close` when done and delete that directory if it's left behind. Without the
+  command, unzip the archive in the scratchpad and read its `*.trace` and `*.network`
+  files, which are JSON lines.
+- **The viewers are for the user's own terminal, not an agent shell.**
+  `npx playwright show-report` starts a server and never returns;
+  `npx playwright show-trace <trace.zip>` opens a viewer window; `--debug` and `--ui`
+  are interactive. Tell the user the command instead of running it.
+- **If a failed run prints "Serving HTML report" and never returns,** the HTML reporter
+  opened its report. Rerun with `--reporter=line`, or set `PLAYWRIGHT_HTML_OPEN=never`
+  (older name: `PW_TEST_HTML_REPORT_OPEN`). Neither variable affects `show-report`.
+  Playwright 1.65 doesn't open the report by itself when stdin isn't a terminal or it
+  detects a coding agent (read from its source); earlier versions are unverified.
 
 To look yourself, add a temporary
 `await page.screenshot({ path: '<scratchpad>/x.png' })` to the failing test, run it,
