@@ -90,6 +90,13 @@ covers. Those are candidates for the repo to delete once it adopts the kit.
   pass with no rebuild" teaches more than "don't reuse servers".
 - Put each lesson in the one skill where an agent will be reading at the moment it
   matters, and cross-reference rather than copying.
+- **Check it against the tool before you write it down.** A lesson from a source repo
+  is one repo's experience with one version of a tool, and may be a workaround for
+  something else. For every command, flag, or tool behavior the lesson recommends,
+  read the tool's `--help`, official docs, or source and confirm it does what the
+  lesson says, on every platform the kit text will cover. Keep a note of what
+  confirmed each one: the PR's test plan lists them under **Checked against the
+  tool**. If you can't check one, write "unverified" next to it in the skill text.
 - Follow `CLAUDE.md`'s rules for kit skills: profile-first, namespaced
   cross-references, under ~250 lines.
 - Bump `version` in each changed plugin's `plugin.json`: patch for wording and
@@ -104,8 +111,9 @@ scripts/check.sh
 ```
 
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
-  rather than names. Include a table of lesson → kit skill, and list what was skipped
-  and why, also without names.
+  rather than names. Include a table of lesson → kit skill, list what was skipped
+  and why, also without names, and the **Checked against the tool** list from
+  section 4.
 - Before pushing, scan the PR title and body in their own step:
   `scripts/scan-terms.sh <body-file>` and `printf '%s\n' "<title>" | scripts/scan-terms.sh -`.
   The pre-push hook (`scripts/install-hooks.sh`) covers commits and branch names, but

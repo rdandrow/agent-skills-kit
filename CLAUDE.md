@@ -61,19 +61,30 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
    the local `.forbidden-terms`), so local runs and the pre-push hook are the only
    places that check runs. A missing `.forbidden-terms` fails the check.
-2. **`/code-review` on `main...HEAD`**: `high` if the branch touches `scripts/`,
+2. **Check it against the tool.** Before any review, check every command, flag, and
+   tool behavior the branch recommends or runs against the tool itself: its `--help`
+   (from the version the text is about), its official docs, or its source. A review
+   reads the diff, not the tool, so it catches these late or not at all: one stop
+   command went through three review rounds and still shipped deleting the user's
+   login registration, which the tool's help and source would have shown. If something can't be
+   checked (the tool isn't installed, the docs don't say), say "unverified" next to
+   it **in the skill text**, so the agent that follows the skill knows to check first.
+3. **`/code-review` on `main...HEAD`**: `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
    it, then fix confirmed findings in follow-up commits on the branch.
-3. **Search the other skills for the same topic.** Each review reads one diff, so it
+4. **Search the other skills for the same topic.** Each review reads one diff, so it
    misses a contradiction with a skill the branch didn't touch (one skill once said to
    symlink a dependency directory into a worktree while another forbade it). For each
    tool, command, or rule the branch changes, search the whole repo (`git grep -n '<topic>'`,
    which covers `.claude/`, `CLAUDE.md`, and the README too) and make the other files
    agree, or cross-reference the one that owns it.
-4. **The PR's test plan** records the check run, the review level, and each finding
-   with how it was resolved (or why it was rejected), and the step 3 search.
-5. **Scan the PR title and body before posting them.** They never pass through
+5. **The PR's test plan** records the check run, a **Checked against the tool**
+   list (each command, flag, or behavior, and the help text, doc page, or source that
+   confirmed it; "none" for a branch that recommends no commands), the review level,
+   each finding with how it was resolved (or why it was rejected), and the
+   other-skills search.
+6. **Scan the PR title and body before posting them.** They never pass through
    `git push`. In Claude Code sessions in this repo, a `PreToolUse` hook
    (`.claude/hooks/scan-pr-text.sh`, set in `.claude/settings.json`) blocks
    `gh pr|issue|release` commands that post text to this repo when the command or its
@@ -92,7 +103,7 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
    reads the raw command, so text that merely looks like a `gh` call (a quoted example,
    `$(...)`, a relative body file after `cd`) can be blocked too; put such text in a
    file and pass absolute paths.
-6. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
+7. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 
