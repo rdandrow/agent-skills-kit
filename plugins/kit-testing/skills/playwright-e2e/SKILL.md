@@ -39,6 +39,17 @@ tag.
   pass against stale output with no warning. With it off, a busy port fails fast.
 - In CI (`process.env.CI`), set `forbidOnly`, `retries: 2`, the `github` reporter,
   and traces `on-first-retry`.
+- **A static export can be served without adding a dependency,** where `python3`
+  is on both your machine and the CI image:
+  `python3 -m http.server <port> --bind 127.0.0.1 --directory <dir>` as the
+  `webServer` command, after a fresh build. It isn't a static host (checked on
+  Python 3.15):
+  - no clean URLs: `/about` is a 404 unless `about/index.html` exists, so it suits
+    exports with one folder per route, not `about.html` files
+  - an unknown path gets Python's own 404 page, not the export's `404.html`, and
+    `/404.html` itself answers 200: test the not-found page's content at its file
+    URL, and don't assert its status there
+  - a folder with no `index.html` gets a directory listing, with status 200
 - **When the app needs a database**, make `webServer.command` a script that recreates
   a **fixed** e2e database (named outside the throwaway-test prefix, so the leak check
   ignores it), migrates and seeds it, builds, then `exec`s the server on its own port.
@@ -101,7 +112,11 @@ Use the first of these that works:
    utility-framework classes.
 
 Scope locators by chaining (`this.main.getByRole(...)`) and narrow them by accessible
-name or `.filter({ hasText })`, not `.first()` / `.nth()`. Pin by name any locator
+name or `.filter({ hasText })`, not `.first()` / `.nth()`. Scope `alert` and `status`
+locators to `<main>` or the form in particular: a framework can render its own live
+region on every page (one puts a `role="alert"` route announcer there), so a
+page-wide `getByRole('alert')` matched two elements and failed strict mode as soon as
+the app showed an alert of its own. Pin by name any locator
 that future content could make ambiguous. Use `exact: true` when one name is a
 substring of another. Assert lists with `toHaveText([...])` to check both membership
 and order.
@@ -129,6 +144,10 @@ and order.
   `await expect.poll(() => fn()).toBe(x)` or `await expect(async () => {...}).toPass()`.
   Measure things like `boundingBox()` or computed styles with `expect.poll` and compare
   numerically.
+- **Assert that an image loaded, not just its `src`.** A wrong path keeps the
+  attribute and shows a broken image. Poll `complete && naturalWidth > 0` on the
+  element (`expect.poll(() => img.evaluate(...))`), after `scrollIntoViewIfNeeded()`:
+  a `loading="lazy"` image below the fold never starts loading otherwise.
 - **Always `await`** Playwright calls.
 - Plain `expect(value)` is fine for values that aren't DOM state: HTTP responses,
   parsed files, titles you collected.

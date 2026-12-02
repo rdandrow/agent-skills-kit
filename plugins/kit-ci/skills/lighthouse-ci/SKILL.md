@@ -20,8 +20,35 @@ one. Useful tightenings beyond category scores:
   practices.
 - Core Web Vitals (LCP ≤ 2.5 s, CLS ≤ 0.1, TBT ≤ 200 ms) as warnings.
 
-Pages that are `noindex` by design (a 404 page) can turn off `categories:seo` while
-keeping the individual SEO audits as errors.
+**With `collect.staticDistDir` and no `url` list, check which pages are audited.**
+Autodiscovery has two quiet limits (read from `@lhci/cli` 0.16's source):
+
+- It stops at **5 pages** (`maxAutodiscoverUrls`, default 5). Set it to `0` for no
+  limit. One static site had 9 pages, and the run reported "Checking assertions
+  against 5 URL(s)" with no warning, so four pages were never audited.
+- It looks only **2 folders deep** (`staticDirFileDiscoveryDepth`, default 2), and
+  skips folders with a `.` in their name. Raise it for deeper routes.
+
+After a run, check the log's "against N URL(s)" against the pages you expect.
+
+**Pages that are `noindex` by design** (a 404 page) can turn off `categories:seo`
+while keeping the individual SEO audits as errors. Autodiscovery picks up a static
+export's 404 pages like any other page, so they need this. The way to give some
+pages their own rules is `assertMatrix`, a list of entries each with a
+`matchingUrlPattern`:
+
+- `assertMatrix` **replaces** the top-level `assertions` and `preset`: lhci refuses a
+  config with both ("Cannot use assertMatrix with other options"). Move the main
+  budgets into an entry.
+- The pattern is a regular expression tested against the whole URL, **unanchored**.
+  Write the main entry as "everything except the 404 pages", anchored at both ends:
+  `^(?!.*/404\.html$).*$`. Without the anchors, a negative lookahead matches every
+  URL, the 404 pages included.
+- Never write it as a list of the pages you have today: **a URL that matches no
+  entry gets no assertions at all**, so a page added later would pass unbudgeted.
+
+A missing favicon failed `errors-in-console` on every page in one repo (the
+browser's `/favicon.ico` request 404s; unverified beyond that repo).
 
 ## Run it
 

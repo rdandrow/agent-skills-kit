@@ -92,7 +92,9 @@ Change it on purpose and call it out in the PR. Never delete a test just to get 
   field, remove an integration) and confirm a test or the build fails. Then put it
   back. Copy the file to the scratchpad first and restore it from the copy. Never use
   `git checkout -- <file>`, which throws away uncommitted work. A test that still
-  passes is vacuous, so fix the test. For several single-line mutations,
+  passes is vacuous, so fix the test. If the test or build command writes build
+  output, run it once more after restoring: otherwise what's on disk was built from
+  the broken code, and the next step would look at that. For several single-line mutations,
   load `kit-testing:review-tests` (if it's enabled): its step 2 explains the
   `mutate.sh` script in that skill's directory, which does the backup, the exact-match
   check, and a byte-identical restore.

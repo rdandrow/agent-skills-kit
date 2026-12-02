@@ -88,6 +88,13 @@ files are usually allowed Node):
 - ban the globals (`process`, `Buffer`, `__dirname`), including through
   `globalThis.process`
 - ban dynamic `import()` if the rule is "no I/O"
+- close the ways around an import rule, each of which got past a first version in
+  one repo: **relative paths** into the forbidden package's directory (a pattern on
+  the path, not the package name), **`import()` and `require()`** of the same
+  targets (a syntax rule, since import restrictions only see `import` statements),
+  and any `import()` or `require()` whose argument **isn't a plain string** (a
+  template literal or computed path can't be checked). Cover every source extension
+  the package has, config files included (`.js`, `.mjs`, `.cjs`, not only `.ts`)
 - give a variant, not a copy, to packages with different legitimate needs (a
   framework app that reads public env vars and uses `import()`)
 
@@ -115,7 +122,11 @@ Use the profile's **Test → Scoped runs** commands. In order:
    CI-only install errors show first.
 3. This package alone, every gate, with the runner's continue flag.
 4. The whole workspace **without the cache** (the runner's force or no-cache flag).
-   A cached green run proves nothing about new wiring.
+   A cached green run proves nothing about new wiring. The type-checker can cache
+   too: `tsc -b` is incremental, so pass `--force` ("build all projects, including
+   those that appear to be up to date") when the result has to come from this run.
+   And check a "changed only" filter's output before trusting it: one test runner's
+   changed-files flag reported no changed files on a branch that had some.
 5. The repo's full pre-push check, if it has one.
 
 Then make the first real test fail on purpose (`kit-testing:review-tests` step 2, if

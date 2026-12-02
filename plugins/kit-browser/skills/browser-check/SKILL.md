@@ -83,6 +83,15 @@ seeded or throwaway local-only test account created by a helper script. Never us
 person's real account, and never put passwords or TOTP secrets in the profile or in
 scratch files.
 
+**If screenshots hang against a dev server, take them against a production build.**
+In one repo, `page.screenshot` timed out intermittently against a framework's dev
+server, at a different step each try, even after the routes were warmed; the same
+flow against a production build ran cleanly the first time. Don't debug the dev-mode
+hang. Build, serve the build on its own port with the commands in the profile's
+**Run** section (ask if it doesn't say how to serve a build), and check that. A
+build doesn't follow your edits: rebuild after each change, or you're checking the
+previous one (see the stale-build section below).
+
 ## 3. Before/after against the base branch
 
 Use this for dependency PRs, CSS and layout changes, and refactors that shouldn't
