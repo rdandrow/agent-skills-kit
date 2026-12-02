@@ -5,7 +5,7 @@ description: Watch a pull request's GitHub Actions checks after a push and act o
 
 This is the loop around `ci-github-actions`, which explains what the jobs do and how to
 read a failed run. Read **CI** in `.claude/project-profile.md` for workflow file names,
-required check names, artifacts, and typical durations. If the profile is missing, or a line you need isn't in it, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
+required check names, typical durations, **CI → Artifacts**, and **CI → CI quirks**. If the profile is missing, or a line you need isn't in it, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 **Merging is always the user's call.** This skill never merges, never approves, and
 never changes repo settings.

@@ -65,7 +65,7 @@ Record each lesson in **exactly one** place:
 
 | The lesson is… | Write it to |
 |---|---|
-| A fact or quirk about this repo (command, port, flag, tool behavior) | `.claude/project-profile.md`, under the matching section's **Quirks** / **Tool quirks** / **Tooling traps** line |
+| A fact or quirk about this repo (command, port, flag, tool behavior) | `.claude/project-profile.md`, under the matching section's **Quirks** / **Tool quirks** / **CI quirks** / **Tooling traps** line |
 | A rule for anyone working in this repo (convention, decision, guardrail) | `CLAUDE.md`, or the profile's **Conventions skill** if the repo has one |
 | A multi-step procedure only this repo needs | A local skill in `.claude/skills/`, linked from the profile |
 | The user's personal preference or working style, across projects | Your memory system, if one is available. Not the repo |

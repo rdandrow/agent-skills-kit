@@ -62,9 +62,11 @@ shared configs live, the package naming scope, and a reference package to copy. 
 
 ## CI
 
-- **Workflows:** <!-- .github/workflows files and what each runs -->
+- **Workflows:** <!-- .github/workflows files, what each runs, and how long a normal run takes -->
 - **Required checks:** <!-- names that must pass before merge -->
-- **Lighthouse / perf budgets:** <!-- command, config, port; "n/a" if none -->
+- **Artifacts:** <!-- what each workflow uploads (reports, traces, screenshots) and under which name; "n/a" if none -->
+- **Lighthouse / perf budgets:** <!-- command, config, port, budgets, the pages audited, and any agreed exceptions; "n/a" if none -->
+- **CI quirks:** <!-- behavior that differs from a local run (services, env, timeouts, flaky steps) and things that have bitten agents before -->
 
 ## Dependencies
 
