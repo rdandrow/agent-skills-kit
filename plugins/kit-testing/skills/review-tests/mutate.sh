@@ -18,19 +18,21 @@
 #
 # Output: a Markdown table, one row per mutation. "killed" means the test failed under
 # the mutation, which is what you want. "SURVIVED" means it still passed, so the test
-# can't detect that change. "killed?" means it failed, but its log looks like the code
-# didn't compile, parse, or import (a syntax, transform, type, or module-not-found
-# error), so the test may never have run: a mutation like that proves nothing. Rewrite
-# it so the code still builds. The check is a guess from common error text, so still
-# read each kill's log to confirm it came from an assertion.
+# can't detect that change. "killed?" is a kill to look at first: its log has text that
+# usually means the code didn't parse, compile, or load (a syntax, type, or
+# module-not-found error) and that the same command's passing run didn't print. If the
+# test never ran, the mutation proves nothing: rewrite it so the code still builds.
+# If the test command IS a compile, type, or build gate, that error is the kill, and
+# it's fine. It's a hint from common error text in a few languages, not a verdict, so
+# it doesn't change the exit code, and a plain "killed" still needs its log read.
 #
-# The source is restored after every mutation, but anything the test command BUILT
-# from the mutated source is not: after the run, build output on disk comes from the
-# last mutation. Rebuild before serving, screenshotting, or auditing it.
+# After the last mutation each distinct test command runs once more on the restored
+# code. That proves the suite is green again and rebuilds anything the command builds,
+# so build output on disk doesn't come from the last mutation.
 #
-# Exit: 0 all killed, 1 any survived or any "killed?", 2 bad spec or a baseline command
-# failed (nothing was changed), 3 a backup or restore failed (the message says what to
-# do).
+# Exit: 0 all killed, 1 any survived, 2 bad spec or a baseline command failed (nothing
+# was changed), 3 a backup or restore failed, or a test command fails on the restored
+# code (the message says what to do).
 set -uo pipefail
 
 [ $# -ge 1 ] && [ $# -le 2 ] && [ -f "$1" ] || { echo "usage: mutate.sh <spec-file> [<work-dir>]" >&2; exit 2; }
@@ -104,9 +106,11 @@ done <"$spec"
 # Each distinct test command must pass on the unmutated code. Otherwise a typo, a
 # missing env var, or an already-failing test would make every mutation look killed.
 checked=$'\n'
+distinct=()   # index of the first mutation that uses each distinct command
 for i in "${!cmds[@]}"; do
 	case "$checked" in *$'\n'"${cmds[$i]}"$'\n'*) continue ;; esac
 	checked+="${cmds[$i]}"$'\n'
+	distinct+=("$i")
 	if ! bash -c "${cmds[$i]}" >"$work/baseline-$i.log" 2>&1; then
 		echo "✘ test command fails on the unmutated code: ${cmds[$i]}" >&2
 		echo "  see $work/baseline-$i.log; nothing was changed" >&2
@@ -116,8 +120,16 @@ done
 
 echo "| # | File | Mutation | Result | Log |"
 echo "|---|---|---|---|---|"
-# Error text that means the mutated code never ran: it didn't parse, compile, or load.
-not_run='SyntaxError|Syntax error|syntax error|Parse error|ParseError|Unexpected token|Transform failed|Failed to (resolve|parse|compile)|Cannot find module|Module not found|ModuleNotFoundError|ImportError|error TS[0-9]+|Compilation failed|compilation error|cannot find symbol'
+# Error text that usually means the mutated code never ran: it didn't parse, compile,
+# or load. Matched without regard to case. A hint, not a verdict (see the header).
+not_run='syntax ?error|parse ?error|unexpected token|indentationerror|transform failed|failed to (resolve|parse|compile)|could not (resolve|compile)|cannot find module|module not found|modulenotfounderror|importerror|error TS[0-9]+|error\[E[0-9]+\]|compilation (failed|error)|cannot find symbol|fatal error'
+# The baseline log of the command mutation $1 uses (the first mutation with that command).
+baseline_log() {
+	local j
+	for j in "${distinct[@]}"; do
+		[ "${cmds[$j]}" = "${cmds[$1]}" ] && { echo "$work/baseline-$j.log"; return; }
+	done
+}
 survived=0 doubtful=0
 for i in "${!files[@]}"; do
 	target=${files[$i]}
@@ -135,7 +147,7 @@ for i in "${!files[@]}"; do
 	log="$work/run-$i.log"
 	if bash -c "${cmds[$i]}" >"$log" 2>&1; then
 		result="SURVIVED"; survived=1
-	elif grep -Eq "$not_run" "$log"; then
+	elif grep -Eiq "$not_run" "$log" && ! grep -Eiq "$not_run" "$(baseline_log "$i")"; then
 		result="killed?"; doubtful=1
 	else
 		result="killed"
@@ -146,7 +158,15 @@ for i in "${!files[@]}"; do
 		"$(cell "${olds[$i]}")" "$(cell "${news[$i]}")" "$result" "$log"
 done
 rm -f "$work"/backup-*
+# Once more on the restored code: proves it's green again, and rebuilds what the
+# command builds, so nothing on disk is left over from the last mutation.
+for j in "${distinct[@]}"; do
+	if ! bash -c "${cmds[$j]}" >"$work/after-$j.log" 2>&1; then
+		echo "✘ after the restore, the test command fails: ${cmds[$j]}" >&2
+		echo "  see $work/after-$j.log. The source files are restored; rebuild or clean by hand before trusting any output." >&2
+		exit 3
+	fi
+done
 echo "Logs: $work (delete it when you're done)" >&2
-[ $doubtful -eq 0 ] || echo "killed? = the log shows a syntax, compile, or import error, so the test may not have run; rewrite that mutation" >&2
-echo "Build output on disk now comes from the last mutation: rebuild before serving or screenshotting it." >&2
-[ $survived -eq 0 ] && [ $doubtful -eq 0 ]
+[ $doubtful -eq 0 ] || echo "killed? = that log shows a syntax, compile, or import error the passing run didn't. If the test never ran, rewrite the mutation; if the command is itself a compile or build gate, it's a real kill." >&2
+[ $survived -eq 0 ]

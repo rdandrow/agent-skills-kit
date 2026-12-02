@@ -30,13 +30,27 @@ spec survive.tsv "calc.txt|limit = 10|limit = 11|$has_plus"
 t  "a mutation the test misses SURVIVED, exit 1"    1 '\| SURVIVED \|'      run survive.tsv
 t  "…and the source is restored exactly"            0 'byte-identical'      intact
 spec doubtful.tsv "calc.txt|price + tax|price +* tax|$broken_build"
-t  "a kill whose log is a syntax error is doubtful" 1 '\| killed\? \|'      run doubtful.tsv
-t  "…with a line saying why"                        1 'the test may not have run' run doubtful.tsv
+t  "a kill whose log is a syntax error is marked"   0 '\| killed\? \|'      run doubtful.tsv
+t  "…with a line saying what to check"              0 'If the test never ran, rewrite the mutation' run doubtful.tsv
+spec shouty.tsv "calc.txt|price + tax|price +* tax|grep -q 'price + tax' calc.txt && exit 0; echo '[ERROR] COMPILATION ERROR :'; exit 1"
+t  "…whatever the case of the error text"           0 '\| killed\? \|'      run shouty.tsv
+# The same words in the passing run's output are just this suite's normal noise.
+spec noisy.tsv "calc.txt|price + tax|price - tax|echo 'test: rejects bad JSON with a SyntaxError'; grep -q 'price + tax' calc.txt"
+t  "error words the passing run prints too don't count" 0 '\| killed \|'    run noisy.tsv
 t  "…and the source is restored exactly"            0 'byte-identical'      intact
 spec mixed.tsv "calc.txt|price + tax|price - tax|$has_plus" "calc.txt|limit = 10|limit = 11|$has_plus" "# a comment" "" "calc.txt|tax|vat|$has_plus"
 t  "rows are numbered; comments and blanks skipped" 1 '\| 3 \| `calc.txt` \| `tax` → `vat` \| killed \|' run mixed.tsv
 t  "any survivor makes the run exit 1"              1 '\| 2 \| .* SURVIVED' run mixed.tsv
-t  "every run warns that build output is stale"     0 'Build output on disk now comes from the last mutation' run ok.tsv
+
+# --- after the last mutation -------------------------------------------------------------
+# A test command that builds: afterwards the build must come from the restored source.
+spec builds.tsv "calc.txt|price + tax|price - tax|cp calc.txt built.txt && grep -q 'price + tax' built.txt"
+fresh_build() { run builds.tsv >/dev/null 2>&1; cmp -s built.txt calc.orig && echo "build output matches the restored source"; }
+t  "the command runs once more on the restored code" 0 'matches the restored source' fresh_build
+# A command that passes once and then never again: green at the start, red at the end.
+spec flaky.tsv "calc.txt|price + tax|price - tax|n=\$(cat count 2>/dev/null); echo x >>count; test -z \"\$n\""
+t  "a command that fails on the restored code: exit 3" 3 'after the restore, the test command fails' run flaky.tsv
+rm -f count
 
 # --- the spec's edge cases ------------------------------------------------------------------
 spec delete.tsv "calc.txt|limit = 10||grep -q 'limit = 10' calc.txt"

@@ -81,17 +81,20 @@ look "survived", which is a false vacuous-test finding. Then, per mutation, it b
 file up, applies it, runs the test, restores the file, and confirms the restore is
 byte-identical with `cmp`. It prints a Markdown table for the report. **Read the log of
 each kill**: a test that fails on an import or compile error proves nothing about the
-behavior. The script marks a kill **`killed?`** (and exits 1) when its log has common
-syntax, compile, or import error text, so a mutation that broke the build isn't
-counted as a caught one: rewrite it so the code still builds. That check is a guess
-from the log's text, so it doesn't replace reading the logs.
+behavior. The script marks a kill **`killed?`** when its log has
+common syntax, compile, or import error text that the same command's passing run
+didn't print. Look at those first: if the test never ran, rewrite the mutation so the
+code still builds; if the command is itself a type-check or build gate, the error is
+the kill. It's a hint from a few languages' error text and doesn't change the exit
+code, so it doesn't replace reading the logs.
 
-**Rebuild after a mutation session.** The script restores the source, not what the
-test command built from it. When the test command builds (an e2e server that
-exports or compiles first), the output on disk afterwards comes from the *last
-mutation*: in one repo, screenshots taken after a run showed a broken logo though
-the source was correct. Run the build (or the suite) once more before serving,
-screenshotting, or auditing.
+**Build output after a mutation session.** Restoring the source doesn't restore what
+a test command built from it: in one repo, screenshots taken after a run showed a
+broken logo though the source was correct, because the e2e command had exported the
+site from the last mutation. The script runs each test command once more on the
+restored code, which rebuilds whatever that command builds and fails (exit 3) if the
+suite isn't green again. After mutations **by hand**, do the same: run the build or
+the suite once more before serving, screenshotting, or auditing.
 
 The script matches one exact, single-line string. Two limits: **neither old nor new
 text can contain a TAB** anywhere (TABs separate the fields), so drop leading
