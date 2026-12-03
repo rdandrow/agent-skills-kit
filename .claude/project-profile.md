@@ -34,7 +34,8 @@ validation.
   `PATH`).
 - **Unit / one test:** `scripts/tests/run.sh` (the scripts' tests; `check.sh` runs
   it), or `scripts/tests/run.sh <name>` for one file, such as `pre-push`. To test a
-  deliberately broken copy: `KIT_ROOT=<copy> scripts/tests/run.sh <name>`.
+  deliberately broken copy: `scripts/tests/prove.sh <spec>` (see the
+  `kit-script-review` skill).
 - **Scoped runs:** n/a (one package)
 - **E2E:** n/a
 - **Types / lint / format:** ShellCheck through `scripts/check.sh`

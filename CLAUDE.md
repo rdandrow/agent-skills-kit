@@ -24,7 +24,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `scripts/check.sh`: run it before every commit.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
-  repos and made-up term lists.
+  repos and made-up term lists. `prove.sh` shows the cases can fail.
+- `.claude/agents/`, `.claude/skills/`: this repo's own review aids and the `harvest`
+  skill, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The active one is the profile's
   **Plan → Source of work**. Like everything here, plans are public: no consuming-repo
   names.
@@ -129,7 +131,12 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
    symlink a dependency directory into a worktree while another forbade it). For each
    tool, command, or rule the branch changes, search the whole repo (`git grep -n '<topic>'`,
    which covers `.claude/`, `CLAUDE.md`, and the README too) and make the other files
-   agree, or cross-reference the one that owns it.
+   agree, or cross-reference the one that owns it. To get a second pair of eyes on it,
+   save the diff (`git diff main...HEAD > "$SCRATCH/branch.diff"`) and hand it to the
+   repo's read-only `kit-consistency-checker` agent (`.claude/agents/`): it lists each
+   topic the diff changes and quotes every other place that contradicts it, is stale,
+   or should cross-reference it. Open each line it cites before changing anything; its
+   report is a lead, like any sub-agent's.
 6. **The PR's test plan** records the check run, a **Checked against the tool**
    list (each command, flag, or behavior, and the help text, doc page, or source that
    confirmed it; "none" for a branch that recommends no commands), the **Trial run**
@@ -161,13 +168,13 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
 
 **New or changed scripts need cases in `scripts/tests/`**, one for each behavior the
 change claims, each requiring the script's own message (an exit code alone can pass
-for the wrong reason). Then prove the new cases can fail: copy the repo to the
-scratchpad, break the behavior there, and run
-`KIT_ROOT=<that copy> scripts/tests/run.sh <name>`. The test plan records the case
-count and what was broken; the cases themselves live in the repo, not in PR text.
-Keep made-up terms and paths out of the way of the real checks: a fixture that holds
-a home-directory path, or a test term the copy-based `check.sh` cases scan for, fails
-the checks it sits beside.
+for the wrong reason). Load the repo's `kit-script-review` skill before writing the
+script: it lists the traps reviews here kept finding (macOS against Linux tools,
+failing closed, leaking state, fixtures that trip the checks). Then prove the new
+cases can fail with `scripts/tests/prove.sh <spec>`, which applies each break to a
+scratch copy with `mutate.sh` and refuses a break whose text isn't there. The test
+plan records the case count and prove.sh's table; the cases themselves live in the
+repo, not in PR text.
 
 ## CI
 

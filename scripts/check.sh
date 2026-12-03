@@ -38,11 +38,12 @@ done
 # (That plugin skills read the profile, and say what to do without one, is checked by
 # scripts/skill-contract.awk below.)
 
-# Plugin agents (plugins/*/agents/*.md). Kit agents are read-only by design: the
+# Agents: the kit's (plugins/*/agents/*.md) and this repo's own (.claude/agents/*.md).
+# Both are read-only by design: the
 # delegating skill verifies their reports and makes every change itself. Plugin agents
 # ignore hooks, mcpServers, permissionMode, and initialPrompt, so those are errors here
 # rather than silent no-ops.
-for agent in plugins/*/agents/*.md; do
+for agent in plugins/*/agents/*.md .claude/agents/*.md; do
 	[ -f "$agent" ] || continue
 	check_frontmatter "$agent" "$(basename "$agent" .md)" || continue
 	tools=$(sed -n 's/^tools: //p' <<<"$fm")
@@ -62,7 +63,11 @@ for agent in plugins/*/agents/*.md; do
 	for f in hooks mcpServers permissionMode initialPrompt; do
 		if grep -q "^$f:" <<<"$fm"; then err "$agent: '$f' is ignored for plugin agents; remove it"; fi
 	done
-	grep -q 'project-profile' "$agent" || err "$agent: never mentions the project profile"
+	# Plugin agents run in consuming repos, so they must read the profile; this repo's
+	# own agents (.claude/agents/) work on the kit itself.
+	case "$agent" in plugins/*)
+		grep -q 'project-profile' "$agent" || err "$agent: never mentions the project profile" ;;
+	esac
 done
 
 # The profile contract (see scripts/skill-contract.awk): profile references resolve to
