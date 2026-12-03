@@ -277,6 +277,12 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   says whether each repo is behind, and prints the `claude plugin update --scope
   project` commands. See the README's "Check that a repo is
   actually up to date".
+- **For the source repos in `.harvest-sources`**, `scripts/sync-installs.sh` does that
+  for all of them at once: it refreshes the catalog, runs the update or install for
+  each plugin that needs it from each repo's root, puts back a settings file the CLI
+  only reordered, and reports each repo's profile lines that differ from the template.
+  Run `--dry-run` first. It changes the repos' plugin installs, so run it only when
+  the user says to.
 
 ## Harvesting from consuming repos
 

@@ -65,6 +65,9 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   matches the header line and proves nothing. Match the specific output.
 - **A case built on an edit that changed nothing proves nothing.** Check the edit took
   effect (`check.test.sh`'s `edit` helper does).
+- **A case function's exit code is its last command's.** A helper that ends with
+  `cat "$log"` or `echo` reports 0 whatever the script did. Keep the command whose
+  exit you're testing last, or capture its code.
 - **Cases encode a design, not just a bug.** When review changes the design, rewrite
   the cases rather than adjusting them to pass.
 

@@ -247,7 +247,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   behavior change in kit-dev, so it gets script cases and a trial run.
   - Done when: with a stale cached catalog, the default run reports `BEHIND`;
     `--offline` reports against the cache and says so.
-- [ ] **4.1 `scripts/sync-installs.sh`, with the profile-drift report (4.2 folded in,
+- [x] **4.1 `scripts/sync-installs.sh`, with the profile-drift report (4.2 folded in,
   D8).** For each repo in `.harvest-sources`: back up `.claude/settings.json`; for
   each enabled kit plugin, `claude plugin update` (or `install` if missing); restore
   the backup; run `plugins/kit-dev/skills/project-profile/check-installs.sh` (reuse
@@ -330,3 +330,4 @@ Next: **4.1 → update every source repo once (D9) → 4.3 → 5.1.** Phase 3 ca
 | 2026-12-02 | 4.0 check-installs refreshes by default | kit#31 | Default refreshes, `--offline` labels `ok (cache)`, a failed refresh still reports against the cache and exits 2; 31 script cases, five breaks each caught; run for real in this repo: both ways reported `BEHIND` (kit-dev 0.5.1 vs 0.6.1) |
 | 2026-12-02 | 3.2 candidates in the scan | kit#32 | `scripts/kit-candidates.sh` (parse, diff) and a "Kit candidates to read" list in `harvest-scan.sh`; read all 38 real lines of the one repo with candidates; the tests found that a first-ever candidate would never have been listed (an awk empty-file bug) |
 | 2026-12-02 | 3.3 deferred-ideas ledger | kit#32 | `.harvest-ideas` (gitignored) with nine ideas: four from three personal-memory notes (then deleted), three deferred by the 2026-12-01 harvest, two the old plan named that had no note; the scan prints ideas that meet their bar. `harvest-scan.sh` and the parser get their first cases: 86, after two high reviews (every branch read against the union of harvested versions, remote HEAD skipped, ID clashes within and across branches, a squash-merge, patterns matched against candidate text only). Phase 3 complete |
+| 2026-12-02 | 4.1 sync-installs (with 4.2) | (pending) | `scripts/sync-installs.sh` and `check-installs.sh --tsv` (kit-dev 0.8.0); 31 cases against a fake config dir and a stub CLI, plus 6 for `--tsv`; a dry run against the four source repos (read-only) listed 18 updates, one plugin enabled on a base branch only, and each profile's drift. Not run for real: the one-time update waits for the user (D9) |

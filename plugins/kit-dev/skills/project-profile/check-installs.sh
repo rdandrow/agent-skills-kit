@@ -6,7 +6,11 @@
 #   check-installs.sh            # refresh the cached catalog from its source
 #                                #   (claude plugin marketplace update), then compare
 #   check-installs.sh --offline  # compare with the cached catalog as it is; changes nothing
-#   (--refresh is accepted too: it's the default)
+#   check-installs.sh --tsv      # the same check, as TAB-separated rows for scripts:
+#                                #   <plugin> <installed version or -> <catalog> <status> <action>
+#                                # action: "update <scope>", "install", or "-"; no other
+#                                # output on stdout (refresh messages go to stderr)
+#   (--refresh is accepted too: it's the default; --tsv combines with either)
 #
 # The refresh is the default because the cached catalog is usually what's stale: one
 # check without it reported "ok" for 18 installs across four repos while every one was
@@ -25,12 +29,13 @@
 # catalog refresh failed (the report still prints, compared with the cache).
 set -euo pipefail
 
-refresh=1 asked=""
+refresh=1 asked="" tsv=0
 for arg in "$@"; do
 	case "$arg" in
 		--refresh) want=1 ;;
 		--offline) want=0 ;;
-		*) echo "usage: check-installs.sh [--offline]" >&2; exit 2 ;;
+		--tsv) tsv=1; continue ;;
+		*) echo "usage: check-installs.sh [--offline] [--tsv]" >&2; exit 2 ;;
 	esac
 	[ -z "$asked" ] || [ "$asked" = "$want" ] \
 		|| { echo "check-installs: --refresh and --offline contradict each other" >&2; exit 2; }
@@ -48,7 +53,7 @@ case "$common" in */.git) main=${common%/.git} ;; esac
 # doesn't stop here: the report still runs (so "no kit plugins enabled" and "no local
 # catalog" get their own answers), labels what it compared as cached, and exits 2.
 state=off
-if [ $refresh -eq 1 ]; then
+if [ "$refresh" -eq 1 ]; then
 	state=on
 	if ! command -v claude >/dev/null; then
 		echo "check-installs: refreshing the catalog needs the claude CLI" >&2
@@ -59,10 +64,11 @@ if [ $refresh -eq 1 ]; then
 	fi
 fi
 
-exec python3 - "$root" "$main" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$state" <<'PY'
+exec python3 - "$root" "$main" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$state" "$tsv" <<'PY'
 import json, os, sys
 
 root, main, config, refresh_state = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+tsv = sys.argv[5] == "1"
 refreshed = refresh_state == "on"
 real = os.path.realpath
 MARKET = "agent-skills-kit"
@@ -100,7 +106,8 @@ try:
                 state[k.split("@")[0]] = bool(v)
     enabled = sorted(k for k, v in state.items() if v)
     if not enabled:
-        print(f"No {MARKET} plugins are enabled for {root}.")
+        if not tsv:
+            print(f"No {MARKET} plugins are enabled for {root}.")
         sys.exit(0)
 
     installed = obj(load(os.path.join(config, "plugins", "installed_plugins.json"),
@@ -125,7 +132,7 @@ try:
 
     here_paths = {real(root)}
     main_path = real(main)
-    rows, fixes = [], []
+    rows, fixes, actions = [], [], []
     for name in enabled:
         entries = plugins.get(f"{name}@{MARKET}", [])
         if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
@@ -143,23 +150,36 @@ try:
             status, have = "MAIN-ONLY", f"{main_only[0].get('version', '?')} (main checkout)"
             fixes.append(f"claude plugin install {name}@{MARKET} --scope project   "
                          f"# from this worktree, if its skills are missing")
+            action = "install"
         elif use is None:
             status, have = "MISSING", "-"
             fixes.append(f"claude plugin install {name}@{MARKET} --scope project")
+            action = "install"
         else:
             scope = use.get("scope", "project")
             have = f"{use.get('version', '?')} ({scope})"
             if not latest:
                 status = "NO-CATALOG"
                 fixes.append(f"# {name} isn't in the catalog at {catalog_dir}: renamed or removed?")
+                action = "-"
             elif key(use.get("version")) < key(latest):
                 status = "BEHIND"
                 fixes.append(f"claude plugin update {name}@{MARKET} --scope {scope}")
+                action = f"update {scope}"
             else:
                 status = "ok" if refreshed else "ok (cache)"
+                action = "-"
         rows.append((name, have, latest or "?", status))
+        actions.append(action)
 except (AttributeError, TypeError, KeyError) as e:
     bail(f"Claude Code's plugin files have an unexpected shape ({e}); check /plugin instead")
+
+if tsv:
+    for (name, have, latest, status), action in zip(rows, actions):
+        print("\t".join((name, have.split(" ")[0], latest, status, action)))
+    if refresh_state == "failed":
+        sys.exit(2)
+    sys.exit(1 if fixes else 0)
 
 print(f"Repo: {root}")
 note = {"on": ", just now", "off": "; NOT refreshed now (--offline)",
