@@ -238,7 +238,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 ### Phase 4: Cross-repo sync after a release
 
-- [ ] **4.0 `check-installs.sh` refreshes by default (added 2026-12-02, D8).** Without
+- [x] **4.0 `check-installs.sh` refreshes by default (added 2026-12-02, D8).** Without
   `--refresh` it compares installs with a cached catalog: on 2026-12-02 it printed
   `ok` for all 18 installs across four repos while every one was behind (about nine
   releases in a day), with auto-update on. Make refreshing the default, with
@@ -324,3 +324,4 @@ are how it's done and checked. 1.5 waits for its trigger.
 | 2026-12-01 | 2.4 script test suite | kit#29 | `scripts/tests/`: 213 cases in six files, run by `check.sh` (so the pre-push hook and CI); 23 deliberate breaks across the scripts, each caught. Phase 2 complete |
 | 2026-12-02 | Reassessment (D8, D9) | (pending) | Phase 3 to 5 revised from the first harvest with the Phase 2 process (kit#30): 4.0 added, 4.2 folded into 4.1, 4.3 simplified, 3.2 trimmed, 3.4 and 5.2 dropped, 1.5 deferred |
 | 2026-12-02 | 3.1 candidate IDs and status | (pending) | Template comment, wrap-up, and harvest agree on `KC-<n> [status]`; a trial run of wrap-up wrote `KC-10 [open]` after a mixed old/new section whose highest ID was KC-9 (the edit itself was refused: headless runs can't edit `.claude/`) |
+| 2026-12-02 | 4.0 check-installs refreshes by default | (pending) | Default refreshes, `--offline` labels `ok (cache)`; 22 script cases, three breaks each caught; run for real in this repo: both ways reported `BEHIND` (kit-dev 0.5.1 vs 0.6.1) |
