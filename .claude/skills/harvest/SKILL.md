@@ -42,9 +42,10 @@ on the default branch, and it lists uncommitted edits and stashes, which it does
 scan.
 
 When a profile changed, the scan also lists its **Kit candidates to read**
-(`scripts/kit-candidates.sh`), from every branch with new commits to it: `NEW` lines,
-`CHANGED` open lines (and deferred lines with new evidence), `DUP-ID` (two lines with
-one ID), and `MALFORMED` lines, marked `[only on: <branch>]` when they aren't on the
+(`scripts/kit-candidates.sh`), from every branch with new commits to it, each compared
+with every version the last harvest saw: `NEW` lines, `CHANGED` open lines (and
+deferred lines with new evidence), `DUP-ID` (an ID used twice, in one version, reused
+for a different line, or new on two branches), and `MALFORMED` lines, marked `[only on: <branch>]` when they aren't on the
 default branch. A harvest's report being applied (a covered line shortened, a status
 set, an older line given its ID) isn't listed. The list is a starting point,
 not the whole input: lessons also arrive in other profile sections and local skills,

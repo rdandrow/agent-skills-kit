@@ -23,15 +23,17 @@
 #
 # When the profile changed, it also lists its Kit candidates lines that are new or
 # changed (scripts/kit-candidates.sh diff), from every branch with new commits to the
-# profile, each compared with the version on its own lineage that the last harvest saw.
-# A line found only on unmerged branches names them.
+# profile, each compared with every version the last harvest saw. A line found only on
+# unmerged branches names them; one new ID used by different lines on two branches is
+# a DUP-ID.
 #
 # Deferred ideas: the gitignored .harvest-ideas file holds ideas the kit is waiting on
 # evidence for, one block each:
 #   [<name>]
 #   change: <the kit change it would make>
 #   bar: <how many repos must show it, e.g. 2>
-#   repos: <repos that have shown it so far: their folder names, as in .harvest-sources>
+#   repos: <repos that have shown it so far: their folder names, as in .harvest-sources,
+#           separated by spaces or commas>
 #   match: <a grep -E pattern, case-insensitive, for candidate lines that show it>
 # After the sources, the scan prints each idea whose evidence now meets its bar: the
 # repos listed, plus every other source whose default branch has an open, deferred,
@@ -89,13 +91,24 @@ show_parsed() {
 }
 
 # candidates_report <profile path>: the Kit candidates lines to read, from every branch
-# with new commits to the profile. Each branch is compared with the version on its own
-# lineage that the last harvest saw (its boundary commits with the saved tips), so an
-# unrelated branch's version can't make old lines look new. Rows found on several
-# branches are listed once, with the branches named.
+# with new commits to the profile. Every branch is compared with the union of the
+# versions the last harvest saw (the profile at each saved tip, or on every branch
+# before the --since date), so a line harvested on one branch doesn't come back after
+# a merge, squash, or rebase, and a branch that lacks another's lines can't make them
+# look new. Rows found on several branches are listed once, with the branches named.
 candidates_report() {
-	local f=$1 ref tip seen_tips=" " b
+	local f=$1 ref name tip seen_tips=" " b
 	: >"$work/rows.tsv"
+	: >"$work/old.tsv"
+	case $base_mode in
+		tips) for b in "${old_tips[@]}"; do show_parsed "$b" "$f" >>"$work/old.tsv"; done ;;
+		until)
+			while IFS= read -r b; do
+				b=$(git -C "$src" log -1 --format=%H "$b" "${base_for[@]}" -- "$f" 2>/dev/null || true)
+				[ -z "$b" ] || show_parsed "$b" "$f" >>"$work/old.tsv"
+			done < <(git -C "$src" for-each-ref --format='%(refname)' refs/heads refs/remotes | grep -v '^refs/remotes/[^/]*/HEAD$') ;;
+	esac
+	# Full ref names, so a remote's HEAD symref can be told apart and skipped.
 	while IFS= read -r ref; do
 		[ -n "$ref" ] || continue
 		tip=$(git -C "$src" rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || continue
@@ -103,19 +116,10 @@ candidates_report() {
 		seen_tips="$seen_tips$tip "
 		# Only branches with new commits to the profile.
 		[ -n "$(git -C "$src" rev-list -1 "$ref" ${range[@]+"${range[@]}"} -- "$f" 2>/dev/null)" ] || continue
+		name=${ref#refs/heads/}; name=${name#refs/remotes/}
 		show_parsed "$tip" "$f" >"$work/new.tsv"
-		: >"$work/old.tsv"
-		case $base_mode in
-			tips)
-				for b in $(git -C "$src" rev-list --boundary "$tip" --not "${old_tips[@]}" 2>/dev/null | sed -n 's/^-//p'); do
-					show_parsed "$b" "$f" >>"$work/old.tsv"
-				done ;;
-			until)
-				b=$(git -C "$src" log -1 --format=%H "$tip" "${base_for[@]}" -- "$f" 2>/dev/null || true)
-				[ -z "$b" ] || show_parsed "$b" "$f" >"$work/old.tsv" ;;
-		esac
-		"$candidates" diff "$work/old.tsv" "$work/new.tsv" | awk -v r="$ref" '{ print $0 "\t" r }' >>"$work/rows.tsv"
-	done < <(git -C "$src" for-each-ref --format='%(refname:short)' refs/heads refs/remotes | grep -v '/HEAD$')
+		"$candidates" diff "$work/old.tsv" "$work/new.tsv" | awk -v r="$name" '{ print $0 "\t" r }' >>"$work/rows.tsv"
+	done < <(git -C "$src" for-each-ref --format='%(refname)' refs/heads refs/remotes | grep -v '^refs/remotes/[^/]*/HEAD$')
 	[ -s "$work/rows.tsv" ] || return 0
 	awk -F '\t' -v def="${default#origin/}" '
 	{
@@ -124,7 +128,9 @@ candidates_report() {
 		r = $7; sub(/^origin\//, "", r)
 		if (index(" " refs[k] " ", " " r " ") == 0) refs[k] = refs[k] (refs[k] == "" ? "" : " ") r
 	}
+	$1 == "NEW" || $1 == "CHANGED" { if ($2 != "-") { if (($2 in lesson) && lesson[$2] != $6) clash[$2] = 1; lesson[$2] = $6 } }
 	END {
+		for (id in clash) { order[++n] = "DUP\t" id "\t-\t-\t-\tused by different new lines on different branches"; refs[order[n]] = def }
 		printf "      Kit candidates to read (%d):\n", n
 		for (i = 1; i <= n; i++) {
 			split(order[i], c, "\t")
@@ -237,21 +243,24 @@ idea_check() { # uses: idea change bar repos pattern
 	if printf '' | grep -Eq -- "$pattern" 2>/dev/null; [ $? -eq 2 ]; then
 		echo "  ⚠ [$idea] match: isn't a valid extended regex: $pattern"; return 0
 	fi
-	local names=" " n=0 list="" r key name
-	for r in $repos; do
+	local names=" " n=0 list="" r key name text
+	local -a repo_list=()
+	IFS=', ' read -r -a repo_list <<<"$repos"
+	for r in ${repo_list[@]+"${repo_list[@]}"}; do
+		[ -n "$r" ] || continue
 		case "$names" in *" $r "*) continue ;; esac
 		names="$names$r "; n=$((n + 1)); list="$list $r"
 	done
 	# A source counts once: by its path (two sources can share a folder name), and not
 	# again if its folder name is already in repos:.
 	local keys=" "
-	while IFS=$'\t' read -r key name; do
+	while IFS=$'\t' read -r key name text; do
 		case "$keys" in *" $key "*) continue ;; esac
+		printf '%s\n' "$text" | grep -Eiq -- "$pattern" || continue
 		keys="$keys$key "
 		case "$names" in *" $name "*) continue ;; esac
 		n=$((n + 1)); list="$list $name(new)"
-	done < <(awk -F '\t' -v OFS='\t' '$3 == "OLD" || ($3 == "KC" && ($5 == "open" || $5 == "deferred")) { print $1, $2, $7 " " $8 }' "$work/current.tsv" \
-		| grep -Ei -- "$pattern" | cut -f1,2 | sort -u)
+	done < <(awk -F '\t' -v OFS='\t' '$3 == "OLD" || ($3 == "KC" && ($5 == "open" || $5 == "deferred")) { print $1, $2, $7 " " $8 }' "$work/current.tsv")
 	if [ "$n" -ge "$bar" ]; then
 		met=$((met + 1))
 		echo "  ✔ [$idea] meets its bar: $n of $bar repos:$list"

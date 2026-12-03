@@ -19,6 +19,7 @@ new_source() {
 	mkdir -p "$T/$1/.claude"
 	printf '# Project profile\n\n## Stack\n\nA thing.\n\n## Kit candidates\n\n<!--\nThe format comment.\n  - KC-<n> [<status>] YYYY-MM-DD (<target>): <lesson>\n-->\n\nnone yet\n' >"$T/$1/.claude/project-profile.md"
 	g "$T/$1" add -A && g "$T/$1" commit -qm "start" && g "$T/$1" push -q origin main 2>/dev/null
+	git -C "$T/$1.git" symbolic-ref HEAD refs/heads/main
 	g "$T/$1" remote set-head origin main
 }
 # candidates <repo> <line>...: replace the profile's Kit candidates lines, then commit.
@@ -69,6 +70,11 @@ tn "lines under another heading are skipped"        0 'another heading'         
 tn "'none yet' is skipped"                          0 'none yet'                          parse
 count() { "$cand" parse <"$T/profile.md" | wc -l | tr -d ' '; }
 t  "six lines, no more"                             0 '^6$'                               count
+edge() { printf '## Kit candidates\n\n<!--\n## not a heading\n-->\n- KC-1 [open] 2026-12-01 (kit-dev:x (sub)): lesson one.\n  - KC-2 [open] 2026-12-01 (y): indented.\n* 2026-11-01 (z): star bullet.\n' | "$cand" parse; }
+t  "a '## ' line inside the comment doesn't end the section" 0 $'^KC\tKC-1\t'           edge
+t  "a target may hold parentheses"                  0 $'^KC\tKC-1\topen\t2026-12-01\tkit-dev:x \\(sub\\)\tlesson one\\.$' edge
+t  "an indented bullet is its own entry"            0 $'^KC\tKC-2\topen\t2026-12-01\ty\tindented\\.$' edge
+t  "a '*' bullet is read too"                       0 $'^OLD\t-\t-\t2026-11-01\tz\tstar bullet\\.$' edge
 t  "no section: no rows"                            0 '^$'                                sh -c "printf '## Stack\n\nx\n' | '$cand' parse"
 
 # --- kit-candidates.sh diff ------------------------------------------------------------------
@@ -113,6 +119,18 @@ dup_old() {
 	printf '%s\n' '## Kit candidates' '' '- KC-7 [open] 2026-12-01 (a): first.' '- KC-7 [open] 2026-12-01 (b): second.' | "$cand" parse >"$T/d.tsv"
 	"$cand" diff "$T/d.tsv" "$T/d.tsv"
 }
+deferral() {
+	printf '%s\n' '## Kit candidates' '' '- KC-3 [open] 2026-12-01 (new): a lesson. Evidence: PR #1.' | "$cand" parse >"$T/f-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-3 [deferred] 2026-12-01 (new): a lesson. Evidence: PR #1.' | "$cand" parse >"$T/f-new.tsv"
+	"$cand" diff "$T/f-old.tsv" "$T/f-new.tsv"
+}
+tn "an open line moved to deferred isn't CHANGED"   0 'KC-3'                              deferral
+reused() {
+	printf '%s\n' '## Kit candidates' '' '- KC-3 [covered kit#5] 2026-12-01 (a): first.' | "$cand" parse >"$T/r-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-3 [open] 2026-12-09 (b): a different lesson, same number.' | "$cand" parse >"$T/r-new.tsv"
+	"$cand" diff "$T/r-old.tsv" "$T/r-new.tsv"
+}
+t  "an ID reused by a different line is DUP"        0 $'^DUP\tKC-3\topen\t2026-12-09\tb\treuses an ID' reused
 tn "an unchanged duplicate isn't CHANGED"           0 'CHANGED'                           dup_old
 t  "…but is still a DUP"                            0 $'^DUP\tKC-7'                        dup_old
 t  "diff of nothing against a profile: all NEW"     0 $'^NEW\tKC-3'                       sh -c ": >'$T/empty.tsv'; '$cand' diff '$T/empty.tsv' '$T/old.tsv'"
@@ -128,9 +146,8 @@ t  "…and saves the branch tips as pending"          0 'saved this scan.s branc
 state_files() { ls "$HARVEST_STATE_DIR"; }
 t  "…in the state dir it was given, not the kit's"  0 'alpha\.pending'                    state_files
 t  "--mark-harvested promotes them"                 0 'alpha: marked harvested \([0-9]+ branch tips\)' run --mark-harvested
-t  "nothing new since: no committed changes"        0 'alpha .*\n?.*' run
 nothing() { run | grep -A3 "alpha (since" | grep -c 'no committed changes'; }
-t  "…for that source"                               0 '^1$'                               nothing
+t  "nothing new since the last harvest: no committed changes" 0 '^1$'                     nothing
 
 candidates alpha '- KC-1 [open] 2026-12-02 (kit-dev:run-locally): a forked child keeps the port. Evidence: PR #1.' \
 	'- 2026-11-30 (new): an authorization matrix skill. Evidence: PR #2.'
@@ -184,6 +201,13 @@ t  "an invalid pattern is flagged"                  0 "\\[badre\\] match: isn't 
 t  "…and the ideas after it are still checked"      0 '\[after-bad\] meets its bar: 1 of 1'   run
 t  "…and the scan still finishes"                   0 'saved this scan.s branch tips as pending' run
 printf '[shouty]\nchange: x\nbar: 2\nrepos: alpha\nmatch: AUTHORI[SZ]ATION MATRIX\n' >>"$HARVEST_IDEAS"
+printf '[by-folder-name]\nchange: x\nbar: 1\nrepos:\nmatch: ^alpha$|alpha\n' >>"$HARVEST_IDEAS"
+t  "a pattern matches candidate text, not folder names" 0 '\[shouty\] meets'             run
+tn "…so a folder name alone is no evidence"         0 '\[by-folder-name\] meets'        run
+printf '[commas]\nchange: x\nbar: 3\nrepos: alpha, beta\nmatch: authori[sz]ation matrix\n' >>"$HARVEST_IDEAS"
+tn "repos: may be comma-separated, each counted once" 0 '\[commas\] meets'              run
+printf '[glob]\nchange: x\nbar: 2\nrepos: *\nmatch: zzqq\n' >>"$HARVEST_IDEAS"
+tn "a * in repos: isn't expanded to file names"     0 '\[glob\] meets'                  run
 t  "patterns ignore case"                           0 '\[shouty\] meets its bar: 2 of 2'      run
 printf 'stray text\n' >>"$HARVEST_IDEAS"
 t  "an unreadable line is flagged, not skipped"     0 'unreadable line: stray text'       run
@@ -201,6 +225,30 @@ g "$T/alpha" switch -q main
 t  "a line on one unmerged branch is listed"        0 'NEW +KC-3 \[open\] .*from branch A\. +\[only on: featA\]' run
 t  "…and another branch's line too"                 0 'NEW +KC-4 \[open\] .*from branch B\. +\[only on: featB\]' run
 t  "…each once, local and remote counted together"  0 'Kit candidates to read \(2\)'       run
+# The same new ID on two branches is a clash.
+g "$T/alpha" switch -q featA
+candidates alpha '- KC-3 [open] 2026-12-05 (new): from branch A.' '- KC-8 [open] 2026-12-05 (new): A takes eight.' && g "$T/alpha" push -q origin featA 2>/dev/null
+g "$T/alpha" switch -q featB
+candidates alpha '- KC-4 [open] 2026-12-05 (new): from branch B.' '- KC-8 [open] 2026-12-05 (new): B takes eight too.' && g "$T/alpha" push -q origin featB 2>/dev/null
+g "$T/alpha" switch -q main
+t  "one new ID on two branches is a DUP-ID"         0 'DUP-ID +KC-8: used by different new lines on different branches' run
+run --mark-harvested >/dev/null
+# A line on origin/main that the local main doesn't have yet is on the default branch.
+clone=$T/alpha-clone
+git clone -q "$T/alpha.git" "$clone" && g "$clone" switch -q main
+candidates alpha-clone '- KC-9 [open] 2026-12-05 (new): pushed from elsewhere.'
+t  "a line only on origin/main is on the default branch" 0 'NEW +KC-9 \[open\] 2026-12-05 \(new\): pushed from elsewhere\.$' run
+tn "…so it isn't marked as unmerged"                0 'KC-9.*only on'                     run
+run --mark-harvested >/dev/null
+g "$T/alpha" pull -q origin main 2>/dev/null
+# A line harvested on a branch doesn't come back when the branch is squash-merged: one
+# new commit on main holding main's lines plus featA's.
+candidates alpha '- KC-1 [covered kit#40] 2026-12-02 (kit-dev:run-locally): a forked child keeps the port.' \
+	'- 2026-11-30 (new): an authorization matrix skill. Evidence: PR #2.' \
+	'- KC-2 [open] 2026-12-03 (kit-ci:watch-pr-ci): note the run id.' \
+	'- an undated line' '- KC-3 [open] 2026-12-05 (new): from branch A.' '- KC-8 [open] 2026-12-05 (new): A takes eight.' '- KC-9 [open] 2026-12-05 (new): pushed from elsewhere.'
+t  "a squash-merged branch's harvested lines aren't NEW again" 0 'no committed changes|Kit candidates to read \(1\)' run
+tn "…none of them"                                  0 'NEW +KC-(3|8) '                    run
 run --mark-harvested >/dev/null
 # The last harvest saw featA, whose profile lacks main's older lines. A new line on main
 # is compared with main's own last-harvested version, not featA's.
