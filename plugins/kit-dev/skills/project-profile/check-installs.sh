@@ -3,13 +3,15 @@
 # whether each install is behind the marketplace catalog.
 #
 # Usage (from anywhere inside the repo, including a subdirectory):
-#   check-installs.sh            # compare with the locally cached catalog; changes nothing
-#   check-installs.sh --refresh  # first refresh that catalog from its source
+#   check-installs.sh            # refresh the cached catalog from its source
 #                                #   (claude plugin marketplace update), then compare
+#   check-installs.sh --offline  # compare with the cached catalog as it is; changes nothing
+#   (--refresh is accepted too: it's the default)
 #
-# Without --refresh, "ok" only means "matches the catalog as of its last refresh", and
-# a stale catalog is the usual reason repos fall behind. Use --refresh unless you're
-# offline.
+# The refresh is the default because the cached catalog is usually what's stale: one
+# check without it reported "ok" for 18 installs across four repos while every one was
+# several releases behind. With --offline, "ok" only means "matches the catalog as of
+# its last refresh", and the status column says so ("ok (cache)").
 #
 # It reads: the enabledPlugins in ~/.claude/settings.json, the repo's
 # .claude/settings.json, and .claude/settings.local.json (later ones win); the installs
@@ -19,15 +21,21 @@
 # of guessing.
 #
 # Exit: 0 every enabled plugin is installed and current, 1 something is missing or
-# behind (the output says what to run), 2 the check itself couldn't run.
+# behind (the output says what to run), 2 the check itself couldn't run, or the
+# catalog refresh failed (the report still prints, compared with the cache).
 set -euo pipefail
 
-refresh=0
-case "${1:-}" in
-	"") ;;
-	--refresh) refresh=1 ;;
-	*) echo "usage: check-installs.sh [--refresh]" >&2; exit 2 ;;
-esac
+refresh=1 asked=""
+for arg in "$@"; do
+	case "$arg" in
+		--refresh) want=1 ;;
+		--offline) want=0 ;;
+		*) echo "usage: check-installs.sh [--offline]" >&2; exit 2 ;;
+	esac
+	[ -z "$asked" ] || [ "$asked" = "$want" ] \
+		|| { echo "check-installs: --refresh and --offline contradict each other" >&2; exit 2; }
+	asked=$want refresh=$want
+done
 
 command -v python3 >/dev/null || { echo "check-installs: needs python3" >&2; exit 2; }
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "check-installs: run it inside a git repo" >&2; exit 2; }
@@ -36,15 +44,26 @@ main=$root
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
 case "$common" in */.git) main=${common%/.git} ;; esac
 
+# Refresh state passed to the report: on, off (--offline), or failed. A failed refresh
+# doesn't stop here: the report still runs (so "no kit plugins enabled" and "no local
+# catalog" get their own answers), labels what it compared as cached, and exits 2.
+state=off
 if [ $refresh -eq 1 ]; then
-	command -v claude >/dev/null || { echo "check-installs: --refresh needs the claude CLI" >&2; exit 2; }
-	claude plugin marketplace update agent-skills-kit >&2 || { echo "check-installs: catalog refresh failed" >&2; exit 2; }
+	state=on
+	if ! command -v claude >/dev/null; then
+		echo "check-installs: refreshing the catalog needs the claude CLI" >&2
+		state=failed
+	elif ! claude plugin marketplace update agent-skills-kit >&2; then
+		echo "check-installs: the catalog refresh failed (above)" >&2
+		state=failed
+	fi
 fi
 
-exec python3 - "$root" "$main" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$refresh" <<'PY'
+exec python3 - "$root" "$main" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$state" <<'PY'
 import json, os, sys
 
-root, main, config, refreshed = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+root, main, config, refresh_state = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+refreshed = refresh_state == "on"
 real = os.path.realpath
 MARKET = "agent-skills-kit"
 
@@ -137,24 +156,34 @@ try:
                 status = "BEHIND"
                 fixes.append(f"claude plugin update {name}@{MARKET} --scope {scope}")
             else:
-                status = "ok"
+                status = "ok" if refreshed else "ok (cache)"
         rows.append((name, have, latest or "?", status))
 except (AttributeError, TypeError, KeyError) as e:
     bail(f"Claude Code's plugin files have an unexpected shape ({e}); check /plugin instead")
 
 print(f"Repo: {root}")
-print(f"Catalog: {catalog_dir} (refreshed {market.get('lastUpdated', 'unknown')}"
-      f"{', just now' if refreshed else ''}; auto-update {'on' if market.get('autoUpdate') else 'off'})")
+note = {"on": ", just now", "off": "; NOT refreshed now (--offline)",
+        "failed": "; the refresh just FAILED, so this is the cached copy"}[refresh_state]
+print(f"Catalog: {catalog_dir} (refreshed {market.get('lastUpdated', 'unknown')}{note}; "
+      f"auto-update {'on' if market.get('autoUpdate') else 'off'})")
 print()
 print(f"{'plugin':<14} {'installed':<24} {'catalog':<9} status")
 for name, have, latest, status in rows:
     print(f"{name:<14} {have:<24} {latest:<9} {status}")
 
+def failed_refresh():
+    if refresh_state == "failed":
+        print()
+        print("The catalog couldn't be refreshed, so these statuses come from the cached copy.")
+        print("Fix the refresh (network, the claude CLI), or rerun with --offline to accept")
+        print("a comparison with the cache.")
+        sys.exit(2)
+
 if fixes:
     print()
     print("To fix, from the repo root:")
     if not refreshed:
-        print(f"  0. Refresh the catalog first (or rerun with --refresh): "
+        print(f"  0. Refresh the catalog first (or rerun without --offline): "
               f"claude plugin marketplace update {MARKET}")
     print("  1. Copy .claude/settings.json somewhere safe (installs can reorder it).")
     print("  2. Run:")
@@ -164,11 +193,13 @@ if fixes:
     print("     that isn't installed here; MISSING plugins need 'install'.)")
     print("  3. If settings.json's content is unchanged, copy the original back.")
     print("  4. Rerun this check, then /reload-plugins in open sessions.")
+    failed_refresh()
     sys.exit(1)
+failed_refresh()
 print()
 if refreshed:
     print("All enabled kit plugins are installed and match the freshly refreshed catalog.")
 else:
-    print("All enabled kit plugins match the cached catalog. That catalog may be stale;")
-    print("rerun with --refresh to compare with the latest release.")
+    print("All enabled kit plugins match the CACHED catalog, which may be stale (--offline);")
+    print("rerun without --offline to compare with the latest release.")
 PY

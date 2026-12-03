@@ -77,12 +77,24 @@ How to write each entry:
   happened, ideally with the commit or PR. "`reuseExistingServer: false`: a leftover
   preview made an e2e test pass without rebuilding (<commit or PR link>)" beats "be
   careful with servers".
-- **Kit candidates** are dated bullets. Name the kit skill they'd change, or "new":
-  `- 2026-11-28 (kit-testing:playwright-debug): <lesson>. Evidence: <commit/PR>`.
-  Keep the evidence specific here, because the harvest step removes project names when
-  it brings the lesson into the kit.
+- **Kit candidates** get an ID, a status, a date, and the kit skill they'd change (or
+  "new"):
+  `- KC-12 [open] 2026-11-28 (kit-testing:playwright-debug): <lesson>. Evidence: <commit/PR>`.
+  The ID is one more than the highest `KC-` in the section (`KC-1` for the first),
+  even if the section still has lines in the older format without IDs; never reuse
+  one. A new line is always `[open]`. Keep the evidence specific here, because the
+  harvest step removes project names when it brings the lesson into the kit. The
+  other statuses (`covered kit#<PR>`, `deferred`, `declined`) are set from a harvest's
+  report (`project-profile`'s **Apply a harvest report**). If the section's comment
+  still shows the older format (no `KC-` IDs), replace that comment with the one in
+  the `project-profile` skill's `template.md`.
+- **Update an open candidate instead of adding a second one** about the same lesson:
+  more evidence makes the line stronger. Don't change a line whose status isn't open;
+  if the lesson came back, add a new line that points to the old ID.
 - **Fix wrong notes instead of adding to them.** If a lesson contradicts an existing
-  line, update that line.
+  line, update that line. The exception is a Kit candidate a harvest already decided
+  (any status but open): add a new open line that names the old ID and says what was
+  wrong, so the next harvest sees the correction.
 - **No secrets**, tokens, passwords, or real user data, anywhere.
 
 Edits to tracked files (profile, `CLAUDE.md`, skills) are changes like any other. Show

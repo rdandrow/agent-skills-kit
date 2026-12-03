@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Cases for plugins/kit-dev/skills/project-profile/check-installs.sh, against a fake
+# Claude config directory (CLAUDE_CONFIG_DIR) and a stub `claude` whose
+# `plugin marketplace update` moves the cached catalog to newer versions, the way a
+# real refresh does. Nothing here reads or changes the real ~/.claude.
+# shellcheck source=scripts/tests/lib.sh
+. "$(dirname "$0")/lib.sh"
+script=$KIT/plugins/kit-dev/skills/project-profile/check-installs.sh
+# The script itself needs python3. Without it these cases are skipped locally (with
+# a warning) and fail in CI, like a missing tool in check.sh.
+if ! command -v python3 >/dev/null; then
+	if [ -n "${CI:-}" ]; then echo "  ✘ these cases need python3"; exit 2; fi
+	echo "  ⚠ skipped: these cases need python3"; exit 0
+fi
+
+cfg=$T/config
+catalog=$cfg/plugins/marketplaces/agent-skills-kit
+repo=$T/repo
+export CLAUDE_CONFIG_DIR=$cfg HOME=$T/home
+mkdir -p "$HOME" "$cfg/plugins" "$repo/.claude"
+git init -q -b main "$repo"
+
+catalog_version() { # <plugin> <version>
+	mkdir -p "$catalog/plugins/$1/.claude-plugin"
+	printf '{"name": "%s", "version": "%s"}\n' "$1" "$2" >"$catalog/plugins/$1/.claude-plugin/plugin.json"
+}
+# The cache as it was at the last refresh: kit-dev 1.0.0, kit-ci 2.0.0.
+reset_catalog() { rm -rf "$catalog"; catalog_version kit-dev 1.0.0; catalog_version kit-ci 2.0.0; }
+reset_catalog
+cat >"$cfg/plugins/known_marketplaces.json" <<JSON
+{"agent-skills-kit": {"installLocation": "$catalog", "lastUpdated": "2026-01-01T00:00:00Z", "autoUpdate": true}}
+JSON
+real_repo=$(cd "$repo" && pwd -P)
+installed() { # <kit-dev version> <kit-ci version>
+	cat >"$cfg/plugins/installed_plugins.json" <<JSON
+{"version": 2, "plugins": {
+  "kit-dev@agent-skills-kit": [{"scope": "project", "projectPath": "$real_repo", "version": "$1"}],
+  "kit-ci@agent-skills-kit": [{"scope": "project", "projectPath": "$real_repo", "version": "$2"}]
+}}
+JSON
+}
+installed 1.0.0 2.0.0
+cat >"$repo/.claude/settings.json" <<'JSON'
+{"enabledPlugins": {"kit-dev@agent-skills-kit": true, "kit-ci@agent-skills-kit": true, "other@elsewhere": true}}
+JSON
+
+# The stub CLI: a refresh publishes kit-dev 1.1.0 (kit-ci is unchanged). It logs its
+# calls, and REFRESH_FAILS makes the refresh fail.
+mkdir -p "$T/bin"
+cat >"$T/bin/claude" <<STUB
+#!/usr/bin/env bash
+echo "\$*" >>"$T/claude.log"
+[ "\$*" = "plugin marketplace update agent-skills-kit" ] || { echo "stub: unexpected: \$*" >&2; exit 64; }
+[ -z "\${REFRESH_FAILS:-}" ] || { echo "stub: network down" >&2; exit 1; }
+mkdir -p "$catalog/plugins/kit-dev/.claude-plugin"
+printf '{"name": "kit-dev", "version": "1.1.0"}\n' >"$catalog/plugins/kit-dev/.claude-plugin/plugin.json"
+STUB
+chmod +x "$T/bin/claude"
+PATH=$T/bin:$PATH
+cd "$repo" || exit 2
+
+check() { "$script" "$@"; }
+calls() { cat "$T/claude.log" 2>/dev/null; }
+fresh() { reset_catalog; rm -f "$T/claude.log"; }
+
+# --- the default refreshes ---------------------------------------------------------------
+fresh
+t  "by default the catalog is refreshed first"        1 'kit-dev +1\.0\.0 \(project\) +1\.1\.0 +BEHIND' check
+t  "…through the CLI, once"                           0 '^plugin marketplace update agent-skills-kit$' calls
+t  "…and the header says it was refreshed just now"   1 'just now'               check
+t  "…with the update command to run"                  1 'claude plugin update kit-dev@agent-skills-kit --scope project' check
+tn "a plugin from another marketplace is ignored"     1 'other'                  check
+fresh
+t  "--refresh is the same as the default"             1 'kit-dev .* BEHIND'      check --refresh
+installed 1.1.0 2.0.0; fresh
+t  "everything current after a refresh: exit 0"       0 'kit-dev +1\.1\.0 \(project\) +1\.1\.0 +ok$' check
+t  "…and it says the refreshed catalog was used"      0 'freshly refreshed catalog' check
+installed 1.0.0 2.0.0
+
+# --- --offline compares with the cache, and says so ------------------------------------------
+fresh
+t  "--offline doesn't call the CLI"                   0 'ok \(cache\)'           check --offline
+t  "…so nothing was refreshed"                        1 ''                       calls
+t  "--offline: ok reads 'ok (cache)'"                 0 'kit-dev +1\.0\.0 \(project\) +1\.0\.0 +ok \(cache\)' check --offline
+t  "…the header says the catalog wasn't refreshed"    0 'NOT refreshed now \(--offline\)' check --offline
+t  "…and the closing note says it may be stale"       0 'CACHED catalog, which may be stale' check --offline
+offline_no_cli() { PATH=/usr/bin:/bin "$script" --offline; }
+t  "--offline works without the claude CLI"           0 'ok \(cache\)'           offline_no_cli
+
+# --- when the refresh can't happen ---------------------------------------------------------------
+no_cli() { PATH=/usr/bin:/bin "$script"; }
+t  "no claude CLI: exit 2, saying why"                2 'refreshing the catalog needs the claude CLI' no_cli
+t  "…and still reporting, against the cache"          2 'kit-dev +1\.0\.0 \(project\) +1\.0\.0 +ok \(cache\)' no_cli
+t  "…pointing at --offline"                           2 'rerun with --offline' no_cli
+failing() { REFRESH_FAILS=1 "$script"; }
+t  "a failed refresh: exit 2, not a stale ok"         2 'the catalog refresh failed' failing
+t  "…the header says it's the cached copy"            2 'the refresh just FAILED, so this is the cached copy' failing
+installed 1.0.0 1.0.0
+t  "…and something behind in the cache still exits 2" 2 'kit-ci .* BEHIND' failing
+installed 1.0.0 2.0.0
+echo '{"enabledPlugins": {"kit-dev@agent-skills-kit": false, "kit-ci@agent-skills-kit": false}}' >"$repo/.claude/settings.local.json"
+t  "no kit plugins enabled: a failed refresh doesn't matter" 0 'No agent-skills-kit plugins are enabled' failing
+rm -f "$repo/.claude/settings.local.json"
+mv "$cfg/plugins/known_marketplaces.json" "$T/km.json"; echo '{}' >"$cfg/plugins/known_marketplaces.json"
+t  "no marketplace entry: the add command, not just a failed refresh" 2 'claude plugin marketplace add rdandrow/agent-skills-kit' failing
+mv "$T/km.json" "$cfg/plugins/known_marketplaces.json"
+
+# --- arguments ----------------------------------------------------------------------------------
+t  "an unknown argument"                              2 'usage: check-installs.sh \[--offline\]' check --nope
+t  "--refresh and --offline together are refused"     2 'contradict each other' check --refresh --offline
+t  "…in either order"                                 2 'contradict each other' check --offline --refresh
+fresh
+t  "every argument is read: --offline twice is fine"  0 'ok \(cache\)'         check --offline --offline
+
+# --- the statuses it already had ---------------------------------------------------------------
+fresh
+cat >"$cfg/plugins/installed_plugins.json" <<JSON
+{"version": 2, "plugins": {"kit-dev@agent-skills-kit": [{"scope": "project", "projectPath": "$real_repo", "version": "1.1.0"}]}}
+JSON
+t  "an enabled plugin with no install: MISSING"       1 'kit-ci +- +2\.0\.0 +MISSING' check --offline
+t  "…and the install command for it"                  1 'claude plugin install kit-ci@agent-skills-kit --scope project' check --offline
+installed 1.0.0 2.0.0
+echo '{"enabledPlugins": {"kit-dev@agent-skills-kit": false, "kit-ci@agent-skills-kit": false}}' >"$repo/.claude/settings.local.json"
+t  "local settings can turn every plugin off"         0 'No agent-skills-kit plugins are enabled' check --offline
+rm -f "$repo/.claude/settings.local.json"
+echo '[]' >"$cfg/plugins/installed_plugins.json"
+t  "an installs file of an unexpected shape: exit 2"  2 'unexpected shape'       check --offline
+installed 1.0.0 2.0.0
+outside() { (cd "$T" && "$script" --offline); }
+t  "outside a git repo: exit 2"                       2 'run it inside a git repo' outside
+
+done_testing

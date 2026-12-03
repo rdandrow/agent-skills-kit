@@ -66,7 +66,26 @@ Check the uncommitted edits and stashes the scan listed with the user before tre
 them as lessons. They aren't settled yet.
 
 Also read each profile's **Kit candidates** section. Those entries are lessons that
-someone already flagged as general.
+someone already flagged as general. Each line is
+`- KC-<n> [<status>] <date> (<target>): <lesson>. Evidence: …`
+(the format is in the comment under that heading in
+`plugins/kit-dev/skills/project-profile/template.md`):
+
+- `[open]` lines are this harvest's to sort, along with lines in the older format
+  that have no ID. An older-format line may already have been decided by an earlier
+  harvest that the repo hasn't applied yet: search the kit (`git log --grep`, or the
+  target skill) for the lesson before sorting it again, and report it as covered by
+  that PR if so.
+- `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
+  harvest: skip them. A correction arrives as a new open line naming the old ID
+  (`kit-dev:wrap-up` says so). Shrinking a covered line to its summary isn't a change.
+- **Read every source's `[deferred]` lines before sorting any source's open ones.** A
+  deferred idea from one repo plus a matching open line from another meets the
+  two-repo bar for a new skill.
+- Two lines with the same ID mean two branches added one at once: tell the user, and
+  name both in the report by date and first words. The repo renumbers the later one
+  when it applies the report, not you, so the number can't collide with a lesson
+  added in between.
 
 ## 3. Sort each change
 
@@ -136,9 +155,13 @@ scripts/check.sh
 - Once the harvest PR is open, run `scripts/harvest-scan.sh --mark-harvested`. That
   saves the branch tips from **this harvest's scan** as reviewed. If you rescanned after
   reading, so new commits may have landed, rescan and review those first.
-- Tell the user, per source repo:
-  - which **Kit candidates** lines are now covered and can be deleted once this PR
-    merges
+- Tell the user, per source repo, the new status of every Kit candidates line this
+  harvest decided, by ID: `covered kit#<this PR>`, `deferred`, or `declined`, with the
+  reason for each that isn't covered. Name lines in the older format by date and first
+  words, not by a number: they get IDs when the report is applied, from the highest
+  `KC-` at that time, so a lesson added in between can't take the same number. The
+  repo applies the report once this PR merges, with `kit-dev:project-profile`'s
+  **Apply a harvest report** (if it's enabled). Also tell them:
   - which local skills duplicate kit skills
   - anything you brought over that's still unmerged in that repo
 
