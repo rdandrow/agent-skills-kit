@@ -297,7 +297,9 @@ consuming repos back into the kit. It relies on gitignored local files:
 
 `scripts/harvest-scan.sh` does the read-only scan, including each profile's new or
 changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that now
-meet their bar. **Never name a consuming repo** in
+meet their bar. After a harvest merges, `scripts/harvest-cleanup.sh` turns the
+decisions the harvest wrote (`.harvest-state/<repo id>.decisions`) into a patch per
+repo for the user to apply; it never changes the repos. **Never name a consuming repo** in
 commits, PRs, or files here.
 
 ## Developing against a real repo

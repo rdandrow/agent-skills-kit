@@ -72,8 +72,10 @@ installed for this project fails silently.
 
 After a kit harvest PR merges, the user may bring its report: a status for each Kit
 candidates line it decided (`covered kit#<PR>`, `deferred`, or `declined`), listing
-lines in the older format by date and first words. On a branch, with the user's
-go-ahead:
+lines in the older format by date and first words. The report may come as a patch the
+kit made for this profile: then check it applies (`git apply --check <patch>`), apply
+it on a branch, read the diff, and fill in any `TODO` lines it added. Otherwise, on a
+branch, with the user's go-ahead:
 
 1. Give each older-format line the report names an ID: the next free number, which is
    one more than the highest `KC-` in the section **now** (not when the report was

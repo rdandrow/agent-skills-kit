@@ -3,6 +3,8 @@
 # under that heading in plugins/kit-dev/skills/project-profile/template.md).
 #
 #   kit-candidates.sh parse < profile.md          # one TAB-separated row per line
+#   kit-candidates.sh parse --lines < profile.md  # the same, plus each entry's first and
+#                                                 # last line number in the file
 #   kit-candidates.sh diff <old.tsv> <new.tsv>    # what a harvest should look at
 #
 # parse prints, for each line of the section (outside its <!-- --> comment):
@@ -35,8 +37,12 @@ usage() { echo "usage: kit-candidates.sh parse < profile.md | diff <old.tsv> <ne
 
 case "${1:-}" in
 	parse)
-		[ $# -eq 1 ] || usage
-		awk '
+		lines=0
+		if [ $# -eq 2 ] && [ "$2" = --lines ]; then lines=1; elif [ $# -ne 1 ]; then usage; fi
+		awk -v lines="$lines" '
+		# With lines=1, every row ends with two more columns: the first and last
+		# line of the entry in the file (an entry can wrap onto indented lines).
+		function out(row) { if (lines) row = row "\t" first "\t" last; print row }
 		# The target runs to the first "): ", so it may itself hold parentheses.
 		function target_of(x,   i) { i = index(x, "): "); return i ? substr(x, 1, i - 1) : x }
 		function flush() {
@@ -50,16 +56,16 @@ case "${1:-}" in
 				tg = rest; sub(/^[^]]*\] [0-9-]+ \(/, "", tg); tg = target_of(tg)
 				ls = rest; sub(/^[^]]*\] [0-9-]+ \(/, "", ls); ls = substr(ls, length(tg) + 4)
 				if (st ~ /^(open|deferred|declined|covered kit#[0-9]+)$/)
-					printf "KC\tKC-%s\t%s\t%s\t%s\t%s\n", id, st, dt, tg, ls
+					out(sprintf("KC\tKC-%s\t%s\t%s\t%s\t%s", id, st, dt, tg, ls))
 				else
-					printf "BAD\t-\t-\t-\t-\t%s\n", cur
+					out(sprintf("BAD\t-\t-\t-\t-\t%s", cur))
 			} else if (match(cur, /^- [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] \(.*\): /)) {
 				dt = substr(cur, 3, 10)
 				tg = cur; sub(/^- [0-9-]+ \(/, "", tg); tg = target_of(tg)
 				ls = cur; sub(/^- [0-9-]+ \(/, "", ls); ls = substr(ls, length(tg) + 4)
-				printf "OLD\t-\t-\t%s\t%s\t%s\n", dt, tg, ls
+				out(sprintf("OLD\t-\t-\t%s\t%s\t%s", dt, tg, ls))
 			} else {
-				printf "BAD\t-\t-\t-\t-\t%s\n", cur
+				out(sprintf("BAD\t-\t-\t-\t-\t%s", cur))
 			}
 			cur = ""
 		}
@@ -72,9 +78,9 @@ case "${1:-}" in
 		/^[ \t]*none yet[ \t.]*$/ { flush(); next }
 		# A bullet that starts a candidate (even indented, or with "*") is a new entry;
 		# any other indented line continues the one above.
-		/^[ \t]*[-*] (KC-[0-9]|[0-9][0-9][0-9][0-9]-)/ { flush(); cur = $0; sub(/^[ \t]*[-*] /, "- ", cur); next }
-		/^[ \t]+/ { if (cur != "") { t = $0; sub(/^[ \t]+/, "", t); cur = cur " " t } else { cur = $0 }; next }
-		{ flush(); cur = $0 }
+		/^[ \t]*[-*] (KC-[0-9]|[0-9][0-9][0-9][0-9]-)/ { flush(); cur = $0; sub(/^[ \t]*[-*] /, "- ", cur); first = last = NR; next }
+		/^[ \t]+/ { if (cur != "") { t = $0; sub(/^[ \t]+/, "", t); cur = cur " " t; last = NR } else { cur = $0; first = last = NR }; next }
+		{ flush(); cur = $0; first = last = NR }
 		END { if (in_sec) flush() }
 		'
 		;;

@@ -1,7 +1,7 @@
 # Plan: a safer, less manual harvest loop
 
-Status: **Phases 1 to 3 done, and step 4.1; reassessed 2026-12-02 (decision D8);
-building the rest of Phases 4 and 5** in the order in section 6. The consuming repos are left alone
+Status: **Phases 1 to 4 done; reassessed 2026-12-02 (decision D8); 5.1 left** (1.5
+waits for its trigger), in the order in section 6. The consuming repos are left alone
 until steps 3.1 and 4.1 land, then updated once (D9). Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
 completes it; add the PR number in a follow-up commit on the same branch once
 `gh pr create` returns it.
@@ -275,7 +275,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     an extra line is reported correctly.
 - ~~**4.2 `scripts/profile-drift.sh`.**~~ Folded into 4.1 (D8): one report per repo,
   not two scripts.
-- [ ] **4.3 Cleanup report (simplified 2026-12-02, D8).** After a harvest merges:
+- [x] **4.3 Cleanup report (simplified 2026-12-02, D8).** After a harvest merges:
   `scripts/harvest-cleanup.sh <kit PR>` prints, per repo, a patch for its profile
   that gives old-format lines IDs, sets the status of each line the harvest decided,
   and adds missing template lines as `<!-- TODO -->` placeholders. It writes the patch
@@ -316,8 +316,9 @@ Done: 1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3 → 2.4, then the reas
 
 Then, after the reassessment: 3.1 → 4.0 → 3.2 → 3.3, which finishes Phase 3, then 4.1.
 
-Next: **update every source repo once (D9, the user's call: `scripts/sync-installs.sh`)
-→ 4.3 → 5.1.** Phase 3 came before
+Next: **5.1, then one sync session (D9, the user's call): `scripts/sync-installs.sh`,
+plus the 4.3 patches from the next harvest.** 4.3 came before the update (changed
+2026-12-03): it changes no repo, and doing it first means the repos are touched once. Phase 3 came before
 4.1 (changed 2026-12-02): the source repos stay on hold until the kit is further along
 (D9), so nothing waited on 4.1, and 4.3 reuses the candidate parser 3.2 built
 (`scripts/kit-candidates.sh`). 1.5 waits for its trigger.
@@ -343,3 +344,4 @@ Next: **update every source repo once (D9, the user's call: `scripts/sync-instal
 | 2026-12-02 | 3.2 candidates in the scan | kit#32 | `scripts/kit-candidates.sh` (parse, diff) and a "Kit candidates to read" list in `harvest-scan.sh`; read all 38 real lines of the one repo with candidates; the tests found that a first-ever candidate would never have been listed (an awk empty-file bug) |
 | 2026-12-02 | 3.3 deferred-ideas ledger | kit#32 | `.harvest-ideas` (gitignored) with nine ideas: four from three personal-memory notes (then deleted), three deferred by the 2026-12-01 harvest, two the old plan named that had no note; the scan prints ideas that meet their bar. `harvest-scan.sh` and the parser get their first cases: 86, after two high reviews (every branch read against the union of harvested versions, remote HEAD skipped, ID clashes within and across branches, a squash-merge, patterns matched against candidate text only). Phase 3 complete |
 | 2026-12-02 | 4.1 sync-installs (with 4.2) | kit#34 | `scripts/sync-installs.sh`, `scripts/lib/repo.sh` (helpers shared with `harvest-scan.sh`), and `check-installs.sh --tsv` (kit-dev 0.8.0); 41 cases against a fake config dir and a stub CLI, plus 6 for `--tsv`, after a high review and the consistency agent (settings always restored, user-scope plugins reported once, a local marketplace refused, the after-check failing closed, prompts given no stdin). A dry run against the four source repos changed no repo: 18 updates listed, one plugin enabled on a base branch only, each profile's drift. The real run waits for the user (D9) |
+| 2026-12-03 | 4.3 cleanup patches | (pending) | `scripts/harvest-cleanup.sh` turns the decisions file the harvest skill now writes into a patch per repo, made against its default branch and checked to apply in a scratch copy; never changes the repo. `kit-candidates.sh parse --lines` gives it line numbers. 40 cases. Trial on real data (read-only): the 2026-12-01 harvest's 15 decisions for one source repo all matched; 38 lines got IDs, two TODO template lines and the current comment added |

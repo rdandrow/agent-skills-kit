@@ -189,6 +189,25 @@ scripts/check.sh
 
   Don't edit the source repos yourself unless the user asks, and then do it on a branch
   in that repo.
+- **Write the same decisions down for each source**, in the gitignored
+  `.harvest-state/<repo id>.decisions` (the repo id is the file name `harvest-scan.sh`
+  uses for that repo's `.tips`). One line per decided line, TAB-separated:
+  `<KC-n, or the date of an older line> <TAB> <covered kit#<PR> | deferred | declined>
+  <TAB> <words from the line> <TAB> <one-line summary, for a covered line>`. Words are
+  required for an older line (they find it) and worth adding for an ID (they check
+  it's still the same line). Write `covered` without a number if the PR isn't open
+  yet, and pass `--pr` later. The format is in `scripts/harvest-cleanup.sh`'s header.
+  **The first time for a repo**, also record the older lines earlier harvests already
+  decided (search the kit's git log for their lessons): the cleanup gives every
+  undecided older line `[open]`, and an `[open]` line is sorted again at every
+  harvest.
+- **Once the PR merges**, run `scripts/harvest-cleanup.sh` (with `--pr <n>` if needed).
+  It writes a patch per source repo to `.harvest-state/` that applies those
+  decisions, gives older lines IDs, and adds the template lines the profile lacks,
+  checked against that repo's default branch. It never changes the repo. Give the
+  user each patch's path: they apply it there, on a branch (`git -C <repo> apply
+  <patch>`), or hand it to a session in that repo. A decision it couldn't apply (the
+  line changed since the harvest) is reported: settle it by hand.
 
 ## Report
 
