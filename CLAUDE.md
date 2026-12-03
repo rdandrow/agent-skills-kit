@@ -108,6 +108,12 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
      also drops the repo's other enabled plugins, so pass each one the skill needs
      with another `--plugin-dir`. Allow only commands that are safe in that
      directory: the run is real.
+   - A headless run can't edit files under `.claude/`, such as the profile: on CLI
+     2.1.332 every such Edit was refused, under `dontAsk` and `acceptEdits`, even with
+     an explicit `Edit(.claude/**)` rule, while an edit elsewhere in the same
+     directory went through. For a skill that edits the profile, the refused call is
+     the evidence: read the text it tried to write, with
+     `jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | .input.new_string // empty' run.jsonl`.
    - The PR's test plan gets the summary's lines that matter, under **Trial run**.
      Run `scripts/scan-terms.sh` on the summary first: a run recorded in a consuming
      repo holds its file names.

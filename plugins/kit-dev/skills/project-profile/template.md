@@ -80,8 +80,20 @@ shared configs live, the package naming scope, and a reference package to copy. 
 <!--
 General lessons from this repo that could improve the shared kit skills. The
 wrap-up skill adds them; the kit's harvest step reads them, brings each one into the
-kit without project names, and reports which lines can be removed here afterwards.
-Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
+kit without project names, and reports the new status of each line it decided.
+
+Format, one line each:
+  - KC-<n> [<status>] YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
+
+<n> counts up in this file and is never reused: the next ID is one more than the
+highest here. Status is one of:
+  open               waiting for a harvest
+  covered kit#<PR>   the kit took it in that PR
+  deferred           the kit is waiting for evidence from another repo
+  declined           the kit won't take it; it stays a note for this repo
+A line that isn't open shrinks to its ID, status, date, target, and a one-line
+summary. Don't delete it, so its ID isn't reused. Lines in the older format, with no
+ID, are still read; a harvest gives them IDs.
 -->
 
 none yet

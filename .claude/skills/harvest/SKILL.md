@@ -66,7 +66,16 @@ Check the uncommitted edits and stashes the scan listed with the user before tre
 them as lessons. They aren't settled yet.
 
 Also read each profile's **Kit candidates** section. Those entries are lessons that
-someone already flagged as general.
+someone already flagged as general. Each line is
+`- KC-<n> [<status>] <date> (<target>): <lesson>. Evidence: …`
+(the format is in the comment under that heading in
+`plugins/kit-dev/skills/project-profile/template.md`):
+
+- `[open]` lines are this harvest's to sort, along with lines in the older format
+  that have no ID.
+- `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
+  harvest. Skip them unless the scan shows the line changed, or a `deferred` idea now
+  has evidence from a second repo.
 
 ## 3. Sort each change
 
@@ -136,9 +145,12 @@ scripts/check.sh
 - Once the harvest PR is open, run `scripts/harvest-scan.sh --mark-harvested`. That
   saves the branch tips from **this harvest's scan** as reviewed. If you rescanned after
   reading, so new commits may have landed, rescan and review those first.
-- Tell the user, per source repo:
-  - which **Kit candidates** lines are now covered and can be deleted once this PR
-    merges
+- Tell the user, per source repo, the new status of every Kit candidates line this
+  harvest decided, by ID: `covered kit#<this PR>`, `deferred`, or `declined`, with the
+  reason for each that isn't covered. Give lines in the older format IDs too,
+  counting up from the highest `KC-` in that section, in the order the lines appear.
+  The repo applies these once this PR merges, shrinking each decided line to a
+  one-line summary (the template comment says how). Also tell them:
   - which local skills duplicate kit skills
   - anything you brought over that's still unmerged in that repo
 
