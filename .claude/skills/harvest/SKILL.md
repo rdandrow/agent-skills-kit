@@ -24,6 +24,9 @@ This skill relies on gitignored local files:
 - `.forbidden-terms`: names that must never appear in anything published here. Every
   source repo's name, former names, and product names belong in it. Add any that are
   missing.
+- `.harvest-ideas`: kit changes waiting on evidence from more repos (the format is in
+  `scripts/harvest-scan.sh`'s header). Repo names are fine in it; it's never
+  published.
 
 ## 1. Scan
 
@@ -37,6 +40,21 @@ For every source, the scan lists each changed agent file (local skills, profile,
 commit and the version the last harvest saw (**diff from**). It flags changes not yet
 on the default branch, and it lists uncommitted edits and stashes, which it doesn't
 scan.
+
+When a profile changed, the scan also lists its **Kit candidates to read**
+(`scripts/kit-candidates.sh`), from every branch with new commits to it, each compared
+with every version the last harvest saw: `NEW` lines, `CHANGED` open lines (and
+deferred lines with new evidence), `DUP-ID` (an ID used twice, in one version, reused
+for a different line, or new on two branches), and `MALFORMED` lines, marked `[only on: <branch>]` when they aren't on the
+default branch. A harvest's report being applied (a covered line shortened, a status
+set, an older line given its ID) isn't listed. The list is a starting point,
+not the whole input: lessons also arrive in other profile sections and local skills,
+which only the file diff shows.
+
+Last, it prints the **deferred ideas** from `.harvest-ideas` whose evidence now meets
+their bar: the repos listed in the idea, plus every source with an open, deferred, or
+older-format candidate line matching the idea's pattern (marked `(new)`). The pattern
+is a hint: read the matching lines before proposing the change.
 
 "Already harvested" means reachable from the branch tips the last harvest reviewed,
 not older than a date. So a commit made before the last harvest but pushed after it
@@ -76,6 +94,11 @@ someone already flagged as general. Each line is
   harvest that the repo hasn't applied yet: search the kit (`git log --grep`, or the
   target skill) for the lesson before sorting it again, and report it as covered by
   that PR if so.
+- **Deferring an idea:** add or update its block in `.harvest-ideas` (the change,
+  the bar, the repos so far by folder name as in `.harvest-sources`, and a
+  case-insensitive `grep -E` pattern that would match a second repo's line),
+  and report the line as `deferred`. When the scan says an idea meets its bar,
+  propose the change to the user.
 - `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
   harvest: skip them. A correction arrives as a new open line naming the old ID
   (`kit-dev:wrap-up` says so). Shrinking a covered line to its summary isn't a change.
