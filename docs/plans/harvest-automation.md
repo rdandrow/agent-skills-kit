@@ -1,7 +1,8 @@
 # Plan: a safer, less manual harvest loop
 
-Status: **approved: build Phases 1 and 2, then reassess** (decision D4). Started
-2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
+Status: **Phases 1 and 2 done; reassessed 2026-12-02 (decision D8); building the
+revised Phases 3 to 5** in the order in section 6. The consuming repos are left alone
+until steps 3.1 and 4.1 land, then updated once (D9). Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
 completes it; add the PR number in a follow-up commit on the same branch once
 `gh pr create` returns it.
 
@@ -112,7 +113,9 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     bump creates none; the workflow is idempotent if re-run.
   - CLAUDE.md **Releasing** drops the manual `claude plugin tag` step.
 
-- [ ] **1.5 The forbidden-terms scan in CI (D7).** Today a push from a clone without
+- [ ] **1.5 The forbidden-terms scan in CI (D7). Deferred 2026-12-02 (D8):** build it
+  when work starts from a second machine, a cloud session, or the GitHub web editor.
+  Until then every push comes from the one clone that has the hook. Today a push from a clone without
   the hook installed is checked by nothing. Store the terms in a repo secret and have
   `Kit checks` write them to a file outside the checkout and run the project-name
   scan (`FORBIDDEN_TERMS_FILE`), so `check.sh` no longer skips it on GitHub Actions.
@@ -196,75 +199,85 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 ### Phase 3: Harvest as structured data
 
-- [ ] **3.1 Candidate IDs and status.** New Kit candidates format in
+- [ ] **3.1 Candidate IDs and status.** New Kit candidates format, documented in
   `template.md`'s comment:
-  `- KC-<n> [open] YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <...>`,
-  where `<n>` increments per repo and status is `open`, `covered: kit#<PR>`, or
-  `deferred`. `kit-dev:wrap-up` and the `harvest` skill use it. Minor kit-dev release
-  (a template change).
-  - Existing candidates get IDs during Phase 4's cleanup, not by hand.
+  `- KC-<n> [<status>] YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <...>`.
+  `<n>` counts up per repo and is never reused. Status is `open`, `covered kit#<PR>`,
+  `deferred`, or `declined` (the kit won't take it; it stays a project note). A line
+  that is no longer open shrinks to its ID, status, date, target, and a one-line
+  summary instead of being deleted, so its ID isn't reused. `kit-dev:wrap-up` writes
+  the format and the `harvest` skill reads it and reports each line's new status.
+  Minor kit-dev release (a template change).
+  - Existing candidates get IDs during step 4.3's cleanup, not by hand.
   - Done when: the template, wrap-up, and harvest agree; `check.sh` still passes.
-- [ ] **3.2 `harvest-scan.sh` parses candidates.** For each source, extract the Kit
-  candidates section from the newest profile on any branch, parse each line (ID,
-  status, date, target, lesson, evidence; tolerate the old un-ID'd format), and print
-  a table of entries that are new or changed since the last harvest's tips. Keep the
-  existing file-diff output.
+- [ ] **3.2 `harvest-scan.sh` lists candidates (trimmed 2026-12-02, D8).** For each
+  source, list the Kit candidates lines on its newest profile that are new or changed
+  since the last harvest's tips: ID (or "no ID" for the old format), status, target,
+  and the first words of the lesson. The file-diff output stays the main input: 3 of
+  the 11 lessons in the first Phase 2 harvest came from a profile's Test section and a
+  local skill, not from candidates.
   - Done when: a throwaway source repo with old-format, new-format, changed, and
-    unchanged candidates produces the right table; malformed lines are listed, not
-    dropped.
+    unchanged lines produces the right list; malformed lines are listed, not dropped.
 - [ ] **3.3 Deferred-ideas ledger.** A gitignored `.harvest-ideas` file in the kit:
   one idea per block with a name, the proposed kit change, the evidence bar, and the
   repos that have shown evidence so far. `harvest-scan.sh` prints ideas that now meet
-  their bar. Move the current memory notes into it (quality-gates skill, kit-agents
-  0.2.0 agents, `mutate.sh` occurrence field, API error boundaries, health checks and
-  DB pools), then delete those memory notes.
+  their bar. Move the deferred ideas out of personal memory into it: the quality-gates
+  skill, the kit-agents 0.2.0 agents, `mutate.sh` (occurrence field, tab escapes, a
+  post-restore command), and the 2026-12-01 harvest's two (an authorization-matrix
+  skill, a fail-closed environment check for test-only switches). Then delete those
+  memory notes.
   - Done when: the scan flags an idea after a scratch source adds a matching
     candidate.
-- [ ] **3.4 (Optional) Parallel sorting.** The `harvest` skill may hand each source's
-  parsed candidates to `kit-agents:codebase-auditor`-style sub-agents to propose a
-  sort (fold / new skill / skip), following `kit-agents:delegate`'s verification
-  rules before anything is written.
+- ~~**3.4 Parallel sorting.**~~ Dropped 2026-12-02 (D8): sorting wasn't the slow part
+  of a harvest; checking lessons against the tools was.
 
 ### Phase 4: Cross-repo sync after a release
 
-- [ ] **4.1 `scripts/sync-installs.sh`.** For each repo in `.harvest-sources`: back up
-  `.claude/settings.json`; for each enabled kit plugin, `claude plugin update` (or
-  `install` if missing); restore the backup; run
-  `plugins/kit-dev/skills/project-profile/check-installs.sh` (reuse it, don't copy
-  it); print a
-  table of plugin × repo. Handle a checkout whose branch doesn't enable a plugin
-  `main` enables (report it as "enabled on the base branch only").
+- [ ] **4.0 `check-installs.sh` refreshes by default (added 2026-12-02, D8).** Without
+  `--refresh` it compares installs with a cached catalog: on 2026-12-02 it printed
+  `ok` for all 18 installs across four repos while every one was behind (about nine
+  releases in a day), with auto-update on. Make refreshing the default, with
+  `--offline` to skip it and a status that says the catalog wasn't refreshed. A
+  behavior change in kit-dev, so it gets script cases and a trial run.
+  - Done when: with a stale cached catalog, the default run reports `BEHIND`;
+    `--offline` reports against the cache and says so.
+- [ ] **4.1 `scripts/sync-installs.sh`, with the profile-drift report (4.2 folded in,
+  D8).** For each repo in `.harvest-sources`: back up `.claude/settings.json`; for
+  each enabled kit plugin, `claude plugin update` (or `install` if missing); restore
+  the backup; run `plugins/kit-dev/skills/project-profile/check-installs.sh` (reuse
+  it, don't copy it). Print one table of plugin × repo, plus each repo's profile
+  headings and line labels (on its base branch) that `template.md` has and it lacks,
+  or the reverse. Handle a checkout whose branch doesn't enable a plugin `main`
+  enables (report it as "enabled on the base branch only").
   - Run under bash, not zsh (zsh doesn't word-split unquoted variables; this bit a
     hand-run loop).
+  - `--dry-run` prints what it would do and changes nothing.
   - Done when: in a scratch config dir (`CLAUDE_CONFIG_DIR`) with fake installs,
-    behind, missing, and current plugins end as `ok`, and settings files are
-    byte-identical afterwards.
-- [ ] **4.2 `scripts/profile-drift.sh`.** Compare each repo's profile headings and
-  line labels (on its base branch) with `template.md`, and list missing or unknown
-  ones per repo.
-  - Done when: a scratch profile missing **Scoped runs** and with an extra line is
-    reported correctly.
-- [ ] **4.3 `scripts/harvest-cleanup.sh`.** After a harvest merges: for each repo,
-  in a throwaway worktree from its base branch, create a local branch that marks
-  covered candidates `covered: kit#<PR>` (assigning IDs to old-format lines) and adds
-  missing template lines as `<!-- TODO -->` placeholders for a session to fill. If
-  `claude agents --json` shows an active session in that repo (decision D3), write a
-  handoff file instead of a branch. Never push. `claude agents --json` was observed
-  on 2026-11-30 to list running sessions with `pid`, `cwd`, `kind`, and `status`;
-  re-check its output shape when building 4.3, and fail closed (treat the repo as
-  busy) if it errors or the shape differs.
-  - Done when: a scratch repo gets the expected branch; a scratch repo with a fake
-    active session gets a handoff file and no branch.
+    behind, missing, and current plugins end as `ok`, settings files are
+    byte-identical afterwards, and a scratch profile missing **Scoped runs** and with
+    an extra line is reported correctly.
+- ~~**4.2 `scripts/profile-drift.sh`.**~~ Folded into 4.1 (D8): one report per repo,
+  not two scripts.
+- [ ] **4.3 Cleanup report (simplified 2026-12-02, D8).** After a harvest merges:
+  `scripts/harvest-cleanup.sh <kit PR>` prints, per repo, a patch for its profile
+  that gives old-format lines IDs, sets the status of each line the harvest decided,
+  and adds missing template lines as `<!-- TODO -->` placeholders. It writes the patch
+  to the kit's gitignored `.harvest-state/`, and never touches the source repo: the
+  user (or a session in that repo) applies it. Drops the branch-in-a-worktree and the
+  active-session detection (D3): the one repo with candidates is usually mid-branch,
+  and `claude agents --json` was the most fragile part of the plan.
+  - Done when: for a scratch repo, the patch applies cleanly with `git apply` on its
+    base branch and gives the expected lines; a line whose text changed since the
+    harvest is reported, not overwritten.
 
 ### Phase 5: Cadence
 
 - [ ] **5.1 Session-start status in the kit repo.** A `SessionStart` hook in
   `.claude/settings.json` runs a quick read-only summary: new Kit candidates waiting,
-  ideas that meet their bar, repos behind on installs. Keep it under a second or two:
-  cache the last full scan.
-- [ ] **5.2 (Optional) Scheduled local scan.** A weekly local scheduled task that
-  runs the same summary and leaves a note, if the user wants a nudge outside
-  sessions.
+  ideas that meet their bar, repos behind on installs (from a refreshed catalog, or
+  marked as cached). Keep it under a second or two: cache the last full scan.
+- ~~**5.2 Scheduled local scan.**~~ Dropped 2026-12-02 (D8): nothing asks for a nudge
+  outside sessions.
 
 ## 5. Decisions
 
@@ -272,20 +285,22 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 |---|---|---|---|
 | D1 | Allow `contents: write` on the tag job (1.3)? | Yes, on that one job only | **Yes**, that job only (2026-11-30) |
 | D2 | Change the Kit candidates format in every consuming repo (3.1, rolled out by 4.3)? | Yes | **Yes** (2026-11-30) |
-| D3 | For a repo with an active session, a handoff file instead of a branch (4.3)? | Yes | **Yes**, a handoff file (2026-11-30) |
+| D3 | For a repo with an active session, a handoff file instead of a branch (4.3)? | Yes | **Yes**, a handoff file (2026-11-30) Superseded by D8: 4.3 writes a patch and never touches the repo |
 | D4 | Scope: all five phases, or stop after 1 and 2 and reassess? | Build 1 and 2, then reassess at the next harvest | **Build 1 and 2, then reassess** (2026-11-30) |
 | D5 | Run the eval suite (2.3) in CI? It needs an API key as a repo secret and bills on every run. | No for now: run it locally before each kit-dev release, and revisit once its cost and flakiness are known | **No for now**: run it locally before each kit-dev release (2026-12-01) |
 | D6 | Keep each script's throwaway-repo cases as a runnable suite (`scripts/tests/`, run by `check.sh`)? Phase 1's ~125 cases exist only as counts in PR text, so the next change to those scripts re-creates them by hand or goes untested. | Yes, as a step before Phase 3, which adds more scripts | **Yes**, as step 2.4, before Phase 3 (2026-12-01) |
 | D7 | Run the forbidden-terms scan in CI too, from a repo secret holding the terms? Today a push from a clone without the hook installed is checked by nothing. | Yes, if the terms may live in GitHub's secret store; the job must not print matches | **Yes**, as step 1.5; the job prints file names only (2026-12-01) |
+| D8 | After Phases 1 and 2 and the first harvest that used them: what changes for Phases 3 to 5? | Evidence (2026-12-02): every install in every source repo was behind while `check-installs.sh` said `ok`; one repo holds all 38 Kit candidates, 5 with any status; 3 of 11 lessons came from outside candidates; checking against the tool changed 4 lessons, trial runs applied to 1 skill of 6, evals found nothing. So: add 4.0; fold 4.2 into 4.1; simplify 4.3 to a patch; trim 3.2; drop 3.4 and 5.2; defer 1.5; keep all of Phase 2 | **As recommended** (2026-12-02) |
+| D9 | Update the consuming repos' installs now? | Not needed to keep building: no step depends on them. Update once, after 3.1 and 4.1 land | **Leave them alone until then** (2026-12-02) |
 
 ## 6. Order
 
-1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3 → 2.4 → 1.5, then **stop and reassess** with
-the user (D4) before 3.1 → 4.1 → 4.2 → 3.2 → 3.3 → 4.3 → 5. Steps marked "(Optional)" are
-skipped unless the user asks. Phases 1 and 2 address what caused real trouble; 1.1
-and 1.4 come first because they guard every later push. In Phases 3 to 5, 3.1 (the
-ID format) lands before 4.3, which applies it, and 4.1 comes early because it saves
-the most time.
+Done: 1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3 → 2.4, then the reassessment (D8).
+
+Next: **3.1 → 4.0 → 4.1 → update every source repo once (D9) → 4.3 → 3.3 → 3.2 →
+5.1.** 3.1 comes first because the repos should pick up the new candidate format in
+that one update, and 4.3 applies it. 4.0 and 4.1 come before the update because they
+are how it's done and checked. 1.5 waits for its trigger.
 
 ## 7. Progress log
 
@@ -302,3 +317,4 @@ the most time.
 | 2026-12-01 | 2.3 regression evals | kit#22 | Five cases in `plugins/kit-dev/evals/` (run-locally: trigger, start a service, stop a service; work-step: next item, ask before push) and `scripts/run-evals.sh`. 5/5 on the real skills, three runs each; 2/5 on a copy with the brew and go-ahead rules broken. Local only until D5 |
 | 2026-12-01 | Decisions D5 to D7 | kit#28 | Evals stay local; script test suite added as 2.4 and the terms scan in CI as 1.5, both ahead of the reassessment |
 | 2026-12-01 | 2.4 script test suite | kit#29 | `scripts/tests/`: 213 cases in six files, run by `check.sh` (so the pre-push hook and CI); 23 deliberate breaks across the scripts, each caught. Phase 2 complete |
+| 2026-12-02 | Reassessment (D8, D9) | (pending) | Phase 3 to 5 revised from the first harvest with the Phase 2 process (kit#30): 4.0 added, 4.2 folded into 4.1, 4.3 simplified, 3.2 trimmed, 3.4 and 5.2 dropped, 1.5 deferred |
