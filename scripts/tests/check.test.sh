@@ -73,6 +73,9 @@ edit "$agent" 's/^tools: .*/tools: Read, Bash/';   planted "an agent with a tool
 edit "$agent" '/^tools: /d';                       planted "an agent with no tools list"        1 "needs an explicit tools list"
 edit "$agent" 's/^tools: \(.*\)/tools: \1\
 permissionMode: plan/';                            planted "an agent with a field plugins ignore" 1 "'permissionMode' is ignored for plugin agents"
+local_agent=.claude/agents/kit-consistency-checker.md
+edit "$local_agent" 's/^tools: .*/tools: Read, Grep, Edit/'; planted "this repo's own agent is held to read-only too" 1 "kit-consistency-checker.md: tool 'Edit' isn't on the read-only allow-list"
+edit "$local_agent" 's/^name: .*/name: other-name/';        planted "…and its name must match its file"   1 "kit-consistency-checker.md: frontmatter name must be 'kit-consistency-checker'"
 
 # --- the profile contract (skill-contract.awk) ---------------------------------------------
 echo 'See the profile'"'"'s **No Such Line** for details.' >>"$skill"

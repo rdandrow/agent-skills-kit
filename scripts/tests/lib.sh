@@ -13,7 +13,8 @@
 #
 # Every file gets a fresh scratch directory in $T (removed on exit) and $KIT, the
 # repo whose scripts are under test: the checkout this file is in, unless KIT_ROOT
-# names another one (a deliberately broken copy, to prove the cases can fail).
+# names another one. To prove cases can fail, use scripts/tests/prove.sh, which runs
+# the tests inside a broken copy (so KIT is that copy without KIT_ROOT).
 # shellcheck shell=bash
 
 # Keep the user's git setup and any calling hook's environment out of the cases: a

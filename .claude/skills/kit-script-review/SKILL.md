@@ -1,0 +1,98 @@
+---
+name: kit-script-review
+description: Checklist for writing or changing a shell or awk script in this repo (scripts/, scripts/hooks/, .claude/hooks/, .claude/skills/*/, and the scripts shipped inside plugin skills), built from what /code-review kept finding after the fact. Covers portability between macOS and Linux tools, failing closed, state leaking in from the environment, test fixtures that trip the checks they sit beside, and proving each test case can fail with scripts/tests/prove.sh. Use before writing a script, before /code-review on a branch that changes one, and when a review finds a shell bug, to add the trap here.
+---
+
+Every `/code-review` of a script branch in this repo found real bugs, and most fell
+into the classes below. Go through the list **while writing**, not after review, then
+prove the cases can fail (the last section). CLAUDE.md's **Before opening a PR** still
+applies in full.
+
+## 1. Portability: macOS and GitHub's Ubuntu runner
+
+CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and bash 3.2.
+
+- **bash 3.2:** no associative arrays (`declare -A`), no `${var,,}`, no `mapfile`, no
+  `|&`, no negative array indexes. `local -a x=()` and `read -r -a` are fine.
+- **`awk 'FNR == NR'`** treats the second file as the first when the first is empty, or
+  when both arguments are the same file. Read the first file in `BEGIN` with
+  `getline` instead. (It hid every first-ever Kit candidate until a test caught it.)
+- **`IGNORECASE`** is gawk-only, and **`tolower()` on a regex** flips escapes (`\S`
+  becomes `\s`). Lowercase the text, not the pattern, or match with `grep -Ei`.
+- **GNU `xargs`** runs `echo` from `PATH` when given no command. A test that builds a
+  stripped `PATH` must include `echo` (find tools with `type -P`: `command -v printf`
+  returns the builtin's name).
+- **`sed -i`** differs (`sed -i ''` on macOS). Write to a temp file and `cat` it back, or
+  use another tool.
+- **A word in an awk program's single quotes** ends the program at its apostrophe
+  ("isn't"). Shellcheck reports it as a syntax error far from the cause.
+- **Name clashes inside one script:** a new `state` variable in an embedded Python or
+  awk program can shadow an existing one. Search the whole script for the name first.
+
+## 2. Fail closed
+
+- **`set -e` and pipes:** a failing command early in a pipe ends the script (with
+  `pipefail`), skipping every later source or step. Decide per call: guard it
+  (`|| true` with a reason) or let it stop, and test the case (a deleted file, a
+  missing ref).
+- **A check that can't run must not pass.** A missing tool, an unreadable file, or a
+  failed refresh exits non-zero, or prints a status that says it's stale ("ok (cache)").
+  Never print the normal green line.
+- **Validate inputs a later step trusts:** numbers (`bar: two` read as 0), regexes
+  (`grep -E` exits 2 on a bad one: test it first), and every argument, not only `$1`.
+- **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up.
+
+## 3. State leaking in
+
+- **Environment:** a test run from a hook inherits `GIT_DIR`, `GIT_WORK_TREE`, and the
+  user's git config; an exported `KIT_ROOT`, `KIT_SKIP_SCRIPT_TESTS`, or `CI` changes
+  what a script does. Clear what the script doesn't own, and print a line when a
+  switch narrows or skips a check.
+- **Files the script reads by default** (`.forbidden-terms`, `.harvest-sources`,
+  `~/.claude`): give tests a variable to move them (`FORBIDDEN_TERMS_FILE`,
+  `HARVEST_SOURCES`, `CLAUDE_CONFIG_DIR`), and add a case that the real one isn't
+  touched.
+- **Git ref names:** `%(refname:short)` prints a remote's HEAD symref as just `origin`.
+  Use `%(refname)` and skip `refs/remotes/*/HEAD`.
+
+## 4. Test fixtures
+
+- **Fixtures sit beside the checks.** A home-directory path in a fixture trips the
+  machine-path check, and a test term that the copy-based `check.sh` cases scan for
+  trips the forbidden-terms scan. Build such strings from pieces
+  (`"/Us""ers/…"`, `term="zeta""quux"`).
+- **A case must be able to fail on the behavior it names.** A pattern like `'alpha .*'`
+  matches the header line and proves nothing. Match the specific output.
+- **A case built on an edit that changed nothing proves nothing.** Check the edit took
+  effect (`check.test.sh`'s `edit` helper does).
+- **Cases encode a design, not just a bug.** When review changes the design, rewrite
+  the cases rather than adjusting them to pass.
+
+## 5. Prove the cases can fail
+
+Write a spec for `scripts/tests/prove.sh`: one break per line, four TAB-separated
+fields (file, exact old text, new text, test command), paths from the repo root:
+
+```
+scripts/harvest-scan.sh	if (n >= bar + 0)	if (n > bar + 0)	scripts/tests/run.sh harvest-scan
+```
+
+Then run `scripts/tests/prove.sh <spec>`. It copies the repo to a scratch directory,
+runs each test command once unbroken (it must pass), and applies, runs, and restores
+each break there with `mutate.sh`. A break whose old text isn't in the file stops the
+run before anything changes: a hand-written `sed` loop would let it do nothing and
+"pass". Break each behavior the change claims, plus each review finding you fixed.
+Every row must say `killed`:
+
+- `SURVIVED`: no case noticed the break. Add one.
+- `killed?`: the log shows the code didn't parse or load (an unbalanced quote, a
+  syntax error), so no case may have run. Rewrite the break so the script still runs.
+
+The table's Log column points at logs prove.sh keeps (outside the copy); read one
+before trusting a kill, then delete the log directory. Put the table in the PR's test
+plan.
+
+## When review finds a new trap
+
+Add it to the matching section above, in one line with the case that showed it, in the
+same branch as the fix.

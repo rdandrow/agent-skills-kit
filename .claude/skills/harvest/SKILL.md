@@ -149,9 +149,8 @@ covers. Those are candidates for the repo to delete once it adopts the kit.
   `scripts/scan-terms.sh` before any of it goes into the PR.
 - Follow `CLAUDE.md`'s rules for kit skills: profile-first, namespaced
   cross-references, under ~250 lines.
-- Bump `version` in each changed plugin's `plugin.json`: patch for wording and
-  lessons, minor for new skills or template lines, major for renamed or removed
-  template headings or skills.
+- Bump `version` in each changed plugin's `plugin.json`, at the level `CLAUDE.md`'s
+  **Releasing** sets (most lessons are a patch; a new template line is minor).
 
 ## 5. Check, commit, PR
 
