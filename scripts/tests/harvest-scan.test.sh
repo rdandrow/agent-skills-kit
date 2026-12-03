@@ -95,6 +95,26 @@ tn "a decided line whose status changed isn't reported" 0 'KC-5'                
 tn "an unchanged older-format line isn't reported"  0 'an older line'                     d
 reopened() { sed 's/^- KC-4 .*/- KC-4 [open] 2026-12-01 (kit-ci:lighthouse-ci): it came back./' "$T/profile.md" | "$cand" parse >"$T/re.tsv"; "$cand" diff "$T/old.tsv" "$T/re.tsv"; }
 t  "a decided line back to open is CHANGED"         0 $'^CHANGED\tKC-4\topen'             reopened
+# A decided line that just got its ID in place of an older line isn't new.
+applied() {
+	printf '%s\n' '## Kit candidates' '' '- 2026-11-20 (x): an old covered lesson. Evidence: PR #1.' '- 2026-11-21 (y): an old open lesson.' | "$cand" parse >"$T/a-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-1 [covered kit#30] 2026-11-20 (x): an old covered lesson.' '- KC-2 [open] 2026-11-21 (y): an old open lesson.' | "$cand" parse >"$T/a-new.tsv"
+	"$cand" diff "$T/a-old.tsv" "$T/a-new.tsv"
+}
+tn "a decided line that just got its ID isn't NEW"  0 'KC-1'                              applied
+t  "an open line that just got its ID is NEW (to sort)" 0 $'^NEW\tKC-2\topen'             applied
+evidence() {
+	printf '%s\n' '## Kit candidates' '' '- KC-5 [deferred] 2026-11-20 (new): a skill. Evidence: PR #1.' | "$cand" parse >"$T/e-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-5 [deferred] 2026-11-20 (new): a skill. Evidence: PR #1, and PR #7 hit it too.' | "$cand" parse >"$T/e-new.tsv"
+	"$cand" diff "$T/e-old.tsv" "$T/e-new.tsv"
+}
+t  "a deferred line with new evidence is CHANGED"   0 $'^CHANGED\tKC-5\tdeferred'          evidence
+dup_old() {
+	printf '%s\n' '## Kit candidates' '' '- KC-7 [open] 2026-12-01 (a): first.' '- KC-7 [open] 2026-12-01 (b): second.' | "$cand" parse >"$T/d.tsv"
+	"$cand" diff "$T/d.tsv" "$T/d.tsv"
+}
+tn "an unchanged duplicate isn't CHANGED"           0 'CHANGED'                           dup_old
+t  "…but is still a DUP"                            0 $'^DUP\tKC-7'                        dup_old
 t  "diff of nothing against a profile: all NEW"     0 $'^NEW\tKC-3'                       sh -c ": >'$T/empty.tsv'; '$cand' diff '$T/empty.tsv' '$T/old.tsv'"
 t  "diff with a missing file"                       2 "can't read"                        "$cand" diff "$T/old.tsv" "$T/nope.tsv"
 t  "no mode"                                        2 'usage'                             "$cand"
@@ -155,11 +175,64 @@ t  "a declined line isn't evidence"                 0 '0 of 2 ideas meet their b
 candidates beta '- KC-1 [deferred] 2026-12-04 (new): an authorization matrix.'
 t  "a deferred line is evidence"                    0 '1 of 2 ideas meet their bar'       run
 printf '[broken]\nchange: no bar or match\n' >>"$HARVEST_IDEAS"
-t  "an idea without bar: or match: is flagged"      0 '\[broken\] needs both bar: and match:' run
+t  "an idea without a bar: is flagged"              0 "\\[broken\\] bar: must be a whole number, not ''" run
+printf '[wordy]\nchange: x\nbar: two\nmatch: x\n' >>"$HARVEST_IDEAS"
+t  "a bar that isn't a number is flagged, not met"  0 "\\[wordy\\] bar: must be a whole number, not 'two'" run
+tn "…and never counted as met"                      0 '\[wordy\] meets'                   run
+printf '[badre]\nchange: x\nbar: 1\nmatch: (unclosed\n\n[after-bad]\nchange: still checked\nbar: 1\nrepos: alpha\nmatch: zzqq\n' >>"$HARVEST_IDEAS"
+t  "an invalid pattern is flagged"                  0 "\\[badre\\] match: isn't a valid extended regex" run
+t  "…and the ideas after it are still checked"      0 '\[after-bad\] meets its bar: 1 of 1'   run
+t  "…and the scan still finishes"                   0 'saved this scan.s branch tips as pending' run
+printf '[shouty]\nchange: x\nbar: 2\nrepos: alpha\nmatch: AUTHORI[SZ]ATION MATRIX\n' >>"$HARVEST_IDEAS"
+t  "patterns ignore case"                           0 '\[shouty\] meets its bar: 2 of 2'      run
 printf 'stray text\n' >>"$HARVEST_IDEAS"
 t  "an unreadable line is flagged, not skipped"     0 'unreadable line: stray text'       run
 rm -f "$HARVEST_IDEAS"
 tn "no ideas file: no ideas section"                0 'deferred ideas'                    run
+
+# --- review cases: branches, lineage, deletions, shared folder names -----------------------------
+run --mark-harvested >/dev/null
+# Two unmerged branches each add a line: both are listed, each with its branch.
+g "$T/alpha" switch -q -c featA
+candidates alpha '- KC-3 [open] 2026-12-05 (new): from branch A.' && g "$T/alpha" push -q origin featA 2>/dev/null
+g "$T/alpha" switch -q main && g "$T/alpha" switch -q -c featB
+candidates alpha '- KC-4 [open] 2026-12-05 (new): from branch B.' && g "$T/alpha" push -q origin featB 2>/dev/null
+g "$T/alpha" switch -q main
+t  "a line on one unmerged branch is listed"        0 'NEW +KC-3 \[open\] .*from branch A\. +\[only on: featA\]' run
+t  "…and another branch's line too"                 0 'NEW +KC-4 \[open\] .*from branch B\. +\[only on: featB\]' run
+t  "…each once, local and remote counted together"  0 'Kit candidates to read \(2\)'       run
+run --mark-harvested >/dev/null
+# The last harvest saw featA, whose profile lacks main's older lines. A new line on main
+# is compared with main's own last-harvested version, not featA's.
+candidates alpha '- KC-1 [covered kit#40] 2026-12-02 (kit-dev:run-locally): a forked child keeps the port.' \
+	'- 2026-11-30 (new): an authorization matrix skill. Evidence: PR #2.' \
+	'- KC-2 [open] 2026-12-03 (kit-ci:watch-pr-ci): note the run id.' \
+	'- an undated line' '- KC-5 [open] 2026-12-06 (new): new on main.'
+t  "a branch is compared with its own lineage"      0 'Kit candidates to read \(2\):'      run
+t  "…so only main's new line (and the malformed one)" 0 'NEW +KC-5 '                        run
+tn "…not main's older lines"                        0 'NEW +KC-2|NEW +\(no ID\)'           run
+run --mark-harvested >/dev/null
+# A deleted profile on one source doesn't stop the scan of the next.
+g "$T/alpha" rm -q .claude/project-profile.md && g "$T/alpha" commit -qm "drop the profile" && g "$T/alpha" push -q origin main 2>/dev/null
+candidates beta '- KC-2 [open] 2026-12-07 (new): beta goes on.'
+t  "a deleted profile doesn't stop the scan"        0 'NEW +KC-2 \[open\] .*beta goes on'   run
+t  "…which still saves the tips"                    0 'saved this scan.s branch tips as pending' run
+# Two sources with the same folder name count as two repos.
+mkdir -p "$T/x" "$T/y"
+for d in x y; do
+	git init -q -b main "$T/$d/app"; mkdir -p "$T/$d/app/.claude"
+	printf '## Kit candidates
+
+- KC-1 [open] 2026-12-08 (new): a zebra crossing.
+' >"$T/$d/app/.claude/project-profile.md"
+	g "$T/$d/app" add -A && g "$T/$d/app" commit -qm start
+	git init -q --bare "$T/$d/app.git"; g "$T/$d/app" remote add origin "$T/$d/app.git"
+	g "$T/$d/app" push -q origin main 2>/dev/null; g "$T/$d/app" remote set-head origin main
+done
+printf '%s\n' "$T/x/app" "$T/y/app" >"$T/same-name"
+printf '[zebra]\nchange: x\nbar: 2\nrepos:\nmatch: zebra crossing\n' >"$T/zebra-ideas"
+same_name() { HARVEST_SOURCES=$T/same-name HARVEST_IDEAS=$T/zebra-ideas HARVEST_STATE_DIR=$T/state2 run; }
+t  "two sources with one folder name are two repos" 0 '\[zebra\] meets its bar: 2 of 2 repos: app\(new\) app\(new\)' same_name
 
 # --- arguments and setup -----------------------------------------------------------------------
 t  "an unknown argument"                            2 'usage'                             run --nope

@@ -42,9 +42,11 @@ on the default branch, and it lists uncommitted edits and stashes, which it does
 scan.
 
 When a profile changed, the scan also lists its **Kit candidates to read**
-(`scripts/kit-candidates.sh`): `NEW` lines, `CHANGED` open lines, `DUP-ID` (two lines
-with one ID), and `MALFORMED` lines. A covered line that was only shortened, or a
-decided line whose status was applied, isn't listed. The list is a starting point,
+(`scripts/kit-candidates.sh`), from every branch with new commits to it: `NEW` lines,
+`CHANGED` open lines (and deferred lines with new evidence), `DUP-ID` (two lines with
+one ID), and `MALFORMED` lines, marked `[only on: <branch>]` when they aren't on the
+default branch. A harvest's report being applied (a covered line shortened, a status
+set, an older line given its ID) isn't listed. The list is a starting point,
 not the whole input: lessons also arrive in other profile sections and local skills,
 which only the file diff shows.
 
@@ -92,7 +94,8 @@ someone already flagged as general. Each line is
   target skill) for the lesson before sorting it again, and report it as covered by
   that PR if so.
 - **Deferring an idea:** add or update its block in `.harvest-ideas` (the change,
-  the bar, the repos so far, and a pattern that would match a second repo's line),
+  the bar, the repos so far by folder name as in `.harvest-sources`, and a
+  case-insensitive `grep -E` pattern that would match a second repo's line),
   and report the line as `deferred`. When the scan says an idea meets its bar,
   propose the change to the user.
 - `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier

@@ -22,19 +22,22 @@
 # It also lists uncommitted edits and stashes, which it reports but doesn't scan.
 #
 # When the profile changed, it also lists its Kit candidates lines that are new or
-# changed since the version the last harvest saw (scripts/kit-candidates.sh diff):
-# new lines, open lines whose lesson changed, duplicate IDs, and malformed lines.
+# changed (scripts/kit-candidates.sh diff), from every branch with new commits to the
+# profile, each compared with the version on its own lineage that the last harvest saw.
+# A line found only on unmerged branches names them.
 #
 # Deferred ideas: the gitignored .harvest-ideas file holds ideas the kit is waiting on
 # evidence for, one block each:
 #   [<name>]
 #   change: <the kit change it would make>
 #   bar: <how many repos must show it, e.g. 2>
-#   repos: <repos that have shown it so far, by folder name, space-separated>
-#   match: <an extended regex, case-insensitive, for candidate lines that show it>
+#   repos: <repos that have shown it so far: their folder names, as in .harvest-sources>
+#   match: <a grep -E pattern, case-insensitive, for candidate lines that show it>
 # After the sources, the scan prints each idea whose evidence now meets its bar: the
-# repos listed, plus every source with an open, deferred, or older-format candidate
-# line that matches. Lines starting with # are comments.
+# repos listed, plus every other source whose default branch has an open, deferred,
+# or older-format candidate line matching "<target> <lesson>". Lines starting with #
+# are comments. An idea with a bar that isn't a whole number, or a pattern grep
+# rejects, is flagged and never counted as met.
 #
 # Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR, HARVEST_IDEAS.
 #
@@ -78,6 +81,63 @@ default_branch() {
 	done
 }
 
+# show_parsed <rev> <path>: that version's Kit candidates, parsed; nothing if the
+# file doesn't exist there (deleted, renamed, or not yet created).
+show_parsed() {
+	git -C "$src" cat-file -e "$1:$2" 2>/dev/null || return 0
+	git -C "$src" show "$1:$2" 2>/dev/null | "$candidates" parse || true
+}
+
+# candidates_report <profile path>: the Kit candidates lines to read, from every branch
+# with new commits to the profile. Each branch is compared with the version on its own
+# lineage that the last harvest saw (its boundary commits with the saved tips), so an
+# unrelated branch's version can't make old lines look new. Rows found on several
+# branches are listed once, with the branches named.
+candidates_report() {
+	local f=$1 ref tip seen_tips=" " b
+	: >"$work/rows.tsv"
+	while IFS= read -r ref; do
+		[ -n "$ref" ] || continue
+		tip=$(git -C "$src" rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || continue
+		case "$seen_tips" in *" $tip "*) continue ;; esac
+		seen_tips="$seen_tips$tip "
+		# Only branches with new commits to the profile.
+		[ -n "$(git -C "$src" rev-list -1 "$ref" ${range[@]+"${range[@]}"} -- "$f" 2>/dev/null)" ] || continue
+		show_parsed "$tip" "$f" >"$work/new.tsv"
+		: >"$work/old.tsv"
+		case $base_mode in
+			tips)
+				for b in $(git -C "$src" rev-list --boundary "$tip" --not "${old_tips[@]}" 2>/dev/null | sed -n 's/^-//p'); do
+					show_parsed "$b" "$f" >>"$work/old.tsv"
+				done ;;
+			until)
+				b=$(git -C "$src" log -1 --format=%H "$tip" "${base_for[@]}" -- "$f" 2>/dev/null || true)
+				[ -z "$b" ] || show_parsed "$b" "$f" >"$work/old.tsv" ;;
+		esac
+		"$candidates" diff "$work/old.tsv" "$work/new.tsv" | awk -v r="$ref" '{ print $0 "\t" r }' >>"$work/rows.tsv"
+	done < <(git -C "$src" for-each-ref --format='%(refname:short)' refs/heads refs/remotes | grep -v '/HEAD$')
+	[ -s "$work/rows.tsv" ] || return 0
+	awk -F '\t' -v def="${default#origin/}" '
+	{
+		k = $1 "\t" $2 "\t" $3 "\t" $4 "\t" $5 "\t" $6
+		if (!(k in refs)) { order[++n] = k; refs[k] = "" }
+		r = $7; sub(/^origin\//, "", r)
+		if (index(" " refs[k] " ", " " r " ") == 0) refs[k] = refs[k] (refs[k] == "" ? "" : " ") r
+	}
+	END {
+		printf "      Kit candidates to read (%d):\n", n
+		for (i = 1; i <= n; i++) {
+			split(order[i], c, "\t")
+			where = (refs[order[i]] == def || index(" " refs[order[i]] " ", " " def " ")) ? "" : "   [only on: " refs[order[i]] "]"
+			id = (c[2] == "-") ? "(no ID)" : c[2]
+			if (c[1] == "BAD") { printf "        %-8s %s%s\n", "MALFORMED", substr(c[6], 1, 110), where; continue }
+			if (c[1] == "DUP") { printf "        %-8s %s: %s%s\n", "DUP-ID", id, c[6], where; continue }
+			st = (c[3] == "-") ? "" : " [" c[3] "]"
+			printf "        %-8s %s%s %s (%s): %s%s\n", c[1], id, st, c[4], c[5], substr(c[6], 1, 80), where
+		}
+	}' "$work/rows.tsv"
+}
+
 while read -r src since _; do
 	case "$src" in '' | '#'*) continue ;; esac
 	src="${src/#\~/$HOME}"
@@ -99,7 +159,7 @@ while read -r src since _; do
 
 	# Baseline: an explicit --since, else the tips saved by the last harvest, else the
 	# date in .harvest-sources, else the whole history.
-	range=() base_for=() base_mode=none label="the beginning"
+	range=() base_for=() base_mode=none label="the beginning" old_tips=()
 	if [ -n "$since_override" ]; then
 		range=(--since="$since_override"); base_for=(--until="$since_override"); base_mode=until; label="$since_override (--since)"
 	elif [ -s "$tips_file" ]; then
@@ -146,28 +206,14 @@ while read -r src since _; do
 			echo "  $f$gone"
 			echo "      newest: $newest$merged"
 			echo "      diff from: ${base:-none (new since baseline)}"
-			if [ "$f" = .claude/project-profile.md ]; then
-				git -C "$src" show "$sha:$f" 2>/dev/null | "$candidates" parse >"$work/new.tsv"
-				if [ -n "$base" ]; then git -C "$src" show "$base:$f" 2>/dev/null | "$candidates" parse >"$work/old.tsv"; else : >"$work/old.tsv"; fi
-				"$candidates" diff "$work/old.tsv" "$work/new.tsv" >"$work/diff.tsv"
-				if [ -s "$work/diff.tsv" ]; then
-					echo "      Kit candidates to read ($(wc -l <"$work/diff.tsv" | tr -d ' ')):"
-					awk -F '\t' '{
-						id = ($2 == "-") ? "(no ID)" : $2
-						if ($1 == "BAD") { printf "        %-8s %s\n", "MALFORMED", substr($6, 1, 110); next }
-						if ($1 == "DUP") { printf "        %-8s %s: %s\n", "DUP-ID", id, $6; next }
-						st = ($3 == "-") ? "" : " [" $3 "]"
-						printf "        %-8s %s%s %s (%s): %s\n", $1, id, st, $4, $5, substr($6, 1, 80)
-					}' "$work/diff.tsv"
-				fi
-				sed "s#^#$(basename "$src")\t#" "$work/new.tsv" >>"$work/current.tsv"
-			fi
+			[ "$f" != .claude/project-profile.md ] || candidates_report "$f"
 		done <<<"$files"
 	fi
-	# The ideas check needs every source's candidates, changed or not.
-	if [ -n "$default" ] && ! grep -q "^$(basename "$src")	" "$work/current.tsv"; then
-		git -C "$src" show "$default:.claude/project-profile.md" 2>/dev/null | "$candidates" parse \
-			| sed "s#^#$(basename "$src")\t#" >>"$work/current.tsv" || true
+	# The ideas check reads each source's profile on its default branch: settled lines,
+	# not a branch that may still change.
+	if [ -n "$default" ]; then
+		show_parsed "$default" .claude/project-profile.md \
+			| awk -F '\t' -v OFS='\t' -v key="$id" -v name="$(basename "$src")" '{ print key, name, $0 }' >>"$work/current.tsv"
 	fi
 
 	dirty=$(git -C "$src" status --short -- "${PATHS[@]}")
@@ -180,36 +226,53 @@ done <"$sources_file"
 
 [ "$mode" = mark ] && exit 0
 
-# Deferred ideas whose evidence now meets their bar.
+# Deferred ideas whose evidence now meets their bar. Patterns are matched with
+# `grep -Ei` against "<target> <lesson>" of each source's open, deferred, and
+# older-format lines (current.tsv: key, name, kind, id, status, date, target, lesson).
+idea_check() { # uses: idea change bar repos pattern
+	[ -n "$idea" ] || return 0
+	total=$((total + 1))
+	if ! [[ "$bar" =~ ^[1-9][0-9]*$ ]]; then echo "  ⚠ [$idea] bar: must be a whole number, not '${bar}'"; return 0; fi
+	if [ -z "$pattern" ]; then echo "  ⚠ [$idea] needs a match: line"; return 0; fi
+	if printf '' | grep -Eq -- "$pattern" 2>/dev/null; [ $? -eq 2 ]; then
+		echo "  ⚠ [$idea] match: isn't a valid extended regex: $pattern"; return 0
+	fi
+	local names=" " n=0 list="" r key name
+	for r in $repos; do
+		case "$names" in *" $r "*) continue ;; esac
+		names="$names$r "; n=$((n + 1)); list="$list $r"
+	done
+	# A source counts once: by its path (two sources can share a folder name), and not
+	# again if its folder name is already in repos:.
+	local keys=" "
+	while IFS=$'\t' read -r key name; do
+		case "$keys" in *" $key "*) continue ;; esac
+		keys="$keys$key "
+		case "$names" in *" $name "*) continue ;; esac
+		n=$((n + 1)); list="$list $name(new)"
+	done < <(awk -F '\t' -v OFS='\t' '$3 == "OLD" || ($3 == "KC" && ($5 == "open" || $5 == "deferred")) { print $1, $2, $7 " " $8 }' "$work/current.tsv" \
+		| grep -Ei -- "$pattern" | cut -f1,2 | sort -u)
+	if [ "$n" -ge "$bar" ]; then
+		met=$((met + 1))
+		echo "  ✔ [$idea] meets its bar: $n of $bar repos:$list"
+		echo "      $change"
+	fi
+}
 if [ -f "$ideas_file" ]; then
 	echo "################ deferred ideas ($ideas_file)"
-	awk -F '\t' -v cur="$work/current.tsv" '
-	BEGIN { IGNORECASE = 1 }
-	function check(   n, r, seen, list, k, line, f, name) {
-		if (idea == "") return
-		total++
-		if (bar == "" || match_re == "") { printf "  ⚠ [%s] needs both bar: and match: lines\n", idea; idea = ""; return }
-		n = 0; list = ""
-		split(repos, r, /[ \t,]+/)
-		for (k in r) if (r[k] != "" && !(r[k] in seen)) { seen[r[k]] = 1; n++; list = list " " r[k] }
-		while ((getline line < cur) > 0) {
-			split(line, f, "\t")
-			name = f[1]
-			if (f[2] == "BAD" || (f[2] == "KC" && f[4] != "open" && f[4] != "deferred")) continue
-			if (tolower(f[6] " " f[7]) ~ tolower(match_re) && !(name in seen)) { seen[name] = 1; n++; list = list " " name "(new)" }
-		}
-		close(cur)
-		if (n >= bar + 0) { met++; printf "  ✔ [%s] meets its bar: %d of %d repos:%s\n      %s\n", idea, n, bar, list, change }
-		idea = ""
-	}
-	/^[ \t]*#/ || /^[ \t]*$/ { next }
-	/^\[.*\][ \t]*$/ { check(); idea = $0; gsub(/^\[|\][ \t]*$/, "", idea); bar = ""; repos = ""; match_re = ""; change = ""; next }
-	/^change:/ { change = $0; sub(/^change:[ \t]*/, "", change); next }
-	/^bar:/ { bar = $0; sub(/^bar:[ \t]*/, "", bar); next }
-	/^repos:/ { repos = $0; sub(/^repos:[ \t]*/, "", repos); next }
-	/^match:/ { match_re = $0; sub(/^match:[ \t]*/, "", match_re); next }
-	{ printf "  ⚠ unreadable line: %s\n", $0 }
-	END { check(); printf "  %d of %d ideas meet their bar\n", met + 0, total + 0 }
-	' "$ideas_file"
+	total=0 met=0 idea="" change="" bar="" repos="" pattern=""
+	while IFS= read -r line || [ -n "$line" ]; do
+		case "$line" in
+			'' | '#'* | [[:space:]]'#'*) ;;
+			'['*']') idea_check; idea=${line#[}; idea=${idea%]}; change="" bar="" repos="" pattern="" ;;
+			change:*) change=${line#change:}; change=${change# } ;;
+			bar:*) bar=${line#bar:}; bar=${bar// /} ;;
+			repos:*) repos=${line#repos:} ;;
+			match:*) pattern=${line#match:}; pattern=${pattern# } ;;
+			*) [ -z "${line//[[:space:]]/}" ] || echo "  ⚠ unreadable line: $line" ;;
+		esac
+	done <"$ideas_file"
+	idea_check
+	echo "  $met of $total ideas meet their bar"
 fi
 echo "(saved this scan's branch tips as pending; run with --mark-harvested once the harvest PR is open)"

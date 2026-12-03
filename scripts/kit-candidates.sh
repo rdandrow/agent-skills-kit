@@ -16,11 +16,15 @@
 # diff compares two parse outputs (an earlier version of the profile, then the newest)
 # and prints, for a harvest to read:
 #   NEW      a KC or older-format line that wasn't there before
-#   CHANGED  an open KC line whose lesson changed, or that went back to open
+#   CHANGED  an open KC line whose lesson changed, or that went back to open; or a
+#            deferred line whose lesson changed (deferred lines keep their evidence,
+#            so a change is new evidence)
 #   DUP      an ID used by more than one line (two branches added one at once)
 #   BAD      every malformed line, whether or not it's new
-# A decided line (covered, deferred, declined) that only got shorter or changed
-# status isn't reported: that's a report being applied, not a new lesson. Each output
+# Not reported, because they're a harvest's report being applied: a covered or
+# declined line whose text changed (it shrank), a line whose status moved from open to
+# a decided one, and a decided line that just got its ID in place of an older-format
+# line with the same date and target. Each output
 # row is TAB-separated: <kind> <id or "-"> <status> <date> <target> <lesson>.
 #
 # Exit: 0 (rows may or may not be printed), 2 bad usage or unreadable input.
@@ -71,22 +75,34 @@ case "${1:-}" in
 	diff)
 		[ $# -eq 3 ] || usage
 		[ -r "$2" ] && [ -r "$3" ] || { echo "kit-candidates: can't read $2 or $3" >&2; exit 2; }
-		awk -F '\t' -v OFS='\t' '
-		FILENAME == ARGV[1] {
-			if ($1 == "KC") { old_st[$2] = $3; old_ls[$2] = $6 }
-			else if ($1 == "OLD") old_line[$4 "\t" $5 "\t" $6] = 1
-			next
+		# The old file is read in BEGIN, so an empty one (or the same file twice) can't be
+		# mistaken for the new one.
+		awk -F '\t' -v OFS='\t' -v oldf="$2" '
+		BEGIN {
+			while ((getline line < oldf) > 0) {
+				split(line, o, "\t")
+				if (o[1] == "KC") { old_id[o[2]] = 1; old_kc[o[2] "\t" o[3] "\t" o[6]] = 1; old_open[o[2] "\t" o[6]] = (o[3] == "open") }
+				else if (o[1] == "OLD") { old_line[o[4] "\t" o[5] "\t" o[6]] = 1; old_dated[o[4] "\t" o[5]] = 1 }
+			}
+			close(oldf)
 		}
 		$1 == "BAD" { print; next }
 		$1 == "OLD" { if (!(($4 "\t" $5 "\t" $6) in old_line)) print "NEW", $2, $3, $4, $5, $6; next }
 		$1 == "KC" {
 			seen[$2]++
-			row[$2] = $0
-			if (!($2 in old_st)) print "NEW", $2, $3, $4, $5, $6
-			else if ($3 == "open" && (old_st[$2] != "open" || old_ls[$2] != $6)) print "CHANGED", $2, $3, $4, $5, $6
+			if (!($2 in old_id)) {
+				# A decided line that just got its ID (an older line with the same date and
+				# target was there before) is a report being applied, not a new lesson.
+				if ($3 == "open" || !(($4 "\t" $5) in old_dated)) print "NEW", $2, $3, $4, $5, $6
+			} else if ($3 == "open") {
+				if (!(($2 "\t" $6) in old_open) || !old_open[$2 "\t" $6]) print "CHANGED", $2, $3, $4, $5, $6
+			} else if ($3 == "deferred" && !(($2 "\t" $3 "\t" $6) in old_kc)) {
+				# A deferred line keeps its evidence, so a change is new evidence to weigh.
+				print "CHANGED", $2, $3, $4, $5, $6
+			}
 		}
 		END { for (id in seen) if (seen[id] > 1) print "DUP", id, "-", "-", "-", seen[id] " lines use this ID" }
-		' "$2" "$3"
+		' "$3"
 		;;
 	*) usage ;;
 esac
