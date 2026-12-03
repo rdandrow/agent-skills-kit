@@ -84,7 +84,7 @@ claude plugin marketplace update "$market" >"$work/refresh.log" 2>&1 \
 
 # headings_and_labels <profile>: "Heading" and "Heading → Label" lines, sorted. The
 # same heading and label rules as scripts/skill-contract.awk (which defines the profile
-# contract); change both together. Comment blocks (lines starting with <!--) are
+# contract) and harvest-cleanup.sh's structure(); change all three together. Comment blocks (lines starting with <!--) are
 # skipped; a label's inline <!-- hint --> is not.
 headings_and_labels() {
 	awk '
@@ -219,8 +219,9 @@ while read -r src _; do
 		headings_and_labels "$work/$id/profile.md" >"$work/$id/profile.txt"
 		missing=$(comm -23 "$work/template.txt" "$work/$id/profile.txt")
 		extra=$(comm -13 "$work/template.txt" "$work/$id/profile.txt")
-		# The Kit candidates comment defines the line format; an older one lacks KC- IDs.
-		if awk '/^## Kit candidates/ { s = 1; next } /^## / { s = 0 } s' "$work/$id/profile.md" | grep -q '<!--' \
+		# The Kit candidates comment defines the line format: missing, or an older one
+		# without KC- IDs (harvest-cleanup.sh adds or replaces it the same way).
+		if grep -q '^## Kit candidates' "$work/$id/profile.md" \
 			&& ! awk '/^## Kit candidates/ { s = 1; next } /^## / { s = 0 } s' "$work/$id/profile.md" | grep -q 'KC-<n>'; then
 			missing="${missing:+$missing$'\n'}Kit candidates comment in the current format (KC-<n> IDs)"
 		fi

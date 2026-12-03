@@ -108,7 +108,19 @@ applied() {
 	"$cand" diff "$T/a-old.tsv" "$T/a-new.tsv"
 }
 tn "a decided line that just got its ID isn't NEW"  0 'KC-1'                              applied
-t  "an open line that just got its ID is NEW (to sort)" 0 $'^NEW\tKC-2\topen'             applied
+tn "an open line that only got its ID isn't NEW (a cleanup applied)" 0 'KC-2'          applied
+reworded() {
+	printf '%s\n' '## Kit candidates' '' '- 2026-11-21 (y): an old open lesson.' | "$cand" parse >"$T/w-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-2 [open] 2026-11-21 (y): an old open lesson, with more evidence.' | "$cand" parse >"$T/w-new.tsv"
+	"$cand" diff "$T/w-old.tsv" "$T/w-new.tsv"
+}
+t  "…but one whose text changed too is NEW"         0 $'^NEW\tKC-2\topen'             reworded
+renumbered() {
+	printf '%s\n' '## Kit candidates' '' '- KC-3 [open] 2026-11-21 (a): first.' '- KC-3 [open] 2026-11-25 (b): second.' | "$cand" parse >"$T/n-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-3 [open] 2026-11-21 (a): first.' '- KC-4 [open] 2026-11-25 (b): second.' | "$cand" parse >"$T/n-new.tsv"
+	"$cand" diff "$T/n-old.tsv" "$T/n-new.tsv"
+}
+tn "a renumbered duplicate isn't NEW"               0 'KC-4'                              renumbered
 evidence() {
 	printf '%s\n' '## Kit candidates' '' '- KC-5 [deferred] 2026-11-20 (new): a skill. Evidence: PR #1.' | "$cand" parse >"$T/e-old.tsv"
 	printf '%s\n' '## Kit candidates' '' '- KC-5 [deferred] 2026-11-20 (new): a skill. Evidence: PR #1, and PR #7 hit it too.' | "$cand" parse >"$T/e-new.tsv"

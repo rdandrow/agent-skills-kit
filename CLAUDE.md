@@ -294,12 +294,15 @@ consuming repos back into the kit. It relies on gitignored local files:
   `scripts/scan-terms.sh`; `#` starts a comment)
 - `.harvest-ideas`: kit changes waiting on evidence from more repos, which the scan
   checks every time. Deferred ideas live here, not in personal memory.
+- `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
+  scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
+  patch made from them.
 
 `scripts/harvest-scan.sh` does the read-only scan, including each profile's new or
 changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that now
 meet their bar. After a harvest merges, `scripts/harvest-cleanup.sh` turns the
 decisions the harvest wrote (`.harvest-state/<repo id>.decisions`) into a patch per
-repo for the user to apply; it never changes the repos. **Never name a consuming repo** in
+repo for the user to apply; it never changes the repos' files. **Never name a consuming repo** in
 commits, PRs, or files here.
 
 ## Developing against a real repo

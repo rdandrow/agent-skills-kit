@@ -48,7 +48,8 @@ new_repo() { # <name>
 }
 new_repo alpha
 printf '%s\n' "$T/alpha" >"$HARVEST_SOURCES"
-id=$(state_id "$(cd "$T/alpha" && pwd -P)")
+# The id harvest-scan.sh gives this source: from the path as written in the sources file.
+id=$(state_id "$T/alpha")
 decisions=$HARVEST_STATE_DIR/$id.decisions
 patch=$HARVEST_STATE_DIR/$id.patch
 decide() { printf '%s\n' "# decisions" "$@" | tr '|' '\t' >"$decisions"; }
@@ -67,6 +68,8 @@ decide "2026-11-21|covered kit#30|autodiscovery|" \
 head_before=$(git -C "$T/alpha" rev-parse HEAD)
 t  "a run with decisions writes a patch"            0 "patch: $HARVEST_STATE_DIR/.*\\.patch" "$clean"
 t  "…which applies to the base branch"              0 '^## Kit candidates$' applied
+base_line() { head -1 "$patch"; }
+t  "…and names the commit it was made against"      0 "^# base: $(git -C "$T/alpha" rev-parse origin/main) \\(origin/main\\), [0-9]{4}-[0-9]{2}-[0-9]{2}$" base_line
 t  "a covered line shrinks to its summary"          0 '^- KC-2 \[covered kit#30\] 2026-11-20 \(kit-dev:run-locally\): Shrunk by its summary\.$' applied
 t  "…or to its first sentence, marks and all"       0 '^- KC-4 \[covered kit#30\] 2026-11-21 \(kit-ci:lighthouse-ci\): \*\*Autodiscovery stops at 5 pages\.\*\*$' applied
 t  "a deferred line keeps its evidence, on one line" 0 '^- KC-5 \[deferred\] 2026-11-22 \(new\): an authorization matrix skill, wrapped onto a second line\. Evidence: PR #3\.$' applied
@@ -129,15 +132,70 @@ t  "a missing comment is added"                     0 'Kit candidates: added the
 "$clean" >/dev/null && applied >"$T/final.md"
 cp "$T/final.md" "$T/alpha/.claude/project-profile.md"
 git -C "$T/alpha" commit -qam "applied" && git -C "$T/alpha" push -q origin main 2>/dev/null
-decide "KC-4|deferred|autodiscovery|"
+# The same decisions as before, by date: each is found as already applied.
+decide "2026-11-21|deferred|autodiscovery|"
 t  "an applied report has nothing left to change"   0 'nothing to change'  "$clean"
+t  "…its decisions are found as already applied"    0 "decision line 2 \\(2026-11-21 'autodiscovery'\\): already applied \\(KC-4 \\[deferred\\]\\)" "$clean"
 no_patch() { "$clean" >/dev/null; [ -e "$patch" ] && echo there || echo "no patch"; }
 t  "…and leaves no patch behind"                    0 '^no patch$'         no_patch
+
+# --- review cases ---------------------------------------------------------------------------------
+new_repo beta
+printf '%s\n' "$T/beta/" >"$HARVEST_SOURCES"   # written with a trailing slash
+bid=$(state_id "$T/beta/")
+bdec=$HARVEST_STATE_DIR/$bid.decisions bpatch=$HARVEST_STATE_DIR/$bid.patch
+bapplied() {
+	rm -rf "$T/bapply" && mkdir -p "$T/bapply/.claude"
+	git -C "$T/beta" show origin/main:.claude/project-profile.md >"$T/bapply/.claude/project-profile.md"
+	(cd "$T/bapply" && git apply "$bpatch") && cat "$T/bapply/.claude/project-profile.md"
+}
+printf '2026-11-21\tdeferred\tautodiscovery\t\n' >"$bdec"
+t  "a source written with a trailing slash still finds its decisions" 0 'patch:' "$clean"
+# The user's git config mustn't change the patch's paths.
+printf '[diff]\n\tmnemonicPrefix = true\n\tnoprefix = true\n' >"$T/gitconfig"
+user_config() { GIT_CONFIG_GLOBAL=$T/gitconfig "$clean" >/dev/null && bapplied; }
+t  "a user's diff.mnemonicPrefix or noprefix doesn't break the patch" 0 '^- KC-4 \[deferred\]' user_config
+# A failing run removes an earlier run's patch.
+printf 'KC-99\tdeferred\tnowhere\t\n' >"$bdec"
+"$clean" >/dev/null 2>&1; [ -e "$bpatch" ] || cp /dev/null "$bpatch"
+mv "$T/beta/.git" "$T/beta/.git.off"
+stale() { "$clean" >/dev/null 2>&1; [ -e "$bpatch" ] && echo "stale patch" || echo "removed"; }
+t  "a run that fails leaves no earlier patch behind" 0 '^removed$'        stale
+mv "$T/beta/.git.off" "$T/beta/.git"
+# A profile without Browser or CI, whose Test section ends in a label with sub-bullets,
+# with a malformed KC-9, a covered lesson with an abbreviation and no summary, and one
+# with no full stop at all.
+awk '/^## (Browser|CI)/ { skip = 1; next } /^## / { skip = 0 } !skip' "$T/beta/.claude/project-profile.md" \
+	| awk '{ print } /^- \*\*Test locations:\*\*/ { print "  - unit: next to the source"; print "  - e2e: tests/e2e" }' \
+	| grep -v '^- \*\*Mutation testing:\*\*' >"$T/p.md"
+printf -- '- KC-9 [wip] 2026-11-26 (x): an unknown status.\n- 2026-11-27 (new): Use a scoped run, e.g. a filter, before pushing. Evidence: PR #7.\n- 2026-11-28 (new): no full stop here; Evidence: PR #8\n' >>"$T/p.md"
+cp "$T/p.md" "$T/beta/.claude/project-profile.md"
+git -C "$T/beta" commit -qam "drift" && git -C "$T/beta" push -q origin main 2>/dev/null
+printf '2026-11-27\tcovered kit#30\tscoped run\t\n2026-11-28\tcovered kit#30\tno full stop\t\n' >"$bdec"
+"$clean" >/dev/null 2>&1
+order() { bapplied | grep -n '^## \(Browser\|CI\|Dependencies\)$' | cut -d: -f2 | tr '\n' ' '; }
+t  "two missing sections keep the template's order" 0 '^## Browser ## CI ## Dependencies $' order
+subs() { bapplied | grep -A3 '^- \*\*Test locations:\*\*' | tr '\n' '|'; }
+t  "a missing label goes after a label's sub-bullets" 0 '^- \*\*Test locations:\*\*[^|]*\|  - unit: next to the source\|  - e2e: tests/e2e\|- \*\*[A-Za-z ]+:\*\* <!-- TODO' subs
+t  "an abbreviation doesn't end the summary"        0 '^- KC-[0-9]+ \[covered kit#30\] 2026-11-27 \(new\): Use a scoped run, e\.g\. a filter, before pushing\.$' bapplied
+t  "no full stop: the summary still drops Evidence" 0 '^- KC-[0-9]+ \[covered kit#30\] 2026-11-28 \(new\): no full stop here$' bapplied
+t  "a malformed line's KC-9 isn't handed out again" 0 '^- KC-10 ' bapplied
+tn "…so no line becomes KC-9"                       0 '^- KC-9 \[open\]'  bapplied
+# A profile with no Kit candidates section at all gets it, with its comment.
+awk '/^## Kit candidates/ { exit } { print }' "$T/beta/.claude/project-profile.md" >"$T/p.md"
+cp "$T/p.md" "$T/beta/.claude/project-profile.md"
+git -C "$T/beta" commit -qam "no candidates section" && git -C "$T/beta" push -q origin main 2>/dev/null
+printf 'KC-1\tdeferred\tnothing here\t\n' >"$bdec"
+"$clean" >/dev/null 2>&1
+kc_section() { bapplied | sed -n '/^## Kit candidates/,$p' | tr '\n' '|'; }
+t  "a missing Kit candidates section comes with its comment and 'none yet'" 0 '^## Kit candidates\|\|<!--.*KC-<n>.*-->\|\|none yet' kc_section
+printf '%s\n' "$T/alpha" >"$HARVEST_SOURCES"
 
 # --- setup ----------------------------------------------------------------------------------------
 rm -f "$decisions"
 t  "no decisions files: says to run a harvest first" 0 'No decisions files in' "$clean"
 printf '%s\n' "$T/not-a-repo" >"$T/sources2"; mkdir -p "$T/not-a-repo"
+printf 'KC-1\tdeferred\t\t\n' >"$HARVEST_STATE_DIR/$(state_id "$T/not-a-repo").decisions"
 not_repo() { HARVEST_SOURCES=$T/sources2 "$clean"; }
 t  "a source that isn't a git repo"                 1 'not a git repo'     not_repo
 t  "--pr needs a number"                            2 'usage'              "$clean" --pr x

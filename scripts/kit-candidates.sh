@@ -26,14 +26,15 @@
 #   BAD      every malformed line, whether or not it's new
 # Not reported, because they're a harvest's report being applied: a covered or
 # declined line whose text changed (it shrank), a line whose status moved from open to
-# a decided one, and a decided line that just got its ID in place of an older-format
-# line with the same date and target. Each output
+# a decided one, a line that got an ID (or a new one) with its text unchanged, and a
+# decided line that just got its ID in place of an older-format line with the same
+# date and target. Each output
 # row is TAB-separated: <kind> <id or "-"> <status> <date> <target> <lesson>.
 #
 # Exit: 0 (rows may or may not be printed), 2 bad usage or unreadable input.
 set -uo pipefail
 
-usage() { echo "usage: kit-candidates.sh parse < profile.md | diff <old.tsv> <new.tsv>" >&2; exit 2; }
+usage() { echo "usage: kit-candidates.sh parse [--lines] < profile.md | diff <old.tsv> <new.tsv>" >&2; exit 2; }
 
 case "${1:-}" in
 	parse)
@@ -95,6 +96,8 @@ case "${1:-}" in
 				split(line, o, "\t")
 				if (o[1] == "KC") { old_id[o[2]] = 1; old_ls[o[2] "\t" o[6]] = 1; old_open[o[2] "\t" o[6]] = (o[3] == "open"); old_dt[o[2] "\t" o[4] "\t" o[5]] = 1 }
 				else if (o[1] == "OLD") { old_line[o[4] "\t" o[5] "\t" o[6]] = 1; old_dated[o[4] "\t" o[5]] = 1 }
+				# The same lesson under any ID or none: a line that only got a (new) ID.
+				if (o[1] == "KC" || o[1] == "OLD") old_text[o[4] "\t" o[5] "\t" o[6]] = 1
 			}
 			close(oldf)
 		}
@@ -103,8 +106,10 @@ case "${1:-}" in
 		$1 == "KC" {
 			seen[$2]++
 			if (!($2 in old_id)) {
-				# A decided line that just got its ID (an older line with the same date and
-				# target was there before) is a report being applied, not a new lesson.
+				# A report being applied, not a new lesson: the same text that was there
+				# before under no ID (an older line) or another one (a renumbered duplicate),
+				# or a decided line that got its ID and shrank (same date and target).
+				if (($4 "\t" $5 "\t" $6) in old_text) next
 				if ($3 == "open" || !(($4 "\t" $5) in old_dated)) print "NEW", $2, $3, $4, $5, $6
 			} else if (!(($2 "\t" $4 "\t" $5) in old_dt)) {
 				# Same ID, but a different date or target: another line reused the number.

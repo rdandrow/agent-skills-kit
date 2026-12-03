@@ -196,6 +196,11 @@ t  "a profile that matches says so"                 0 'profile \(origin/main\): 
 sed 's/KC-<n>/<old format>/g' "$T/beta/.claude/project-profile.md" >"$T/p.md" && cp "$T/p.md" "$T/beta/.claude/project-profile.md"
 git -C "$T/beta" commit -qam "old comment" && git -C "$T/beta" push -q origin main 2>/dev/null
 t  "an older Kit candidates comment is reported"    0 'missing: Kit candidates comment in the current format' "$sync" --dry-run
+# No comment at all under the heading is reported the same way.
+awk '/^<!--$/ && kc { c = 1 } c && /^-->$/ { c = 0; next } c { next } /^## Kit candidates/ { kc = 1 } { print }' "$T/beta/.claude/project-profile.md" >"$T/p.md"
+cp "$T/p.md" "$T/beta/.claude/project-profile.md"
+git -C "$T/beta" commit -qam "no comment" && git -C "$T/beta" push -q origin main 2>/dev/null
+t  "…and so is a missing one"                       0 'missing: Kit candidates comment in the current format' "$sync" --dry-run
 
 # --- setup -------------------------------------------------------------------------------------
 printf '%s\n' "$T/not-a-repo" >"$T/sources2"; mkdir -p "$T/not-a-repo"

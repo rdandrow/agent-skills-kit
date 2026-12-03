@@ -2,7 +2,8 @@
 
 Status: **Phases 1 to 4 done; reassessed 2026-12-02 (decision D8); 5.1 left** (1.5
 waits for its trigger), in the order in section 6. The consuming repos are left alone
-until steps 3.1 and 4.1 land, then updated once (D9). Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
+until the kit is further along, then updated once (D9; moved after 5.1 and the next
+harvest on 2026-12-03, so they're touched once). Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
 completes it; add the PR number in a follow-up commit on the same branch once
 `gh pr create` returns it.
 
@@ -37,7 +38,7 @@ The two-repo bar kept one-off ideas out. Two weaknesses remain:
   consuming repo before release.
 - A harvest starts from a parsed list of new Kit candidates, not from reading diffs.
 - After a release, one script brings every repo's installs current, and another
-  prepares each repo's cleanup (or a handoff, if a session is active there).
+  prepares each repo's cleanup as a patch for that repo to apply.
 - Deferred ideas live in the kit's local files, not in personal memory.
 
 **Non-goals:** pushing or merging anything without the user's approval; changing
@@ -212,7 +213,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   covered line shrinks to `KC-<n> [covered kit#<PR>] <date> (<target>): <summary>`
   (no Evidence part); deferred and declined lines keep their evidence. No line is
   deleted, so no ID is reused. Two branches can pick the same ID; the harvest reports
-  it and the repo renumbers the later line when it applies the report.
+  it, and the cleanup patch (4.3) renumbers the later line.
   `kit-dev:project-profile` gets **Apply a harvest report**, so applying a report has
   an owner before step 4.3 automates it. `kit-dev:wrap-up` writes
   the format and the `harvest` skill reads it and reports each line's new status.
@@ -276,7 +277,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 - ~~**4.2 `scripts/profile-drift.sh`.**~~ Folded into 4.1 (D8): one report per repo,
   not two scripts.
 - [x] **4.3 Cleanup report (simplified 2026-12-02, D8).** After a harvest merges:
-  `scripts/harvest-cleanup.sh <kit PR>` prints, per repo, a patch for its profile
+  `scripts/harvest-cleanup.sh [--pr <n>]` writes, per repo, a patch for its profile
   that gives old-format lines IDs, sets the status of each line the harvest decided,
   and adds missing template lines as `<!-- TODO -->` placeholders. It writes the patch
   to the kit's gitignored `.harvest-state/`, and never touches the source repo: the
@@ -308,7 +309,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 | D6 | Keep each script's throwaway-repo cases as a runnable suite (`scripts/tests/`, run by `check.sh`)? Phase 1's ~125 cases exist only as counts in PR text, so the next change to those scripts re-creates them by hand or goes untested. | Yes, as a step before Phase 3, which adds more scripts | **Yes**, as step 2.4, before Phase 3 (2026-12-01) |
 | D7 | Run the forbidden-terms scan in CI too, from a repo secret holding the terms? Today a push from a clone without the hook installed is checked by nothing. | Yes, if the terms may live in GitHub's secret store; the job must not print matches | **Yes**, as step 1.5; the job prints file names only (2026-12-01) |
 | D8 | After Phases 1 and 2 and the first harvest that used them: what changes for Phases 3 to 5? | Evidence (2026-12-02): every install in every source repo was behind while `check-installs.sh` said `ok`; one repo holds all 38 Kit candidates, 5 with any status; 3 of 11 lessons came from outside candidates; checking against the tool changed 4 lessons, trial runs applied to 1 skill of 6, evals found nothing. So: add 4.0; fold 4.2 into 4.1; simplify 4.3 to a patch; trim 3.2; drop 3.4 and 5.2; defer 1.5; keep all of Phase 2 | **As recommended** (2026-12-02) |
-| D9 | Update the consuming repos' installs now? | Not needed to keep building: no step depends on them. Update once, after 3.1 and 4.1 land | **Leave them alone until then** (2026-12-02) |
+| D9 | Update the consuming repos' installs now? | Not needed to keep building: no step depends on them. Update once, after 3.1 and 4.1 land | **Leave them alone until then** (2026-12-02); on 2026-12-03, until after 5.1 and the next harvest, so the update and the cleanup patches come in one sitting |
 
 ## 6. Order
 
@@ -344,4 +345,4 @@ plus the 4.3 patches from the next harvest.** 4.3 came before the update (change
 | 2026-12-02 | 3.2 candidates in the scan | kit#32 | `scripts/kit-candidates.sh` (parse, diff) and a "Kit candidates to read" list in `harvest-scan.sh`; read all 38 real lines of the one repo with candidates; the tests found that a first-ever candidate would never have been listed (an awk empty-file bug) |
 | 2026-12-02 | 3.3 deferred-ideas ledger | kit#32 | `.harvest-ideas` (gitignored) with nine ideas: four from three personal-memory notes (then deleted), three deferred by the 2026-12-01 harvest, two the old plan named that had no note; the scan prints ideas that meet their bar. `harvest-scan.sh` and the parser get their first cases: 86, after two high reviews (every branch read against the union of harvested versions, remote HEAD skipped, ID clashes within and across branches, a squash-merge, patterns matched against candidate text only). Phase 3 complete |
 | 2026-12-02 | 4.1 sync-installs (with 4.2) | kit#34 | `scripts/sync-installs.sh`, `scripts/lib/repo.sh` (helpers shared with `harvest-scan.sh`), and `check-installs.sh --tsv` (kit-dev 0.8.0); 41 cases against a fake config dir and a stub CLI, plus 6 for `--tsv`, after a high review and the consistency agent (settings always restored, user-scope plugins reported once, a local marketplace refused, the after-check failing closed, prompts given no stdin). A dry run against the four source repos changed no repo: 18 updates listed, one plugin enabled on a base branch only, each profile's drift. The real run waits for the user (D9) |
-| 2026-12-03 | 4.3 cleanup patches | (pending) | `scripts/harvest-cleanup.sh` turns the decisions file the harvest skill now writes into a patch per repo, made against its default branch and checked to apply in a scratch copy; never changes the repo. `kit-candidates.sh parse --lines` gives it line numbers. 40 cases. Trial on real data (read-only): the 2026-12-01 harvest's 15 decisions for one source repo all matched; 38 lines got IDs, two TODO template lines and the current comment added |
+| 2026-12-03 | 4.3 cleanup patches | (pending) | `scripts/harvest-cleanup.sh` turns the decisions file the harvest skill now writes into a patch per repo, made against its default branch and checked to apply in a scratch copy; never changes the repo. `kit-candidates.sh parse --lines` gives it line numbers. 52 cases after a high review and the consistency agent (the decisions file found by the scan's id, decisions already applied recognized, no stale patch after a failure, the user's git config kept out of the patch, a base-commit line, template order kept, and the scan no longer re-listing lines that only gained an ID). Trial on real data (read-only): the 2026-12-01 harvest's 15 decisions for one source repo all matched; 38 lines got IDs, two TODO template lines and the current comment added |
