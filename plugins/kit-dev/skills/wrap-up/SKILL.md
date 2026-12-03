@@ -84,7 +84,10 @@ How to write each entry:
   even if the section still has lines in the older format without IDs; never reuse
   one. A new line is always `[open]`. Keep the evidence specific here, because the
   harvest step removes project names when it brings the lesson into the kit. The
-  section's comment in the profile (from the template) explains the other statuses.
+  other statuses (`covered kit#<PR>`, `deferred`, `declined`) are set from a harvest's
+  report (`project-profile`'s **Apply a harvest report**). If the section's comment
+  still shows the older format (no `KC-` IDs), replace that comment with the one in
+  the `project-profile` skill's `template.md`.
 - **Update an open candidate instead of adding a second one** about the same lesson:
   more evidence makes the line stronger. Don't change a line whose status isn't open;
   if the lesson came back, add a new line that points to the old ID.

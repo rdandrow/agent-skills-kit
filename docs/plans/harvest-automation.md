@@ -204,8 +204,11 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   `- KC-<n> [<status>] YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <...>`.
   `<n>` counts up per repo and is never reused. Status is `open`, `covered kit#<PR>`,
   `deferred`, or `declined` (the kit won't take it; it stays a project note). A line
-  that is no longer open shrinks to its ID, status, date, target, and a one-line
-  summary instead of being deleted, so its ID isn't reused. `kit-dev:wrap-up` writes
+  that is no longer open shrinks to `KC-<n> [<status>] <date> (<target>): <summary>`
+  (no Evidence part) instead of being deleted, so its ID isn't reused. Two branches
+  can pick the same ID; the harvest reports it and the later line is renumbered.
+  `kit-dev:project-profile` gets **Apply a harvest report**, so applying a report has
+  an owner before step 4.3 automates it. `kit-dev:wrap-up` writes
   the format and the `harvest` skill reads it and reports each line's new status.
   Minor kit-dev release (a template change).
   - Existing candidates get IDs during step 4.3's cleanup, not by hand.
@@ -216,8 +219,10 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   and the first words of the lesson. The file-diff output stays the main input: 3 of
   the 11 lessons in the first Phase 2 harvest came from a profile's Test section and a
   local skill, not from candidates.
-  - Done when: a throwaway source repo with old-format, new-format, changed, and
-    unchanged lines produces the right list; malformed lines are listed, not dropped.
+  - A decided line shrunk to its summary doesn't count as changed.
+  - Done when: a throwaway source repo with old-format, new-format, changed, shrunk,
+    and unchanged lines produces the right list; malformed lines are listed, not
+    dropped.
 - [ ] **3.3 Deferred-ideas ledger.** A gitignored `.harvest-ideas` file in the kit:
   one idea per block with a name, the proposed kit change, the evidence bar, and the
   repos that have shown evidence so far. `harvest-scan.sh` prints ideas that now meet
@@ -285,7 +290,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 |---|---|---|---|
 | D1 | Allow `contents: write` on the tag job (1.3)? | Yes, on that one job only | **Yes**, that job only (2026-11-30) |
 | D2 | Change the Kit candidates format in every consuming repo (3.1, rolled out by 4.3)? | Yes | **Yes** (2026-11-30) |
-| D3 | For a repo with an active session, a handoff file instead of a branch (4.3)? | Yes | **Yes**, a handoff file (2026-11-30) Superseded by D8: 4.3 writes a patch and never touches the repo |
+| D3 | For a repo with an active session, a handoff file instead of a branch (4.3)? | Yes | **Yes**, a handoff file (2026-11-30) **Superseded by D8:** 4.3 writes a patch and never touches the repo |
 | D4 | Scope: all five phases, or stop after 1 and 2 and reassess? | Build 1 and 2, then reassess at the next harvest | **Build 1 and 2, then reassess** (2026-11-30) |
 | D5 | Run the eval suite (2.3) in CI? It needs an API key as a repo secret and bills on every run. | No for now: run it locally before each kit-dev release, and revisit once its cost and flakiness are known | **No for now**: run it locally before each kit-dev release (2026-12-01) |
 | D6 | Keep each script's throwaway-repo cases as a runnable suite (`scripts/tests/`, run by `check.sh`)? Phase 1's ~125 cases exist only as counts in PR text, so the next change to those scripts re-creates them by hand or goes untested. | Yes, as a step before Phase 3, which adds more scripts | **Yes**, as step 2.4, before Phase 3 (2026-12-01) |

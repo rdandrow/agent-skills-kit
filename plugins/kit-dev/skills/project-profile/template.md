@@ -85,15 +85,17 @@ kit without project names, and reports the new status of each line it decided.
 Format, one line each:
   - KC-<n> [<status>] YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
 
-<n> counts up in this file and is never reused: the next ID is one more than the
-highest here. Status is one of:
+<n> counts up in this file: the next ID is one more than the highest here. Two
+branches can pick the same number at once; the harvest renumbers the later line.
+Status is one of:
   open               waiting for a harvest
   covered kit#<PR>   the kit took it in that PR
   deferred           the kit is waiting for evidence from another repo
   declined           the kit won't take it; it stays a note for this repo
-A line that isn't open shrinks to its ID, status, date, target, and a one-line
-summary. Don't delete it, so its ID isn't reused. Lines in the older format, with no
-ID, are still read; a harvest gives them IDs.
+A line that isn't open shrinks to
+  - KC-<n> [<status>] YYYY-MM-DD (<target>): <one-line summary>
+with no Evidence part. Don't delete it, so its ID isn't reused. Lines in the older
+format (no ID) are still read; they get IDs when a harvest's report is applied.
 -->
 
 none yet

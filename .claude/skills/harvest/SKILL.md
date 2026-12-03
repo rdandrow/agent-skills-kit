@@ -72,10 +72,18 @@ someone already flagged as general. Each line is
 `plugins/kit-dev/skills/project-profile/template.md`):
 
 - `[open]` lines are this harvest's to sort, along with lines in the older format
-  that have no ID.
+  that have no ID. An older-format line may already have been decided by an earlier
+  harvest that the repo hasn't applied yet: search the kit (`git log --grep`, or the
+  target skill) for the lesson before sorting it again, and report it as covered by
+  that PR if so.
 - `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
-  harvest. Skip them unless the scan shows the line changed, or a `deferred` idea now
-  has evidence from a second repo.
+  harvest. Skip them unless their lesson changed. Shrinking a decided line to its
+  one-line summary isn't a change.
+- **Read every source's `[deferred]` lines before sorting any source's open ones.** A
+  deferred idea from one repo plus a matching open line from another meets the
+  two-repo bar for a new skill.
+- Two lines with the same ID mean two branches added one at once: tell the user, and
+  have the report give the later-dated one the next free number.
 
 ## 3. Sort each change
 
@@ -147,10 +155,11 @@ scripts/check.sh
   reading, so new commits may have landed, rescan and review those first.
 - Tell the user, per source repo, the new status of every Kit candidates line this
   harvest decided, by ID: `covered kit#<this PR>`, `deferred`, or `declined`, with the
-  reason for each that isn't covered. Give lines in the older format IDs too,
-  counting up from the highest `KC-` in that section, in the order the lines appear.
-  The repo applies these once this PR merges, shrinking each decided line to a
-  one-line summary (the template comment says how). Also tell them:
+  reason for each that isn't covered. Name lines in the older format by date and first
+  words, not by a number: they get IDs when the report is applied, from the highest
+  `KC-` at that time, so a lesson added in between can't take the same number. The
+  repo applies the report once this PR merges, with `kit-dev:project-profile`'s
+  **Apply a harvest report** (if it's enabled). Also tell them:
   - which local skills duplicate kit skills
   - anything you brought over that's still unmerged in that repo
 
