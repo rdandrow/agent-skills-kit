@@ -68,20 +68,10 @@ trap 'rm -rf "$work"' EXIT
 
 PATHS=(.claude/skills .claude/project-profile.md CLAUDE.md)
 
-state_id() { printf '%s' "$1" | sed 's#^/##; s#[^A-Za-z0-9._-]#_#g'; }
 
-default_branch() {
-	local repo=$1 d
-	d=$(git -C "$repo" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || true)
-	if [ -z "$d" ]; then
-		d=$(git -C "$repo" ls-remote --symref origin HEAD 2>/dev/null \
-			| awk '/^ref:/ { sub("refs/heads/", "origin/", $2); print $2; exit }' || true)
-	fi
-	if [ -n "$d" ] && git -C "$repo" rev-parse -q --verify "$d" >/dev/null; then echo "$d"; return; fi
-	for b in origin/main origin/master main master; do
-		if git -C "$repo" rev-parse -q --verify "$b" >/dev/null; then echo "$b"; return; fi
-	done
-}
+# state_id and default_branch: shared with sync-installs.sh.
+# shellcheck source=scripts/lib/repo.sh
+. scripts/lib/repo.sh
 
 # show_parsed <rev> <path>: that version's Kit candidates, parsed; nothing if the
 # file doesn't exist there (deleted, renamed, or not yet created).

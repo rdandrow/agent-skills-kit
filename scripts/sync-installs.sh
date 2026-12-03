@@ -4,18 +4,25 @@
 #
 #   scripts/sync-installs.sh             # refresh the catalog, update or install, report
 #   scripts/sync-installs.sh --dry-run   # refresh the catalog and report what it would do
+#                                        # (it changes no repo and installs nothing; the
+#                                        # cached catalog and remote-tracking refs update)
 #
 # Sources come from the gitignored .harvest-sources file (the harvest's list; see
 # scripts/harvest-scan.sh). For each repo:
 #   1. check-installs.sh (kit-dev's, reused) lists each enabled kit plugin's status
 #      against the catalog, refreshed once at the start.
-#   2. Each BEHIND plugin gets `claude plugin update <p>@agent-skills-kit --scope <s>`,
-#      each MISSING one `claude plugin install … --scope project`, run from the repo's
-#      root. No -y: a marketplace-declared command needs a person, so it fails here.
-#   3. .claude/settings.json and settings.local.json are backed up first. Afterwards a
-#      file whose parsed content is unchanged gets its original bytes back (the CLI can
-#      reorder keys). One whose content changed is left as the CLI wrote it and
-#      reported, with the original kept for comparison.
+#   2. Each BEHIND plugin installed for the project gets `claude plugin update
+#      <p>@agent-skills-kit --scope project`, each MISSING one `claude plugin install …
+#      --scope project`, run from the repo's root (installs are recorded per path, so
+#      this is the checkout's own install, on whatever branch it's on). No -y: a
+#      marketplace-declared command needs a person, so it fails here. A plugin
+#      installed for you at user scope isn't updated from every repo: it's reported
+#      once, with its command, for you to run.
+#   3. .claude/settings.json and settings.local.json are backed up first and always
+#      restored to their original bytes afterwards (the install lives in Claude Code's
+#      own files, not these). If the CLI changed their content, not just their order,
+#      its version is saved next to the backup and reported: a branch someone is
+#      working on keeps exactly what it had.
 #   4. check-installs.sh runs again, and its statuses are the result.
 # It also reports plugins the repo's default branch enables but the checked-out branch
 # doesn't ("enabled on the base branch only": not installed from here), and the
@@ -23,13 +30,19 @@
 # the profile lacks, or the other way round.
 #
 # It never commits, pushes, switches branches, or touches files other than the two
-# settings files (which end byte-identical unless the CLI changed their content).
+# settings files (which end byte-identical unless the CLI changed their content). It
+# fetches each repo, as harvest-scan.sh does, so the default branch is read as it is now.
 # Run it under bash (zsh doesn't split words the way this script expects).
+#
+# It refuses to run (but --dry-run still reports) when the agent-skills-kit marketplace
+# is registered from a local directory instead of GitHub: that would install a working
+# tree into every repo (CLAUDE.md, "Developing against a real repo").
 #
 # Files can be moved for tests: HARVEST_SOURCES; Claude Code's own CLAUDE_CONFIG_DIR.
 # Exit: 0 every plugin ok after the run; 1 a plugin isn't ok, an update or install
-# failed, or a settings file's content changed; 2 the run couldn't start (no sources,
-# a missing tool, the catalog refresh failed).
+# failed, a user-scope plugin needs your update, or the CLI changed a settings file's
+# content (restored, and reported); 2 the run couldn't start (no sources, a missing
+# tool, a local marketplace, the catalog refresh failed).
 set -uo pipefail
 
 dry=0
@@ -50,34 +63,48 @@ for tool in git jq python3 claude; do
 done
 [ -f "$sources" ] || { echo "✘ sync-installs: no $sources (see .claude/skills/harvest/SKILL.md)" >&2; exit 2; }
 
+# Where the catalog comes from: GitHub, or a local checkout registered under the
+# kit's name while developing against a real repo.
+known=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/known_marketplaces.json
+source_kind=$(jq -r --arg m "$market" '.[$m].source.source // "unknown"' "$known" 2>/dev/null || echo unknown)
+if [ "$source_kind" != github ]; then
+	echo "⚠ the $market marketplace is registered from '$source_kind', not GitHub (a local checkout?)." >&2
+	if [ $dry -eq 0 ]; then
+		echo "✘ sync-installs: refusing to install it into every source repo. Remove it and add rdandrow/$market again (CLAUDE.md, \"Developing against a real repo\"), or use --dry-run." >&2
+		exit 2
+	fi
+fi
+
+# Kept on purpose (no cleanup trap): it holds the settings backups and the CLI's logs.
 work=$(mktemp -d "${TMPDIR:-/tmp}/kit-sync.XXXXXX") || exit 2
 echo "Backups and logs: $work"
 echo "Refreshing the $market catalog…"
 claude plugin marketplace update "$market" >"$work/refresh.log" 2>&1 \
 	|| { cat "$work/refresh.log" >&2; echo "✘ sync-installs: the catalog refresh failed; nothing was changed" >&2; exit 2; }
 
-# headings_and_labels <profile>: "Heading" and "Heading → Label" lines, sorted.
+# headings_and_labels <profile>: "Heading" and "Heading → Label" lines, sorted. The
+# same heading and label rules as scripts/skill-contract.awk (which defines the profile
+# contract); change both together. Comment blocks (lines starting with <!--) are
+# skipped; a label's inline <!-- hint --> is not.
 headings_and_labels() {
 	awk '
+	/^[ \t]*<!--/ { if ($0 !~ /-->/) in_com = 1; next }   # a comment block, not an inline hint
+	in_com { if ($0 ~ /-->/) in_com = 0; next }
 	/^## / { h = substr($0, 4); sub(/[ \t]+$/, "", h); print h; next }
 	h != "" && /^- \*\*[^*]+:\*\*/ { l = $0; sub(/^- \*\*/, "", l); sub(/:\*\*.*/, "", l); print h " → " l }
 	' "$1" | sort -u
 }
 headings_and_labels "$template" >"$work/template.txt"
 
-default_branch() { # <repo>
-	local d
-	d=$(git -C "$1" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || true)
-	if [ -n "$d" ] && git -C "$1" rev-parse -q --verify "$d" >/dev/null; then echo "$d"; return; fi
-	for d in origin/main origin/master main master; do
-		if git -C "$1" rev-parse -q --verify "$d" >/dev/null; then echo "$d"; return; fi
-	done
-}
+# state_id and default_branch: shared with harvest-scan.sh.
+# shellcheck source=scripts/lib/repo.sh
+. "$kit/scripts/lib/repo.sh"
 # enabled_kit <settings json on stdin>: the kit plugins it enables, one per line.
-enabled_kit() { jq -r --arg m "@$market" '(.enabledPlugins // {}) | to_entries[] | select(.value == true and (.key | endswith($m))) | .key | sub("@.*"; "")' 2>/dev/null | sort -u; }
+enabled_kit() { jq -r --arg m "@$market" '(.enabledPlugins // {}) | to_entries[] | select(.value and (.key | endswith($m))) | .key | sub("@.*"; "")' 2>/dev/null | sort -u; }
 
 status=0
 summary=()
+user_scope=" "   # plugins installed at user scope that need an update, reported once
 while read -r src _; do
 	case "$src" in '' | '#'*) continue ;; esac
 	src=${src/#\~/$HOME}
@@ -85,24 +112,30 @@ while read -r src _; do
 	echo
 	echo "################ $name ($src)"
 	root=$(git -C "$src" rev-parse --show-toplevel 2>/dev/null) || { echo "  ✘ not a git repo"; summary+=("$name: not a git repo"); status=1; continue; }
-	id=$(printf '%s' "$root" | sed 's#^/##; s#[^A-Za-z0-9._-]#_#g')
+	id=$(state_id "$root")
 	mkdir -p "$work/$id"
+	# Read the default branch as it is now on the remote, as harvest-scan.sh does (no
+	# pruning; only remote-tracking refs change).
+	git -C "$root" fetch -q --all 2>/dev/null || echo "  ⚠ fetch failed; using local refs"
 	default=$(default_branch "$root")
 	echo "  on branch: $(git -C "$root" branch --show-current)   default: ${default:-unknown}"
 
-	# --offline: the catalog was refreshed once above, so "ok (cache)" here is current.
-	(cd "$root" && "$check" --offline --tsv) 2>"$work/$id/before.err" | sed $'s/\tok (cache)\t/\tok\t/' >"$work/$id/before.tsv"
-	rc=${PIPESTATUS[0]}
-	if [ "$rc" -eq 2 ]; then
+	# --offline: the catalog was refreshed once above. Exit 0 or 1 (something to do)
+	# with rows is an answer; anything else, or no rows with an error, is a failure.
+	(cd "$root" && "$check" --offline --tsv) >"$work/$id/before.tsv" 2>"$work/$id/before.err"
+	rc=$?
+	if [ "$rc" -gt 1 ] || { [ "$rc" -ne 0 ] && [ ! -s "$work/$id/before.tsv" ]; }; then
 		echo "  ✘ check-installs couldn't run:"; sed 's/^/      /' "$work/$id/before.err"
 		summary+=("$name: check-installs couldn't run"); status=1; continue
 	fi
 
 	# Plugins the default branch enables that this checkout doesn't.
-	if [ -n "$default" ] && [ "$default" != "$(git -C "$root" branch --show-current)" ]; then
+	# Compared with what check-installs found enabled here (user, project, and local
+	# settings together), so a plugin enabled in settings.local.json isn't flagged.
+	if [ -n "$default" ] && [ "${default#origin/}" != "$(git -C "$root" branch --show-current)" ]; then
 		base_only=$(comm -23 \
 			<(git -C "$root" show "$default:.claude/settings.json" 2>/dev/null | enabled_kit) \
-			<(cat "$root/.claude/settings.json" 2>/dev/null | enabled_kit))
+			<(cut -f1 "$work/$id/before.tsv" | sort -u))
 		for p in $base_only; do echo "  ⚠ $p: enabled on the base branch only (not installed from this checkout)"; done
 	fi
 
@@ -112,9 +145,12 @@ while read -r src _; do
 	done
 
 	acted=0
-	while IFS=$'\t' read -r plugin have latest before action; do
+	while IFS=$'\t' read -r plugin have latest before action _; do
 		[ -n "$plugin" ] || continue
 		case "$action" in
+			"update user")
+				case "$user_scope" in *" $plugin "*) ;; *) user_scope="$user_scope$plugin " ;; esac
+				continue ;;
 			"update "*) cmd=(plugin update "$plugin@$market" --scope "${action#update }") ;;
 			install) cmd=(plugin install "$plugin@$market" --scope project) ;;
 			*) continue ;;
@@ -125,39 +161,50 @@ while read -r src _; do
 			continue
 		fi
 		echo "  running: claude ${cmd[*]}"
-		if ! (cd "$root" && claude "${cmd[@]}") >"$work/$id/$plugin.log" 2>&1; then
+		# </dev/null: the loop reads its rows from stdin, and a prompt must fail, not eat them.
+		if ! (cd "$root" && claude "${cmd[@]}") </dev/null >"$work/$id/$plugin.log" 2>&1; then
 			echo "  ✘ $plugin: the command failed:"; sed 's/^/      /' "$work/$id/$plugin.log"
 			status=1
 		fi
 	done <"$work/$id/before.tsv"
 
-	# Settings files: same bytes, or the same content in a new order (restored), or
-	# changed (left as written, reported).
+	# Settings files: always back to their original bytes. A content change the CLI
+	# made (not just a new key order) is saved and reported, not kept.
 	for f in settings.json settings.local.json; do
 		cur=$root/.claude/$f
 		if [ -f "$work/$id/$f.absent" ]; then
-			[ ! -e "$cur" ] || { echo "  ⚠ .claude/$f: created by the CLI; review it"; status=1; }
+			if [ -e "$cur" ]; then
+				mv "$cur" "$work/$id/$f.from-cli"
+				echo "  ⚠ .claude/$f: created by the CLI; removed again (its version: $work/$id/$f.from-cli)"; status=1
+			fi
 			continue
 		fi
 		if [ ! -e "$cur" ]; then
 			cp -p "$work/$id/$f" "$cur"; echo "  ⚠ .claude/$f: removed by the CLI; restored"; status=1
-		elif cmp -s "$work/$id/$f" "$cur"; then
-			:
-		elif [ "$(jq -S . "$work/$id/$f" 2>/dev/null)" = "$(jq -S . "$cur" 2>/dev/null)" ] && [ -n "$(jq -S . "$cur" 2>/dev/null)" ]; then
-			cp -p "$work/$id/$f" "$cur"; echo "  ✔ .claude/$f: reordered by the CLI; original bytes restored"
-		else
-			echo "  ⚠ .claude/$f: content changed by the CLI; left as written. Original: $work/$id/$f"
-			status=1
+		elif ! cmp -s "$work/$id/$f" "$cur"; then
+			cp -p "$cur" "$work/$id/$f.from-cli"
+			cp -p "$work/$id/$f" "$cur"
+			if [ -n "$(jq -S . "$cur" 2>/dev/null)" ] && [ "$(jq -S . "$work/$id/$f" 2>/dev/null)" = "$(jq -S . "$work/$id/$f.from-cli" 2>/dev/null)" ]; then
+				echo "  ✔ .claude/$f: reordered by the CLI; original bytes restored"
+			else
+				echo "  ⚠ .claude/$f: the CLI changed its content; original restored. The CLI's version: $work/$id/$f.from-cli"
+				status=1
+			fi
 		fi
 	done
 
 	if [ $acted -eq 1 ] && [ $dry -eq 0 ]; then
-		(cd "$root" && "$check" --offline --tsv) 2>"$work/$id/after.err" | sed $'s/\tok (cache)\t/\tok\t/' >"$work/$id/after.tsv"
+		(cd "$root" && "$check" --offline --tsv) >"$work/$id/after.tsv" 2>"$work/$id/after.err"
+		rc=$?
+		if [ "$rc" -gt 1 ] || [ ! -s "$work/$id/after.tsv" ]; then
+			echo "  ✘ check-installs couldn't run after the changes (exit $rc):"; sed 's/^/      /' "$work/$id/after.err"
+			summary+=("$name: couldn't check the result"); status=1; continue
+		fi
 	else
 		cp "$work/$id/before.tsv" "$work/$id/after.tsv"
 	fi
 	printf '  %-14s %-10s %-10s %-12s %s\n' plugin installed catalog before after
-	join -t $'\t' -a 1 <(sort "$work/$id/before.tsv") <(sort "$work/$id/after.tsv") \
+	join -t $'\t' -a 1 <(cut -f1-5 "$work/$id/before.tsv" | sort) <(cut -f1-5 "$work/$id/after.tsv" | sort) \
 		| awk -F '\t' -v dry=$dry '{
 			# before.tsv: plugin installed catalog status action; after.tsv adds the same.
 			printf "  %-14s %-10s %-10s %-12s %s\n", $1, (dry == 1 ? $2 : $6), $3, $4, (dry == 1 ? "(dry run)" : $8 " (was " $2 ")")
@@ -172,6 +219,11 @@ while read -r src _; do
 		headings_and_labels "$work/$id/profile.md" >"$work/$id/profile.txt"
 		missing=$(comm -23 "$work/template.txt" "$work/$id/profile.txt")
 		extra=$(comm -13 "$work/template.txt" "$work/$id/profile.txt")
+		# The Kit candidates comment defines the line format; an older one lacks KC- IDs.
+		if awk '/^## Kit candidates/ { s = 1; next } /^## / { s = 0 } s' "$work/$id/profile.md" | grep -q '<!--' \
+			&& ! awk '/^## Kit candidates/ { s = 1; next } /^## / { s = 0 } s' "$work/$id/profile.md" | grep -q 'KC-<n>'; then
+			missing="${missing:+$missing$'\n'}Kit candidates comment in the current format (KC-<n> IDs)"
+		fi
 		if [ -z "$missing$extra" ]; then
 			echo "  profile ($default): matches the template"
 		else
@@ -185,7 +237,11 @@ while read -r src _; do
 done <"$sources"
 
 echo
+for p in $user_scope; do
+	echo "⚠ $p is installed for you at user scope and is behind. Update it once yourself: claude plugin update $p@$market --scope user"
+	status=1
+done
 if [ ${#summary[@]} -gt 0 ]; then printf '✘ %s\n' "${summary[@]}"; fi
-if [ $dry -eq 1 ]; then echo "(dry run: nothing was installed or changed)"; fi
+if [ $dry -eq 1 ]; then echo "(dry run: nothing was installed, and no repo was changed; the cached catalog was refreshed)"; fi
 [ $status -eq 0 ] && [ $dry -eq 0 ] && echo "✔ every source repo's kit plugins are up to date"
 exit $status

@@ -7,9 +7,9 @@
 #   KIT_ROOT=/scratch/copy scripts/tests/run.sh   # test another checkout's scripts
 #
 # scripts/check.sh runs this, so the pre-push hook and CI do too. The tests need bash,
-# git, and jq (python3 for check-installs, whose cases are skipped locally without
-# it), and their own scratch term lists: they never read the real .forbidden-terms
-# file.
+# git, and jq (python3 for check-installs and sync-installs, whose cases are skipped
+# locally without it), and their own scratch term lists: they never read the real
+# .forbidden-terms file.
 #
 # Exit: 0 every case passed, 1 a case failed, 2 a test file couldn't run.
 set -uo pipefail

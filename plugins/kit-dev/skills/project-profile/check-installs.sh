@@ -7,9 +7,13 @@
 #                                #   (claude plugin marketplace update), then compare
 #   check-installs.sh --offline  # compare with the cached catalog as it is; changes nothing
 #   check-installs.sh --tsv      # the same check, as TAB-separated rows for scripts:
-#                                #   <plugin> <installed version or -> <catalog> <status> <action>
-#                                # action: "update <scope>", "install", or "-"; no other
-#                                # output on stdout (refresh messages go to stderr)
+#                                #   <plugin> <installed version or -> <catalog> <status> <action> <catalog state>
+#                                # status: ok, BEHIND, MISSING, MAIN-ONLY, or NO-CATALOG
+#                                # (always "ok", never "ok (cache)": the last column
+#                                # says refreshed, cache, or refresh-failed); action:
+#                                # "update <scope>", "install", or "-" for a status a
+#                                # person has to look at (MAIN-ONLY, NO-CATALOG); no
+#                                # other output on stdout (refresh messages: stderr)
 #   (--refresh is accepted too: it's the default; --tsv combines with either)
 #
 # The refresh is the default because the cached catalog is usually what's stale: one
@@ -150,7 +154,7 @@ try:
             status, have = "MAIN-ONLY", f"{main_only[0].get('version', '?')} (main checkout)"
             fixes.append(f"claude plugin install {name}@{MARKET} --scope project   "
                          f"# from this worktree, if its skills are missing")
-            action = "install"
+            action = "-"  # only if its skills are missing: a person decides
         elif use is None:
             status, have = "MISSING", "-"
             fixes.append(f"claude plugin install {name}@{MARKET} --scope project")
@@ -176,7 +180,9 @@ except (AttributeError, TypeError, KeyError) as e:
 
 if tsv:
     for (name, have, latest, status), action in zip(rows, actions):
-        print("\t".join((name, have.split(" ")[0], latest, status, action)))
+        state = {"on": "refreshed", "off": "cache", "failed": "refresh-failed"}[refresh_state]
+        print("\t".join((name, have.split(" ")[0] if status != "MAIN-ONLY" else "-", latest,
+                         "ok" if status.startswith("ok") else status, action, state)))
     if refresh_state == "failed":
         sys.exit(2)
     sys.exit(1 if fixes else 0)
@@ -205,13 +211,14 @@ if fixes:
     if not refreshed:
         print(f"  0. Refresh the catalog first (or rerun without --offline): "
               f"claude plugin marketplace update {MARKET}")
-    print("  1. Copy .claude/settings.json somewhere safe (installs can reorder it).")
+    print("  1. Copy .claude/settings.json (and settings.local.json, if any) somewhere safe:")
+    print("     installs can reorder them.")
     print("  2. Run:")
     for f in fixes:
         print(f"       {f}")
     print("     ('update' can wrongly say \"already at the latest version\" for a plugin")
     print("     that isn't installed here; MISSING plugins need 'install'.)")
-    print("  3. If settings.json's content is unchanged, copy the original back.")
+    print("  3. If their content is unchanged, copy the originals back.")
     print("  4. Rerun this check, then /reload-plugins in open sessions.")
     failed_refresh()
     sys.exit(1)

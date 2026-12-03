@@ -21,7 +21,7 @@ for p in kit-dev:2.0.0 kit-ci:3.0.0; do
 	printf '{"name": "%s", "version": "%s"}\n' "${p%%:*}" "${p#*:}" >"$catalog/plugins/${p%%:*}/.claude-plugin/plugin.json"
 done
 cat >"$cfg/plugins/known_marketplaces.json" <<JSON
-{"agent-skills-kit": {"installLocation": "$catalog", "lastUpdated": "2026-01-01T00:00:00Z"}}
+{"agent-skills-kit": {"source": {"source": "github", "repo": "o/agent-skills-kit"}, "installLocation": "$catalog", "lastUpdated": "2026-01-01T00:00:00Z"}}
 JSON
 echo '{"version": 2, "plugins": {}}' >"$cfg/plugins/installed_plugins.json"
 
@@ -46,6 +46,11 @@ jq --arg k "$plugin@agent-skills-kit" --arg p "$here" --arg v "$version" --arg s
 	'.plugins[$k] = ([(.plugins[$k] // [])[] | select(.projectPath != $p)] + [{scope: $s, projectPath: $p, version: $v}])' \
 	"$installs" >"$installs.tmp" && mv "$installs.tmp" "$installs"
 if [ -n "${STUB_REORDER:-}" ]; then jq -S . .claude/settings.json >.claude/s.tmp && mv .claude/s.tmp .claude/settings.json; fi
+# STUB_READ_STDIN: read a line, as a prompt would. STUB_BREAK_INSTALLS: leave the
+# installs file in a shape check-installs can't read.
+if [ -n "${STUB_READ_STDIN:-}" ]; then IFS= read -r answer && echo "stub read: $answer" >>"$STUB_LOG"; fi
+if [ -n "${STUB_BREAK_INSTALLS:-}" ]; then echo '[]' >"$installs"; fi
+if [ -n "${STUB_CREATE_LOCAL:-}" ]; then echo '{}' >.claude/settings.local.json; fi
 if [ -n "${STUB_CHANGE:-}" ]; then jq '. + {"addedByCli": true}' .claude/settings.json >.claude/s.tmp && mv .claude/s.tmp .claude/settings.json; fi
 echo "updated $plugin to $version"
 STUB
@@ -84,7 +89,7 @@ t  "--dry-run says what it would run"               0 'would run: claude plugin 
 t  "…and the install for a missing plugin"          0 'would run: claude plugin install kit-ci@agent-skills-kit --scope project' "$sync" --dry-run
 dry_calls() { reset; "$sync" --dry-run >/dev/null; grep -c 'plugin update\|plugin install' "$STUB_LOG" || true; }
 t  "…but runs no update or install"                 0 '^0$'                dry_calls
-t  "…and says nothing was changed"                  0 'dry run: nothing was installed or changed' "$sync" --dry-run
+t  "…and says what it did change: only the catalog cache" 0 'dry run: nothing was installed, and no repo was changed; the cached catalog was refreshed' "$sync" --dry-run
 
 # --- a real run ----------------------------------------------------------------------------
 reset
@@ -106,9 +111,19 @@ t  "keys reordered by the CLI: original bytes restored" 0 'reordered by the CLI;
 t  "…byte-identical again"                          0 'byte-identical'     same
 reset
 change() { STUB_CHANGE=1 "$sync"; }
-t  "content changed by the CLI: left, reported, exit 1" 1 'content changed by the CLI; left as written. Original: /' change
-changed() { jq -r '.addedByCli' "$T/alpha/.claude/settings.json"; }
-t  "…the CLI's version is what's left"              0 '^true$'             changed
+t  "content changed by the CLI: restored, reported, exit 1" 1 "the CLI changed its content; original restored. The CLI's version: /" change
+t  "…byte-identical to the original"                0 'byte-identical'     same
+# The run names its own backup directory; earlier runs' directories are there too.
+cli_version() {
+	reset
+	d=$(STUB_CHANGE=1 "$sync" 2>/dev/null | sed -n 's/^Backups and logs: //p')
+	jq -r '.addedByCli' "$(find "$d" -name 'settings.json.from-cli' | head -1)"
+}
+t  "…with the CLI's version saved"                  0 '^true$'             cli_version
+reset
+created() { STUB_CREATE_LOCAL=1 "$sync"; }
+t  "a settings file the CLI created is removed again, exit 1" 1 'settings.local.json: created by the CLI; removed again' created
+t  "…and is gone from the repo"                     0 '^gone$'             sh -c "[ -e '$T/alpha/.claude/settings.local.json' ] && echo there || echo gone"
 
 # --- failures ----------------------------------------------------------------------------------
 reset
@@ -132,6 +147,35 @@ t  "a plugin left not ok, with nothing failed, is exit 1" 1 'alpha: not every pl
 t  "…shown in the table as it is"                   1 'kit-ghost .* NO-CATALOG'  "$sync"
 reset
 
+# A command that reads stdin (a prompt) gets nothing, and the plugins after it still run.
+reset
+jq --arg p "$pa" '.plugins["kit-ci@agent-skills-kit"] = [{scope: "project", projectPath: $p, version: "1.0.0"}]' \
+	"$cfg/plugins/installed_plugins.json" >"$T/s.json" && mv "$T/s.json" "$cfg/plugins/installed_plugins.json"
+stdin_runs() { STUB_READ_STDIN=1 "$sync" >/dev/null 2>&1; grep -c "^$pa: plugin update" "$STUB_LOG"; }
+t  "a prompt can't eat the next plugin's row"       0 '^2$'                stdin_runs
+tn "…it reads nothing"                              0 'stub read: kit'     cat "$STUB_LOG"
+# The check after the changes can't run: the run fails, not passes.
+reset
+broken_after() { STUB_BREAK_INSTALLS=1 "$sync"; }
+t  "the check after the changes failing is a failure" 1 "check-installs couldn't run after the changes" broken_after
+tn "…never the green line"                          1 'up to date'         broken_after
+
+# --- user scope, and a local marketplace -------------------------------------------------------
+reset
+jq '.plugins["kit-dev@agent-skills-kit"] = [{scope: "user", version: "1.0.0"}]' \
+	"$cfg/plugins/installed_plugins.json" >"$T/u.json" && mv "$T/u.json" "$cfg/plugins/installed_plugins.json"
+t  "a user-scope plugin is reported once, for you to update" 1 'kit-dev is installed for you at user scope and is behind\. Update it once yourself: claude plugin update kit-dev@agent-skills-kit --scope user' "$sync"
+user_runs() { : >"$STUB_LOG"; "$sync" >/dev/null 2>&1; grep -c 'scope user' "$STUB_LOG" || true; }
+t  "…and not updated from each repo"                0 '^0$'                user_runs
+reset
+cp "$cfg/plugins/known_marketplaces.json" "$T/km.json"
+jq '."agent-skills-kit".source = {source: "directory", path: "/somewhere/agent-skills-kit"}' "$T/km.json" >"$cfg/plugins/known_marketplaces.json"
+t  "a marketplace from a local directory is refused, exit 2" 2 "registered from 'directory', not GitHub" "$sync"
+local_runs() { : >"$STUB_LOG"; "$sync" >/dev/null 2>&1; grep -c 'plugin update\|plugin install' "$STUB_LOG" || true; }
+t  "…before anything is installed"                  0 '^0$'                local_runs
+t  "…but --dry-run still reports, with the warning" 0 "registered from 'directory'" "$sync" --dry-run
+cp "$T/km.json" "$cfg/plugins/known_marketplaces.json"
+
 # --- branches and profiles ---------------------------------------------------------------------
 reset
 git -C "$T/alpha" switch -q -c feature
@@ -148,6 +192,10 @@ git -C "$T/beta" commit -qam "drift" && git -C "$T/beta" push -q origin main 2>/
 t  "a template line the profile lacks is missing"   0 'missing: Test → Scoped runs' "$sync" --dry-run
 t  "a line the template lacks is extra"             0 'extra: +Kit candidates → Deploy target' "$sync" --dry-run
 t  "a profile that matches says so"                 0 'profile \(origin/main\): matches the template' "$sync" --dry-run
+# An older Kit candidates comment (no KC- IDs) is drift too.
+sed 's/KC-<n>/<old format>/g' "$T/beta/.claude/project-profile.md" >"$T/p.md" && cp "$T/p.md" "$T/beta/.claude/project-profile.md"
+git -C "$T/beta" commit -qam "old comment" && git -C "$T/beta" push -q origin main 2>/dev/null
+t  "an older Kit candidates comment is reported"    0 'missing: Kit candidates comment in the current format' "$sync" --dry-run
 
 # --- setup -------------------------------------------------------------------------------------
 printf '%s\n' "$T/not-a-repo" >"$T/sources2"; mkdir -p "$T/not-a-repo"
@@ -156,6 +204,9 @@ t  "a source that isn't a git repo is reported, exit 1" 1 'not a git repo' not_r
 no_sources() { HARVEST_SOURCES=$T/none "$sync"; }
 t  "no sources file, exit 2"                        2 'no .*none'          no_sources
 t  "an unknown argument"                            2 'usage'              "$sync" --nope
+real_sources_sum=$( [ -f "$KIT/.harvest-sources" ] && cksum <"$KIT/.harvest-sources" || echo none )
+real_untouched() { [ "$( [ -f "$KIT/.harvest-sources" ] && cksum <"$KIT/.harvest-sources" || echo none )" = "$real_sources_sum" ] && echo untouched; }
+t  "the kit's own .harvest-sources is never touched" 0 '^untouched$'      real_untouched
 backups() { find "$TMPDIR" -maxdepth 1 -name "kit-sync.*" | head -1; }
 t  "backups go to TMPDIR (kept, and gone with this test's scratch dir)" 0 "^$T/tmp/kit-sync\\." backups
 
