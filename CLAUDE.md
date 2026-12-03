@@ -113,7 +113,8 @@ commit being pushed (messages and diffs) for `.forbidden-terms`, then runs
      an explicit `Edit(.claude/**)` rule, while an edit elsewhere in the same
      directory went through. For a skill that edits the profile, the refused call is
      the evidence: read the text it tried to write, with
-     `jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | .input.new_string // empty' run.jsonl`.
+     `jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | .input | (.new_string // .content // ([.edits[]?.new_string] | join("\n"))) // empty' run.jsonl`
+     (an Edit's `new_string`, a Write's `content`, a MultiEdit's edits).
    - The PR's test plan gets the summary's lines that matter, under **Trial run**.
      Run `scripts/scan-terms.sh` on the summary first: a run recorded in a consuming
      repo holds its file names.
@@ -252,7 +253,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   made before the final commit points consumers at unreviewed content.
 - A change without a version bump reaches no one. With the bump, auto-update may
   deliver it, but don't count on it: tell consumers to run
-  `kit-dev:project-profile`'s `check-installs.sh --refresh`, which says whether each repo is
+  `kit-dev:project-profile`'s `check-installs.sh` (it refreshes the catalog first), which says whether each repo is
   behind and prints the update commands (catalog refresh first, then
   `claude plugin update --scope project`). See the README's "Check that a repo is
   actually up to date".

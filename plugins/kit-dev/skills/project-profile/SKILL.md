@@ -41,6 +41,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 - After a kit release, or when kit skills are missing, run **Check installs** (below).
 - Compare the profile's headings with `template.md`. If the template gained a heading
   or line since this profile was written (for example **Kit candidates**), add it.
+  Also compare the comment under **Kit candidates**: it defines the line format, so
+  replace an older one with the template's.
 - Lessons from the end of a session go in through the `wrap-up` skill, which decides
   whether each belongs here, in `CLAUDE.md`, or in **Kit candidates**.
 - When a kit skill hits a quirk that cost time (a hang, a port clash, a flaky
@@ -54,16 +56,34 @@ missing (`Unknown skill: kit-dev:work-step`) or seems out of date. `enabledPlugi
 `.claude/settings.json` doesn't install anything, and an enabled plugin that isn't
 installed for this project fails silently.
 
-1. Run `check-installs.sh --refresh` (next to this file) from the repo. It refreshes the
+1. Run `check-installs.sh` (next to this file) from the repo. It refreshes the
    catalog, then reports each enabled plugin as `ok`, `BEHIND`, `MISSING`,
    `MAIN-ONLY` (a worktree whose install is recorded only for the main checkout), or
-   `NO-CATALOG`, and prints the fix commands. Without `--refresh` it compares with the
-   cached catalog, which may be stale.
+   `NO-CATALOG`, and prints the fix commands. `--offline` skips the refresh and
+   compares with the cached catalog, which is usually what's stale: its `ok` reads
+   `ok (cache)`.
 2. The fix commands can reorder `.claude/settings.json`. Copy it to the scratchpad
    first, and if the parsed content is unchanged afterwards, copy it back (never
    `git checkout` it, which would also discard the user's uncommitted edits).
 3. Rerun the check until it exits 0, then tell the user to `/reload-plugins` in open
    sessions.
+
+## Apply a harvest report
+
+After a kit harvest PR merges, the user may bring its report: a status for each Kit
+candidates line it decided (`covered kit#<PR>`, `deferred`, or `declined`), listing
+lines in the older format by date and first words. On a branch, with the user's
+go-ahead:
+
+1. Give each older-format line the report names an ID: the next free number, which is
+   one more than the highest `KC-` in the section **now** (not when the report was
+   written), in the order the lines appear.
+2. Set each line's status, and shrink it to
+   `- KC-<n> [<status>] YYYY-MM-DD (<target>): <one-line summary>`, dropping the
+   Evidence part. Never delete a line: its ID would be reused.
+3. If two lines share an ID (two branches added one at once), give the later-dated one
+   the next free number, and tell the user.
+4. Replace the section's comment with the template's if it's the older one.
 
 ## Keep it short
 

@@ -102,14 +102,14 @@ catalog may not have it yet.
 
 ```sh
 claude plugin marketplace update agent-skills-kit
-bash "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/marketplaces/agent-skills-kit/plugins/kit-dev/skills/project-profile/check-installs.sh" --refresh
+bash "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/marketplaces/agent-skills-kit/plugins/kit-dev/skills/project-profile/check-installs.sh"
 ```
 
 It reads `enabledPlugins` (user, project, and local settings), the installs recorded
 for this repo's path (or for you at user scope), and the catalog, then prints each
-plugin's status with the commands that fix it. It doesn't install anything; only
-`--refresh` touches anything (the cached catalog). Two traps it
-works around:
+plugin's status with the commands that fix it. It doesn't install anything. The only
+thing it changes is the cached catalog, which it refreshes first (skip that with
+`--offline`, and its `ok` then reads `ok (cache)`). Two traps it works around:
 
 - `claude plugin update` can report "already at the latest version" for a plugin that
   isn't installed in this project at all. Install those instead.

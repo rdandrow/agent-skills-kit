@@ -3,13 +3,15 @@
 # whether each install is behind the marketplace catalog.
 #
 # Usage (from anywhere inside the repo, including a subdirectory):
-#   check-installs.sh            # compare with the locally cached catalog; changes nothing
-#   check-installs.sh --refresh  # first refresh that catalog from its source
+#   check-installs.sh            # refresh the cached catalog from its source
 #                                #   (claude plugin marketplace update), then compare
+#   check-installs.sh --offline  # compare with the cached catalog as it is; changes nothing
+#   (--refresh is accepted too: it's the default)
 #
-# Without --refresh, "ok" only means "matches the catalog as of its last refresh", and
-# a stale catalog is the usual reason repos fall behind. Use --refresh unless you're
-# offline.
+# The refresh is the default because the cached catalog is usually what's stale: one
+# check without it reported "ok" for 18 installs across four repos while every one was
+# several releases behind. With --offline, "ok" only means "matches the catalog as of
+# its last refresh", and the status column says so ("ok (cache)").
 #
 # It reads: the enabledPlugins in ~/.claude/settings.json, the repo's
 # .claude/settings.json, and .claude/settings.local.json (later ones win); the installs
@@ -22,11 +24,11 @@
 # behind (the output says what to run), 2 the check itself couldn't run.
 set -euo pipefail
 
-refresh=0
+refresh=1
 case "${1:-}" in
-	"") ;;
-	--refresh) refresh=1 ;;
-	*) echo "usage: check-installs.sh [--refresh]" >&2; exit 2 ;;
+	"" | --refresh) ;;
+	--offline) refresh=0 ;;
+	*) echo "usage: check-installs.sh [--offline]" >&2; exit 2 ;;
 esac
 
 command -v python3 >/dev/null || { echo "check-installs: needs python3" >&2; exit 2; }
@@ -37,7 +39,7 @@ common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev
 case "$common" in */.git) main=${common%/.git} ;; esac
 
 if [ $refresh -eq 1 ]; then
-	command -v claude >/dev/null || { echo "check-installs: --refresh needs the claude CLI" >&2; exit 2; }
+	command -v claude >/dev/null || { echo "check-installs: refreshing the catalog needs the claude CLI (or pass --offline to compare with the cached one)" >&2; exit 2; }
 	claude plugin marketplace update agent-skills-kit >&2 || { echo "check-installs: catalog refresh failed" >&2; exit 2; }
 fi
 
@@ -137,14 +139,15 @@ try:
                 status = "BEHIND"
                 fixes.append(f"claude plugin update {name}@{MARKET} --scope {scope}")
             else:
-                status = "ok"
+                status = "ok" if refreshed else "ok (cache)"
         rows.append((name, have, latest or "?", status))
 except (AttributeError, TypeError, KeyError) as e:
     bail(f"Claude Code's plugin files have an unexpected shape ({e}); check /plugin instead")
 
 print(f"Repo: {root}")
 print(f"Catalog: {catalog_dir} (refreshed {market.get('lastUpdated', 'unknown')}"
-      f"{', just now' if refreshed else ''}; auto-update {'on' if market.get('autoUpdate') else 'off'})")
+      f"{', just now' if refreshed else '; NOT refreshed now (--offline)'}; "
+      f"auto-update {'on' if market.get('autoUpdate') else 'off'})")
 print()
 print(f"{'plugin':<14} {'installed':<24} {'catalog':<9} status")
 for name, have, latest, status in rows:
@@ -154,7 +157,7 @@ if fixes:
     print()
     print("To fix, from the repo root:")
     if not refreshed:
-        print(f"  0. Refresh the catalog first (or rerun with --refresh): "
+        print(f"  0. Refresh the catalog first (or rerun without --offline): "
               f"claude plugin marketplace update {MARKET}")
     print("  1. Copy .claude/settings.json somewhere safe (installs can reorder it).")
     print("  2. Run:")
@@ -169,6 +172,6 @@ print()
 if refreshed:
     print("All enabled kit plugins are installed and match the freshly refreshed catalog.")
 else:
-    print("All enabled kit plugins match the cached catalog. That catalog may be stale;")
-    print("rerun with --refresh to compare with the latest release.")
+    print("All enabled kit plugins match the CACHED catalog, which may be stale (--offline);")
+    print("rerun without --offline to compare with the latest release.")
 PY
