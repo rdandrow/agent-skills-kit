@@ -7,38 +7,62 @@
 # The spec is mutate.sh's (plugins/kit-testing/skills/review-tests/mutate.sh): one
 # mutation per line, four TAB-separated fields, with paths relative to the repo root:
 #   scripts/harvest-scan.sh <TAB> <exact old text> <TAB> <new text> <TAB> scripts/tests/run.sh harvest-scan
+# A path that is absolute or contains ".." is refused: it could reach the real checkout.
+#
 # The copy holds every file git would publish (tracked, plus new files not ignored), so
 # uncommitted work is included and the gitignored local files are not. It's a git repo
-# of its own, with one commit. mutate.sh then
-# checks each old text occurs exactly once, runs each test command once unbroken (it
-# must pass), and applies, runs, and restores each mutation in the copy.
+# of its own, with one commit, made without the user's git config or hooks. mutate.sh
+# then checks each old text occurs exactly once, runs each test command once unbroken
+# (it must pass), applies, runs, and restores each mutation in the copy, and runs each
+# command once more at the end.
 #
-# A break the tests catch is "killed". "SURVIVED" means no case noticed it: add one. An
-# old text that isn't found stops the run before anything changes, so a mutation can't
-# silently do nothing (which a sed loop would allow).
+# mutate.sh's backups and logs go to a separate directory, outside the copy (so they
+# can't become files the tests scan), and are kept: the table's Log column points at
+# them. Delete that directory when you're done.
 #
-# --keep leaves the copy in place and prints its path. Without it, the copy is removed.
+# A break the tests catch is "killed". "SURVIVED" means no case noticed it: add one.
+# "killed?" means its log shows the code didn't parse or load, so the tests may never
+# have run: rewrite that break. An old text that isn't found stops the run before
+# anything changes, so a break can't silently do nothing (which a sed loop allows).
+#
+# --keep also leaves the copy in place and prints its path.
 # Exit: mutate.sh's: 0 every break caught, 1 something survived, 2 a bad spec or a test
-# that fails unbroken, 3 a restore failed.
+# that fails unbroken, 3 a restore failed or a test fails after the last restore.
 set -uo pipefail
 
+usage() { echo "usage: prove.sh <spec-file> [--keep]" >&2; exit 2; }
 keep=0 spec=""
 for arg in "$@"; do
 	case "$arg" in
 		--keep) keep=1 ;;
-		-*) echo "usage: prove.sh <spec-file> [--keep]" >&2; exit 2 ;;
-		*) [ -z "$spec" ] || { echo "usage: prove.sh <spec-file> [--keep]" >&2; exit 2; }; spec=$arg ;;
+		-*) usage ;;
+		*) [ -z "$spec" ] || usage; spec=$arg ;;
 	esac
 done
-[ -n "$spec" ] || { echo "usage: prove.sh <spec-file> [--keep]" >&2; exit 2; }
+[ -n "$spec" ] || usage
 [ -f "$spec" ] || { echo "✘ prove: no spec file $spec" >&2; exit 2; }
 spec=$(cd "$(dirname "$spec")" && pwd)/$(basename "$spec")
 
+# Every mutated file must be a relative path inside the copy.
+bad=0 n=0
+while IFS= read -r line || [ -n "$line" ]; do
+	n=$((n + 1))
+	case "$line" in '' | '#'*) continue ;; esac
+	f=${line%%$'\t'*}
+	case "$f" in
+		/* | ..* | */..* | *../*) echo "✘ prove: line $n: '$f' must be a path inside the repo, relative to its root" >&2; bad=1 ;;
+	esac
+done <"$spec"
+[ $bad -eq 0 ] || exit 2
+
+# The tests must run against the copy: an inherited KIT_ROOT would point them elsewhere.
+unset KIT_ROOT
 root=$(cd "$(dirname "$0")/../.." && pwd)
 mutate=$root/plugins/kit-testing/skills/review-tests/mutate.sh
 [ -x "$mutate" ] || { echo "✘ prove: can't find $mutate" >&2; exit 2; }
 
 copy=$(mktemp -d "${TMPDIR:-/tmp}/kit-prove.XXXXXX") || exit 2
+work=$(mktemp -d "${TMPDIR:-/tmp}/kit-prove-logs.XXXXXX") || exit 2
 [ $keep -eq 1 ] || trap 'rm -rf "$copy"' EXIT
 (cd "$root" && git ls-files -co --exclude-standard -z | tar --null -T - -cf -) | tar -xf - -C "$copy" \
 	|| { echo "✘ prove: couldn't copy the repo" >&2; exit 2; }
@@ -46,7 +70,15 @@ echo "Copy: $copy$([ $keep -eq 1 ] && echo ' (kept)')" >&2
 
 cd "$copy" || exit 2
 # A git repo of its own (one commit), so tests that ask git about the repo, or run
-# prove.sh again inside it, work there too.
-{ git init -q && git add -A && git -c user.name=prove -c user.email=prove@example.invalid commit -qm copy; } >/dev/null 2>&1 \
-	|| { echo "✘ prove: couldn't make the copy a git repo" >&2; exit 2; }
-"$mutate" "$spec" "$copy/.prove-work"
+# prove.sh again inside it, work there too. Without the user's config, hooks, or an
+# inherited GIT_DIR: a signing prompt or a commit hook must not stop it.
+{
+	env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+		git init -q &&
+	env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+		git add -A &&
+	env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
+		git -c user.name=prove -c user.email=prove@example.invalid -c core.hooksPath=/dev/null \
+		commit -qm copy
+} >/dev/null 2>&1 || { echo "✘ prove: couldn't make the copy a git repo" >&2; exit 2; }
+"$mutate" "$spec" "$work"

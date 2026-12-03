@@ -1,6 +1,6 @@
 ---
 name: kit-consistency-checker
-description: Read-only check of one agent-skills-kit branch for contradictions with files it didn't touch. Given a saved diff, it lists each rule, command, tool behavior, or step the diff adds or changes, searches every skill, agent, CLAUDE.md, the README, the profile, and the plan for the same topic, and reports each other place as agrees, contradicts, should cross-reference, or stale, quoting both sides. Use at CLAUDE.md "Before opening a PR" step 5 (search the other skills), before /code-review. It cannot edit files or run commands.
+description: Read-only check of one agent-skills-kit branch for contradictions with files it didn't touch. Given a saved diff, it lists each rule, command, tool behavior, or step the diff adds or changes, searches every skill, agent, CLAUDE.md, the README, the profile, and the plan for the same topic, and reports each other place as agrees, contradicts, should cross-reference, or stale, quoting both sides. Use at CLAUDE.md "Before opening a PR" step 5 (search the other skills), after /code-review's fixes, so the search covers them too. It cannot edit files or run commands.
 tools: Read, Grep, Glob
 ---
 

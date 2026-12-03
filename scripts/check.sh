@@ -61,7 +61,12 @@ for agent in plugins/*/agents/*.md .claude/agents/*.md; do
 		done
 	fi
 	for f in hooks mcpServers permissionMode initialPrompt; do
-		if grep -q "^$f:" <<<"$fm"; then err "$agent: '$f' is ignored for plugin agents; remove it"; fi
+		if grep -q "^$f:" <<<"$fm"; then
+			case "$agent" in
+				plugins/*) err "$agent: '$f' is ignored for plugin agents; remove it" ;;
+				*) err "$agent: '$f' could give this agent powers beyond reading; remove it (this repo's agents are read-only)" ;;
+			esac
+		fi
 	done
 	# Plugin agents run in consuming repos, so they must read the profile; this repo's
 	# own agents (.claude/agents/) work on the kit itself.

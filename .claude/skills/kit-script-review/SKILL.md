@@ -82,8 +82,15 @@ runs each test command once unbroken (it must pass), and applies, runs, and rest
 each break there with `mutate.sh`. A break whose old text isn't in the file stops the
 run before anything changes: a hand-written `sed` loop would let it do nothing and
 "pass". Break each behavior the change claims, plus each review finding you fixed.
-Every row must say `killed`; add a case for each `SURVIVED`. Put the table in the PR's
-test plan.
+Every row must say `killed`:
+
+- `SURVIVED`: no case noticed the break. Add one.
+- `killed?`: the log shows the code didn't parse or load (an unbalanced quote, a
+  syntax error), so no case may have run. Rewrite the break so the script still runs.
+
+The table's Log column points at logs prove.sh keeps (outside the copy); read one
+before trusting a kill, then delete the log directory. Put the table in the PR's test
+plan.
 
 ## When review finds a new trap
 
