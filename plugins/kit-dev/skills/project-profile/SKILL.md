@@ -61,9 +61,9 @@ installed for this project fails silently.
    `MAIN-ONLY` (a worktree whose install is recorded only for the main checkout), or
    `NO-CATALOG`, and prints the fix commands. `--offline` skips the refresh and
    compares with the cached catalog, which is usually what's stale: its `ok` reads
-   `ok (cache)`.
-2. The fix commands can reorder `.claude/settings.json`. Copy it to the scratchpad
-   first, and if the parsed content is unchanged afterwards, copy it back (never
+   `ok (cache)`. `--tsv` prints the same statuses as rows for a script to read.
+2. The fix commands can reorder `.claude/settings.json` (and `settings.local.json`,
+   if the repo has one). Copy them to the scratchpad first, and if the parsed content is unchanged afterwards, copy it back (never
    `git checkout` it, which would also discard the user's uncommitted edits).
 3. Rerun the check until it exits 0, then tell the user to `/reload-plugins` in open
    sessions.

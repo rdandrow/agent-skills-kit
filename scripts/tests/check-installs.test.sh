@@ -105,6 +105,29 @@ mv "$cfg/plugins/known_marketplaces.json" "$T/km.json"; echo '{}' >"$cfg/plugins
 t  "no marketplace entry: the add command, not just a failed refresh" 2 'claude plugin marketplace add rdandrow/agent-skills-kit' failing
 mv "$T/km.json" "$cfg/plugins/known_marketplaces.json"
 
+# --- --tsv, for scripts ------------------------------------------------------------------------
+fresh
+t  "--tsv: one row per plugin, behind with its action" 1 $'^kit-dev\t1\\.0\\.0\t1\\.1\\.0\tBEHIND\tupdate project\trefreshed$' check --tsv
+t  "--tsv: a current plugin's action is -"          1 $'^kit-ci\t2\\.0\\.0\t2\\.0\\.0\tok\t-\trefreshed$' check --tsv
+tsv_lines() { check --tsv | grep -vc $'\t' || true; }
+t  "--tsv: nothing on stdout but the rows"          0 '^0$'                    tsv_lines
+fresh
+t  "--tsv with --offline: status ok, the cache named apart" 0 $'^kit-dev\t1\\.0\\.0\t1\\.0\\.0\tok\t-\tcache$' check --offline --tsv
+cat >"$cfg/plugins/installed_plugins.json" <<JSON
+{"version": 2, "plugins": {"kit-dev@agent-skills-kit": [{"scope": "project", "projectPath": "$real_repo", "version": "1.0.0"}]}}
+JSON
+t  "--tsv: a missing plugin's action is install"    1 $'^kit-ci\t-\t2\\.0\\.0\tMISSING\tinstall\tcache$' check --offline --tsv
+installed 1.0.0 2.0.0
+# A linked worktree whose install is recorded only for the main checkout: a person
+# decides whether to install there, so no action.
+git -C "$repo" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m wt
+git -C "$repo" worktree add -q "$T/wt" -b wt-branch 2>/dev/null
+mkdir -p "$T/wt/.claude" && cp "$repo/.claude/settings.json" "$T/wt/.claude/"   # not committed in this fixture
+main_only() { (cd "$T/wt" && "$script" --offline --tsv); }
+t  "--tsv: main-checkout only gets no action"       1 $'^kit-dev\t-\t1\\.0\\.0\tMAIN-ONLY\t-\tcache$' main_only
+tsv_failed() { REFRESH_FAILS=1 "$script" --tsv; }
+t  "--tsv: a failed refresh still exits 2, and says so" 2 $'^kit-dev\t.*\trefresh-failed$' tsv_failed
+
 # --- arguments ----------------------------------------------------------------------------------
 t  "an unknown argument"                              2 'usage: check-installs.sh \[--offline\]' check --nope
 t  "--refresh and --offline together are refused"     2 'contradict each other' check --refresh --offline

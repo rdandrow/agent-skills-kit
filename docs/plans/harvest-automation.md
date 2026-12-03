@@ -1,7 +1,7 @@
 # Plan: a safer, less manual harvest loop
 
-Status: **Phases 1 and 2 done; reassessed 2026-12-02 (decision D8); building the
-revised Phases 3 to 5** in the order in section 6. The consuming repos are left alone
+Status: **Phases 1 to 3 done, and step 4.1; reassessed 2026-12-02 (decision D8);
+building the rest of Phases 4 and 5** in the order in section 6. The consuming repos are left alone
 until steps 3.1 and 4.1 land, then updated once (D9). Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
 completes it; add the PR number in a follow-up commit on the same branch once
 `gh pr create` returns it.
@@ -49,12 +49,16 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   numbers, or commit hashes in files, commits, or PRs. Scripts read repo paths from
   the gitignored `.harvest-sources`. Evidence is described as "a consuming repo".
 - **Never push, merge, or change repo settings without approval.** Scripts that
-  touch consuming repos create local branches and print what to do next.
+  change consuming repos' files create local branches or patches and print what to do
+  next (4.1 changes only their plugin installs, and only when the user says to run it).
 - **Never touch a branch someone is working on.** If a repo's checkout is on a
-  feature branch, work in a throwaway worktree from its base branch.
-- **Back up `.claude/settings.json` before any `claude plugin install|update` and
-  restore it afterwards** (the CLI can reorder it, and on a feature branch it would
-  add keys the branch doesn't have).
+  feature branch, work in a throwaway worktree from its base branch. One exception:
+  plugin installs (4.1) are recorded per project path, so they run in the checkout
+  itself; the next rule keeps its files as they were.
+- **Back up `.claude/settings.json` (and `settings.local.json`) before any `claude
+  plugin install|update` and restore their original bytes afterwards** (the CLI can
+  reorder them, and on a feature branch it would add keys the branch doesn't have).
+  If the CLI changed their content, save its version and report it.
 - **Scripts:** bash 3.2 compatible (macOS default), ShellCheck clean, fail closed,
   tested in a throwaway repo for each case they claim to handle, with the results in
   the PR's test plan.
@@ -190,8 +194,9 @@ how consuming repos do their own work; cloud automation (the source repos are lo
     scripts that need throwaway repos and remotes (`pre-push` with
     `install-hooks.sh`, `release-tags.sh`, and `check.sh` with the contract check);
     and `summarize-run.sh` on a small hand-made recording with no machine paths.
-  - Not covered yet: `harvest-scan.sh`, `run-evals.sh`, and the scripts shipped
-    inside skills (`mutate.sh`, `check-installs.sh`, `publish-shots.sh`).
+  - Not covered yet when 2.4 landed: `harvest-scan.sh`, `run-evals.sh`, and the
+    scripts shipped inside skills. Since then `mutate.sh`, `check-installs.sh`, and
+    `harvest-scan.sh` have cases; `run-evals.sh` and `publish-shots.sh` still don't.
   - The cases were never saved, so they are re-derived from the PR descriptions and
     the code. New script cases go into the suite from then on, not into PR text.
   - Done when: `check.sh` runs the suite; breaking each script in a scratch copy
@@ -247,17 +252,23 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   behavior change in kit-dev, so it gets script cases and a trial run.
   - Done when: with a stale cached catalog, the default run reports `BEHIND`;
     `--offline` reports against the cache and says so.
-- [ ] **4.1 `scripts/sync-installs.sh`, with the profile-drift report (4.2 folded in,
-  D8).** For each repo in `.harvest-sources`: back up `.claude/settings.json`; for
-  each enabled kit plugin, `claude plugin update` (or `install` if missing); restore
-  the backup; run `plugins/kit-dev/skills/project-profile/check-installs.sh` (reuse
-  it, don't copy it). Print one table of plugin × repo, plus each repo's profile
-  headings and line labels (on its base branch) that `template.md` has and it lacks,
-  or the reverse. Handle a checkout whose branch doesn't enable a plugin `main`
-  enables (report it as "enabled on the base branch only").
+- [x] **4.1 `scripts/sync-installs.sh`, with the profile-drift report (4.2 folded in,
+  D8).** For each repo in `.harvest-sources`, after one catalog refresh: back up
+  `.claude/settings.json` and `settings.local.json`; list each enabled kit plugin's
+  status with `plugins/kit-dev/skills/project-profile/check-installs.sh --tsv` (reused,
+  not copied); run `claude plugin update` (or `install` if missing) at project scope
+  from the repo's root; restore the settings files' original bytes; check again. A
+  plugin installed at user scope is reported once, for the user to update. Each repo
+  gets its own table, plus its profile headings and line labels (on its base branch)
+  that `template.md` has and it lacks, or the reverse, and an older Kit candidates
+  comment. A plugin `main` enables that the checkout's branch doesn't is reported as
+  "enabled on the base branch only".
   - Run under bash, not zsh (zsh doesn't word-split unquoted variables; this bit a
     hand-run loop).
-  - `--dry-run` prints what it would do and changes nothing.
+  - `--dry-run` prints what it would run and changes no repo and no install (it does
+    refresh the cached catalog, and fetch).
+  - It refuses to run while the kit's marketplace is registered from a local
+    directory: that would install a working tree everywhere.
   - Done when: in a scratch config dir (`CLAUDE_CONFIG_DIR`) with fake installs,
     behind, missing, and current plugins end as `ok`, settings files are
     byte-identical afterwards, and a scratch profile missing **Scoped runs** and with
@@ -303,9 +314,10 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 Done: 1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3 → 2.4, then the reassessment (D8).
 
-Then, after the reassessment: 3.1 → 4.0 → 3.2 → 3.3, which finishes Phase 3.
+Then, after the reassessment: 3.1 → 4.0 → 3.2 → 3.3, which finishes Phase 3, then 4.1.
 
-Next: **4.1 → update every source repo once (D9) → 4.3 → 5.1.** Phase 3 came before
+Next: **update every source repo once (D9, the user's call: `scripts/sync-installs.sh`)
+→ 4.3 → 5.1.** Phase 3 came before
 4.1 (changed 2026-12-02): the source repos stay on hold until the kit is further along
 (D9), so nothing waited on 4.1, and 4.3 reuses the candidate parser 3.2 built
 (`scripts/kit-candidates.sh`). 1.5 waits for its trigger.
@@ -330,3 +342,4 @@ Next: **4.1 → update every source repo once (D9) → 4.3 → 5.1.** Phase 3 ca
 | 2026-12-02 | 4.0 check-installs refreshes by default | kit#31 | Default refreshes, `--offline` labels `ok (cache)`, a failed refresh still reports against the cache and exits 2; 31 script cases, five breaks each caught; run for real in this repo: both ways reported `BEHIND` (kit-dev 0.5.1 vs 0.6.1) |
 | 2026-12-02 | 3.2 candidates in the scan | kit#32 | `scripts/kit-candidates.sh` (parse, diff) and a "Kit candidates to read" list in `harvest-scan.sh`; read all 38 real lines of the one repo with candidates; the tests found that a first-ever candidate would never have been listed (an awk empty-file bug) |
 | 2026-12-02 | 3.3 deferred-ideas ledger | kit#32 | `.harvest-ideas` (gitignored) with nine ideas: four from three personal-memory notes (then deleted), three deferred by the 2026-12-01 harvest, two the old plan named that had no note; the scan prints ideas that meet their bar. `harvest-scan.sh` and the parser get their first cases: 86, after two high reviews (every branch read against the union of harvested versions, remote HEAD skipped, ID clashes within and across branches, a squash-merge, patterns matched against candidate text only). Phase 3 complete |
+| 2026-12-02 | 4.1 sync-installs (with 4.2) | kit#34 | `scripts/sync-installs.sh`, `scripts/lib/repo.sh` (helpers shared with `harvest-scan.sh`), and `check-installs.sh --tsv` (kit-dev 0.8.0); 41 cases against a fake config dir and a stub CLI, plus 6 for `--tsv`, after a high review and the consistency agent (settings always restored, user-scope plugins reported once, a local marketplace refused, the after-check failing closed, prompts given no stdin). A dry run against the four source repos changed no repo: 18 updates listed, one plugin enabled on a base branch only, each profile's drift. The real run waits for the user (D9) |

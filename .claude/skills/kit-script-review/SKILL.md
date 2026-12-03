@@ -40,7 +40,11 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   Never print the normal green line.
 - **Validate inputs a later step trusts:** numbers (`bar: two` read as 0), regexes
   (`grep -E` exits 2 on a bad one: test it first), and every argument, not only `$1`.
-- **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up.
+- **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
+  unless the directory holds something the user may need afterwards (backups, logs a
+  report points to): then keep it, print its path, and say why in a comment.
+- **A prompt reads stdin.** A command run inside a `while read` loop inherits the
+  loop's input; give it `</dev/null` so a prompt fails instead of eating rows.
 
 ## 3. State leaking in
 
@@ -65,6 +69,11 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   matches the header line and proves nothing. Match the specific output.
 - **A case built on an edit that changed nothing proves nothing.** Check the edit took
   effect (`check.test.sh`'s `edit` helper does).
+- **"The first matching file" may belong to another run.** Directories a script keeps
+  pile up; read the path the run itself printed.
+- **A case function's exit code is its last command's.** A helper that ends with
+  `cat "$log"` or `echo` reports 0 whatever the script did. Keep the command whose
+  exit you're testing last, or capture its code.
 - **Cases encode a design, not just a bug.** When review changes the design, rewrite
   the cases rather than adjusting them to pass.
 
