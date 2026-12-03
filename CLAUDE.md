@@ -225,8 +225,21 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 
 ## Releasing
 
-- Bump `version` in the plugin's `plugin.json` for any change to that plugin (semver:
-  a renamed profile heading or a removed skill is a major change). `scripts/check.sh`
+- Bump `version` in the plugin's `plugin.json` for any change to that plugin. Choose
+  the level by what a consuming repo relies on (this list is the one place these rules
+  live; other skills point here):
+  - **patch:** wording, lessons, and fixes that don't change what a skill or script
+    asks for or returns.
+  - **minor:** a new skill or agent, a new profile template line, a new script, or a
+    change to a shipped script's flags, exit codes, or output that callers may read
+    (a new flag, a new status, a new exit code).
+  - **major:** a renamed or removed skill, agent, or profile heading or line, a removed
+    script or flag, or a change in what an existing flag, status, or exit code means.
+  - **A stack of PRs** bumps once per PR, from the version on its base: the second PR
+    of a stack starts from the first one's number. When a design changes in review,
+    re-check the level: a change that was minor can become a patch.
+
+  `scripts/check.sh`
   (it needs `jq`) fails when files under `plugins/<plugin>/` changed and the version
   didn't go up to a plain `MAJOR.MINOR.PATCH`. Locally it compares against the merge
   base with `origin/main` (uncommitted and untracked files included), so fetch first;
