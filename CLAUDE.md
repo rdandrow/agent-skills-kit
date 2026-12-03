@@ -261,13 +261,17 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 ## Harvesting from consuming repos
 
 Run the repo-local `harvest` skill (`.claude/skills/harvest/`) to bring lessons from
-consuming repos back into the kit. It relies on two gitignored local files:
+consuming repos back into the kit. It relies on gitignored local files:
 
 - `.harvest-sources`: which repos to scan, and when each was last harvested
 - `.forbidden-terms`: names that must never be published (read by
   `scripts/scan-terms.sh`; `#` starts a comment)
+- `.harvest-ideas`: kit changes waiting on evidence from more repos, which the scan
+  checks every time. Deferred ideas live here, not in personal memory.
 
-`scripts/harvest-scan.sh` does the read-only scan. **Never name a consuming repo** in
+`scripts/harvest-scan.sh` does the read-only scan, including each profile's new or
+changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that now
+meet their bar. **Never name a consuming repo** in
 commits, PRs, or files here.
 
 ## Developing against a real repo

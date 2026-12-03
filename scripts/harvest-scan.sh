@@ -21,6 +21,23 @@
 #   - whether the default branch has the change yet
 # It also lists uncommitted edits and stashes, which it reports but doesn't scan.
 #
+# When the profile changed, it also lists its Kit candidates lines that are new or
+# changed since the version the last harvest saw (scripts/kit-candidates.sh diff):
+# new lines, open lines whose lesson changed, duplicate IDs, and malformed lines.
+#
+# Deferred ideas: the gitignored .harvest-ideas file holds ideas the kit is waiting on
+# evidence for, one block each:
+#   [<name>]
+#   change: <the kit change it would make>
+#   bar: <how many repos must show it, e.g. 2>
+#   repos: <repos that have shown it so far, by folder name, space-separated>
+#   match: <an extended regex, case-insensitive, for candidate lines that show it>
+# After the sources, the scan prints each idea whose evidence now meets its bar: the
+# repos listed, plus every source with an open, deferred, or older-format candidate
+# line that matches. Lines starting with # are comments.
+#
+# Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR, HARVEST_IDEAS.
+#
 # The source repos are read-only apart from `git fetch` (no pruning). State is written
 # only under this repo's .harvest-state/.
 set -euo pipefail
@@ -34,8 +51,15 @@ case "${1:-}" in
 	*) echo "usage: $0 [--since <date> | --mark-harvested]" >&2; exit 2 ;;
 esac
 
-[ -f .harvest-sources ] || { echo "no .harvest-sources file (see .claude/skills/harvest/SKILL.md)" >&2; exit 1; }
-mkdir -p .harvest-state
+sources_file=${HARVEST_SOURCES:-.harvest-sources}
+state_dir=${HARVEST_STATE_DIR:-.harvest-state}
+ideas_file=${HARVEST_IDEAS:-.harvest-ideas}
+candidates=$PWD/scripts/kit-candidates.sh
+[ -f "$sources_file" ] || { echo "no $sources_file file (see .claude/skills/harvest/SKILL.md)" >&2; exit 1; }
+mkdir -p "$state_dir"
+work=$(mktemp -d "${TMPDIR:-/tmp}/harvest-scan.XXXXXX") || exit 1
+trap 'rm -rf "$work"' EXIT
+: >"$work/current.tsv"   # every source's current candidate lines, for the ideas check
 
 PATHS=(.claude/skills .claude/project-profile.md CLAUDE.md)
 
@@ -58,8 +82,8 @@ while read -r src since _; do
 	case "$src" in '' | '#'*) continue ;; esac
 	src="${src/#\~/$HOME}"
 	id=$(state_id "$src")
-	tips_file=".harvest-state/$id.tips"
-	pending_file=".harvest-state/$id.pending"
+	tips_file="$state_dir/$id.tips"
+	pending_file="$state_dir/$id.pending"
 
 	if [ "$mode" = mark ]; then
 		if [ -f "$pending_file" ]; then
@@ -122,7 +146,28 @@ while read -r src since _; do
 			echo "  $f$gone"
 			echo "      newest: $newest$merged"
 			echo "      diff from: ${base:-none (new since baseline)}"
+			if [ "$f" = .claude/project-profile.md ]; then
+				git -C "$src" show "$sha:$f" 2>/dev/null | "$candidates" parse >"$work/new.tsv"
+				if [ -n "$base" ]; then git -C "$src" show "$base:$f" 2>/dev/null | "$candidates" parse >"$work/old.tsv"; else : >"$work/old.tsv"; fi
+				"$candidates" diff "$work/old.tsv" "$work/new.tsv" >"$work/diff.tsv"
+				if [ -s "$work/diff.tsv" ]; then
+					echo "      Kit candidates to read ($(wc -l <"$work/diff.tsv" | tr -d ' ')):"
+					awk -F '\t' '{
+						id = ($2 == "-") ? "(no ID)" : $2
+						if ($1 == "BAD") { printf "        %-8s %s\n", "MALFORMED", substr($6, 1, 110); next }
+						if ($1 == "DUP") { printf "        %-8s %s: %s\n", "DUP-ID", id, $6; next }
+						st = ($3 == "-") ? "" : " [" $3 "]"
+						printf "        %-8s %s%s %s (%s): %s\n", $1, id, st, $4, $5, substr($6, 1, 80)
+					}' "$work/diff.tsv"
+				fi
+				sed "s#^#$(basename "$src")\t#" "$work/new.tsv" >>"$work/current.tsv"
+			fi
 		done <<<"$files"
+	fi
+	# The ideas check needs every source's candidates, changed or not.
+	if [ -n "$default" ] && ! grep -q "^$(basename "$src")	" "$work/current.tsv"; then
+		git -C "$src" show "$default:.claude/project-profile.md" 2>/dev/null | "$candidates" parse \
+			| sed "s#^#$(basename "$src")\t#" >>"$work/current.tsv" || true
 	fi
 
 	dirty=$(git -C "$src" status --short -- "${PATHS[@]}")
@@ -131,6 +176,40 @@ while read -r src since _; do
 	[ "$stashes" = 0 ] || echo "  stashes: $stashes (not scanned; check with: git -C $src stash list)"
 
 	git -C "$src" for-each-ref --format='%(objectname)' refs/heads refs/remotes | sort -u >"$pending_file"
-done < .harvest-sources
+done <"$sources_file"
 
-[ "$mode" = mark ] || echo "(saved this scan's branch tips as pending; run with --mark-harvested once the harvest PR is open)"
+[ "$mode" = mark ] && exit 0
+
+# Deferred ideas whose evidence now meets their bar.
+if [ -f "$ideas_file" ]; then
+	echo "################ deferred ideas ($ideas_file)"
+	awk -F '\t' -v cur="$work/current.tsv" '
+	BEGIN { IGNORECASE = 1 }
+	function check(   n, r, seen, list, k, line, f, name) {
+		if (idea == "") return
+		total++
+		if (bar == "" || match_re == "") { printf "  ⚠ [%s] needs both bar: and match: lines\n", idea; idea = ""; return }
+		n = 0; list = ""
+		split(repos, r, /[ \t,]+/)
+		for (k in r) if (r[k] != "" && !(r[k] in seen)) { seen[r[k]] = 1; n++; list = list " " r[k] }
+		while ((getline line < cur) > 0) {
+			split(line, f, "\t")
+			name = f[1]
+			if (f[2] == "BAD" || (f[2] == "KC" && f[4] != "open" && f[4] != "deferred")) continue
+			if (tolower(f[6] " " f[7]) ~ tolower(match_re) && !(name in seen)) { seen[name] = 1; n++; list = list " " name "(new)" }
+		}
+		close(cur)
+		if (n >= bar + 0) { met++; printf "  ✔ [%s] meets its bar: %d of %d repos:%s\n      %s\n", idea, n, bar, list, change }
+		idea = ""
+	}
+	/^[ \t]*#/ || /^[ \t]*$/ { next }
+	/^\[.*\][ \t]*$/ { check(); idea = $0; gsub(/^\[|\][ \t]*$/, "", idea); bar = ""; repos = ""; match_re = ""; change = ""; next }
+	/^change:/ { change = $0; sub(/^change:[ \t]*/, "", change); next }
+	/^bar:/ { bar = $0; sub(/^bar:[ \t]*/, "", bar); next }
+	/^repos:/ { repos = $0; sub(/^repos:[ \t]*/, "", repos); next }
+	/^match:/ { match_re = $0; sub(/^match:[ \t]*/, "", match_re); next }
+	{ printf "  ⚠ unreadable line: %s\n", $0 }
+	END { check(); printf "  %d of %d ideas meet their bar\n", met + 0, total + 0 }
+	' "$ideas_file"
+fi
+echo "(saved this scan's branch tips as pending; run with --mark-harvested once the harvest PR is open)"

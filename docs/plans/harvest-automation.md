@@ -214,7 +214,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   Minor kit-dev release (a template change).
   - Existing candidates get IDs during step 4.3's cleanup, not by hand.
   - Done when: the template, wrap-up, and harvest agree; `check.sh` still passes.
-- [ ] **3.2 `harvest-scan.sh` lists candidates (trimmed 2026-12-02, D8).** For each
+- [x] **3.2 `harvest-scan.sh` lists candidates (trimmed 2026-12-02, D8).** For each
   source, list the Kit candidates lines on its newest profile that are new or changed
   since the last harvest's tips: ID (or "no ID" for the old format), status, target,
   and the first words of the lesson. The file-diff output stays the main input: 3 of
@@ -224,7 +224,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   - Done when: a throwaway source repo with old-format, new-format, changed, shrunk,
     and unchanged lines produces the right list; malformed lines are listed, not
     dropped.
-- [ ] **3.3 Deferred-ideas ledger.** A gitignored `.harvest-ideas` file in the kit:
+- [x] **3.3 Deferred-ideas ledger.** A gitignored `.harvest-ideas` file in the kit:
   one idea per block with a name, the proposed kit change, the evidence bar, and the
   repos that have shown evidence so far. `harvest-scan.sh` prints ideas that now meet
   their bar. Move the deferred ideas out of personal memory into it: the quality-gates
@@ -303,10 +303,12 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 Done: 1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3 → 2.4, then the reassessment (D8).
 
-Next: **3.1 → 4.0 → 4.1 → update every source repo once (D9) → 4.3 → 3.3 → 3.2 →
-5.1.** 3.1 comes first because the repos should pick up the new candidate format in
-that one update, and 4.3 applies it. 4.0 and 4.1 come before the update because they
-are how it's done and checked. 1.5 waits for its trigger.
+Then, after the reassessment: 3.1 → 4.0 → 3.2 → 3.3, which finishes Phase 3.
+
+Next: **4.1 → update every source repo once (D9) → 4.3 → 5.1.** Phase 3 came before
+4.1 (changed 2026-12-02): the source repos stay on hold until the kit is further along
+(D9), so nothing waited on 4.1, and 4.3 reuses the candidate parser 3.2 built
+(`scripts/kit-candidates.sh`). 1.5 waits for its trigger.
 
 ## 7. Progress log
 
@@ -326,3 +328,5 @@ are how it's done and checked. 1.5 waits for its trigger.
 | 2026-12-02 | Reassessment (D8, D9) | kit#31 | Phase 3 to 5 revised from the first harvest with the Phase 2 process (kit#30): 4.0 added, 4.2 folded into 4.1, 4.3 simplified, 3.2 trimmed, 3.4 and 5.2 dropped, 1.5 deferred |
 | 2026-12-02 | 3.1 candidate IDs and status | kit#31 | Template comment, wrap-up, and harvest agree on `KC-<n> [status]`; a trial run of wrap-up wrote `KC-10 [open]` after a mixed old/new section whose highest ID was KC-9 (the edit itself was refused: headless runs can't edit `.claude/`) |
 | 2026-12-02 | 4.0 check-installs refreshes by default | kit#31 | Default refreshes, `--offline` labels `ok (cache)`, a failed refresh still reports against the cache and exits 2; 31 script cases, five breaks each caught; run for real in this repo: both ways reported `BEHIND` (kit-dev 0.5.1 vs 0.6.1) |
+| 2026-12-02 | 3.2 candidates in the scan | (pending) | `scripts/kit-candidates.sh` (parse, diff) and a "Kit candidates to read" list in `harvest-scan.sh`; read all 38 real lines of the one repo with candidates; the tests found that a first-ever candidate would never have been listed (an awk empty-file bug) |
+| 2026-12-02 | 3.3 deferred-ideas ledger | (pending) | `.harvest-ideas` (gitignored) with nine ideas: three moved from personal memory (whose notes were then deleted), two from the 2026-12-01 harvest, two the old plan listed that had no note; the scan prints ideas that meet their bar; `harvest-scan.sh` gets its first cases (52, with the parser's). Phase 3 complete |
