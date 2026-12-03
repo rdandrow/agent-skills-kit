@@ -203,10 +203,11 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   `template.md`'s comment:
   `- KC-<n> [<status>] YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <...>`.
   `<n>` counts up per repo and is never reused. Status is `open`, `covered kit#<PR>`,
-  `deferred`, or `declined` (the kit won't take it; it stays a project note). A line
-  that is no longer open shrinks to `KC-<n> [<status>] <date> (<target>): <summary>`
-  (no Evidence part) instead of being deleted, so its ID isn't reused. Two branches
-  can pick the same ID; the harvest reports it and the later line is renumbered.
+  `deferred`, or `declined` (the kit won't take it; it stays a project note). A
+  covered line shrinks to `KC-<n> [covered kit#<PR>] <date> (<target>): <summary>`
+  (no Evidence part); deferred and declined lines keep their evidence. No line is
+  deleted, so no ID is reused. Two branches can pick the same ID; the harvest reports
+  it and the repo renumbers the later line when it applies the report.
   `kit-dev:project-profile` gets **Apply a harvest report**, so applying a report has
   an owner before step 4.3 automates it. `kit-dev:wrap-up` writes
   the format and the `harvest` skill reads it and reports each line's new status.
@@ -219,7 +220,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   and the first words of the lesson. The file-diff output stays the main input: 3 of
   the 11 lessons in the first Phase 2 harvest came from a profile's Test section and a
   local skill, not from candidates.
-  - A decided line shrunk to its summary doesn't count as changed.
+  - A covered line shrunk to its summary doesn't count as changed.
   - Done when: a throwaway source repo with old-format, new-format, changed, shrunk,
     and unchanged lines produces the right list; malformed lines are listed, not
     dropped.
@@ -324,4 +325,4 @@ are how it's done and checked. 1.5 waits for its trigger.
 | 2026-12-01 | 2.4 script test suite | kit#29 | `scripts/tests/`: 213 cases in six files, run by `check.sh` (so the pre-push hook and CI); 23 deliberate breaks across the scripts, each caught. Phase 2 complete |
 | 2026-12-02 | Reassessment (D8, D9) | (pending) | Phase 3 to 5 revised from the first harvest with the Phase 2 process (kit#30): 4.0 added, 4.2 folded into 4.1, 4.3 simplified, 3.2 trimmed, 3.4 and 5.2 dropped, 1.5 deferred |
 | 2026-12-02 | 3.1 candidate IDs and status | (pending) | Template comment, wrap-up, and harvest agree on `KC-<n> [status]`; a trial run of wrap-up wrote `KC-10 [open]` after a mixed old/new section whose highest ID was KC-9 (the edit itself was refused: headless runs can't edit `.claude/`) |
-| 2026-12-02 | 4.0 check-installs refreshes by default | (pending) | Default refreshes, `--offline` labels `ok (cache)`; 22 script cases, three breaks each caught; run for real in this repo: both ways reported `BEHIND` (kit-dev 0.5.1 vs 0.6.1) |
+| 2026-12-02 | 4.0 check-installs refreshes by default | (pending) | Default refreshes, `--offline` labels `ok (cache)`, a failed refresh still reports against the cache and exits 2; 31 script cases, five breaks each caught; run for real in this repo: both ways reported `BEHIND` (kit-dev 0.5.1 vs 0.6.1) |

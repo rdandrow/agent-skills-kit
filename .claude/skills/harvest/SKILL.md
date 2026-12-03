@@ -77,13 +77,15 @@ someone already flagged as general. Each line is
   target skill) for the lesson before sorting it again, and report it as covered by
   that PR if so.
 - `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
-  harvest. Skip them unless their lesson changed. Shrinking a decided line to its
-  one-line summary isn't a change.
+  harvest: skip them. A correction arrives as a new open line naming the old ID
+  (`kit-dev:wrap-up` says so). Shrinking a covered line to its summary isn't a change.
 - **Read every source's `[deferred]` lines before sorting any source's open ones.** A
   deferred idea from one repo plus a matching open line from another meets the
   two-repo bar for a new skill.
 - Two lines with the same ID mean two branches added one at once: tell the user, and
-  have the report give the later-dated one the next free number.
+  name both in the report by date and first words. The repo renumbers the later one
+  when it applies the report, not you, so the number can't collide with a lesson
+  added in between.
 
 ## 3. Sort each change
 

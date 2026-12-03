@@ -1,6 +1,6 @@
 ---
 name: project-profile
-description: Create, fill in, or update this repo's .claude/project-profile.md, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Also checks that the kit plugins are installed and current for this repo. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, when kit skills are missing ("Unknown skill") or may be out of date, or after the project's commands, ports, or conventions change.
+description: Create, fill in, or update this repo's .claude/project-profile.md, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Also checks that the kit plugins are installed and current for this repo. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, when kit skills are missing ("Unknown skill") or may be out of date, after the project's commands, ports, or conventions change, or to apply a kit harvest's report to the Kit candidates ("apply the harvest report", "mark the kit candidates covered").
 ---
 
 Every kit skill holds a workflow; `.claude/project-profile.md` holds the facts that
@@ -78,11 +78,13 @@ go-ahead:
 1. Give each older-format line the report names an ID: the next free number, which is
    one more than the highest `KC-` in the section **now** (not when the report was
    written), in the order the lines appear.
-2. Set each line's status, and shrink it to
-   `- KC-<n> [<status>] YYYY-MM-DD (<target>): <one-line summary>`, dropping the
-   Evidence part. Never delete a line: its ID would be reused.
+2. Set each line's status. Shrink a **covered** line to
+   `- KC-<n> [covered kit#<PR>] YYYY-MM-DD (<target>): <one-line summary>`, dropping
+   the Evidence part; keep a deferred or declined line whole, since its evidence still
+   matters. Never delete a line: its ID would be reused.
 3. If two lines share an ID (two branches added one at once), give the later-dated one
-   the next free number, and tell the user.
+   the next free number now, and tell the user. The report names such lines by date
+   and first words, like older-format ones.
 4. Replace the section's comment with the template's if it's the older one.
 
 ## Keep it short

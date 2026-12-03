@@ -6,7 +6,12 @@
 # shellcheck source=scripts/tests/lib.sh
 . "$(dirname "$0")/lib.sh"
 script=$KIT/plugins/kit-dev/skills/project-profile/check-installs.sh
-command -v python3 >/dev/null || { echo "  ✘ these cases need python3"; exit 2; }
+# The script itself needs python3. Without it these cases are skipped locally (with
+# a warning) and fail in CI, like a missing tool in check.sh.
+if ! command -v python3 >/dev/null; then
+	if [ -n "${CI:-}" ]; then echo "  ✘ these cases need python3"; exit 2; fi
+	echo "  ⚠ skipped: these cases need python3"; exit 0
+fi
 
 cfg=$T/config
 catalog=$cfg/plugins/marketplaces/agent-skills-kit
@@ -84,10 +89,28 @@ t  "--offline works without the claude CLI"           0 'ok \(cache\)'          
 
 # --- when the refresh can't happen ---------------------------------------------------------------
 no_cli() { PATH=/usr/bin:/bin "$script"; }
-t  "no claude CLI: exit 2, pointing at --offline"     2 'needs the claude CLI \(or pass --offline' no_cli
+t  "no claude CLI: exit 2, saying why"                2 'refreshing the catalog needs the claude CLI' no_cli
+t  "…and still reporting, against the cache"          2 'kit-dev +1\.0\.0 \(project\) +1\.0\.0 +ok \(cache\)' no_cli
+t  "…pointing at --offline"                           2 'rerun with --offline' no_cli
 failing() { REFRESH_FAILS=1 "$script"; }
-t  "a failed refresh: exit 2, not a stale ok"         2 'catalog refresh failed' failing
+t  "a failed refresh: exit 2, not a stale ok"         2 'the catalog refresh failed' failing
+t  "…the header says it's the cached copy"            2 'the refresh just FAILED, so this is the cached copy' failing
+installed 1.0.0 1.0.0
+t  "…and something behind in the cache still exits 2" 2 'kit-ci .* BEHIND' failing
+installed 1.0.0 2.0.0
+echo '{"enabledPlugins": {"kit-dev@agent-skills-kit": false, "kit-ci@agent-skills-kit": false}}' >"$repo/.claude/settings.local.json"
+t  "no kit plugins enabled: a failed refresh doesn't matter" 0 'No agent-skills-kit plugins are enabled' failing
+rm -f "$repo/.claude/settings.local.json"
+mv "$cfg/plugins/known_marketplaces.json" "$T/km.json"; echo '{}' >"$cfg/plugins/known_marketplaces.json"
+t  "no marketplace entry: the add command, not just a failed refresh" 2 'claude plugin marketplace add rdandrow/agent-skills-kit' failing
+mv "$T/km.json" "$cfg/plugins/known_marketplaces.json"
+
+# --- arguments ----------------------------------------------------------------------------------
 t  "an unknown argument"                              2 'usage: check-installs.sh \[--offline\]' check --nope
+t  "--refresh and --offline together are refused"     2 'contradict each other' check --refresh --offline
+t  "…in either order"                                 2 'contradict each other' check --offline --refresh
+fresh
+t  "every argument is read: --offline twice is fine"  0 'ok \(cache\)'         check --offline --offline
 
 # --- the statuses it already had ---------------------------------------------------------------
 fresh

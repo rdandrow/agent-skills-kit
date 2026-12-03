@@ -21,15 +21,21 @@
 # of guessing.
 #
 # Exit: 0 every enabled plugin is installed and current, 1 something is missing or
-# behind (the output says what to run), 2 the check itself couldn't run.
+# behind (the output says what to run), 2 the check itself couldn't run, or the
+# catalog refresh failed (the report still prints, compared with the cache).
 set -euo pipefail
 
-refresh=1
-case "${1:-}" in
-	"" | --refresh) ;;
-	--offline) refresh=0 ;;
-	*) echo "usage: check-installs.sh [--offline]" >&2; exit 2 ;;
-esac
+refresh=1 asked=""
+for arg in "$@"; do
+	case "$arg" in
+		--refresh) want=1 ;;
+		--offline) want=0 ;;
+		*) echo "usage: check-installs.sh [--offline]" >&2; exit 2 ;;
+	esac
+	[ -z "$asked" ] || [ "$asked" = "$want" ] \
+		|| { echo "check-installs: --refresh and --offline contradict each other" >&2; exit 2; }
+	asked=$want refresh=$want
+done
 
 command -v python3 >/dev/null || { echo "check-installs: needs python3" >&2; exit 2; }
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "check-installs: run it inside a git repo" >&2; exit 2; }
@@ -38,15 +44,26 @@ main=$root
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
 case "$common" in */.git) main=${common%/.git} ;; esac
 
+# Refresh state passed to the report: on, off (--offline), or failed. A failed refresh
+# doesn't stop here: the report still runs (so "no kit plugins enabled" and "no local
+# catalog" get their own answers), labels what it compared as cached, and exits 2.
+state=off
 if [ $refresh -eq 1 ]; then
-	command -v claude >/dev/null || { echo "check-installs: refreshing the catalog needs the claude CLI (or pass --offline to compare with the cached one)" >&2; exit 2; }
-	claude plugin marketplace update agent-skills-kit >&2 || { echo "check-installs: catalog refresh failed" >&2; exit 2; }
+	state=on
+	if ! command -v claude >/dev/null; then
+		echo "check-installs: refreshing the catalog needs the claude CLI" >&2
+		state=failed
+	elif ! claude plugin marketplace update agent-skills-kit >&2; then
+		echo "check-installs: the catalog refresh failed (above)" >&2
+		state=failed
+	fi
 fi
 
-exec python3 - "$root" "$main" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$refresh" <<'PY'
+exec python3 - "$root" "$main" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" "$state" <<'PY'
 import json, os, sys
 
-root, main, config, refreshed = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] == "1"
+root, main, config, refresh_state = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+refreshed = refresh_state == "on"
 real = os.path.realpath
 MARKET = "agent-skills-kit"
 
@@ -145,13 +162,22 @@ except (AttributeError, TypeError, KeyError) as e:
     bail(f"Claude Code's plugin files have an unexpected shape ({e}); check /plugin instead")
 
 print(f"Repo: {root}")
-print(f"Catalog: {catalog_dir} (refreshed {market.get('lastUpdated', 'unknown')}"
-      f"{', just now' if refreshed else '; NOT refreshed now (--offline)'}; "
+note = {"on": ", just now", "off": "; NOT refreshed now (--offline)",
+        "failed": "; the refresh just FAILED, so this is the cached copy"}[refresh_state]
+print(f"Catalog: {catalog_dir} (refreshed {market.get('lastUpdated', 'unknown')}{note}; "
       f"auto-update {'on' if market.get('autoUpdate') else 'off'})")
 print()
 print(f"{'plugin':<14} {'installed':<24} {'catalog':<9} status")
 for name, have, latest, status in rows:
     print(f"{name:<14} {have:<24} {latest:<9} {status}")
+
+def failed_refresh():
+    if refresh_state == "failed":
+        print()
+        print("The catalog couldn't be refreshed, so these statuses come from the cached copy.")
+        print("Fix the refresh (network, the claude CLI), or rerun with --offline to accept")
+        print("a comparison with the cache.")
+        sys.exit(2)
 
 if fixes:
     print()
@@ -167,7 +193,9 @@ if fixes:
     print("     that isn't installed here; MISSING plugins need 'install'.)")
     print("  3. If settings.json's content is unchanged, copy the original back.")
     print("  4. Rerun this check, then /reload-plugins in open sessions.")
+    failed_refresh()
     sys.exit(1)
+failed_refresh()
 print()
 if refreshed:
     print("All enabled kit plugins are installed and match the freshly refreshed catalog.")

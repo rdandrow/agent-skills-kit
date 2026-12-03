@@ -92,7 +92,9 @@ How to write each entry:
   more evidence makes the line stronger. Don't change a line whose status isn't open;
   if the lesson came back, add a new line that points to the old ID.
 - **Fix wrong notes instead of adding to them.** If a lesson contradicts an existing
-  line, update that line.
+  line, update that line. The exception is a Kit candidate a harvest already decided
+  (any status but open): add a new open line that names the old ID and says what was
+  wrong, so the next harvest sees the correction.
 - **No secrets**, tokens, passwords, or real user data, anywhere.
 
 Edits to tracked files (profile, `CLAUDE.md`, skills) are changes like any other. Show
