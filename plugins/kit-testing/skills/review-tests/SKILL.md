@@ -1,11 +1,15 @@
 ---
 name: review-tests
-description: Decide whether a branch's tests (unit, feature, or e2e) can be trusted. Check that they assert intended behavior rather than whatever the code happens to do, prove each new or changed test can fail (manual mutation plus any mutation-testing tool), map coverage through refactors and deletions, catch flakiness, and spot traps that future content will spring. Use after /code-review on any branch that changes tests, before rewriting or deleting tests, and for test-suite audits.
+description: Review a branch's tests (unit, integration, or e2e) the way /code-review reviews code. Quick mode, before a commit or push, reads the diff and reports findings without running mutations - changed behavior with no test, tests left focused or skipped, no real assertion, expectations edited to match new output, hard waits, brittle locators. Full mode, before a PR, also proves each new or changed test can fail (mutation), maps coverage through refactors and deletions, and checks flakiness. Use when asked to "review my tests", "check the tests before I commit" or "before I push", "quick test review", after /code-review on any branch that changes tests, before rewriting or deleting tests, and for test-suite audits.
 ---
 
 `/code-review` reads code for bugs and linters enforce style. This review answers what
-neither can: **would these tests catch a real regression?** You have to run things;
-reading the diff isn't enough.
+neither can: **would these tests catch a real regression?** It has two depths:
+
+- **Quick mode**, before a commit or push: read the diff and report, in minutes. It
+  finds what reading can find (the section below).
+- **Full mode**, before the PR: sections 0 to 6. You have to run things; reading the
+  diff isn't enough to know a test can fail.
 
 Read the **Test**, **Branching**, and **Run** (for **Worktree setup**) sections of `.claude/project-profile.md` for the
 runners, single-test commands, test directories, mutation tool, and base branch. Load
@@ -14,6 +18,34 @@ If the profile is missing or those sections aren't filled in, use `kit-dev:proje
 
 Work in the scratchpad (`$SCRATCH` below). When you finish, `git status --short` must
 show only intended changes: no scratch specs, mutated sources, or stashes.
+
+## Quick mode (before a commit or push)
+
+1. **Scope:** exactly what's about to be committed or pushed.
+   - **A commit:** `git diff --cached` if anything is staged; otherwise
+     `git diff HEAD` (staged and unstaged: what a commit of this work will hold).
+   - **A push:** `git diff @{upstream}..HEAD`, or `git diff <base>...HEAD` when the
+     branch has no upstream (`<base>` from the profile's **Branching → Base branch**,
+     or the parent of a stacked branch). Uncommitted changes aren't pushed: leave
+     them out.
+
+   Save the diff to a file in the scratchpad (the coverage agent reads it there).
+   List the changed source files and the changed test files. If neither tests nor
+   behavior changed, say so and stop.
+2. **Go through `quick-checklist.md`** (next to this file) for every changed test,
+   and for every changed source file ask whether a test covers the change. Read the
+   repo's lint config too. A rule lint enforces is still a finding unless lint runs
+   before this commit or push (a pre-commit or pre-push hook): CI is too late for
+   quick mode's purpose. When it does, say "lint will catch this" instead.
+3. **Optionally run the changed test files once**, with the profile's **Test → Unit /
+   one test** command, or **Test → E2E** when that line shows how to run one spec:
+   a test that fails now is a blocker. Skip it when the run needs a slow build or
+   the profile gives no single-file form; say you skipped it, and don't guess one.
+4. **Report** with the format at the end of the checklist, most severe first. Quick
+   mode isn't a substitute for full mode: say what it didn't check. Who fixes:
+   when the user asked for the review, report and let them choose; when another
+   skill runs it on its own work in progress (`kit-dev:work-step`, if it's enabled),
+   that skill fixes the blockers before committing.
 
 ## 0. Scope
 

@@ -189,6 +189,8 @@ Seeds that may ever run against a real deployment must not fight the owner's dat
 ## 10. Before calling it done
 
 - Baseline green, plus one shuffled run of the DB tests.
+- `review-tests` in quick mode before committing, and in full mode after
+  `/code-review`.
 - Mutation checks for each new test (`review-tests` step 2): remove the scope filter,
   drop the constraint from the migration, remove the policy that blocks the write.
 - Leak check: no leftover test databases. Stop any server you started (`kit-dev:run-locally`

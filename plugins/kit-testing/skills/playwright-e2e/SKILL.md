@@ -160,4 +160,5 @@ and order.
 ## Before committing
 
 Run the profile's lint, types, unit, and e2e commands. For failures or flakiness, load
-`playwright-debug`. If tests changed, run `review-tests` after `/code-review`.
+`playwright-debug`. If tests changed, run `review-tests` in quick mode before committing, and in full
+mode after `/code-review`.
