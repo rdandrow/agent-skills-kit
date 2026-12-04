@@ -72,20 +72,28 @@ installed for this project fails silently.
 
 After a kit harvest PR merges, the user may bring its report: a status for each Kit
 candidates line it decided (`covered kit#<PR>`, `deferred`, or `declined`), listing
-lines in the older format by date and first words. On a branch, with the user's
-go-ahead:
+lines in the older format by date and first words. Apply it only with the user's
+go-ahead, on a branch.
 
-1. Give each older-format line the report names an ID: the next free number, which is
-   one more than the highest `KC-` in the section **now** (not when the report was
-   written), in the order the lines appear.
-2. Set each line's status. Shrink a **covered** line to
+**If it comes as a patch the kit made for this profile:** its first line names the
+commit it was made against. If the default branch has moved past that commit, a line
+added since could get the same ID as one the patch assigns: ask for a fresh patch
+instead. Otherwise check it applies (`git apply --check <patch>`), apply it, read the
+diff, and fill in the `TODO` lines it added (template lines this profile lacked).
+
+**By hand,** in this order (the same one the kit's patch uses):
+
+1. If two lines share an ID (two branches added one at once), give the later-dated one
+   the next free number (one more than the highest `KC-` in the section now), and tell
+   the user.
+2. Give every older-format line an ID the same way, in the order the lines appear: the
+   decided ones get their status, the rest `[open]`.
+3. Set each decided line's status. Shrink a **covered** line to
    `- KC-<n> [covered kit#<PR>] YYYY-MM-DD (<target>): <one-line summary>`, dropping
    the Evidence part; keep a deferred or declined line whole, since its evidence still
    matters. Never delete a line: its ID would be reused.
-3. If two lines share an ID (two branches added one at once), give the later-dated one
-   the next free number now, and tell the user. The report names such lines by date
-   and first words, like older-format ones.
-4. Replace the section's comment with the template's if it's the older one.
+4. Replace the section's comment with the template's if it's the older one, or add it
+   if there's none.
 
 ## Keep it short
 

@@ -19,8 +19,10 @@ This skill relies on gitignored local files:
 - `.harvest-sources`: one source repo per line, `<path> [<date>]`. The optional date
   only sets the starting point for that repo's first harvest. If the file is missing,
   ask the user which repos use the kit and create it.
-- `.harvest-state/`: written by the scan script. It records the branch tips each
-  harvest reviewed. Don't edit it by hand.
+- `.harvest-state/`: per source repo, under the id the scan gives it: the branch tips
+  each harvest reviewed (`.tips`, `.pending`: written by the scan script, never by
+  hand), this harvest's decisions (`.decisions`: you write it, section 6), and the
+  cleanup patch made from them (`.patch`: written by `scripts/harvest-cleanup.sh`).
 - `.forbidden-terms`: names that must never appear in anything published here. Every
   source repo's name, former names, and product names belong in it. Add any that are
   missing.
@@ -105,10 +107,9 @@ someone already flagged as general. Each line is
 - **Read every source's `[deferred]` lines before sorting any source's open ones.** A
   deferred idea from one repo plus a matching open line from another meets the
   two-repo bar for a new skill.
-- Two lines with the same ID mean two branches added one at once: tell the user, and
-  name both in the report by date and first words. The repo renumbers the later one
-  when it applies the report, not you, so the number can't collide with a lesson
-  added in between.
+- Two lines with the same ID mean two branches added one at once: tell the user. The
+  cleanup (section 6) gives the later-dated one the next free number in its patch. To
+  decide one of the pair, key the decision by that ID plus words only it has.
 
 ## 3. Sort each change
 
@@ -189,6 +190,27 @@ scripts/check.sh
 
   Don't edit the source repos yourself unless the user asks, and then do it on a branch
   in that repo.
+- **Write the same decisions down for each source**, in the gitignored
+  `.harvest-state/<repo id>.decisions` (the repo id is the file name `harvest-scan.sh`
+  uses for that repo's `.tips`). One line per decided line, TAB-separated:
+  `<KC-n, or the date of an older line> <TAB> <covered kit#<PR> | deferred | declined>
+  <TAB> <words from the line> <TAB> <one-line summary, for a covered line>`. Words are
+  required for an older line (they find it) and worth adding for an ID (they check
+  it's still the same line). Write `covered` without a number if the PR isn't open
+  yet, and pass `--pr` later. The format is in `scripts/harvest-cleanup.sh`'s header.
+  **The first time for a repo**, also record the older lines earlier harvests already
+  decided (search the kit's git log for their lessons): the cleanup gives every
+  undecided older line `[open]`, and an `[open]` line is sorted again at every
+  harvest.
+- **Once the PR merges**, run `scripts/harvest-cleanup.sh` (with `--pr <n>` if needed).
+  It writes a patch per source repo to `.harvest-state/` that applies those
+  decisions, gives older lines IDs, and adds the template lines the profile lacks,
+  checked against that repo's default branch. It never changes the repo's files (it
+  fetches, as the scan does). The patch's first line names the commit it was made
+  against: if the repo's default branch has moved on by the time it's applied, run
+  the cleanup again for a fresh one. Give the user each patch's path: they apply it there, on a branch (`git -C <repo> apply
+  <patch>`), or hand it to a session in that repo. A decision it couldn't apply (the
+  line changed since the harvest) is reported: settle it by hand.
 
 ## Report
 

@@ -72,6 +72,10 @@ To install for yourself only (every repo), use
 2. In this repo, the `harvest` skill (in `.claude/skills/`) scans the project repos
    across all branches for changes to local skills, profiles, and `CLAUDE.md`. It
    brings the general lessons back into the kit without project names, and opens a PR.
+3. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each project's
+   profile: the harvest's decision on each Kit candidates line (covered, deferred, or
+   declined), IDs for older lines, and any template lines the profile lacks. The
+   project applies it with `kit-dev:project-profile` (**Apply a harvest report**).
 
 ## Updating
 

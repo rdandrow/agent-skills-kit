@@ -19,6 +19,10 @@
 #    `kit-agents:codebase-auditor`), and every namespaced name points at a skill or
 #    agent that exists.
 # Fenced code blocks (``` or ~~~, indented or not) are skipped.
+#
+# The template's heading and label rules ("## Heading", "- **Label:**") are read the
+# same way by sync-installs.sh (headings_and_labels) and harvest-cleanup.sh
+# (structure()): change all three together.
 
 # `cur` is the skill being checked. finish_skill runs when the NEXT file starts, so
 # FILENAME would already name the wrong file.
