@@ -21,20 +21,31 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
 
 ## Quick mode (before a commit or push)
 
-1. **Scope:** what's about to be committed or pushed: `git diff --cached` for a
-   commit, `git diff <base>...HEAD` plus uncommitted changes for a push (`<base>` from
-   the profile's **Branching → Base branch**, or the parent of a stacked branch). List
-   the changed source files and the changed test files. If neither tests nor
+1. **Scope:** exactly what's about to be committed or pushed.
+   - **A commit:** `git diff --cached` if anything is staged; otherwise
+     `git diff HEAD` (staged and unstaged: what a commit of this work will hold).
+   - **A push:** `git diff @{upstream}..HEAD`, or `git diff <base>...HEAD` when the
+     branch has no upstream (`<base>` from the profile's **Branching → Base branch**,
+     or the parent of a stacked branch). Uncommitted changes aren't pushed: leave
+     them out.
+
+   Save the diff to a file in the scratchpad (the coverage agent reads it there).
+   List the changed source files and the changed test files. If neither tests nor
    behavior changed, say so and stop.
 2. **Go through `quick-checklist.md`** (next to this file) for every changed test,
    and for every changed source file ask whether a test covers the change. Read the
-   repo's lint config first: a rule the linter already enforces isn't a finding.
+   repo's lint config too. A rule lint enforces is still a finding unless lint runs
+   before this commit or push (a pre-commit or pre-push hook): CI is too late for
+   quick mode's purpose. When it does, say "lint will catch this" instead.
 3. **Optionally run the changed test files once**, with the profile's **Test → Unit /
-   one test** command (or **E2E** for a spec), when that's quick: a test that fails
-   now is a blocker. Skip it when the run needs a slow build; say you skipped it.
-4. **Report** with the format at the end of the checklist, most severe first. Don't
-   fix anything unless the user asks. Quick mode isn't a substitute for full mode:
-   say what it didn't check.
+   one test** command, or **Test → E2E** when that line shows how to run one spec:
+   a test that fails now is a blocker. Skip it when the run needs a slow build or
+   the profile gives no single-file form; say you skipped it, and don't guess one.
+4. **Report** with the format at the end of the checklist, most severe first. Quick
+   mode isn't a substitute for full mode: say what it didn't check. Who fixes:
+   when the user asked for the review, report and let them choose; when another
+   skill runs it on its own work in progress (`kit-dev:work-step`, if it's enabled),
+   that skill fixes the blockers before committing.
 
 ## 0. Scope
 
