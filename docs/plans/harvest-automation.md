@@ -1,14 +1,15 @@
 # Plan: a safer, less manual harvest loop
 
 Status: **done**, apart from 1.5, which waits for its trigger (D8). Reassessed
-2026-12-02 (decision D8). The consuming repos are left alone
-until the kit is further along, then updated once (D9; moved after 5.1 and the next
-harvest on 2026-12-03, so they're touched once). Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
+2026-12-02 (decision D8). The consuming repos were left alone while it was built;
+next they're brought current in one sitting, when the user starts it (D9): installs,
+then a harvest, then the cleanup patches. Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
 completes it; add the PR number in a follow-up commit on the same branch once
 `gh pr create` returns it.
 
-This plan is the source of work for the kit repo until it's done (see
-`.claude/project-profile.md` → **Plan**). Build it with `kit-dev:work-step`: one step
+This plan was the source of work for the kit repo until it was done (see
+`.claude/project-profile.md` → **Plan**, which now names no active plan; 1.5 stays
+here for its trigger). Build it with `kit-dev:work-step`: one step
 per PR unless a step says otherwise, following CLAUDE.md's **Before opening a PR**.
 
 ## 1. Why
@@ -294,6 +295,12 @@ how consuming repos do their own work; cloud automation (the source repos are lo
   `.claude/settings.json` runs a quick read-only summary: new Kit candidates waiting,
   ideas that meet their bar, repos behind on installs (from a refreshed catalog, or
   marked as cached). Keep it under a second or two: cache the last full scan.
+  - Built 2026-12-03 slightly differently: a count of agent-file commits since the
+    last harvest stands in for new Kit candidates (counting candidates takes the
+    scan's per-branch parse); only the ideas result is cached (`ideas.status`, from
+    the last scan); installs are read against the cached catalog, with its date, and
+    never called current for a repo that couldn't be checked. It takes under a
+    second, so no other cache was needed.
 - ~~**5.2 Scheduled local scan.**~~ Dropped 2026-12-02 (D8): nothing asks for a nudge
   outside sessions.
 
@@ -309,7 +316,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 | D6 | Keep each script's throwaway-repo cases as a runnable suite (`scripts/tests/`, run by `check.sh`)? Phase 1's ~125 cases exist only as counts in PR text, so the next change to those scripts re-creates them by hand or goes untested. | Yes, as a step before Phase 3, which adds more scripts | **Yes**, as step 2.4, before Phase 3 (2026-12-01) |
 | D7 | Run the forbidden-terms scan in CI too, from a repo secret holding the terms? Today a push from a clone without the hook installed is checked by nothing. | Yes, if the terms may live in GitHub's secret store; the job must not print matches | **Yes**, as step 1.5; the job prints file names only (2026-12-01) |
 | D8 | After Phases 1 and 2 and the first harvest that used them: what changes for Phases 3 to 5? | Evidence (2026-12-02): every install in every source repo was behind while `check-installs.sh` said `ok`; one repo holds all 38 Kit candidates, 5 with any status; 3 of 11 lessons came from outside candidates; checking against the tool changed 4 lessons, trial runs applied to 1 skill of 6, evals found nothing. So: add 4.0; fold 4.2 into 4.1; simplify 4.3 to a patch; trim 3.2; drop 3.4 and 5.2; defer 1.5; keep all of Phase 2 | **As recommended** (2026-12-02) |
-| D9 | Update the consuming repos' installs now? | Not needed to keep building: no step depends on them. Update once, after 3.1 and 4.1 land | **Leave them alone until then** (2026-12-02); on 2026-12-03, until after 5.1 and the next harvest, so the update and the cleanup patches come in one sitting |
+| D9 | Update the consuming repos' installs now? | Not needed to keep building: no step depends on them. Update once, after 3.1 and 4.1 land | **Leave them alone until then** (2026-12-02); on 2026-12-03, until the plan is done, then in one sitting the user starts: installs (`sync-installs.sh`), a harvest, and its cleanup patches |
 
 ## 6. Order
 
@@ -348,4 +355,4 @@ Next, outside the plan: **one sync session (D9, the user's call):
 | 2026-12-02 | 3.3 deferred-ideas ledger | kit#32 | `.harvest-ideas` (gitignored) with nine ideas: four from three personal-memory notes (then deleted), three deferred by the 2026-12-01 harvest, two the old plan named that had no note; the scan prints ideas that meet their bar. `harvest-scan.sh` and the parser get their first cases: 86, after two high reviews (every branch read against the union of harvested versions, remote HEAD skipped, ID clashes within and across branches, a squash-merge, patterns matched against candidate text only). Phase 3 complete |
 | 2026-12-02 | 4.1 sync-installs (with 4.2) | kit#34 | `scripts/sync-installs.sh`, `scripts/lib/repo.sh` (helpers shared with `harvest-scan.sh`), and `check-installs.sh --tsv` (kit-dev 0.8.0); 41 cases against a fake config dir and a stub CLI, plus 6 for `--tsv`, after a high review and the consistency agent (settings always restored, user-scope plugins reported once, a local marketplace refused, the after-check failing closed, prompts given no stdin). A dry run against the four source repos changed no repo: 18 updates listed, one plugin enabled on a base branch only, each profile's drift. The real run waits for the user (D9) |
 | 2026-12-03 | 4.3 cleanup patches | kit#35 | `scripts/harvest-cleanup.sh` turns the decisions file the harvest skill now writes into a patch per repo, made against its default branch and checked to apply in a scratch copy; never changes the repo. `kit-candidates.sh parse --lines` gives it line numbers. 52 cases after a high review and the consistency agent (the decisions file found by the scan's id, decisions already applied recognized, no stale patch after a failure, the user's git config kept out of the patch, a base-commit line, template order kept, and the scan no longer re-listing lines that only gained an ID). Trial on real data (read-only): the 2026-12-01 harvest's 15 decisions for one source repo all matched; 38 lines got IDs, two TODO template lines and the current comment added |
-| 2026-12-03 | 5.1 session-start status | (pending) | `scripts/kit-status.sh` (local data only, about 0.75 s on the four source repos) as a `SessionStart` hook on startup, JSON with `systemMessage` for the user and `additionalContext` for the session (per the hooks docs); `harvest-scan.sh` records the ideas that met their bar. 17 cases (and 2 for the ideas record); a headless session in this repo showed the hook fire and the session answer from its summary. The plan is done apart from 1.5 |
+| 2026-12-03 | 5.1 session-start status | (pending) | `scripts/kit-status.sh` (local data only, about 0.75 s on the four source repos) as a `SessionStart` hook on startup: `systemMessage` for the user, `additionalContext` for the session with no repo names (per the hooks docs); `harvest-scan.sh` records the ideas that met their bar; `AGENT_PATHS` and `valid_tips` shared in `scripts/lib/repo.sh`. 27 cases (and 2 for the ideas record) after a high review and the consistency agent; a headless session in this repo showed the hook fire and the session answer from its summary. The plan is done apart from 1.5; the profile names no active plan |

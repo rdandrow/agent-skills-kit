@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Helpers shared by the scripts that read the source repos in .harvest-sources
-# (harvest-scan.sh, sync-installs.sh). Source it; don't run it. Keep one copy of each
+# (harvest-scan.sh, sync-installs.sh, harvest-cleanup.sh, kit-status.sh). Source it;
+# don't run it. Keep one copy of each
 # helper here: two copies drift (one once lost a fallback the other had).
 # shellcheck shell=bash
 
@@ -21,4 +22,18 @@ default_branch() {
 	for b in origin/main origin/master main master; do
 		if git -C "$repo" rev-parse -q --verify "$b" >/dev/null; then echo "$b"; return; fi
 	done
+}
+
+# The agent files a harvest reads in each source repo.
+# shellcheck disable=SC2034  # used by the scripts that source this file
+AGENT_PATHS=(.claude/skills .claude/project-profile.md CLAUDE.md)
+
+# valid_tips <repo> <tips file>: the saved branch tips that still exist in the repo,
+# one per line (a re-clone or a deleted branch can drop some).
+valid_tips() {
+	local t
+	[ -s "$2" ] || return 0
+	while IFS= read -r t; do
+		git -C "$1" cat-file -e "$t^{commit}" 2>/dev/null && printf '%s\n' "$t"
+	done <"$2"
 }

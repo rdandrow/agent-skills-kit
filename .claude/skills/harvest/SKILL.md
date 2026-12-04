@@ -23,6 +23,8 @@ This skill relies on gitignored local files:
   each harvest reviewed (`.tips`, `.pending`: written by the scan script, never by
   hand), this harvest's decisions (`.decisions`: you write it, section 6), and the
   cleanup patch made from them (`.patch`: written by `scripts/harvest-cleanup.sh`).
+  Also `ideas.status`: the ideas that met their bar at the last scan, which the scan
+  writes for the session-start status.
 - `.forbidden-terms`: names that must never appear in anything published here. Every
   source repo's name, former names, and product names belong in it. Add any that are
   missing.

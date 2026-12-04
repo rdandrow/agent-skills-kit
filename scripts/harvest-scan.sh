@@ -69,12 +69,12 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/harvest-scan.XXXXXX") || exit 1
 trap 'rm -rf "$work"' EXIT
 : >"$work/current.tsv"   # every source's current candidate lines, for the ideas check
 
-PATHS=(.claude/skills .claude/project-profile.md CLAUDE.md)
-
-
-# state_id and default_branch: shared with sync-installs.sh.
+# state_id, default_branch, valid_tips, AGENT_PATHS: shared (scripts/lib/repo.sh).
 # shellcheck source=scripts/lib/repo.sh
 . scripts/lib/repo.sh
+PATHS=("${AGENT_PATHS[@]}")   # from scripts/lib/repo.sh, shared with kit-status.sh
+
+
 
 # show_parsed <rev> <path>: that version's Kit candidates, parsed; nothing if the
 # file doesn't exist there (deleted, renamed, or not yet created).
@@ -163,9 +163,7 @@ while read -r src since _; do
 		range=(--since="$since_override"); base_for=(--until="$since_override"); base_mode=until; label="$since_override (--since)"
 	elif [ -s "$tips_file" ]; then
 		old_tips=()
-		while IFS= read -r t; do
-			git -C "$src" cat-file -e "$t^{commit}" 2>/dev/null && old_tips+=("$t")
-		done <"$tips_file"
+		while IFS= read -r t; do old_tips+=("$t"); done < <(valid_tips "$src" "$tips_file")
 		if [ ${#old_tips[@]} -gt 0 ]; then
 			range=(--not "${old_tips[@]}"); base_for=("${old_tips[@]}"); base_mode=tips; label="last harvest (${#old_tips[@]} branch tips)"
 		fi
@@ -255,14 +253,14 @@ idea_check() { # uses: idea change bar repos pattern
 		n=$((n + 1)); list="$list $name(new)"
 	done < <(awk -F '\t' -v OFS='\t' '$3 == "OLD" || ($3 == "KC" && ($5 == "open" || $5 == "deferred")) { print $1, $2, $7 " " $8 }' "$work/current.tsv")
 	if [ "$n" -ge "$bar" ]; then
-		met=$((met + 1)) met_names="$met_names $idea"
+		met=$((met + 1)); met_names+=("$idea")
 		echo "  ✔ [$idea] meets its bar: $n of $bar repos:$list"
 		echo "      $change"
 	fi
 }
 if [ -f "$ideas_file" ]; then
 	echo "################ deferred ideas ($ideas_file)"
-	total=0 met=0 met_names="" idea="" change="" bar="" repos="" pattern=""
+	total=0 met=0 met_names=() idea="" change="" bar="" repos="" pattern=""
 	while IFS= read -r line || [ -n "$line" ]; do
 		case "$line" in
 			'' | '#'* | [[:space:]]'#'*) ;;
@@ -277,6 +275,10 @@ if [ -f "$ideas_file" ]; then
 	idea_check
 	echo "  $met of $total ideas meet their bar"
 	# For scripts/kit-status.sh (the session-start summary): when, and which.
-	{ echo "scanned $(date +%Y-%m-%d)"; for n in $met_names; do echo "met $n"; done; } >"$state_dir/ideas.status"
+	{
+		echo "scanned $(date +%Y-%m-%d)"
+		echo "total $total"
+		for n in ${met_names[@]+"${met_names[@]}"}; do echo "met $n"; done
+	} >"$state_dir/ideas.status"
 fi
 echo "(saved this scan's branch tips as pending; run with --mark-harvested once the harvest PR is open)"
