@@ -1,7 +1,7 @@
 # Plan: a safer, less manual harvest loop
 
-Status: **Phases 1 to 4 done; reassessed 2026-12-02 (decision D8); 5.1 left** (1.5
-waits for its trigger), in the order in section 6. The consuming repos are left alone
+Status: **done**, apart from 1.5, which waits for its trigger (D8). Reassessed
+2026-12-02 (decision D8). The consuming repos are left alone
 until the kit is further along, then updated once (D9; moved after 5.1 and the next
 harvest on 2026-12-03, so they're touched once). Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
 completes it; add the PR number in a follow-up commit on the same branch once
@@ -290,7 +290,7 @@ how consuming repos do their own work; cloud automation (the source repos are lo
 
 ### Phase 5: Cadence
 
-- [ ] **5.1 Session-start status in the kit repo.** A `SessionStart` hook in
+- [x] **5.1 Session-start status in the kit repo.** A `SessionStart` hook in
   `.claude/settings.json` runs a quick read-only summary: new Kit candidates waiting,
   ideas that meet their bar, repos behind on installs (from a refreshed catalog, or
   marked as cached). Keep it under a second or two: cache the last full scan.
@@ -317,8 +317,10 @@ Done: 1.1 → 1.4 → 1.2 → 1.3 → 2.1 → 2.2 → 2.3 → 2.4, then the reas
 
 Then, after the reassessment: 3.1 → 4.0 → 3.2 → 3.3, which finishes Phase 3, then 4.1.
 
-Next: **5.1, then one sync session (D9, the user's call): `scripts/sync-installs.sh`,
-plus the 4.3 patches from the next harvest.** 4.3 came before the update (changed
+Then 4.3 and 5.1, which finish the plan.
+
+Next, outside the plan: **one sync session (D9, the user's call):
+`scripts/sync-installs.sh`, then a harvest whose decisions feed the first 4.3 patches.** 4.3 came before the update (changed
 2026-12-03): it changes no repo, and doing it first means the repos are touched once. Phase 3 came before
 4.1 (changed 2026-12-02): the source repos stay on hold until the kit is further along
 (D9), so nothing waited on 4.1, and 4.3 reuses the candidate parser 3.2 built
@@ -346,3 +348,4 @@ plus the 4.3 patches from the next harvest.** 4.3 came before the update (change
 | 2026-12-02 | 3.3 deferred-ideas ledger | kit#32 | `.harvest-ideas` (gitignored) with nine ideas: four from three personal-memory notes (then deleted), three deferred by the 2026-12-01 harvest, two the old plan named that had no note; the scan prints ideas that meet their bar. `harvest-scan.sh` and the parser get their first cases: 86, after two high reviews (every branch read against the union of harvested versions, remote HEAD skipped, ID clashes within and across branches, a squash-merge, patterns matched against candidate text only). Phase 3 complete |
 | 2026-12-02 | 4.1 sync-installs (with 4.2) | kit#34 | `scripts/sync-installs.sh`, `scripts/lib/repo.sh` (helpers shared with `harvest-scan.sh`), and `check-installs.sh --tsv` (kit-dev 0.8.0); 41 cases against a fake config dir and a stub CLI, plus 6 for `--tsv`, after a high review and the consistency agent (settings always restored, user-scope plugins reported once, a local marketplace refused, the after-check failing closed, prompts given no stdin). A dry run against the four source repos changed no repo: 18 updates listed, one plugin enabled on a base branch only, each profile's drift. The real run waits for the user (D9) |
 | 2026-12-03 | 4.3 cleanup patches | kit#35 | `scripts/harvest-cleanup.sh` turns the decisions file the harvest skill now writes into a patch per repo, made against its default branch and checked to apply in a scratch copy; never changes the repo. `kit-candidates.sh parse --lines` gives it line numbers. 52 cases after a high review and the consistency agent (the decisions file found by the scan's id, decisions already applied recognized, no stale patch after a failure, the user's git config kept out of the patch, a base-commit line, template order kept, and the scan no longer re-listing lines that only gained an ID). Trial on real data (read-only): the 2026-12-01 harvest's 15 decisions for one source repo all matched; 38 lines got IDs, two TODO template lines and the current comment added |
+| 2026-12-03 | 5.1 session-start status | (pending) | `scripts/kit-status.sh` (local data only, about 0.75 s on the four source repos) as a `SessionStart` hook on startup, JSON with `systemMessage` for the user and `additionalContext` for the session (per the hooks docs); `harvest-scan.sh` records the ideas that met their bar. 17 cases (and 2 for the ideas record); a headless session in this repo showed the hook fire and the session answer from its summary. The plan is done apart from 1.5 |

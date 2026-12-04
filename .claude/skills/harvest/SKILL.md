@@ -32,6 +32,11 @@ This skill relies on gitignored local files:
 
 ## 1. Scan
 
+A session in this repo starts with a short status from `scripts/kit-status.sh`: which
+source repos have agent-file commits since the last harvest, which deferred ideas met
+their bar at the last scan, and how many installs are behind. It reads local refs
+only; the scan below fetches.
+
 ```sh
 scripts/harvest-scan.sh                    # everything not reviewed by an earlier harvest
 scripts/harvest-scan.sh --since <date>     # or a fixed window, ignoring saved state

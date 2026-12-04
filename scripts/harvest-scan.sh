@@ -41,6 +41,9 @@
 # are comments. An idea with a bar that isn't a whole number, or a pattern grep
 # rejects, is flagged and never counted as met.
 #
+# It records which ideas met their bar in .harvest-state/ideas.status, for
+# scripts/kit-status.sh.
+#
 # Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR, HARVEST_IDEAS.
 #
 # The source repos are read-only apart from `git fetch` (no pruning). State is written
@@ -252,14 +255,14 @@ idea_check() { # uses: idea change bar repos pattern
 		n=$((n + 1)); list="$list $name(new)"
 	done < <(awk -F '\t' -v OFS='\t' '$3 == "OLD" || ($3 == "KC" && ($5 == "open" || $5 == "deferred")) { print $1, $2, $7 " " $8 }' "$work/current.tsv")
 	if [ "$n" -ge "$bar" ]; then
-		met=$((met + 1))
+		met=$((met + 1)) met_names="$met_names $idea"
 		echo "  ✔ [$idea] meets its bar: $n of $bar repos:$list"
 		echo "      $change"
 	fi
 }
 if [ -f "$ideas_file" ]; then
 	echo "################ deferred ideas ($ideas_file)"
-	total=0 met=0 idea="" change="" bar="" repos="" pattern=""
+	total=0 met=0 met_names="" idea="" change="" bar="" repos="" pattern=""
 	while IFS= read -r line || [ -n "$line" ]; do
 		case "$line" in
 			'' | '#'* | [[:space:]]'#'*) ;;
@@ -273,5 +276,7 @@ if [ -f "$ideas_file" ]; then
 	done <"$ideas_file"
 	idea_check
 	echo "  $met of $total ideas meet their bar"
+	# For scripts/kit-status.sh (the session-start summary): when, and which.
+	{ echo "scanned $(date +%Y-%m-%d)"; for n in $met_names; do echo "met $n"; done; } >"$state_dir/ideas.status"
 fi
 echo "(saved this scan's branch tips as pending; run with --mark-harvested once the harvest PR is open)"

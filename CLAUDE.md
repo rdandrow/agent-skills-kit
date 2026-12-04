@@ -300,7 +300,11 @@ consuming repos back into the kit. It relies on gitignored local files:
 
 `scripts/harvest-scan.sh` does the read-only scan, including each profile's new or
 changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that now
-meet their bar. After a harvest merges, `scripts/harvest-cleanup.sh` turns the
+meet their bar. `scripts/kit-status.sh` prints a short summary of the same loop from
+local data (agent-file commits since the last harvest, ideas that met their bar,
+installs behind); `.claude/settings.json` runs it when a session starts here, and it
+prints nothing on a clone without `.harvest-sources`. After a harvest merges,
+`scripts/harvest-cleanup.sh` turns the
 decisions the harvest wrote (`.harvest-state/<repo id>.decisions`) into a patch per
 repo for the user to apply; it never changes the repos' files. **Never name a consuming repo** in
 commits, PRs, or files here.
