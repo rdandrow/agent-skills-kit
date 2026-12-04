@@ -106,6 +106,11 @@ Change it on purpose and call it out in the PR. Never delete a test just to get 
 
 ## 6. Review before pushing
 
+Before committing, if the change adds or changes tests or behavior, run
+`kit-testing:review-tests` in **quick mode** (if it's enabled) on what you're about to
+commit, and fix its blockers first: a test left focused, a behavior with no test, a
+hard wait are cheaper to catch now than in review.
+
 Commit locally, then run `/code-review` on the branch (Skill tool,
 `skill: "code-review"`, `args: "high <base>...HEAD"`; use `medium` for docs- or
 config-only changes). Never use `max` or `ultra` unless the user asks, because they
@@ -113,8 +118,8 @@ are the costly multi-agent levels.
 
 - Fix confirmed findings in follow-up commits and re-run the baseline.
 - Rejecting a finding is fine. Say why in the PR.
-- If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) next and include its
-  report in the PR.
+- If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
+  **full mode** next, and include its report in the PR.
 
 ## 7. Commit and PR
 
