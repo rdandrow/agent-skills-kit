@@ -27,8 +27,8 @@ tooling quirks) in its own `.claude/project-profile.md`.
   repos and made-up term lists. `prove.sh` shows the cases can fail.
 - `.claude/agents/`, `.claude/skills/`: this repo's own review aids and the `harvest`
   skill, not published. `check.sh` holds these agents to the same read-only rule.
-- `docs/plans/`: multi-PR plans for the kit itself. The active one is the profile's
-  **Plan → Source of work**. Like everything here, plans are public: no consuming-repo
+- `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
+  work** says which one is active, if any. Like everything here, plans are public: no consuming-repo
   names.
 
 ## Rules for kit skills
@@ -218,7 +218,9 @@ section.
 ## Using the kit on itself
 
 `.claude/settings.json` declares this repo's own marketplace from GitHub and enables
-`kit-dev` and `kit-ci`. A GitHub source with no ref tracks `main`, so this repo runs the
+`kit-dev` and `kit-ci`. It also holds this repo's two hooks: the PR-text scan
+(**Before opening a PR**, step 7) and the session-start harvest status
+(**Harvesting from consuming repos**). A GitHub source with no ref tracks `main`, so this repo runs the
 kit **as merged**, not the working tree and not a release tag, and only once the
 plugin's version is bumped: an unbumped change on `main` doesn't reach this repo either. Those skills read
 `.claude/project-profile.md`, the kit's own profile.
@@ -296,11 +298,17 @@ consuming repos back into the kit. It relies on gitignored local files:
   checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
-  patch made from them.
+  patch made from them; and `ideas.status`, the ideas that met their bar at the last
+  scan (the scan writes it, for the session-start status).
 
 `scripts/harvest-scan.sh` does the read-only scan, including each profile's new or
 changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that now
-meet their bar. After a harvest merges, `scripts/harvest-cleanup.sh` turns the
+meet their bar. `scripts/kit-status.sh` prints a short summary of the same loop from
+local data (agent-file commits since the last harvest, ideas that met their bar,
+installs behind); `.claude/settings.json` runs it when a session starts here (not
+after `/clear`), and it prints nothing on a clone without `.harvest-sources` (a linked
+worktree reads the main clone's). The session's copy names no source repo. After a harvest merges,
+`scripts/harvest-cleanup.sh` turns the
 decisions the harvest wrote (`.harvest-state/<repo id>.decisions`) into a patch per
 repo for the user to apply; it never changes the repos' files. **Never name a consuming repo** in
 commits, PRs, or files here.

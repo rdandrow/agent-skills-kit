@@ -199,6 +199,9 @@ candidates beta '- KC-1 [open] 2026-12-04 (new): an Authorisation Matrix for eve
 t  "a matching line in a second repo meets the bar" 0 '\[authz-matrix\] meets its bar: 2 of 2 repos: alpha beta\(new\)' run
 t  "…with the change it would make"                 0 'a skill for authorizat?ion matrices' run
 t  "…and the count"                                 0 '1 of 2 ideas meet their bar'       run
+recorded() { run >/dev/null; cat "$HARVEST_STATE_DIR/ideas.status"; }
+t  "the ideas that met their bar are recorded for kit-status.sh" 0 '^met authz-matrix$' recorded
+t  "…with the scan's date"                          0 '^scanned [0-9]{4}-[0-9]{2}-[0-9]{2}$' recorded
 candidates beta '- KC-1 [declined] 2026-12-04 (new): an authorization matrix.'
 t  "a declined line isn't evidence"                 0 '0 of 2 ideas meet their bar'       run
 candidates beta '- KC-1 [deferred] 2026-12-04 (new): an authorization matrix.'

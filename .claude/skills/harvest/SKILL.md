@@ -23,6 +23,8 @@ This skill relies on gitignored local files:
   each harvest reviewed (`.tips`, `.pending`: written by the scan script, never by
   hand), this harvest's decisions (`.decisions`: you write it, section 6), and the
   cleanup patch made from them (`.patch`: written by `scripts/harvest-cleanup.sh`).
+  Also `ideas.status`: the ideas that met their bar at the last scan, which the scan
+  writes for the session-start status.
 - `.forbidden-terms`: names that must never appear in anything published here. Every
   source repo's name, former names, and product names belong in it. Add any that are
   missing.
@@ -31,6 +33,11 @@ This skill relies on gitignored local files:
   published.
 
 ## 1. Scan
+
+A session in this repo starts with a short status from `scripts/kit-status.sh`: which
+source repos have agent-file commits since the last harvest, which deferred ideas met
+their bar at the last scan, and how many installs are behind. It reads local refs
+only; the scan below fetches.
 
 ```sh
 scripts/harvest-scan.sh                    # everything not reviewed by an earlier harvest
