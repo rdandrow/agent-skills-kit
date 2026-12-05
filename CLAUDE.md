@@ -63,9 +63,9 @@ Every skill here becomes instructions for every repo that enables the kit, so a 
 here spreads. Each PR needs the following, in this order.
 
 **Once per clone:** run `scripts/install-hooks.sh`. Its pre-push hook scans every
-commit the remote doesn't have yet (messages, authors, file names, and added lines)
-for `.forbidden-terms`, then runs `scripts/check.sh` on the pushed commit, and refuses
-the push on any failure. Never bypass it with `git push --no-verify`: fix the commit
+commit not on that remote's tracking refs (messages, authors and committers, file
+names, and added lines) for `.forbidden-terms`, then runs `scripts/check.sh` on the
+pushed commit, and refuses the push on any failure. Never bypass it with `git push --no-verify`: fix the commit
 instead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs

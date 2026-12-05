@@ -85,6 +85,13 @@ git push -q --no-verify mirror main >/dev/null 2>&1
 t "a commit only another remote has is still scanned" 1 'commit [0-9a-f]{12}:.*fix for acme-shop' git push origin main
 undo
 
+# A push to a URL. The history holds a commit that added a term and a later one that
+# removed it (above), both on origin: scanning from the root would refuse every push.
+t "a push to a configured remote's URL uses that remote's refs" 0 'pre-push: 0 commit\(s\) scanned' git push "$remote" HEAD:refs/heads/by-url
+git push -q origin --delete by-url >/dev/null 2>&1
+git init -q --bare "$T/elsewhere.git"
+t "a push to a URL no remote has skips what any remote has, and says so" 0 'no remote is configured for .*elsewhere\.git' git push "$T/elsewhere.git" HEAD:refs/heads/main
+
 # --- refs -----------------------------------------------------------------------------------
 git switch -q -c feature/acme-shop-fix
 t "a term in a branch name is refused"          1 'ref name refs/heads/feature/acme-shop-fix' git push origin feature/acme-shop-fix
