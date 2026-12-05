@@ -31,7 +31,7 @@ shared configs live, the package naming scope, and a reference package to copy. 
 - **Unit / one test:** <!-- full suite, and how to run a single file or name -->
 - **Scoped runs:** <!-- monorepos: every gate for one package, and for changed packages only; the task runner's continue / no-cache flags; "n/a" for a single package -->
 - **E2E:** <!-- command, what it serves against, port -->
-- **Types / lint / format:** <!-- each command, check-only variants -->
+- **Types / lint / format:** <!-- each command, check-only variants; the level or rule set, and any baseline or suppressions file (which may only shrink) -->
 - **Generated code:** <!-- what's generated and gitignored (route types, API clients), and the ONE script both the local build and CI run to generate it; "n/a" if none -->
 - **Mutation testing:** <!-- e.g. Infection, Stryker, and how its coverage driver is installed (PCOV, Xdebug) if it needs one; "n/a" if none -->
 - **Test locations:** <!-- dirs for unit, feature, e2e, fixtures -->

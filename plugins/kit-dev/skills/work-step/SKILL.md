@@ -98,7 +98,9 @@ conventions skill that the profile's **Conventions skill** line points to, or in
 `CLAUDE.md` if that line is "n/a". Never write it into the profile field itself.
 
 When a fix contradicts an existing test, that test is probably encoding the bug.
-Change it on purpose and call it out in the PR. Never delete a test just to get green.
+Change it on purpose and call it out in the PR. Never delete a test just to get green,
+and never silence a lint or type error to get there (an inline suppression, a baseline
+entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
 
 ## 5. Verify, including that the tests can fail
 

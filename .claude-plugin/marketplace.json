@@ -23,7 +23,7 @@
     {
       "name": "kit-ci",
       "source": "./plugins/kit-ci",
-      "description": "CI and maintenance: GitHub Actions, watching PR checks, Lighthouse CI, dependency upgrades."
+      "description": "CI and maintenance: GitHub Actions, watching PR checks, Lighthouse CI, dependency upgrades, quality gates."
     },
     {
       "name": "kit-agents",
