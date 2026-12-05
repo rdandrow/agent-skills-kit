@@ -21,8 +21,11 @@ typescript-eslint 8.74, TypeScript 6.0, PHPStan 2.4, and mypy 2.4.
 
 ## 1. Measure before choosing
 
-Run the candidate config or level over the whole repo, **without committing it**, and
-count what it reports, by rule (ESLint `--format json`, PHPStan `--error-format=json`,
+Run the candidate config or level over the whole repo **from a separate file or flag**,
+leaving the committed config untouched (ESLint `-c <file>`, PHPStan `-c <file>` or
+`--level <n>`, mypy `--config-file <file>`; scratch configs in the scratchpad). Never
+edit the real config to measure and `git checkout --` it back: that also throws away
+other uncommitted edits. Count what it reports, by rule (ESLint `--format json`, PHPStan `--error-format=json`,
 mypy's `[code]` suffixes). Report:
 
 - the total, the rules with the most hits, and the files with the most
@@ -35,8 +38,11 @@ A rule that's mostly noise here is worth leaving off; say so with the count.
 ## 2. Prove the new rules bite
 
 Before relying on a gate, show it fails on the problem it's for. Write a scratch file
-with the violation the change is meant to catch, run the checker with the old config
-and the new one, and record both counts. Then delete the file. In one repo, a scratch
+with the violation the change is meant to catch, **where the checker's project covers
+it** (next to real source, not at the repo root), run the checker with the old config
+and the new one, and record the count **for the target rule** in each. Then delete the
+file. A total can mislead: a type-aware linter reports a file outside its project as a
+parsing error, so "0 → 1" can mean the rule never ran. In one repo, a scratch
 floating promise (an unawaited `close()`) gave 0 errors under the old lint config and
 4 under type-aware rules; that pair of numbers went into the PR.
 
@@ -55,7 +61,7 @@ so only new code has to pass, and make sure the baseline can only shrink:
 |---|---|---|
 | ESLint (bulk suppressions) | `--suppress-all` (or `--suppress-rule <rule>`) writes `eslint-suppressions.json`, counts per file and rule | a file's count for a rule goes up (exit 1); a suppression is left over after its violation is fixed (exit 2) until `--prune-suppressions` removes it |
 | PHPStan / Larastan | `--generate-baseline` writes `phpstan-baseline.neon`; include it from the config | a new occurrence of a baselined error appears, or an entry no longer matches ("Ignored error pattern … was not matched in reported errors") |
-| mypy | no file: turn `strict` on globally and relax it per module (`[mypy-legacy.*]` with the flags it can't meet yet) | any module not on the list falls short; shrink the list one module at a time |
+| mypy | no file: turn `strict` on globally and relax it per module with the flags it can't meet yet (`[mypy-legacy.*]` in `mypy.ini`; `[[tool.mypy.overrides]]` with `module = "legacy.*"` in `pyproject.toml`) | any module not on the list falls short; shrink the list one module at a time |
 | TypeScript | none: fix everything, or enable the stricter flags per project (`tsconfig` per package) | |
 
 - **Never pass the opt-out in CI** (`--pass-on-unpruned-suppressions`, PHPStan's
@@ -66,7 +72,8 @@ so only new code has to pass, and make sure the baseline can only shrink:
   named in the PR, never a side effect of `--generate-baseline` or `--suppress-all`.
 - **TypeScript 6 turns `strict` on by default.** A tsconfig without `"strict"` gets
   every strict check after an upgrade from 5.x. Decide on purpose: fix, or set
-  `"strict": false` and record it as a hold.
+  `"strict": false` and record it on the profile's **Types / lint / format** line,
+  with the condition for turning it back on.
 
 ## 4. Auto-fixes change code
 
@@ -100,7 +107,8 @@ Each one names the rule, covers one line, and says why:
   error is gone.
 
 **Adding a suppression or a baseline entry to get a check green weakens the gate.**
-Fix the code. If the fix isn't possible now, ask the user and record the reason.
+Fix the code. If the fix isn't possible now, ask the user, and put the reason in a
+comment beside the suppression or config change and in the PR.
 Checkers say the same: PHPStan 2.4 prints, in its own output, that agents must not add
 ignore comments or baseline entries to suppress an error.
 
@@ -119,17 +127,24 @@ A formatter's first run touches most files. Follow `kit-dev:work-step` step 7's 
 for formatting-only changes (if it's enabled): its own commit (its own PR when the
 repo squash-merges), listed in `.git-blame-ignore-revs` by the hash that lands on the
 base branch, with files that must stay as shipped excluded. Check that the formatter's
-plugins don't change behavior (import sorting plugins remove imports).
+plugins don't change behavior: organize-imports plugins remove unused imports and
+reorder the rest, so compare each file's imported names before and after.
 
 ## 8. Into CI, and record it
 
-1. Add the check-only command to CI (`ci-github-actions`): `--max-warnings 0` or the
-   equivalent if warnings should fail, and the baseline or suppressions file
-   committed.
-2. Prove the CI gate can go red (`watch-pr-ci`, "Proving a gate can go red").
-3. Update the profile's **Types / lint / format** line: the command, the level or
-   rule set, the baseline or suppressions file, and that it may only shrink. Update
-   `CLAUDE.md` if it lists the commands.
+1. Make the check-only command a repo script (`--max-warnings 0` or the equivalent
+   if warnings should fail), include it in the profile's **Baseline (all gates)**
+   command, and have CI run that script (`ci-github-actions`: CI runs the repo's
+   scripts, not inline commands). Commit the baseline or suppressions file.
+2. If it runs as a new job, its name must become a required check, or a red run
+   won't block a merge. That changes repo settings: only with the user's explicit
+   approval (`ci-github-actions`, "Required checks").
+3. Prove the CI gate can go red (`watch-pr-ci`, "Proving a gate can go red"). It
+   pushes a breaking commit: only with the user's go-ahead.
+4. Update the profile: the **Types / lint / format** line (the command, the level or
+   rule set, the baseline or suppressions file, and that it may only shrink), and
+   **CI → Workflows** and **Required checks** if a job changed. Update `CLAUDE.md` if
+   it lists the commands.
 
 The PR's test plan records step 1's counts, step 2's before and after, the baseline's
 size, and the auto-fix check (step 4).

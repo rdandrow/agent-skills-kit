@@ -82,7 +82,9 @@ gh run download "$RUN" -n <artifact> -D "$SCRATCH/<artifact>-$RUN"
 - **Push only where the user approved pushing**: this branch, this session. Approval
   for one PR doesn't extend to another, or to the default branch.
 - Never make a check pass by weakening it: no lowered budgets, skipped or `.only`
-  tests, added retries, longer timeouts, `continue-on-error`, or deleted assertions.
+  tests, added retries, longer timeouts, `continue-on-error`, deleted assertions,
+  inline suppressions (`eslint-disable`, `@ts-ignore`, `@phpstan-ignore`), new
+  baseline entries, disabled rules, or a lowered level (`quality-gates` step 5).
 - Never force-push over commits the user may have pulled. Add a new commit, or
   `git revert` temporary ones.
 - Don't touch unrelated failures, such as another PR's or a bot's. Report them.

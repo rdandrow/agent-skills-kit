@@ -14,6 +14,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 3. Fill each section from the repo itself:
    - `package.json` / `composer.json` / `Makefile` / `pyproject.toml` scripts
    - framework config (`vite.config.*`, `astro.config.*`, `playwright.config.*`, `phpunit.xml`, ...)
+   - checker config and baselines (`eslint.config.*`, `eslint-suppressions.json`,
+     `tsconfig*.json`, `phpstan.neon`, `phpstan-baseline.neon`, `mypy.ini`, `pyproject.toml`)
    - `.github/workflows/*`, `.mcp.json` (project-scoped MCP servers, for
      **Browser → Harness**), `CLAUDE.md`, `README`, and `docs/`
    - existing `.claude/skills/*`: they usually hold the hard-won quirks; move the
