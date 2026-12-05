@@ -90,6 +90,12 @@ planted "a namespaced name that doesn't exist"          1 "\`kit-dev:no-such-ski
 # --- nothing machine- or project-specific is published --------------------------------------
 home_dir="/Us""ers/someone/code"   # split, so this file doesn't trip the check itself
 echo "see $home_dir" >>README.md;                  planted "an absolute machine path"           1 "absolute machine paths found"
+# Windows paths, with one backslash each (as written, not JSON-escaped), and with a
+# forward slash and another drive. Built from pieces, as above.
+bs="\\"   # one backslash
+echo "see C:${bs}Us""ers${bs}bob${bs}AppData" >>README.md; planted "a Windows machine path"    1 "absolute machine paths found"
+echo "see D:/Us""ers/bob" >>README.md;             planted "…with a forward slash and another drive" 1 "absolute machine paths found"
+echo "see c:${bs}us""ers${bs}bob" >>README.md;      planted "…in lower case"                    1 "absolute machine paths found"
 echo "as used by $term" >>README.md;           planted "a forbidden term in a file"         1 "project-specific terms found"
 echo "x" >"docs/$term.md";                         planted "a forbidden term in a file name"    1 "file name:.*$term"
 planted "no terms file, locally: an error"              1 "the project-name scan couldn't run" FORBIDDEN_TERMS_FILE="$T/nope"

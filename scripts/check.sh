@@ -95,7 +95,9 @@ publishable=()
 while IFS= read -r -d '' f; do
 	if [ -f "$f" ]; then publishable+=("$f"); else err "can't read listed file: $f"; fi
 done < <(git ls-files -z -co --exclude-standard)
-if grep -nE '/Users/|/home/[a-z]|C:\\\\Users' "${publishable[@]}" | grep -v '^scripts/check.sh:'; then
+# Windows: any drive letter, then one or more / or \ (one backslash as written, or two
+# where a file escapes it), then Users in either case.
+if grep -nE '/Users/|/home/[a-z]|[A-Za-z]:[/\\]+[Uu]sers' "${publishable[@]}" | grep -v '^scripts/check.sh:'; then
 	err "absolute machine paths found (above)"
 fi
 # Project-specific strings (consuming repo names, product names) must never appear in
