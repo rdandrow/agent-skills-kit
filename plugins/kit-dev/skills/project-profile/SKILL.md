@@ -14,7 +14,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 3. Fill each section from the repo itself:
    - `package.json` / `composer.json` / `Makefile` / `pyproject.toml` scripts
    - framework config (`vite.config.*`, `astro.config.*`, `playwright.config.*`, `phpunit.xml`, ...)
-   - `.github/workflows/*`, `CLAUDE.md`, `README`, and `docs/`
+   - `.github/workflows/*`, `.mcp.json` (project-scoped MCP servers, for
+     **Browser → Harness**), `CLAUDE.md`, `README`, and `docs/`
    - existing `.claude/skills/*`: they usually hold the hard-won quirks; move the
      facts into the profile and leave any project-only workflow in the local skill
    - `git branch -r`, `gh pr list --state all --limit 10` for base branch and PR style
