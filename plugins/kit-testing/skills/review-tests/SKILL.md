@@ -24,6 +24,8 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
 1. **Scope:** exactly what's about to be committed or pushed.
    - **A commit:** `git diff --cached` if anything is staged; otherwise
      `git diff HEAD` (staged and unstaged: what a commit of this work will hold).
+     Neither shows untracked files (often a feature's new modules and tests): read
+     the ones `git ls-files --others --exclude-standard` lists that the commit adds.
    - **A push:** `git diff @{upstream}..HEAD`, or `git diff <base>...HEAD` when the
      branch has no upstream (`<base>` from the profile's **Branching → Base branch**,
      or the parent of a stacked branch). Uncommitted changes aren't pushed: leave
@@ -107,33 +109,28 @@ mutation per line in a spec file in `$SCRATCH`, as four TAB-separated fields:
 ```
 
 It checks the whole spec first and changes nothing if any old text is missing or
-appears more than once, or if a test command already fails on the unmutated code
-(a typo'd command would otherwise make every mutation look killed). A `sed` pattern that silently doesn't match makes a mutation
-look "survived", which is a false vacuous-test finding. Then, per mutation, it backs the
-file up, applies it, runs the test, restores the file, and confirms the restore is
-byte-identical with `cmp`. It prints a Markdown table for the report. **Read the log of
-each kill**: a test that fails on an import or compile error proves nothing about the
-behavior. The script marks a kill **`killed?`** when its log has
-common syntax, compile, or import error text that the same command's passing run
-didn't print. Look at those first: if the test never ran, rewrite the mutation so the
-code still builds; if the command is itself a type-check or build gate, the error is
-the kill. It's a hint from a few languages' error text and doesn't change the exit
-code, so it doesn't replace reading the logs.
+appears more than once (a `sed` that silently doesn't match makes a mutation look
+"survived"), or if a test command already fails on the unmutated code (a typo'd
+command makes every mutation look killed). Then, per mutation, it backs the file up,
+applies it, runs the test, restores the file, confirms the restore with `cmp`, and
+adds a row to a Markdown table for the report. **Read the log of each kill**: a test
+that fails on an import or compile error proves nothing about the behavior. A kill
+marked **`killed?`** has syntax, compile, or import error text in its log that the
+passing run didn't print, a hint from a few languages' errors that doesn't change the
+exit code. If the test never ran, rewrite the mutation so the code still builds
+(mutate a condition rather than delete a line a following `else` depends on); if the
+command is itself a type-check or build gate, the error is the kill.
 
 **Build output after a mutation session.** Restoring the source doesn't restore what
-a test command built from it: in one repo, screenshots taken after a run showed a
-broken logo though the source was correct, because the e2e command had exported the
-site from the last mutation. The script runs each test command once more on the
-restored code, which rebuilds whatever that command builds and fails (exit 3) if the
-suite isn't green again. After mutations **by hand**, do the same: run the build or
-the suite once more before serving, screenshotting, or auditing.
+a test command built from it (in one repo, later screenshots showed the last
+mutation's broken logo). The script reruns each test command on the restored code,
+which rebuilds and fails (exit 3) if the suite isn't green. After mutations **by
+hand**, rerun the build or suite yourself before serving, screenshotting, or auditing.
 
-The script matches one exact, single-line string. Two limits: **neither old nor new
-text can contain a TAB** anywhere (TABs separate the fields), so drop leading
-indentation and avoid aligned columns, or use the manual procedure; and it **can't
-pick one of several identical lines**. If the identical line has a unique neighbour,
-mutate that instead when it proves the same thing. Otherwise use the manual procedure
-below.
+The script matches one exact, single-line string, so **neither old nor new text can
+contain a TAB** (drop leading indentation, avoid aligned columns), and it **can't pick
+one of several identical lines** (mutate a unique neighbour when that proves the same
+thing). Otherwise use the manual procedure below.
 
 For a mutation the script can't express (several lines, several files at once):
 
@@ -159,7 +156,8 @@ matters more than trying many mutations on one test.
 **Automated mutation, for audits.** If the profile lists a mutation tool (Stryker,
 Infection, `pest --mutate`, mutmut, ...), scope it to one module or namespace to keep
 runs short. Confirm it actually runs against this test framework before trusting its
-score. Escaped mutants in auth, policy, or middleware code are findings. Elsewhere,
+score. Most need a coverage driver (PCOV or Xdebug for PHP tools); the profile's
+**Mutation testing** line says how it's installed. Escaped mutants in auth, policy, or middleware code are findings. Elsewhere,
 judge case by case.
 
 ## 3. Coverage kept (refactors and deletions)
@@ -195,6 +193,10 @@ Repeat the changed tests:
 npx playwright test <files> --repeat-each=10 --workers=4
 for i in $(seq 10); do <single-test command> || break; done   # runners without a repeat flag
 ```
+
+Write the paths into the loop, or use an array (`files=(a b); <cmd> "${files[@]}"`):
+the Bash tool may run zsh, which doesn't split an unquoted `$FILES`, and in one repo a
+loop then reported 0 of 10 green on passing tests.
 
 If the suite runs in parallel, also run it serially once (and the reverse), since
 isolation bugs often show up in only one mode. Then run it once in **shuffled order**

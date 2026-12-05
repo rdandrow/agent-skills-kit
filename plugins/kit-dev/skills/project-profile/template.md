@@ -53,7 +53,7 @@ shared configs live, the package naming scope, and a reference package to copy. 
 
 ## Browser
 
-- **Harness:** <!-- e.g. Playwright CLI specs in tests/browser/, browser MCP tools, both -->
+- **Harness:** <!-- e.g. Playwright CLI specs in tests/browser/, browser MCP tools (from the client, or a project-scoped server in .mcp.json, pinned), both -->
 - **URLs / accounts:** <!-- pages worth checking, how to log in (never put secrets here) -->
 - **Viewports / themes:** <!-- e.g. 1280 and 390 wide, light and dark -->
 - **Stale-build guard:** <!-- how the harness refuses to check old built assets, and the opt-in for intentional build checks; "n/a" if none -->

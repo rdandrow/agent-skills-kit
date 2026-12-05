@@ -24,6 +24,34 @@ doesn't prove the page looks right.
 The Playwright CLI is the reliable path. Browser MCP tools are faster when they work,
 but treat them as best-effort.
 
+**No Playwright CLI in the repo?** Then a browser MCP server's "run code" tool
+(`browser_run_code_unsafe` in `@playwright/mcp`) is the sequence path: run each
+scenario, its actions and then the state reads, as one call that returns numbers. It's
+one permission prompt instead of one per click, with no gaps between steps.
+
+**Browser tools that come and go with the client** (present in some sessions,
+missing in others) leave checks to chance. Suggest a project-scoped server instead:
+`@playwright/mcp` in the repo's `.mcp.json`, pinned to a version. Before writing its
+flags into the profile, read its `--help` from that version (`--isolated` for a fresh
+profile each session; `--caps vision` adds the coordinate mouse tools a canvas
+needs; `--output-dir` for auto-named output). Claude Code doesn't connect to a
+`.mcp.json` server until the user approves it (`claude mcp list` shows it as
+pending), and in one repo a server added mid-session only loaded after a restart.
+Adding it is the user's decision.
+
+**No browser tools at all**, and the profile rules out Playwright:
+
+1. Check what can be checked without a browser: the page HTML contains the dev
+   client (for Vite, `@vite/client`), `curl` returns 200 for the entry module and
+   each module you changed (on a dev server, that means it compiled), and the dev log
+   shows no errors.
+2. Hand the visual check to the user: a numbered list, one behavior and its expected
+   result per line, with the dev server left running. The screenshots they send
+   back are the visual evidence; read them like your own. In one repo, every visual
+   check of a feature ran this way, and the user's screenshots found three real
+   issues.
+3. Report plainly that you did no visual check yourself.
+
 ## 1. Browser MCP tools (quick looks)
 
 Reuse an already-open page for the app's host instead of opening new ones. Prefer an
@@ -41,7 +69,25 @@ repeated calls can make the hang worse. Instead:
    effect.
 
 As soon as a check needs more than one action in sequence, or any MCP call hangs
-once, switch to section 2. Record the quirk in the profile's **Tool quirks**.
+once, switch to section 2 (or the run-code tool, when there's no CLI). Record the
+quirk in the profile's **Tool quirks**.
+
+**A locator timeout: snapshot before retrying.** One server's page silently went back
+to `about:blank` mid-session; a 30-second `setInputFiles` timeout was the only sign.
+If the snapshot shows `about:blank`, navigate again and redo the setup.
+
+**Screenshot file names:** in `@playwright/mcp`, a screenshot given a `filename` is
+written relative to the workspace root, not `--output-dir` (its `--help` says so). In
+one repo, four screenshots landed in the repo root. Leave the name out, or give a path
+inside the output directory.
+
+**Canvas UIs** (Konva, Fabric, plain `<canvas>`): the shapes aren't in the
+accessibility tree, and a screenshot alone can't show sizes or positions exactly.
+Check by numbers as well: read the scene graph with the evaluate tool (Konva exposes
+`window.Konva`, whose `stages[0]` holds the nodes and their `getClientRect()`), map
+canvas to screen coordinates from the stage's bounding rect and scale, and compare an
+HTML overlay with the node it covers by their rects. Record the recipe in the
+profile's **Browser** section.
 
 ## 2. Playwright CLI scratch checks
 
@@ -81,7 +127,11 @@ means that step was skipped.
 **Logged-in pages:** use the profile's **URLs / accounts** approach, usually a
 seeded or throwaway local-only test account created by a helper script. Never use a
 person's real account, and never put passwords or TOTP secrets in the profile or in
-scratch files.
+scratch files. Auth rate limiters and sessions live in the dev database or cache and
+survive between runs: checks that share a user run serially (`--workers=1`), and the
+account helper should clear the limiter keys its flow uses. In one repo, two false
+failures (a parallel password-reset race, then the login limiter) came before the
+helper cleared them.
 
 **If screenshots hang against a dev server, take them against a production build.**
 In one repo, `page.screenshot` timed out intermittently against a framework's dev

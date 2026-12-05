@@ -32,7 +32,17 @@ matters, and the fix. Severity:
   can", or a protected action tested only for the allowed user, with no guest, lower
   role, or another user's resource. A blocker.
 - **"For every input" checked with a few examples**, when the space is small enough
-  to test whole or as a dense grid (section 1's contrast example).
+  to test whole or as a dense grid (section 1's contrast example). The same goes for
+  a rule that must hold for every route or handler (a GET never writes, every admin
+  route checks a policy, every state change is rate limited): one test that sweeps the
+  route list catches the route a per-route test forgot. In one repo, a GET that wrote
+  to the database caused a lockout no per-route test covered.
+- **A no-op tested by comparing state.** For a state store (Zustand, Redux, Pinia),
+  an action that should change nothing is tested with a `subscribe` spy that must not
+  be called, not by checking that the state value is unchanged. A store can keep the
+  same array while still handing out a new state object that notifies every
+  subscriber (Zustand does for `set(() => ({}))`), and in one repo six no-op actions
+  did so while `toBe(before)` passed.
 - **An expectation edited to match new output.** A changed assertion in the diff with
   no matching change in what the product should do is the test being taught the bug.
   Ask what the intended behavior is.
