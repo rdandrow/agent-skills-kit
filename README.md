@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/rdandrow/agent-skills-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/rdandrow/agent-skills-kit/actions/workflows/ci.yml)
 
-**Tested, versioned workflows for coding agents, added to any repo with a few lines
-of settings.**
+**Shared, versioned workflows for coding agents. A repo opts in with a few lines of
+settings and a project profile.**
 
 Reusable [Claude Code](https://claude.com/claude-code) skills for the everyday dev
 loop: run the app, execute a planned work item test-first, check that tests can be
@@ -72,14 +72,15 @@ To install for yourself only (every repo), use
 
 ## Principles
 
-1. **Enforce what you can instead of only writing it down.** The profile contract,
-   the version-bump rule, and the scan for private names are checks and hooks, not
-   sentences in a skill.
+1. **Enforce what you can instead of only writing it down.** The mechanical parts of
+   the profile contract, the version-bump rule, and the scan for private names are
+   checks and hooks, not sentences in a skill.
 2. **Every guardrail traces back to a real failure**, such as never
    `git checkout -- <file>` to undo a test mutation, and pushing only with approval.
 3. **Instructions are checked against the tool, not just reviewed.** Each command and
-   flag a skill recommends is checked against the tool's own help, docs, or source,
-   and changes to what a skill does get a trial run before they ship.
+   flag a skill recommends is checked against the tool's own help, docs, or source, or
+   marked "unverified" in the skill text, and changes to what a skill does get a trial
+   run before they ship.
 
 ## How the kit learns
 
@@ -145,10 +146,14 @@ scripts/check.sh           # before every commit: what CI runs, plus the private
 ```
 
 `check.sh` uses jq, ShellCheck, and the Claude Code CLI (`npm ci` installs the version
-pinned in `package.json`); locally, a missing tool is a warning. Its private-name scan
-reads a gitignored `.forbidden-terms` file, one name per line, and fails closed: create
-it with at least one name before running the checks. [CLAUDE.md](CLAUDE.md) has the
-rules every change follows and the steps before opening a PR.
+pinned in `package.json`). Locally, a missing tool only warns and skips its checks
+(without jq, that's the version-bump check and the script tests), but CI requires all
+three, so install them. The private-name scan reads a gitignored `.forbidden-terms`
+file at the root of the main clone (linked worktrees share it;
+`scripts/scan-terms.sh --terms-path` prints where), one name per line, and fails
+closed: create it with at least one name before running the checks.
+[CLAUDE.md](CLAUDE.md) has the rules every change follows and the steps before
+opening a PR.
 
 ## License
 
