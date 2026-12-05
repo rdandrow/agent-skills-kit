@@ -12,13 +12,24 @@ Rules that apply throughout:
 
 - Product decisions belong to the user. If the item needs one (copy, naming, who can
   see what, a budget to relax), ask before writing code, or leave a clearly marked
-  placeholder and list it in the PR.
+  placeholder and list it in the PR. The interaction model is one too: modal tools or
+  direct manipulation, what's selected after creating something, what survives when
+  the inputs change. Confirm it before building, against the reference app the user
+  names if there is one (an image editor, a design tool), and record the conventions
+  chosen in the skill the profile's **Conventions skill** line names, or in
+  `CLAUDE.md` if that line is "n/a". In one repo, a feature built on
+  guessed interactions was reworked in the same branch once the owner compared it with
+  the app they had in mind.
 - So do facts nobody has confirmed (measurements read off an approximate drawing,
   prices, a business name). Leave them empty or marked as placeholders in code and
   data, never guessed, and list each under the PR's "Left for the user". Put your
   reading of an approximate source in the PR as a reference, not into the data.
 - Tooling may be newer than your training data. Check `--help` and the official docs
-  instead of relying on flags you remember.
+  instead of relying on flags you remember. The same goes for how a library behaves
+  (event propagation, rendering flags, how a rate limiter keys requests): before a
+  fix depends on it, read the installed source (`node_modules`, `vendor`, the
+  framework's own classes). In one repo, three guesses about a canvas library were
+  each wrong or unverified, and one grep of its source settled each.
 - Actions outside the local checkout need the user's OK every time. That means
   creating or deleting hosted repos, changing repo settings or branch rules, domains,
   hosting or deploy accounts, and anything that bills. Pushing and PRs are covered in
@@ -64,6 +75,10 @@ covered by the a11y, visual, and performance gates instead.
    enabled).
 2. **Run it and confirm it fails for the right reason.** It should be the assertion or
    a missing module, not a typo or a bad import. Save the failure line for the PR.
+   A new test that passes before its code exists is suspect, more so one written
+   while fixing review findings after a signature change: in one repo, three such
+   tests passed only because the old code misread the new argument and did nothing.
+   Give each one a mutation (step 5), including tests added in step 6's fixes.
 3. Implement the smallest change that makes it pass. Prefer pure, testable functions;
    keep framework and template files thin.
 4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
@@ -117,7 +132,8 @@ Commit locally, then run `/code-review` on the branch (Skill tool,
 config-only changes). Never use `max` or `ultra` unless the user asks, because they
 are the costly multi-agent levels.
 
-- Fix confirmed findings in follow-up commits and re-run the baseline.
+- Fix confirmed findings in follow-up commits and re-run the baseline. A test a
+  fix adds gets its mutation check (step 5) too.
 - Rejecting a finding is fine. Say why in the PR.
 - If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
   **full mode** next, and include its report in the PR.
@@ -135,7 +151,10 @@ are the costly multi-agent levels.
   the squashed commit mixes formatting with behavior, and ignoring it would hide real
   changes from blame. Never let a reformat touch files that must stay as shipped
   (already-run migrations, vendored or generated code). Add those to the formatter's
-  exclude list instead.
+  exclude list instead. A reformat isn't behavior-free just because a formatter made
+  it: plugins such as `prettier-plugin-organize-imports` remove unused imports and
+  reorder the rest. Compare each file's imported names before and after, and run the
+  tests.
 - **Push and open the PR only with the user's go-ahead.** Target the profile's base
   branch, or the parent branch for stacked work. Use the profile's **PR body** if it
   defines one. Otherwise:
@@ -153,7 +172,8 @@ are the costly multi-agent levels.
   - [x] Baseline: <each gate, with pass counts>
   - [x] /code-review (<level>): <N findings, how resolved>
   - [x] review-tests (if tests changed): see below
-  - [x] Browser check (if user-visible): <pages, viewports, themes looked at>
+  - [x] Browser check (if user-visible): <pages, viewports, themes looked at, or
+        what the user checked by eye when no browser tools were available>
 
   ## Changed existing tests
   <tests whose expectations changed and why, or "none">
@@ -168,11 +188,27 @@ are the costly multi-agent levels.
   open (CI results, screenshots, a test review), and a body written from scratch
   erases the ones before it.
 - After pushing, CI must be green before the work counts as done. Use
-  `kit-ci:watch-pr-ci` if it's enabled. "No checks reported" usually means the PR
-  conflicts with its base: GitHub doesn't run `pull_request` workflows when it can't
-  build the merge commit. Check `gh pr view <n> --json mergeable`, merge the base in,
-  and push again.
+  `kit-ci:watch-pr-ci` if it's enabled. "No checks reported" right after a push
+  usually means the run hasn't registered yet, and `gh pr checks --watch` then returns
+  at once: find the run by the pushed SHA (`kit-ci:watch-pr-ci` step 1). If none appears, the
+  PR may conflict with its base: GitHub doesn't run `pull_request` workflows when it
+  can't build the merge commit. Check `gh pr view <n> --json mergeable`, merge the
+  base in, and push again.
 - If the change affects commands, conventions, or file layout, update `CLAUDE.md`, the
-  README, and `.claude/project-profile.md`.
+  README, and `.claude/project-profile.md`. Don't rely on remembering which docs
+  mention it: for each name the diff changes (a script, a workflow trigger, a config
+  key, a version), run `git grep -n '<name>' -- '*.md'` and fix or confirm every hit
+  in the same PR. In one repo, a PR updated `CLAUDE.md` and the profile but left the
+  README's CI-trigger line wrong. Don't write numbers that change with every PR (test
+  counts, durations) or values copied from config (schedules, versions) into the
+  README or other prose docs (profile lines that ask for them are the exception):
+  link the source file, and put counts in the PR's test plan, where they're dated.
+  In the same repo, every hard-coded test count was stale, and the README gave the
+  wrong Dependabot schedule.
+- When the item finishes a phase of the plan, audit the docs against the code once:
+  scripts that exist, versions, links, claims about CI. A per-PR grep can't catch a
+  claim no diff touches. Delegate the reading with `kit-agents:delegate` (if it's
+  enabled) and verify each finding. In one repo, a phase-end audit found about ten
+  stale claims, among them a coverage threshold that was never enforced.
 - If the session is ending, run `wrap-up` to clean up, record lessons, and leave a
   handoff.
