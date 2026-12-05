@@ -41,6 +41,7 @@ t  "…and the source is restored exactly"            0 'byte-identical'      in
 spec mixed.tsv "calc.txt|price + tax|price - tax|$has_plus" "calc.txt|limit = 10|limit = 11|$has_plus" "# a comment" "" "calc.txt|tax|vat|$has_plus"
 t  "rows are numbered; comments and blanks skipped" 1 '\| 3 \| `calc.txt` \| `tax` → `vat` \| killed \|' run mixed.tsv
 t  "any survivor makes the run exit 1"              1 '\| 2 \| .* SURVIVED' run mixed.tsv
+spec mixed_ok.tsv "calc.txt|price + tax|price - tax|$has_plus" "# a comment" "calc.txt|limit = 10|limit = 11|grep -q 'limit = 10' calc.txt" "calc.txt|tax|vat|$has_plus"
 
 # --- after the last mutation -------------------------------------------------------------
 # A test command that builds: afterwards the build must come from the restored source.
@@ -62,15 +63,65 @@ default_dir() { TMPDIR=$T/tmp "$mutate" ok.tsv; }
 mkdir -p "$T/tmp"
 t  "without a work dir, one is made under TMPDIR"   0 "Work dir \(backups and logs\): $T/tmp/mutate\." default_dir
 
+# --- picking one of several identical lines (the 5th field) --------------------------------
+printf 'x = 1\ny = 2\nx = 1\n' >dup.txt; cp dup.txt dup.orig
+dup_intact() { cmp -s dup.txt dup.orig && echo "dup.txt is byte-identical"; }
+# Only a change to line 3 fails this test, so mutating the wrong match survives. (No
+# "|" in a test command: the spec helper turns those into TABs.)
+third="test \"\$(sed -n 3p dup.txt)\" = 'x = 1'"
+spec nth.tsv "dup.txt|x = 1|x = 9|$third|2"
+t  "the 5th field picks that match"                 0 '\| 1 \| `dup.txt` \| `x = 1` → `x = 9` \(match 2\) \| killed \|' run nth.tsv
+t  "…and the source is restored exactly"            0 'byte-identical'      dup_intact
+# The test command appends what it sees, so the mutated file can be compared exactly:
+# the unmutated run, the mutated one, then the run on the restored code.
+spec seen.tsv "dup.txt|x = 1|x = 9|cat dup.txt >>seen.txt; $third|2"
+seen_exact() {
+	rm -f seen.txt; run seen.tsv >/dev/null 2>&1
+	{ cat dup.orig; printf 'x = 1\ny = 2\nx = 9\n'; cat dup.orig; } >seen.want
+	cmp -s seen.txt seen.want && echo "the test saw exactly the 2nd match changed"
+}
+t  "…and changes exactly that match, nothing around it" 0 'exactly the 2nd match' seen_exact
+first="test \"\$(sed -n 1p dup.txt)\" = 'x = 1'"
+spec first.tsv "dup.txt|x = 1|x = 9|$first|1"
+t  "match 1 is the first from the top"              0 '\(match 1\) \| killed \|' run first.tsv
+spec once1.tsv "calc.txt|price + tax|price - tax|$has_plus|1"
+t  "match 1 of text that occurs once is fine"       0 '\| killed \|'      run once1.tsv
+spec over.tsv "dup.txt|x = 1|x = 9|$always|3"
+t  "a match number past the last match"             2 'line 1: old text occurs 2 times in dup.txt; there is no match 3' run over.tsv
+spec zero.tsv "dup.txt|x = 1|x = 9|$always|0"
+t  "a match number of 0"                            2 'line 1: match number must be a whole number from 1: 0' run zero.tsv
+spec word.tsv "dup.txt|x = 1|x = 9|$always|two"
+t  "a match number that isn't a number"             2 'line 1: match number must be a whole number from 1: two' run word.tsv
+spec absent.tsv "dup.txt|z = 1|x = 9|$always|1"
+t  "with a match number, missing text is still refused" 2 'line 1: old text not found in dup.txt' run absent.tsv
+t  "…none of which touched the source"              0 'byte-identical'      dup_intact
+
+# --- the TSV summary --------------------------------------------------------------------------
+# Read the path the run printed, not "the first summary.tsv": work dirs pile up in $T/work.
+# Returns the run's exit code, not cat's.
+summary_of() {
+	local out rc f
+	out=$(run "$1" 2>&1); rc=$?
+	f=$(sed -n 's/^Summary (TSV): //p' <<<"$out")
+	[ -n "$f" ] && cat "$f"
+	return $rc
+}
+t  "the summary has a header row"                   0 "^#"$'\t'"file"$'\t'"result"$'\t'"log\$"  summary_of mixed_ok.tsv
+t  "…and a row per mutation, tab-separated"         0 "^3"$'\t'"calc.txt"$'\t'"killed"$'\t'"$T/work/mutate\.[^/]+/run-2\.log\$" summary_of mixed_ok.tsv
+t  "a | in the mutation can't cut a summary row"    0 "^1"$'\t'"calc.txt"$'\t'"killed"$'\t'  summary_of pipe.tsv
+t  "a run that exits 1 still writes the summary"    1 "^1"$'\t'"calc.txt"$'\t'"SURVIVED"$'\t'  summary_of survive.tsv
+
 # --- a bad spec changes nothing (exit 2) ------------------------------------------------------
 spec fields.tsv "calc.txt|price + tax|$has_plus"
-t  "too few fields"                                 2 'line 1: expected 4 TAB-separated fields' run fields.tsv
+t  "too few fields"                                 2 'line 1: expected 4 or 5 TAB-separated fields' run fields.tsv
+spec sixfields.tsv "calc.txt|price + tax|price - tax|$has_plus|1|extra"
+t  "too many fields"                                2 'line 1: expected 4 or 5 TAB-separated fields' run sixfields.tsv
 spec nofile.tsv "nope.txt|a|b|$always"
 t  "a file that doesn't exist"                      2 'line 1: no such file: nope.txt' run nofile.tsv
 spec notfound.tsv "calc.txt|price \* tax|x|$always"
 t  "old text that isn't in the file"                2 'line 1: old text not found in calc.txt' run notfound.tsv
 spec twice.tsv "calc.txt| = |x|$always"
-t  "old text that occurs more than once"            2 'occurs more than once' run twice.tsv
+t  "old text that occurs more than once"            2 'occurs more than once in calc.txt .*5th field' run twice.tsv
 spec emptyold.tsv "calc.txt||x|$always"
 t  "an empty old text"                              2 'old text is empty'    run emptyold.tsv
 spec second.tsv "calc.txt|price + tax|price - tax|$has_plus" "calc.txt|missing text|x|$always"

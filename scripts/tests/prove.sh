@@ -5,16 +5,17 @@
 # Usage: scripts/tests/prove.sh <spec-file> [--keep]
 #
 # The spec is mutate.sh's (plugins/kit-testing/skills/review-tests/mutate.sh): one
-# mutation per line, four TAB-separated fields, with paths relative to the repo root:
+# mutation per line, four TAB-separated fields (and an optional fifth, the match
+# number, for one of several identical matches), with paths relative to the repo root:
 #   scripts/harvest-scan.sh <TAB> <exact old text> <TAB> <new text> <TAB> scripts/tests/run.sh harvest-scan
 # A path that is absolute or contains ".." is refused: it could reach the real checkout.
 #
 # The copy holds every file git would publish (tracked, plus new files not ignored), so
 # uncommitted work is included and the gitignored local files are not. It's a git repo
 # of its own, with one commit, made without the user's git config or hooks. mutate.sh
-# then checks each old text occurs exactly once, runs each test command once unbroken
-# (it must pass), applies, runs, and restores each mutation in the copy, and runs each
-# command once more at the end.
+# then checks each old text occurs exactly once (or at least N times, given a match
+# number N), runs each test command once unbroken (it must pass), applies, runs, and
+# restores each mutation in the copy, and runs each command once more at the end.
 #
 # mutate.sh's backups and logs go to a separate directory, outside the copy (so they
 # can't become files the tests scan), and are kept: the table's Log column points at
