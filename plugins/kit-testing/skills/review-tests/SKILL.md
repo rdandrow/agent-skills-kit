@@ -24,8 +24,9 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
 1. **Scope:** exactly what's about to be committed or pushed.
    - **A commit:** `git diff --cached` if anything is staged; otherwise
      `git diff HEAD` (staged and unstaged: what a commit of this work will hold).
-     Neither shows untracked files (often a feature's new modules and tests): read
-     the ones `git ls-files --others --exclude-standard` lists that the commit adds.
+     Neither shows untracked files (often a feature's new modules and tests): append
+     each one `git ls-files --others --exclude-standard` lists that the commit adds
+     with `git diff --no-index /dev/null <file>` (exit 1 means it found changes).
    - **A push:** `git diff @{upstream}..HEAD`, or `git diff <base>...HEAD` when the
      branch has no upstream (`<base>` from the profile's **Branching → Base branch**,
      or the parent of a stacked branch). Uncommitted changes aren't pushed: leave
@@ -194,9 +195,8 @@ npx playwright test <files> --repeat-each=10 --workers=4
 for i in $(seq 10); do <single-test command> || break; done   # runners without a repeat flag
 ```
 
-Write the paths into the loop, or use an array (`files=(a b); <cmd> "${files[@]}"`):
-the Bash tool may run zsh, which doesn't split an unquoted `$FILES`, and in one repo a
-loop then reported 0 of 10 green on passing tests.
+Write the paths in, or use an array (`files=(a b); <cmd> "${files[@]}"`): under zsh an
+unquoted `$FILES` isn't split, and one loop reported 0 of 10 green on passing tests.
 
 If the suite runs in parallel, also run it serially once (and the reverse), since
 isolation bugs often show up in only one mode. Then run it once in **shuffled order**

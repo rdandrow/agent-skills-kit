@@ -33,7 +33,7 @@ shared configs live, the package naming scope, and a reference package to copy. 
 - **E2E:** <!-- command, what it serves against, port -->
 - **Types / lint / format:** <!-- each command, check-only variants -->
 - **Generated code:** <!-- what's generated and gitignored (route types, API clients), and the ONE script both the local build and CI run to generate it; "n/a" if none -->
-- **Mutation testing:** <!-- e.g. Infection, Stryker; "n/a" if none -->
+- **Mutation testing:** <!-- e.g. Infection, Stryker, and how its coverage driver is installed (PCOV, Xdebug) if it needs one; "n/a" if none -->
 - **Test locations:** <!-- dirs for unit, feature, e2e, fixtures -->
 
 ## Plan
@@ -53,7 +53,7 @@ shared configs live, the package naming scope, and a reference package to copy. 
 
 ## Browser
 
-- **Harness:** <!-- e.g. Playwright CLI specs in tests/browser/, browser MCP tools (from the client, or a project-scoped server in .mcp.json, pinned), both -->
+- **Harness:** <!-- e.g. Playwright CLI specs in tests/browser/, browser MCP tools (from the client, or a project-scoped server in .mcp.json, pinned), both, or neither (the user checks by eye) -->
 - **URLs / accounts:** <!-- pages worth checking, how to log in (never put secrets here) -->
 - **Viewports / themes:** <!-- e.g. 1280 and 390 wide, light and dark -->
 - **Stale-build guard:** <!-- how the harness refuses to check old built assets, and the opt-in for intentional build checks; "n/a" if none -->

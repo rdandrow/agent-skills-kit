@@ -16,7 +16,8 @@ Rules that apply throughout:
   direct manipulation, what's selected after creating something, what survives when
   the inputs change. Confirm it before building, against the reference app the user
   names if there is one (an image editor, a design tool), and record the conventions
-  chosen in the profile's **Conventions skill**. In one repo, a feature built on
+  chosen in the skill the profile's **Conventions skill** line names, or in
+  `CLAUDE.md` if that line is "n/a". In one repo, a feature built on
   guessed interactions was reworked in the same branch once the owner compared it with
   the app they had in mind.
 - So do facts nobody has confirmed (measurements read off an approximate drawing,
@@ -77,7 +78,7 @@ covered by the a11y, visual, and performance gates instead.
    A new test that passes before its code exists is suspect, more so one written
    while fixing review findings after a signature change: in one repo, three such
    tests passed only because the old code misread the new argument and did nothing.
-   Give each one a mutation in step 5.
+   Give each one a mutation (step 5), including tests added in step 6's fixes.
 3. Implement the smallest change that makes it pass. Prefer pure, testable functions;
    keep framework and template files thin.
 4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
@@ -131,7 +132,8 @@ Commit locally, then run `/code-review` on the branch (Skill tool,
 config-only changes). Never use `max` or `ultra` unless the user asks, because they
 are the costly multi-agent levels.
 
-- Fix confirmed findings in follow-up commits and re-run the baseline.
+- Fix confirmed findings in follow-up commits and re-run the baseline. A test a
+  fix adds gets its mutation check (step 5) too.
 - Rejecting a finding is fine. Say why in the PR.
 - If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
   **full mode** next, and include its report in the PR.
@@ -170,7 +172,8 @@ are the costly multi-agent levels.
   - [x] Baseline: <each gate, with pass counts>
   - [x] /code-review (<level>): <N findings, how resolved>
   - [x] review-tests (if tests changed): see below
-  - [x] Browser check (if user-visible): <pages, viewports, themes looked at>
+  - [x] Browser check (if user-visible): <pages, viewports, themes looked at, or
+        what the user checked by eye when no browser tools were available>
 
   ## Changed existing tests
   <tests whose expectations changed and why, or "none">
@@ -197,7 +200,8 @@ are the costly multi-agent levels.
   key, a version), run `git grep -n '<name>' -- '*.md'` and fix or confirm every hit
   in the same PR. In one repo, a PR updated `CLAUDE.md` and the profile but left the
   README's CI-trigger line wrong. Don't write numbers that change with every PR (test
-  counts, durations) or values copied from config (schedules, versions) into docs:
+  counts, durations) or values copied from config (schedules, versions) into the
+  README or other prose docs (profile lines that ask for them are the exception):
   link the source file, and put counts in the PR's test plan, where they're dated.
   In the same repo, every hard-coded test count was stale, and the README gave the
   wrong Dependabot schedule.

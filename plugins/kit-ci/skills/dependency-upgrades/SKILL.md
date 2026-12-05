@@ -36,7 +36,7 @@ Merging is always the user's call: every "merge" below means "with the user's go
 | Grouped minor/patch, no build tooling | Green checks plus a changelog skim. Record that, then merge (with the user's go-ahead). Local verification is optional. |
 | Grouped minor/patch touching build tooling or the framework (bundler, CSS tooling, framework packages, test runner) | Step 2, then merge. |
 | A tool that *runs checks* (linter, type-checker, validator, a CLI used by CI) | Step 2, and run **both versions** on the same tree and diff the full output, warnings included. A new version can pass while changing what it reports. "Before" is the version the base branch's lockfile installs, not the bottom of the manifest range. If both print nothing, plant a known violation in a scratch file and confirm both report it the same way, or the matching empty output proves nothing. |
-| A major bump of a test-matcher or test-setup library | Step 2, plus a probe: invert one assertion in a scratch copy and confirm the tests fail with the matcher's own error. A green suite can't tell working matchers from ones that silently stopped loading. |
+| A major bump of a test-matcher or test-setup library | Step 2, plus a probe in step 2's worktree (it checks that the library loads, not what a test is worth): invert one assertion and confirm the tests fail with the matcher's own error. A green suite can't tell working matchers from ones that silently stopped loading. |
 | Grouped major | Don't merge a group of majors as is. Record why, then leave it open until it's scheduled and follow section 4, one major per PR. |
 
 Don't let minor/patch PRs pile up. Dependabot stops opening PRs at its open-PR limit.
@@ -48,8 +48,7 @@ inverted-assertion probe above for test libraries; e2e and visual checks
 (`kit-browser:browser-check`, if it's enabled) for rendering, UI, CSS, and build
 tooling; integration tests against a real database for drivers and ORMs. When a
 needed tier doesn't exist yet, say so in the record and run the manual check that
-stands in for it. In one repo, a canvas library bump went through unit tests that ran
-under jsdom with the library mocked, so they couldn't see rendering at all.
+stands in for it (in one repo, unit tests ran a canvas library mocked under jsdom).
 
 ## 2. Verify locally
 
@@ -106,9 +105,11 @@ branch yourself: once anyone else pushes, Dependabot stops rebasing or updating 
 PR. Then wait for CI on the new head commit before merging. The rebase is a
 force-push some time later: note `gh pr view <n> --json headRefOid` before you
 comment, wait in a bounded background loop until it changes (like
-`kit-ci:watch-pr-ci` step 1's), then watch that SHA's run. If you verified the PR
-before the rebase and `gh pr diff <n> --name-only` lists the same files, CI green on
-the new head is enough; the local baseline needn't be repeated.
+`kit-ci:watch-pr-ci` step 1's, with `--branch` from `headRefName` and `--commit` the
+new SHA; if no run appears, comment `@dependabot rebase` again, never push), then
+watch that run. A rebase re-resolves the lockfile: save `gh pr diff <n>` when you
+verify, and compare its version lines after. If they match, CI green on the new head
+is enough; if a resolved version changed, run the local baseline again.
 
 If something fails, don't patch around it on the Dependabot branch. Record why, then
 either split the fix into its own PR or tell Dependabot to skip it:
@@ -205,19 +206,18 @@ Update the profile's stack line and **Dependencies** section when a major lands.
   packages with their dependencies, never a bare update-everything) and
   `npm audit fix` (never `--force`, which can downgrade). Confirm with the audit
   commands.
-- **Several Dependabot PRs at once.** Don't assume lockfile changes to different
-  packages merge cleanly: in one repo, three npm PRs all conflicted in the one root
-  `package-lock.json`. At triage, check each pair without touching any branch:
-  `git fetch origin pull/<a>/head:refs/scratch/pr-<a> pull/<b>/head:refs/scratch/pr-<b>`,
+- **Several Dependabot PRs at once.** Don't assume they merge cleanly (in one repo,
+  three npm PRs all conflicted in the root lockfile). Check each pair at triage:
+  `git fetch origin +pull/<a>/head:refs/scratch/pr-<a> +pull/<b>/head:refs/scratch/pr-<b>`,
   then `git merge-tree --write-tree --name-only --no-messages refs/scratch/pr-<a> refs/scratch/pr-<b>`
-  (exit 1 and the conflicted paths when they conflict, exit 0 when they don't), and
-  `git update-ref -d` both refs afterwards.
+  (exit 1 and the conflicted paths on a conflict), then `git update-ref -d` both refs.
   - PRs that don't conflict can be verified together: make one scratch worktree `$W`
     as in step 2, then for each further PR run
     `git -C "$W" fetch origin pull/<n>/head && git -C "$W" merge --no-edit FETCH_HEAD`
-    (always with `-C "$W"`, or the merge lands in your own checkout).
-  - PRs that conflict merge one at a time, in an order you choose up front (the
-    grouped minor/patch PR first, then single majors): `@dependabot rebase` the next
+    (always with `-C "$W"`, or the merge lands in your own checkout). If the
+    combined run fails, test each PR alone to find the one that broke it.
+  - PRs that conflict merge one at a time, in an order you choose up front (security
+    updates first, then the grouped minor/patch PR, then single majors): `@dependabot rebase` the next
     one after each merge, and wait for its new head and CI (step 2's **Out of date**).
 - **"The dependabot.yml entry that created this PR has been deleted."** After a
   config change, older PRs can't be rebased. Close them, and Dependabot re-creates any

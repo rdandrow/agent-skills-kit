@@ -36,7 +36,7 @@ flags into the profile, read its `--help` from that version (`--isolated` for a 
 profile each session; `--caps vision` adds the coordinate mouse tools a canvas
 needs; `--output-dir` for auto-named output). Claude Code doesn't connect to a
 `.mcp.json` server until the user approves it (`claude mcp list` shows it as
-pending), and in one repo a server added mid-session only loaded after a restart.
+pending approval, per its `--help`), and in one repo a server added mid-session only loaded after a restart.
 Adding it is the user's decision.
 
 **No browser tools at all**, and the profile rules out Playwright:
@@ -64,7 +64,8 @@ repeated calls can make the hang worse. Instead:
 
 1. Check the page list or banner that comes with the next result. If the title or URL
    changed to the target, the call worked, so carry on from there.
-2. If a screenshot call hung, don't retry it. Switch to a scratch check (section 2).
+2. If a screenshot call hung, don't retry it. Switch to a scratch check (section 2),
+   or the run-code tool when the repo has no Playwright CLI.
 3. Retry an MCP call at most once, and only after confirming the first attempt had no
    effect.
 
