@@ -98,8 +98,8 @@ claims to check, not the test itself:
 | state logic (store, composable, reducer) | change the update logic |
 | CSS or reduced-motion behavior | delete the rule |
 
-Procedure: use `mutate.sh` (next to this file) for single-line mutations. Write one
-per line in `$SCRATCH`, as TAB-separated fields (the fifth picks the Nth match):
+Procedure: use `mutate.sh` (next to this file) for single-line mutations. Write a spec
+in `$SCRATCH`, one mutation per line (an optional fifth field picks a repeated match):
 
 ```text
 <file>	<exact old text>	<new text, or empty to delete>	<single-test command>	[<match number>]
@@ -115,23 +115,23 @@ silently doesn't match makes a mutation look "survived"), or if a test command
 already fails on the unmutated code (a typo'd command makes every mutation look
 killed). Then, per mutation, it backs the file up, applies it, runs the test,
 restores the file, confirms the restore with `cmp`, and adds a row to a Markdown
-table for the report (and to `summary.tsv`, for scripts). **Read the log of each
-kill**: a test that fails on an import or compile error proves nothing about the
-behavior. A kill marked **`killed?`** has syntax, compile, or import error text in
-its log that the passing run didn't print, a hint from a few languages' errors that
-doesn't change the exit code. If the test never ran, rewrite the mutation so the code
-still builds (mutate a condition rather than delete a line a following `else` depends
-on); if the command is itself a type-check or build gate, the error is the kill.
+table for the report (and to a `summary.tsv` whose path it prints, for scripts).
+**Read the log of each kill**: a test that fails on an import or compile error proves
+nothing about the behavior. A kill marked **`killed?`** has syntax, compile, or
+import error text in its log that the passing run didn't print, a hint from a few
+languages' errors that doesn't change the exit code. If the test never ran, rewrite
+the mutation so the code still builds (mutate a condition rather than delete a line a
+following `else` depends on); if the command is itself a type-check or build gate,
+the error is the kill.
 
-**Build output after a mutation session.** Restoring the source doesn't restore what
-a test command built from it (in one repo, later screenshots showed the last
-mutation's broken logo). The script reruns each test command on the restored code,
-which rebuilds and fails (exit 3) if the suite isn't green. After mutations **by
-hand**, rerun the build or suite yourself before serving, screenshotting, or auditing.
+**Build output after a mutation session.** Restoring the source doesn't restore what a
+test built (one repo's screenshots showed the last mutation's broken logo). The script
+reruns each test command on the restored code (exit 3 if it isn't green); after
+mutations **by hand**, rerun the build or suite yourself before trusting output.
 
 The script matches one exact, single-line string, so **neither old nor new text can
 contain a TAB**: drop leading indentation (with a match number if the rest is no
-longer unique), or use the manual procedure below.
+longer unique), stop before a TAB inside the line, or use the manual procedure below.
 
 For a mutation the script can't express (several lines, several files at once):
 

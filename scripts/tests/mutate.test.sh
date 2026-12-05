@@ -108,7 +108,12 @@ summary_of() {
 }
 t  "the summary has a header row"                   0 "^#"$'\t'"file"$'\t'"result"$'\t'"log\$"  summary_of mixed_ok.tsv
 t  "…and a row per mutation, tab-separated"         0 "^3"$'\t'"calc.txt"$'\t'"killed"$'\t'"$T/work/mutate\.[^/]+/run-2\.log\$" summary_of mixed_ok.tsv
-t  "a | in the mutation can't cut a summary row"    0 "^1"$'\t'"calc.txt"$'\t'"killed"$'\t'  summary_of pipe.tsv
+# A test command that rewrites the file (a formatter, codegen) after the spec was checked.
+spec rewrites.tsv "calc.txt|price + tax|price - tax|printf 'total = price+tax\\n' >calc.txt"
+rewritten() { "$mutate" rewrites.tsv "$T/work"; local rc=$?; src; return $rc; }
+t  "a file a test command rewrote isn't mutated: exit 2" 2 'calc.txt changed after the spec was checked .*mutation 1 wasn.t applied' rewritten
+early_summary() { local rc; summary_of rewrites.tsv; rc=$?; src; return $rc; }
+t  "…and the summary path is printed before it stops" 2 "^#"$'\t'"file"$'\t'"result"$'\t'"log\$" early_summary
 t  "a run that exits 1 still writes the summary"    1 "^1"$'\t'"calc.txt"$'\t'"SURVIVED"$'\t'  summary_of survive.tsv
 
 # --- a bad spec changes nothing (exit 2) ------------------------------------------------------

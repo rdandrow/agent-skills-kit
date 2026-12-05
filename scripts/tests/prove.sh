@@ -17,9 +17,9 @@
 # number N), runs each test command once unbroken (it must pass), applies, runs, and
 # restores each mutation in the copy, and runs each command once more at the end.
 #
-# mutate.sh's backups and logs go to a separate directory, outside the copy (so they
-# can't become files the tests scan), and are kept: the table's Log column points at
-# them. Delete that directory when you're done.
+# mutate.sh's backups, logs, and summary.tsv go to a separate directory, outside the
+# copy (so they can't become files the tests scan), and are kept: the table's Log
+# column points at them. Delete that directory when you're done.
 #
 # A break the tests catch is "killed". "SURVIVED" means no case noticed it: add one.
 # "killed?" means its log shows the code didn't parse or load, so the tests may never

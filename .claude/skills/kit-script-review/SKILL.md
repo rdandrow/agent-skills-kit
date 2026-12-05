@@ -80,7 +80,8 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
 ## 5. Prove the cases can fail
 
 Write a spec for `scripts/tests/prove.sh`: one break per line, four TAB-separated
-fields (file, exact old text, new text, test command), paths from the repo root:
+fields (file, exact old text, new text, test command) and an optional fifth (a match
+number, when the old text repeats), paths from the repo root:
 
 ```
 scripts/harvest-scan.sh	if (n >= bar + 0)	if (n > bar + 0)	scripts/tests/run.sh harvest-scan
