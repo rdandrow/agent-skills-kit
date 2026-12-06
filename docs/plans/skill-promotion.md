@@ -161,7 +161,11 @@ required.
   supporting file: the skill is near its length limit). Every candidate is decided:
   taken, declined with a reason, proposed to the user, or deferred with a condition
   and a review date. Record every repo where an idea came up, a spoken request
-  included.
+  included. After its review, write a repo-local plan-review checklist (like
+  `kit-script-review`) from what the reviews of this plan and of this step kept
+  finding: steps that can't run as written, a step ordered before what it needs, a
+  rule changed in one file while others repeat it, and commands only the user can
+  run.
 - [ ] **1.3 The candidate format and everything that repeats it.** After 1.5 the
   format lives in the candidates file's comment, not the profile template.
   `deferred` becomes "waiting on a condition the harvest named". A candidate for a new skill names it
@@ -215,7 +219,13 @@ required.
 
 - [ ] **2.1 Ideas file.** `waiting-on:` and `review-by:` keys; `bar:` and `match:`
   become optional. The scan and the session-start status list ideas past their
-  review date. Cases and `prove.sh`, as for any script change.
+  review date. Cases and `prove.sh`, as for any script change. In the same PR, two
+  aids from this plan's own PRs:
+  - CLAUDE.md's review and diff commands say `origin/main...HEAD` after a fetch,
+    not `main...HEAD`: a stale local `main` once made a review read another PR's
+    code.
+  - `check.sh` fails on a placeholder left in a plan's Progress log ("(this PR)",
+    "follow-up commit"): one nearly merged twice.
 - [ ] **2.2 Duplicates.** The scan flags a local skill that shares a name with a kit
   skill, and a local skill no harvest has decided: one with no candidate line
   pointing to it that isn't on that source's list of project-only skills, which the
