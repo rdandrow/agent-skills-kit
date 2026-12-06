@@ -96,7 +96,8 @@ To install for yourself only (every repo), use
    declined), IDs for older lines, and any template lines the profile lacks. The
    project applies it with `kit-dev:project-profile` (**Apply a harvest report**).
    Candidates used to be a section of the profile; the same patch moves them into
-   `.claude/kit-candidates.md`, once per project.
+   `.claude/kit-candidates.md`, once per project. Update the project's `kit-dev` to
+   1.0.0 or later before applying that move: an older `wrap-up` puts the section back.
 
 ## Updating
 

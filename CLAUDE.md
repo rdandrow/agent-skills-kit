@@ -356,7 +356,7 @@ consuming repos back into the kit. It relies on gitignored local files:
   checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
-  patch made from them; and `ideas.status`, the ideas that met their bar at the last
+  patch (made from them, or for a move out of the profile alone); and `ideas.status`, the ideas that met their bar at the last
   scan (the scan writes it, for the session-start status, which reads review dates
   from `.harvest-ideas` itself).
 

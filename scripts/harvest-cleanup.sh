@@ -55,8 +55,10 @@
 #   git -C <repo> apply <patch>
 #
 # Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR.
-# Exit: 0 every decision applied (or nothing to do); 1 a decision couldn't be applied;
-# 2 the run couldn't start.
+# Exit: 0 every decision applied (or nothing to do); 1 a decision couldn't be applied,
+# or a source couldn't be patched (not a git repo, no profile, CRLF line endings, a
+# section with lines the parser didn't read, a patch that doesn't apply); 2 the run
+# couldn't start.
 set -uo pipefail
 
 pr=""
@@ -324,7 +326,7 @@ for r in rows:
 bad = sum(1 for r in rows if r["kind"] == "BAD" and r["home"] == "file")
 if bad:
     # A note about the repo's own text, not a decision that failed: no exit 1.
-    say(f"⚠ {bad} malformed line(s) in Kit candidates left as they are (scripts/kit-candidates.sh parse shows them)")
+    say(f"⚠ {bad} malformed line(s) in Kit candidates left as they are (scripts/kit-candidates.sh parse --file shows them)")
 
 # Headings and labels, outside comment blocks (the rules scripts/skill-contract.awk and
 # sync-installs.sh's headings_and_labels use; change all three together).

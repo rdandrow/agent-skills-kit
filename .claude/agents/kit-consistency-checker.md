@@ -39,7 +39,8 @@ nouns, and their synonyms ("stop", "kill", "free the port"; "PR body", "--body-f
 
 Search, at least: `plugins/*/skills/*/SKILL.md` and the files next to them,
 `plugins/*/agents/*.md`, `.claude/skills/`, `.claude/agents/`, `CLAUDE.md`,
-`README.md`, `.claude/project-profile.md`, `plugins/kit-dev/skills/project-profile/template.md`,
+`README.md`, `.claude/project-profile.md`, `plugins/kit-dev/skills/project-profile/template.md`
+and `kit-candidates-template.md` next to it,
 `docs/plans/`, and the comments at the top of `scripts/*.sh` (they document behavior
 too). Use every term from step 1; one term is not a search.
 

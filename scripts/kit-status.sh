@@ -106,8 +106,8 @@ else
 fi
 
 if [ $unmoved_n -gt 0 ]; then
-	user+=("Kit candidates still in the profile:${unmoved#,}. They have their own file now: once a repo's kit-dev is 1.0.0 or later, scripts/harvest-cleanup.sh writes its move as a patch (the user's call)")
-	session+=("Source repos with Kit candidates still in the profile: $unmoved_n. They have their own file now: once a repo's kit-dev is 1.0.0 or later, scripts/harvest-cleanup.sh writes its move as a patch (the user's call)")
+	user+=("Kit candidates still in the profile:${unmoved#,}. They have their own file now: scripts/harvest-cleanup.sh writes each repo's move as a patch, to apply once that repo's kit-dev is 1.0.0 or later (the user's call)")
+	session+=("Source repos with Kit candidates still in the profile: $unmoved_n. They have their own file now: scripts/harvest-cleanup.sh writes each repo's move as a patch, to apply once that repo's kit-dev is 1.0.0 or later (the user's call)")
 fi
 
 if [ -f "$ideas" ]; then

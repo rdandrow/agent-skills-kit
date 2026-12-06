@@ -83,7 +83,8 @@ How to write each entry:
   that file doesn't exist, or the profile still has a `## Kit candidates` section
   (where they lived before they had their own file), do the `project-profile`
   skill's **The Kit candidates file** first. It creates the file from its template
-  and moves the old section's lines over, so the numbering carries on.
+  and moves the old section's lines over, so the numbering carries on. Moving the
+  section changes the profile: ask the user before doing it, as that section says.
   Each one gets an ID, a status, a date, and the kit skill it would change (or
   "new"):
   `- KC-12 [open] 2026-11-28 (kit-testing:playwright-debug): <lesson>. Evidence: <commit/PR>`.
@@ -94,7 +95,8 @@ How to write each entry:
   harvest step removes project names when it brings the lesson into the kit. The
   other statuses (`covered kit#<PR>`, `deferred`, `declined`) are set from a harvest's
   report (`project-profile`'s **Apply a harvest report**). The comment at the top of
-  the file defines the format: leave it as it is.
+  the file defines the format: leave it as it is (a harvest's report brings it up
+  to date).
 - **Update an open candidate instead of adding a second one** about the same lesson:
   more evidence makes the line stronger. Don't change a line whose status isn't open;
   if the lesson came back, add a new line that points to the old ID.

@@ -128,7 +128,7 @@ printf '%s\n' "$T/alpha" "$T/beta" >"$HARVEST_SOURCES"; mark beta
 # named to the user and counted for the session, until the section is gone.
 printf '\n## Kit candidates\n\n- KC-1 [open] 2026-12-01 (new): still in the profile.\n' >>"$T/beta/.claude/project-profile.md"
 git -C "$T/beta" commit -qam "the old section"; mark beta
-t  "a source with Kit candidates still in its profile is named" 0 'Kit candidates still in the profile: beta\. They have their own file now: once a repo.s kit-dev is 1\.0\.0 or later, scripts/harvest-cleanup\.sh writes its move as a patch' "$status"
+t  "a source with Kit candidates still in its profile is named" 0 'Kit candidates still in the profile: beta\. They have their own file now: scripts/harvest-cleanup\.sh writes each repo.s move as a patch, to apply once that repo.s kit-dev is 1\.0\.0 or later' "$status"
 unmoved_session() { "$status" --hook | jq -r '.hookSpecificOutput.additionalContext' | grep 'still in the profile'; }
 t  "…and counted, not named, in the session's copy" 0 '^- Source repos with Kit candidates still in the profile: 1\. ' unmoved_session
 tn "…never by name there"                           0 'beta'               unmoved_session

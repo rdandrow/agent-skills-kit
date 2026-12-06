@@ -238,7 +238,7 @@ while read -r src since _; do
 	# lines, not a branch that may still change.
 	if [ -n "$default" ]; then
 		if profile_has_candidates "$src" "$default"; then
-			echo "  ⚠ Kit candidates are still in the profile on $default: they belong in $CANDIDATES_PATH now (scripts/harvest-cleanup.sh writes the move as a patch, for a repo whose kit-dev is 1.0.0 or later)"
+			echo "  ⚠ Kit candidates are still in the profile on $default: they belong in $CANDIDATES_PATH now (scripts/harvest-cleanup.sh writes the move as a patch; apply it once the repo's kit-dev is 1.0.0 or later)"
 		fi
 		show_parsed "$default" \
 			| awk -F '\t' -v OFS='\t' -v key="$id" -v name="$(basename "$src")" '{ print key, name, $0 }' >>"$work/current.tsv"
