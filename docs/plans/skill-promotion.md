@@ -257,6 +257,14 @@ the next step. Section 7 is.
   trigger case (in its plugin's suite, or the cross-plugin one from 2.3), run before
   and after. Record the listing size before and after in the reference repo. A
   patch bump per plugin touched.
+  In the same PR, a check that holds the trim in place: `check.sh` prints each
+  plugin's total description length in characters (skills and agents) and fails
+  when one is over its budget. The budgets live in one tracked file, set from the
+  trimmed totals, so a PR that grows a description has to raise the number in its
+  own diff, where a reviewer sees it. Characters are what the repo can count; the
+  listing's token size still comes from the user's `/context`. Cases and
+  `prove.sh`, as for any script change; say in CLAUDE.md's **CI** list and rule 5
+  (descriptions) that the budget exists.
 
 ### Phase 2: The scripts
 
@@ -355,7 +363,7 @@ it does because a later one needs it.
 | 6 | 1.3 The candidate format and what repeats it | done | With row 5, in one PR: the gate decides what `deferred` and a `new:` target mean, and the format states it |
 | 7 | **1.4 Capture in `work-step` and `wrap-up`, and the review range** | **next** | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
 | 8 | 2.3 A cross-plugin eval suite | | 1.6 and the gate's trigger check (G6) need it |
-| 9 | 1.6 Trim the kit's descriptions | | Each trim is checked by a trigger case from row 8 |
+| 9 | 1.6 Trim the kit's descriptions, and the description budget check | | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
 | 10 | 2.2 Duplicate scan | | Reads the candidates where 1.5 put them; the gate's G7 needs it |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
 | 12 | 4.3 README | | Last, so it describes what was built |
@@ -380,6 +388,15 @@ between rows, it doesn't block them):
     remote's tip there)
   - `kit-script-review`'s `GIT_DIR` lesson names one of the three variables the hook
     clears, and CLAUDE.md doesn't mention the URL fallback
+- **`actionlint` on this repo's workflow**, in `check.sh`, so it's part of `Kit
+  checks` and the pre-push hook. Nothing lints `.github/workflows/ci.yml` today,
+  though `kit-ci:ci-github-actions` tells consuming repos to run it; a broken
+  workflow fails as "invalid workflow" with no run to read, and the `Release tags`
+  job has write access. A pinned install in CI (check how against actionlint's own
+  docs when it's built: unverified here), a warning locally when the tool is
+  missing and an error with `CI` set, like the other tools, and a case in
+  `check.test.sh` with a broken workflow in a scratch copy. Its own small PR,
+  between rows: it's a script change, so not inside a wording step.
 - **Bringing a new source repo onto the kit** waits until row 10 at the earliest, so
   it starts on the final layout. Its own port of the hook waits for the follow-up
   above.
