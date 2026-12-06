@@ -1,8 +1,7 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** from the PR that adds this file (2026-12-05); no step started.
-Tick a step's checkbox and add its **Progress log** row in the PR that completes it.
-Phase 0 has no PR of its own: its ticks and results land in step 1.1's PR.
+Status: **active** (2026-12-05). Phase 0 is done; step 1.1 is next. Tick a step's
+checkbox and add its **Progress log** row in the PR that completes it.
 
 Build it with `kit-dev:work-step`: one step per PR unless a step says otherwise,
 following CLAUDE.md's **Before opening a PR**.
@@ -41,6 +40,10 @@ session transcripts still on disk) found:
    context window and drops descriptions, least-invoked first, past that (docs:
    "Skill descriptions are cut short"). `/context`, `/doctor`, and `/skill-doctor`
    show the listing's size, its biggest contributors, and each skill's use.
+9. **The profile costs more than the listing** (found in Phase 0). Every kit skill
+   reads the profile, and in the two largest profiles half or more of the file was
+   Kit candidates lines, which only `wrap-up` and the harvest need. One profile came
+   to about 12k tokens. This plan adds capture, so the section would keep growing.
 
 ## 2. Goals
 
@@ -52,6 +55,8 @@ session transcripts still on disk) found:
 - Capturing an idea doesn't depend on the user remembering to ask, or to ask twice.
 - A promoted skill replaces its local original.
 - The kit's listing cost is checked each time a skill is added.
+- A skill run doesn't pay for the candidates backlog: candidates live outside the
+  profile.
 
 ## 3. Constraints
 
@@ -84,7 +89,10 @@ reason.
 - **G4 Overlap and cost.** Compare with every kit skill's description: extend one
   instead if it fits. List each source repo's local skill of the same name or
   purpose: the origin's own is the one G7 replaces, and one in another repo is more
-  evidence to merge in, not a failure. The proposal records the listing size
+  evidence to merge in, not a failure. The listing is already at its budget where
+  it was measured (step 0.2), and a skill costs about 100 to 170 tokens of it, so a
+  section of an existing skill is the default when the fit is close: it costs
+  nothing there. The proposal records the new description's length and the listing size
   *before*: the user runs `/context` in the repo from step 0.2 (it's an interactive
   command) and passes on the Skills row. The size *after* is recorded on the branch,
   with G5 to G7.
@@ -96,7 +104,9 @@ reason.
   the user's go-ahead and its profile seeded before the run. This replaces waiting
   for a second repo to ask.
 - **G6 Trigger eval.** A case where a natural request loads the skill, and the nearest
-  neighbouring skill still loads for its own request (step 0.3 settles how).
+  neighbouring skill still loads for its own request. When the neighbour is in
+  another plugin, the case lives in a suite rooted above `plugins/` and lists both
+  plugin directories (step 0.3: a suite inside one plugin can't load a sibling).
 - **G7 Replace the original.** The harvest's report names the local skill the kit
   version replaces. Once step 2.2 lands, the scan flags it until it's gone.
 
@@ -107,19 +117,29 @@ required.
 
 ### Phase 0: Before changing the rules (no kit PR)
 
-- [ ] **0.4 first: it doesn't wait on 0.1.** One-time sweep of local session
-  transcripts for skill ideas that were said and never written down. The audit only
-  counted keyword matches and sampled them; this reads each match and adds any idea
-  that's in neither the ideas file nor a candidate line. Transcripts are deleted
-  after 30 days by default, and the earliest sessions go first. Results go to the
-  gitignored ideas file only.
-- [ ] **0.1** Apply the cleanup patches from the last harvest, and run a cleanup for
-  the sources that still have older-format lines, so candidate lists are accurate.
-- [ ] **0.2** Measure the listing: `/context` in a repo with every kit plugin enabled.
-  Record the Skills row here.
-- [ ] **0.3** Experiment: one eval case that loads two plugins through the case's
-  `plugins:` list (documented, no example) and grades which skill fired. If it
-  doesn't work, G6 grades the new skill's trigger only, and the plan says so.
+- [x] **0.4** One-time sweep of local session transcripts for skill ideas that were
+  said and never written down. **Result:** every message about skills in the stored
+  sessions was read against the ideas file and the candidates. Most were already in
+  the kit or tracked. Four ideas were added to the ideas file (one of them the idea
+  dropped between two harvests), and the idea raised in three places got its
+  evidence recorded.
+- [x] **0.1** Apply the cleanup patches from the last harvest, and run a cleanup for
+  the sources that still have older-format lines. **Result:** one source had 38
+  older lines with no recorded decisions; each was matched to the kit text or the
+  harvest PR that decided it (29 covered, 5 deferred, 4 declined). Three sources
+  got a profile PR. Two have no candidate lines.
+- [x] **0.2** Measure the listing with `/context` in repos with every kit plugin
+  enabled. **Result:** the Skills row was 9.1k to 9.7k tokens, 0.9% to 1% of a 1M
+  context window, for 49 to 52 skills: at the documented budget. `/doctor` put the
+  five kit plugins at about 2k tokens of it (a fifth); the rest is bundled and
+  account-level skills. Whether descriptions are being dropped today isn't known
+  (only a `--debug` log shows the warning). Plan as if there's no room.
+- [x] **0.3** Experiment: one eval case that loads two plugins through the case's
+  `plugins:` list and grades which skill fired. **Result (CLI 2.1.332):** it works
+  only when every listed plugin is under the directory the eval runs against. A
+  suite inside one plugin was refused ("outside the containment root"); a directory
+  holding both plugins, used as the target, loaded both, and a `tool_used` grader
+  saw the neighbouring plugin's skill fire.
 
 ### Phase 1: The rules
 
@@ -132,8 +152,9 @@ required.
   taken, declined with a reason, proposed to the user, or deferred with a condition
   and a review date. Record every repo where an idea came up, a spoken request
   included.
-- [ ] **1.3 Template and everything that repeats it.** `deferred` becomes "waiting on
-  a condition the harvest named". A candidate for a new skill names it
+- [ ] **1.3 The candidate format and everything that repeats it.** After 1.5 the
+  format lives in the candidates file's comment, not the profile template.
+  `deferred` becomes "waiting on a condition the harvest named". A candidate for a new skill names it
   (`new: <plugin>:<name>`) and points to the local skill if one exists. The same
   meaning and format are stated in `kit-dev:wrap-up`, `kit-dev:project-profile`,
   CLAUDE.md ("waiting on evidence from more repos"), the README, and the headers of
@@ -147,6 +168,22 @@ required.
   *and* a candidate that points to it. `wrap-up` updates a line `work-step` already
   wrote instead of adding a second (its existing rule for open candidates). Add an
   eval case; run `kit-dev`'s suite.
+- [ ] **1.5 Move Kit candidates out of the profile** (D7), into their own file
+  (`.claude/kit-candidates.md`) that only `wrap-up`, `work-step`'s capture step, and
+  the harvest read. Own PR, before 1.2 to 1.4 so they're written against the new
+  home:
+  - the template loses the **Kit candidates** heading (a major `kit-dev` bump) and
+    the new file gets its format comment
+  - `kit-candidates.sh`, `harvest-scan.sh`, `harvest-cleanup.sh`, and
+    `kit-status.sh` read the new file, and still read a profile that has the old
+    section, so an unmigrated repo isn't dropped; cases and `prove.sh` for each
+  - the cleanup patch does each repo's one-time move
+  - every skill that names the section (`wrap-up`, `project-profile`, `delegate`),
+    the eval fixtures, CLAUDE.md, and the README
+- [ ] **1.6 Trim the kit's descriptions.** Key use first, trigger phrases kept, the
+  longest ones shortened. Record the listing size before and after (the user runs
+  `/context`). A patch bump per plugin touched; run `kit-dev`'s suite, since
+  descriptions decide triggering.
 
 ### Phase 2: The scripts
 
@@ -204,12 +241,14 @@ One proposal at a time, each its own PR if approved. Suggested order:
   rewording `deferred` is a minor or major `kit-dev` bump is settled in 1.3's review.
 - **D5:** usage comes from `/skill-doctor`, not a new script.
 - **D6:** no skill is removed on usage numbers alone.
+- **D7 (2026-12-05, user):** Kit candidates move out of the profile (step 1.5).
 
 ## 7. Order
 
-0.4 → 0.1 → 0.2 and 0.3 (either order) → 1.1 → 2.1 (before 1.2: the harvest can't
-write a condition and a review date until the scan reads them) → 1.2 to 1.4 (one PR
-if it stays small; 1.3 and 1.4 change `kit-dev`) → 2.2 → Phase 3 in its listed order
+Phase 0 (done) → 1.1 → 2.1 (before 1.2: the harvest can't write a condition and a
+review date until the scan reads them) → 1.5 (before 1.2 to 1.4, which then target
+the new file) → 1.2 to 1.4 (one PR if it stays small; 1.3 and 1.4 change `kit-dev`)
+→ 1.6 → 2.2 → Phase 3 in its listed order
 → 4.3 last, when the rest is done, so the README describes what exists. 4.1 and 4.2
 apply from the first harvest after 1.2.
 
@@ -217,3 +256,4 @@ apply from the first harvest after 1.2.
 
 | Date | Step | PR | Notes |
 |---|---|---|---|
+| 2026-12-05 | 0.1 to 0.4 | (this PR) | No kit code changed. Results are under each step. Added from them: finding 9, step 1.5 (D7), step 1.6, G4's default, G6's suite location |
