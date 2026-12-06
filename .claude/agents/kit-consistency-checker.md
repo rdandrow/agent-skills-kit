@@ -20,7 +20,7 @@ You can read and search; you can't edit or run anything.
 
 ## Your input
 
-The brief names a file holding the diff (made with `git diff origin/main...HEAD > <file>`),
+The brief names a file holding the diff (made with `git diff origin/main...HEAD > <file>`, after a `git fetch`),
 and may add context. Read the whole diff first. If the brief names no diff file, say
 so and stop: guessing the change would make every finding wrong.
 

@@ -126,14 +126,27 @@ need_tool() {
 	if [ -n "${CI:-}" ]; then err "$1 not found; CI must run this check"; else echo "⚠ $1 not found: skipping $2"; fi
 }
 
-# A plan's Progress log names the PR that completed each step, and the number isn't
-# known until the PR is open. A new row carries the placeholder kit#? in the meantime.
-# Locally that's a warning, so the branch can be pushed; in CI it's an error, so the PR
-# can't merge until a follow-up commit fills the number in.
-placeholders=$(grep -nE '^\|.*\|[[:space:]]*kit#\?[[:space:]]*\|' docs/plans/*.md 2>/dev/null || true)
+# A plan's Progress log names the PR that completed each step: every dated row's PR
+# column holds kit#<number>. The number isn't known until the PR is open, so a new row
+# carries kit#? in the meantime. That placeholder is a warning locally (the branch has
+# to be pushed before the PR can exist) and an error on GitHub Actions, so the PR can't
+# merge until a follow-up commit fills the number in. Anything else in the column
+# ("(this PR)", nothing) is an error everywhere.
+plan_rows=$(awk -F '|' '
+	/^\|[[:space:]]*[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][[:space:]]*\|/ {
+		pr = $4; gsub(/^[[:space:]]+|[[:space:]]+$/, "", pr)
+		if (pr == "kit#?") print "placeholder\t" FILENAME ":" FNR ": " $0
+		else if (pr !~ /^kit#[0-9]+$/) print "bad\t" FILENAME ":" FNR ": " $0
+	}' docs/plans/*.md 2>/dev/null || true)
+bad_rows=$(printf '%s\n' "$plan_rows" | sed -n 's/^bad	//p')
+placeholders=$(printf '%s\n' "$plan_rows" | sed -n 's/^placeholder	//p')
+if [ -n "$bad_rows" ]; then
+	echo "$bad_rows"
+	err "a plan's Progress log row needs kit#<number> in its PR column (above), or kit#? until the PR is open"
+fi
 if [ -n "$placeholders" ]; then
 	echo "$placeholders"
-	if [ -n "${CI:-}" ]; then
+	if [ -n "${GITHUB_ACTIONS:-}" ]; then
 		err "a plan's Progress log still has the placeholder kit#? (above): put the PR's number in"
 	else
 		echo "⚠ a plan's Progress log has the placeholder kit#? (above): put the PR's number in once the PR is open; CI fails until then"

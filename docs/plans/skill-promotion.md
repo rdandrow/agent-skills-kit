@@ -1,7 +1,8 @@
 # Plan: promoting new skills into the kit
 
 Status: **active** (2026-12-05). Phase 0 and steps 1.1 and 2.1 are done; step 1.5 is next. Tick a step's
-checkbox and add its **Progress log** row in the PR that completes it.
+checkbox and add its **Progress log** row in the PR that completes it, with `kit#?`
+as the PR until it's open (CLAUDE.md, **Layout**).
 
 Build it with `kit-dev:work-step`: one step per PR unless a step says otherwise,
 following CLAUDE.md's **Before opening a PR**.
@@ -171,7 +172,7 @@ required.
   `deferred` becomes "waiting on a condition the harvest named". A candidate for a new skill names it
   (`new: <plugin>:<name>`) and points to the local skill if one exists. The same
   meaning and format are stated in `kit-dev:wrap-up`, `kit-dev:project-profile`,
-  CLAUDE.md ("waiting on evidence from more repos"), the README, and the headers of
+  CLAUDE.md, the README, and the headers of
   `harvest-scan.sh` (which counts deferred lines toward a bar) and
   `harvest-cleanup.sh`: change them together, and add parser and scan cases for a
   `new: <plugin>:<name>` target. Decide the version level in review (D4). In the
@@ -230,8 +231,10 @@ required.
   **Result:** every idea needs a `review-by:` date or a `bar:`, and the scan flags
   one with neither. An idea is due on its date; a pattern with no bar reports new
   evidence without triggering anything. The placeholder is one fixed token, written
-  in the PR column, and `check.sh` warns locally and fails in CI, because the number
-  doesn't exist until the branch is pushed and the PR is open.
+  in the PR column: `check.sh` warns locally and fails on GitHub Actions, because the
+  number doesn't exist until the branch is pushed and the PR is open, and any other
+  text there fails everywhere. The session-start status reads review dates from the
+  ideas file, not the scan's cache, so an idea edited after a scan is right.
 - [ ] **2.2 Duplicates.** The scan flags a local skill that shares a name with a kit
   skill, and a local skill no harvest has decided: one with no candidate line
   pointing to it that isn't on that source's list of project-only skills, which the

@@ -62,16 +62,33 @@ t  "ideas that met their bar are named, spaces and all" 0 'met their bar at the 
 tn "…an unchanged ideas file isn't flagged"          0 'changed since'      "$status"
 touch -t 202612020000 "$HARVEST_STATE_DIR/ideas.status"; touch "$HARVEST_IDEAS"   # edited after the scan
 t  "an ideas file edited since the scan is flagged" 0 '\.harvest-ideas changed since; scripts/harvest-scan\.sh rechecks it' "$status"
-printf 'scanned 2026-12-02\ntotal 3\nreview 2026-12-10 first idea\nreview 2026-12-19 second\nreview 2027-01-01 later\n' >"$HARVEST_STATE_DIR/ideas.status"; touch -t 202612010000 "$HARVEST_IDEAS"
+# Review dates are read from the ideas file itself, never from the scan's cache.
+two_bars='[one]\nchange: x\nbar: 2\nrepos:\nmatch: x\n\n[two]\nchange: y\nbar: 2\nrepos:\nmatch: y\n'
+printf 'scanned 2026-12-02\ntotal 5\nbars 2\n' >"$HARVEST_STATE_DIR/ideas.status"
+printf '%b' "$two_bars"'\n[first idea]\nchange: a\nwaiting-on: a decision\nreview-by: 2026-12-10\n\n[second]  \nchange: b\nreview-by: 2026-12-19\r\n\n[later]\nchange: c\nreview-by: 2027-01-01\n' >"$HARVEST_IDEAS"
+touch -t 202612010000 "$HARVEST_IDEAS"
 status_on() { HARVEST_TODAY=$1 "$status"; }
-t  "ideas due for review are named with their dates" 0 'Ideas due for review: first idea \(2026-12-10\), second \(2026-12-19\)\. Decide them' status_on 2026-12-19
+t  "ideas due for review are named with their dates" 0 'real date\): first idea \(2026-12-10\), second \(2026-12-19\)\. Decide them' status_on 2026-12-19
+t  "…and the status says the date was overridden"   0 'due for review \(compared with HARVEST_TODAY=2026-12-19, not the real date\): first idea' status_on 2026-12-19
+tn "a date outside the calendar is ignored, as the scan refuses it" 0 'HARVEST_TODAY' status_on 2026-13-45
 tn "…not the ones still ahead"                      0 'later'                    status_on 2026-12-19
-t  "…the day before, only the earlier one"          0 'Ideas due for review: first idea \(2026-12-10\)\. Decide' status_on 2026-12-18
+t  "…the day before, only the earlier one"          0 'real date\): first idea \(2026-12-10\)\. Decide' status_on 2026-12-18
 tn "none due: no review line"                       0 'due for review'           status_on 2026-12-01
-printf 'review 2020-01-01 long ago\n' >>"$HARVEST_STATE_DIR/ideas.status"; touch -t 202612010000 "$HARVEST_IDEAS"
-t  "a HARVEST_TODAY that isn't a date (and sorts before every date) is ignored" 0 'Ideas due for review: .*long ago \(2020-01-01\)' status_on 1st-of-May
+t  "the bar line counts only ideas that have a bar" 0 'none of 2 met its bar'    status_on 2026-12-01
 session_text() { HARVEST_TODAY=2026-12-19 "$status" --hook | jq -r '.hookSpecificOutput.additionalContext'; }
-t  "the session's copy carries the review line too" 0 'Ideas due for review: first idea' session_text
+t  "the session's copy carries the review line too" 0 'Ideas due for review.*: first idea' session_text
+# Edited after the scan: the dates still come from the file as it is now.
+printf '%b' "$two_bars"'\n[second]\nchange: b\nreview-by: 2026-12-19\n\n[added since]\nchange: d\nreview-by: 2026-12-15\n\n[typo]\nchange: e\nreview-by: 12/19/2026\n\n[twice]\nchange: f\nreview-by: 2026-12-01\nreview-by: 2027-06-01\n' >"$HARVEST_IDEAS"
+t  "an idea added since the last scan is listed"    0 'second \(2026-12-19\), added since \(2026-12-15\)' status_on 2026-12-19
+tn "…an idea deleted since isn't"                   0 'first idea'               status_on 2026-12-19
+tn "…a date that isn't a date is left to the scan to flag" 0 'typo'              status_on 2026-12-19
+tn "…the last review-by: in a block is the one that counts" 0 'twice'            status_on 2026-12-19
+printf '[long ago]\nchange: x\nreview-by: 2020-01-01\n' >"$HARVEST_IDEAS"
+t  "a HARVEST_TODAY that isn't a date (and sorts before every date) is ignored" 0 'Ideas due for review: long ago \(2020-01-01\)' status_on 1st-of-May
+t  "before any scan, a due idea is still listed"    0 'Ideas due for review: long ago' "$status"
+printf 'scanned 2026-12-02\ntotal 1\nbars 0\n' >"$HARVEST_STATE_DIR/ideas.status"; touch -t 202612010000 "$HARVEST_IDEAS"
+t  "no idea has a bar: the line says so"            0 'Deferred ideas: 1 at the last scan \(2026-12-02\), none with a repo-count bar' "$status"
+printf '%b' "$two_bars" >"$HARVEST_IDEAS"
 printf 'scanned 2026-12-02\ntotal 2\n' >"$HARVEST_STATE_DIR/ideas.status"; touch -t 202612010000 "$HARVEST_IDEAS"
 
 hook() { "$status" --hook | jq -r '.systemMessage, .hookSpecificOutput.hookEventName, .hookSpecificOutput.additionalContext'; }

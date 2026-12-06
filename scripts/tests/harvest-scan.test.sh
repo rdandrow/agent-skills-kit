@@ -248,7 +248,7 @@ review-by: 2027-01-01
 repos: alpha
 match: authori[sz]ation matrix
 EOF
-on() { HARVEST_TODAY=$1 run; }
+on() { local day=$1; shift; HARVEST_TODAY=$day run "$@"; }
 tn "an idea before its review date isn't due"        0 '\[dated\] is due'                  on 2026-12-18
 tn "…and its change isn't printed"                   0 'decide the dated idea'             on 2026-12-18
 t  "an idea is due on its review date, with what it waits on" 0 '\[dated\] is due for review \(review-by 2026-12-19\): waiting on a prototype in one repo' on 2026-12-19
@@ -260,18 +260,34 @@ tn "a review date alone is enough: nothing is flagged" 0 '⚠ \[dated\]'        
 t  "an idea with a date and a bar still meets its bar" 0 '\[both\] meets its bar: 2 of 2 repos: alpha beta\(new\)' on 2026-12-01
 t  "a pattern without a bar reports the new evidence" 0 '\[evidence-only\] also shows in: beta \(not in its repos: line yet\)' on 2026-12-01
 tn "…and is never counted as met"                    0 'evidence-only\] meets'             on 2026-12-01
-t  "review dates are recorded for kit-status.sh"     0 '^review 2026-12-19 dated$'         recorded
+t  "how many ideas have a bar is recorded for kit-status.sh" 0 '^bars 1$'           recorded
+t  "…and the bar line counts only those"              0 '1 of 1 ideas meet their bar'      on 2026-12-01
+tn "review dates aren't cached: kit-status.sh reads the file" 0 '2026-12-19'         recorded
 t  "the scan says when the date is overridden"       0 'compared with HARVEST_TODAY=2026-12-01' on 2026-12-01
 tn "…and says nothing when it isn't"                 0 'HARVEST_TODAY'                     run
 t  "a HARVEST_TODAY that isn't a date stops the scan" 2 "HARVEST_TODAY must be a date like 2026-12-19, not 'tomorrow'" on tomorrow
 printf '\n[baddate]\nchange: x\nreview-by: 2026-13-01\n' >>"$HARVEST_IDEAS"
 t  "a review date that isn't a date is flagged"      0 "\\[baddate\\] review-by: must be a date like 2026-12-19, not '2026-13-01'" run
-tn "…and isn't recorded"                             0 'baddate'                           recorded
+printf '\n[baddate-bar]\nchange: x\nbar: 1\nrepos: alpha\nreview-by: 12/19/2026\n' >>"$HARVEST_IDEAS"
+t  "a bad review date doesn't hide a bar that's met" 0 '\[baddate-bar\] meets its bar: 1 of 1 repos: alpha' run
+t  "…and is still flagged"                           0 "\\[baddate-bar\\] review-by: must be a date" run
+tn "…without a second flag for having neither"       0 'baddate-bar\] has neither'         run
 printf '\n[badbar-due]\nchange: x\nbar: two\nreview-by: 2026-01-01\n' >>"$HARVEST_IDEAS"
 t  "a bad bar doesn't hide a review that's due"      0 '\[badbar-due\] is due for review'  run
 t  "…and is still flagged"                           0 "\\[badbar-due\\] bar: must be a whole number" run
 printf '\n[nomatch]\nchange: x\nbar: 1\nrepos: alpha\n' >>"$HARVEST_IDEAS"
 t  "a bar with no pattern counts the repos listed"   0 '\[nomatch\] meets its bar: 1 of 1 repos: alpha' run
+printf '\n[badre-due]\nchange: x\nmatch: (unclosed\nreview-by: 2026-01-01\n' >>"$HARVEST_IDEAS"
+t  "a bad pattern doesn't hide a review that's due"  0 '\[badre-due\] is due for review \(review-by 2026-01-01\)$' run
+t  "…and is still flagged"                           0 "\\[badre-due\\] match: isn't a valid extended regex" run
+t  "a bad HARVEST_TODAY doesn't stop --mark-harvested, which compares no dates" 0 'marked harvested' on tomorrow --mark-harvested
+# A header the parser can't read ends the idea above it: its keys belong to neither.
+printf '[kept]\nchange: the kept idea\nreview-by: 2027-06-01\n[oops] trailing words\nreview-by: 2020-01-01\nchange: the lost idea\n\n[spaced]   \nchange: a header with trailing spaces\nreview-by: 2020-02-02\r\n' >"$HARVEST_IDEAS"
+t  "an unreadable header is flagged"                 0 'unreadable line: \[oops\] trailing words' run
+tn "…and its keys don't land on the idea above"      0 '\[kept\] is due'                   run
+tn "…nor its change"                                 0 'the lost idea'                     run
+t  "trailing spaces and a CR aren't part of a line"  0 '\[spaced\] is due for review \(review-by 2020-02-02\)$' run
+t  "no idea has a bar: the scan says so"             0 'no idea has a bar'                 run
 rm -f "$HARVEST_IDEAS"
 tn "no ideas file: no ideas section"                0 'deferred ideas'                    run
 

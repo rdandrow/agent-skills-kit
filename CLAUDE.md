@@ -32,7 +32,8 @@ tooling quirks) in its own `.claude/project-profile.md`.
   work** says which one is active, if any. Like everything here, plans are public: no consuming-repo
   names. A plan's Progress log names the PR that completed each step: write `kit#?`
   in a new row until the PR is open, then its number in a follow-up commit on the
-  branch. `check.sh` warns about the placeholder locally and fails on it in CI.
+  branch. `check.sh` warns about the placeholder locally and fails on it on GitHub
+  Actions; any other text in that column fails everywhere.
 
 ## What belongs in the kit
 
@@ -71,9 +72,8 @@ in `docs/plans/skill-promotion.md`, section 4. Until that plan's steps 1.2, 2.2,
 2.3 land (the gate in the `harvest` skill, the duplicate scan, and the cross-plugin
 eval suite), no skill is promoted through the gate: a harvest proposes a
 skill-shaped candidate to the user and records it in `.harvest-ideas`, and doesn't
-hold it back only because a second repo hasn't asked. The profile template and the
-scan still describe `deferred` and an idea's `bar:` as waiting for another repo;
-steps 1.3 and 2.1 change those.
+hold it back only because a second repo hasn't asked. The profile template still
+describes `deferred` as waiting for another repo; step 1.3 changes that.
 
 ## Rules for kit skills
 
@@ -168,7 +168,8 @@ instead.
 
    A wording-only branch says "Trial run: n/a (wording only)".
 4. **`/code-review` on `origin/main...HEAD`**, after a `git fetch` (a stale local
-   `main` once made a review read another PR's code): `high` if the branch touches `scripts/`,
+   `main` once made a review read another PR's code; this replaces the
+   `<base>...HEAD` that `kit-dev:work-step` builds from the profile's base branch): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
    it, then fix confirmed findings in follow-up commits on the branch.
@@ -235,10 +236,13 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
 - ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`, and every
   file in `scripts/hooks/` (git hooks have no extension, so keep only hooks there)
 - `claude plugin validate` using the CLI pinned in `package.json`
-- the script tests (`scripts/tests/run.sh`): about 200 cases, most of the time
+- the script tests (`scripts/tests/run.sh`): several hundred cases, most of the time
   `check.sh` takes. They need `jq`; without it they're skipped locally with a warning
+- each plan's Progress log: a PR number in every row (`kit#?` until the PR is open:
+  see **Layout**)
 
-With `CI` set, a missing tool is an error. Locally it's a warning. To use the pinned
+With `CI` set, a missing tool is an error. Locally it's a warning. On GitHub Actions
+a Progress log placeholder is an error too. To use the pinned
 CLI locally instead of your global one, run `npm ci`.
 
 The workflow follows `kit-ci:ci-github-actions`: SHA-pinned actions with version
@@ -346,8 +350,8 @@ consuming repos back into the kit. It relies on gitignored local files:
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
   patch made from them; and `ideas.status`, the ideas that met their bar at the last
-  scan and every idea's review date (the scan writes it, for the session-start
-  status).
+  scan (the scan writes it, for the session-start status, which reads review dates
+  from `.harvest-ideas` itself).
 
 `scripts/harvest-scan.sh` does the read-only scan, including each profile's new or
 changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that are

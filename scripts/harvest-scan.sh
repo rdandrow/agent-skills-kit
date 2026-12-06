@@ -46,12 +46,14 @@
 #     matching "<target> <lesson>"
 #   - for an idea with a match: and no bar:, the sources that match and aren't in its
 #     repos: line yet (more evidence to record, not a trigger)
-# An idea with neither date nor bar, a date that isn't YYYY-MM-DD, a bar that isn't a
-# whole number, or a pattern grep rejects, is flagged and never counted.
+# Flagged: an idea with neither date nor bar, a date that isn't YYYY-MM-DD, a bar that
+# isn't a whole number, and a pattern grep rejects. A bad bar or pattern is never
+# counted as met, but the idea's review date, if it has a valid one, still applies.
 #
-# It records which ideas met their bar, and every idea's review date, in
-# .harvest-state/ideas.status, for scripts/kit-status.sh (which compares the dates
-# with the day it runs).
+# It records which ideas met their bar, and how many have one, in
+# .harvest-state/ideas.status, for scripts/kit-status.sh. Review dates aren't cached:
+# kit-status.sh reads them from .harvest-ideas itself, so an idea added, re-dated, or
+# deleted after the scan is right at the next session start.
 #
 # Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR, HARVEST_IDEAS; and
 # the day review dates are compared with: HARVEST_TODAY (YYYY-MM-DD; the scan says so
@@ -73,12 +75,7 @@ esac
 sources_file=${HARVEST_SOURCES:-.harvest-sources}
 state_dir=${HARVEST_STATE_DIR:-.harvest-state}
 ideas_file=${HARVEST_IDEAS:-.harvest-ideas}
-date_re='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
-today=$(date +%Y-%m-%d)
-if [ -n "${HARVEST_TODAY:-}" ]; then
-	[[ "$HARVEST_TODAY" =~ $date_re ]] || { echo "HARVEST_TODAY must be a date like 2026-12-19, not '$HARVEST_TODAY'" >&2; exit 2; }
-	today=$HARVEST_TODAY
-fi
+date_re='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'   # kit-status.sh has a copy
 candidates=$PWD/scripts/kit-candidates.sh
 [ -f "$sources_file" ] || { echo "no $sources_file file (see .claude/skills/harvest/SKILL.md)" >&2; exit 1; }
 mkdir -p "$state_dir"
@@ -247,15 +244,16 @@ done <"$sources_file"
 idea_check() { # uses: idea change bar repos pattern waiting review
 	[ -n "$idea" ] || return 0
 	total=$((total + 1))
+	# Each part is checked on its own: a bad date mustn't hide a bar that's met, and a
+	# bad bar or pattern mustn't hide a review that's due.
 	if [ -n "$review" ] && ! [[ "$review" =~ $date_re ]]; then
-		echo "  ⚠ [$idea] review-by: must be a date like 2026-12-19, not '${review}'"; return 0
+		echo "  ⚠ [$idea] review-by: must be a date like 2026-12-19, not '${review}'"; review=""
+		[ -n "$bar" ] || return 0
 	fi
 	if [ -z "$bar" ] && [ -z "$review" ]; then
 		echo "  ⚠ [$idea] has neither review-by: nor bar:, so nothing would bring it back"; return 0
 	fi
-	# The review date first: a bad bar or pattern below mustn't hide a review that's due.
 	if [ -n "$review" ]; then
-		review_rows+=("$review $idea")
 		if ! [[ "$review" > "$today" ]]; then
 			due=$((due + 1))
 			echo "  ● [$idea] is due for review (review-by $review)${waiting:+: waiting on $waiting}"
@@ -263,6 +261,7 @@ idea_check() { # uses: idea change bar repos pattern waiting review
 		fi
 	fi
 	if [ -n "$bar" ] && ! [[ "$bar" =~ ^[1-9][0-9]*$ ]]; then echo "  ⚠ [$idea] bar: must be a whole number, not '${bar}'"; return 0; fi
+	[ -z "$bar" ] || barred=$((barred + 1))
 	if [ -n "$pattern" ] && { printf '' | grep -Eq -- "$pattern" 2>/dev/null; [ $? -eq 2 ]; }; then
 		echo "  ⚠ [$idea] match: isn't a valid extended regex: $pattern"; return 0
 	fi
@@ -298,9 +297,18 @@ idea_check() { # uses: idea change bar repos pattern waiting review
 }
 if [ -f "$ideas_file" ]; then
 	echo "################ deferred ideas ($ideas_file)"
-	[ -z "${HARVEST_TODAY:-}" ] || echo "  ℹ review dates are compared with HARVEST_TODAY=$today, not the real date"
-	total=0 met=0 due=0 met_names=() review_rows=() idea="" change="" bar="" repos="" pattern="" waiting="" review=""
+	# Only a scan compares dates, so only a scan refuses a bad HARVEST_TODAY
+	# (--mark-harvested has exited above).
+	today=$(date +%Y-%m-%d)
+	if [ -n "${HARVEST_TODAY:-}" ]; then
+		[[ "$HARVEST_TODAY" =~ $date_re ]] || { echo "HARVEST_TODAY must be a date like 2026-12-19, not '$HARVEST_TODAY'" >&2; exit 2; }
+		today=$HARVEST_TODAY
+		echo "  ℹ review dates are compared with HARVEST_TODAY=$today, not the real date"
+	fi
+	total=0 barred=0 met=0 due=0 met_names=() idea="" change="" bar="" repos="" pattern="" waiting="" review=""
 	while IFS= read -r line || [ -n "$line" ]; do
+		# Trailing spaces and a CR (a file saved with CRLF) aren't part of a line.
+		line=${line%$'\r'}; line="${line%"${line##*[![:space:]]}"}"
 		case "$line" in
 			'' | '#'* | [[:space:]]'#'*) ;;
 			'['*']') idea_check; idea=${line#[}; idea=${idea%]}; change="" bar="" repos="" pattern="" waiting="" review="" ;;
@@ -310,18 +318,21 @@ if [ -f "$ideas_file" ]; then
 			match:*) pattern=${line#match:}; pattern=${pattern# } ;;
 			waiting-on:*) waiting=${line#waiting-on:}; waiting=${waiting# } ;;
 			review-by:*) review=${line#review-by:}; review=${review//[[:space:]]/} ;;
+			# A header that can't be read ends the idea above it: the keys under it
+			# belong to neither.
+			'['*) idea_check; idea=""; echo "  ⚠ unreadable line: $line" ;;
 			*) [ -z "${line//[[:space:]]/}" ] || echo "  ⚠ unreadable line: $line" ;;
 		esac
 	done <"$ideas_file"
 	idea_check
-	echo "  $met of $total ideas meet their bar"
+	if [ "$barred" -gt 0 ]; then echo "  $met of $barred ideas meet their bar"; else echo "  no idea has a bar"; fi
 	[ "$due" -eq 0 ] || echo "  $due of $total ideas are due for review"
 	# For scripts/kit-status.sh (the session-start summary): when, and which.
 	{
 		echo "scanned $(date +%Y-%m-%d)"
 		echo "total $total"
+		echo "bars $barred"
 		for n in ${met_names[@]+"${met_names[@]}"}; do echo "met $n"; done
-		for n in ${review_rows[@]+"${review_rows[@]}"}; do echo "review $n"; done
 	} >"$state_dir/ideas.status"
 fi
 echo "(saved this scan's branch tips as pending; run with --mark-harvested once the harvest PR is open)"

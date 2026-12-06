@@ -23,20 +23,20 @@ This skill relies on gitignored local files:
   each harvest reviewed (`.tips`, `.pending`: written by the scan script, never by
   hand), this harvest's decisions (`.decisions`: you write it, section 6), and the
   cleanup patch made from them (`.patch`: written by `scripts/harvest-cleanup.sh`).
-  Also `ideas.status`: the ideas that met their bar at the last scan and every idea's
-  review date, which the scan writes for the session-start status.
+  Also `ideas.status`: the ideas that met their bar at the last scan, which the scan
+  writes for the session-start status (review dates are read from the ideas file).
 - `.forbidden-terms`: names that must never appear in anything published here. Every
   source repo's name, former names, and product names belong in it. Add any that are
   missing.
-- `.harvest-ideas`: kit changes waiting on evidence from more repos (the format is in
-  `scripts/harvest-scan.sh`'s header). Repo names are fine in it; it's never
+- `.harvest-ideas`: kit changes waiting on a decision or on more evidence (the format
+  is in `scripts/harvest-scan.sh`'s header). Repo names are fine in it; it's never
   published.
 
 ## 1. Scan
 
 A session in this repo starts with a short status from `scripts/kit-status.sh`: which
-source repos have agent-file commits since the last harvest, which deferred ideas met
-their bar at the last scan, and how many installs are behind. It reads local refs
+source repos have agent-file commits since the last harvest, which deferred ideas are
+due for review or met their bar at the last scan, and how many installs are behind. It reads local refs
 only; the scan below fetches.
 
 ```sh
@@ -60,10 +60,11 @@ set, an older line given its ID) isn't listed. The list is a starting point,
 not the whole input: lessons also arrive in other profile sections and local skills,
 which only the file diff shows.
 
-Last, it prints the **deferred ideas** from `.harvest-ideas` whose evidence now meets
-their bar: the repos listed in the idea, plus every source with an open, deferred, or
-older-format candidate line matching the idea's pattern (marked `(new)`). The pattern
-is a hint: read the matching lines before proposing the change.
+Last, it prints the **deferred ideas** from `.harvest-ideas` that are due for review
+(their `review-by:` date has come) or whose evidence now meets their bar: the repos
+listed in the idea, plus every source with an open, deferred, or older-format
+candidate line matching the idea's pattern (marked `(new)`; reported as "also shows
+in" for an idea with no bar). The pattern is a hint: read the matching lines first.
 
 "Already harvested" means reachable from the branch tips the last harvest reviewed,
 not older than a date. So a commit made before the last harvest but pushed after it
@@ -107,7 +108,8 @@ someone already flagged as general. Each line is
   repos so far by folder name as in `.harvest-sources`, what it's waiting on, and a
   `review-by:` date (optionally a bar and a case-insensitive `grep -E` pattern that
   would match another repo's line). Report the line as `deferred`. When the scan says
-  an idea is due for review or meets its bar, propose the change to the user.
+  an idea is due or meets its bar, put it to the user: take it, decline it (delete
+  the block, keep a comment saying why), or set a new date and what it now waits on.
 - `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
   harvest: skip them. A correction arrives as a new open line naming the old ID
   (`kit-dev:wrap-up` says so). Shrinking a covered line to its summary isn't a change.
@@ -127,7 +129,7 @@ someone already flagged as general. Each line is
 | A procedure only that repo needs | Leave it in the repo's local skill |
 | Already covered by a kit skill | Skip it, and note that in the report |
 | Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each |
-| A workflow or guidance no kit skill holds | Check it against CLAUDE.md's **What belongs in the kit**. In scope: a section of an existing skill if one fits; otherwise propose a new skill to the user and record it in `.harvest-ideas`. One repo's evidence is enough to propose: don't hold it back only for a second repo. Out of scope: decline it with the reason |
+| A workflow or guidance no kit skill holds | Check it against CLAUDE.md's **What belongs in the kit**. In scope: a section of an existing skill if one fits; otherwise propose a new skill to the user and record it in `.harvest-ideas` with a `review-by:` date. One repo's evidence is enough to propose: don't hold it back only for a second repo. Out of scope: decline it with the reason |
 
 Also report any **duplicates**: a source repo's local skill that a kit plugin now
 covers. Those are candidates for the repo to delete once it adopts the kit.

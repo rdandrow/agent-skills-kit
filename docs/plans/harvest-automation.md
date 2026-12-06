@@ -4,8 +4,8 @@ Status: **done**, apart from 1.5, which waits for its trigger (D8). Reassessed
 2026-12-02 (decision D8). The consuming repos were left alone while it was built;
 next they're brought current in one sitting, when the user starts it (D9): installs,
 then a harvest, then the cleanup patches. Started 2026-11-30. Tick a step's checkbox and add its **Progress log** row in the PR that
-completes it; add the PR number in a follow-up commit on the same branch once
-`gh pr create` returns it.
+completes it, with `kit#?` as the PR; add the number in a follow-up commit on the
+same branch once `gh pr create` returns it.
 
 This plan was the source of work for the kit repo until it was done (see
 `.claude/project-profile.md` → **Plan**, which now names the plan that followed; 1.5 stays

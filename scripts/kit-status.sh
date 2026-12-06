@@ -13,8 +13,9 @@
 #     saved branch tips, else since the date in .harvest-sources. A commit count, not a
 #     count of new Kit candidates: those need the scan's per-branch parse.
 #   - the deferred ideas that met their bar at the last scan (harvest-scan.sh records
-#     them in .harvest-state/ideas.status), the ideas whose review date (recorded
-#     there too) is today or earlier, and whether .harvest-ideas changed since
+#     them in .harvest-state/ideas.status) and whether .harvest-ideas changed since;
+#     and the ideas whose review-by: date is today or earlier, read from
+#     .harvest-ideas itself, so they're right whenever the file was last edited
 #   - kit plugin installs per check-installs.sh --offline: behind, missing, needing a
 #     look (MAIN-ONLY, NO-CATALOG), or not checkable, against the cached catalog, with
 #     its date. Never "current" for a repo it couldn't check.
@@ -29,7 +30,8 @@
 #
 # Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR, HARVEST_IDEAS;
 # Claude Code's own CLAUDE_CONFIG_DIR. HARVEST_TODAY (YYYY-MM-DD) replaces the day
-# review dates are compared with; anything else in it is ignored.
+# review dates are compared with, and the status says so. Anything else in it is
+# ignored: this script never fails a session over a bad value (the scan refuses it).
 set -uo pipefail
 
 hook=0
@@ -102,27 +104,38 @@ if [ -f "$ideas" ]; then
 		met=$(sed -n 's/^met //p' "$status_file" | paste -sd ',' - | sed 's/,/, /g')
 		edited=""
 		[ "$ideas" -nt "$status_file" ] && edited=" .harvest-ideas changed since; scripts/harvest-scan.sh rechecks it."
+		bars=$(sed -n 's/^bars //p' "$status_file" | head -1)
 		if [ -n "$met" ]; then
 			line="Deferred ideas that met their bar at the last scan ($when): $met. Propose them (harvest skill).$edited"
+		elif [ "$bars" = 0 ]; then
+			line="Deferred ideas: ${total:-?} at the last scan ($when), none with a repo-count bar.$edited"
 		else
-			line="Deferred ideas: none of ${total:-?} met its bar at the last scan ($when).$edited"
+			line="Deferred ideas: none of ${bars:-${total:-?}} met its bar at the last scan ($when).$edited"
 		fi
 	else
 		line="Deferred ideas: $(grep -c '^[[:space:]]*\[.*\][[:space:]]*$' "$ideas" || true), not checked yet (scripts/harvest-scan.sh checks them)."
 	fi
 	user+=("$line"); session+=("$line")
-	if [ -f "$status_file" ]; then
-		today=$(date +%Y-%m-%d)
-		case "${HARVEST_TODAY:-}" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) today=$HARVEST_TODAY ;; esac
-		due=""
-		while read -r kind rdate rname; do
-			[ "$kind" = review ] && [ -n "$rname" ] || continue
-			[[ "$rdate" > "$today" ]] || due="$due, $rname ($rdate)"
-		done <"$status_file"
-		if [ -n "$due" ]; then
-			line="Ideas due for review: ${due#, }. Decide them (harvest skill)."
-			user+=("$line"); session+=("$line")
-		fi
+	# Review dates come from the ideas file itself, not the scan's cache: an idea added,
+	# re-dated, or deleted since the last scan is right here. (The same parse as the
+	# scan's: a [name] line, then its review-by: line; the last one in a block counts.)
+	today=$(date +%Y-%m-%d) moved=""
+	date_re='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'   # harvest-scan.sh's
+	if [[ "${HARVEST_TODAY:-}" =~ $date_re ]]; then today=$HARVEST_TODAY; moved=" (compared with HARVEST_TODAY=$today, not the real date)"; fi
+	due="" iname="" idate=""
+	idea_due() { [ -z "$iname" ] || ! [[ "$idate" =~ $date_re ]] || [[ "$idate" > "$today" ]] || due="$due, $iname ($idate)"; }
+	while IFS= read -r iline || [ -n "$iline" ]; do
+		iline=${iline%$'\r'}; iline="${iline%"${iline##*[![:space:]]}"}"
+		case "$iline" in
+			'['*']') idea_due; iname=${iline#[}; iname=${iname%]}; idate="" ;;
+			'['*) idea_due; iname="" idate="" ;;
+			review-by:*) idate=${iline#review-by:}; idate=${idate//[[:space:]]/} ;;
+		esac
+	done <"$ideas"
+	idea_due
+	if [ -n "$due" ]; then
+		line="Ideas due for review$moved: ${due#, }. Decide them (harvest skill)."
+		user+=("$line"); session+=("$line")
 	fi
 fi
 
