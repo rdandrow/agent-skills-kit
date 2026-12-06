@@ -61,6 +61,10 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   `~/.claude`): give tests a variable to move them (`FORBIDDEN_TERMS_FILE`,
   `HARVEST_SOURCES`, `CLAUDE_CONFIG_DIR`), and add a case that the real one isn't
   touched.
+- **The date is an input too.** A script that compares dates gets a test override
+  (`HARVEST_TODAY`), checks its format, and says when it's in use. A case that relies
+  on the real date passes today and fails later (one expected "due" for a date that
+  was still five days off).
 - **Git ref names:** `%(refname:short)` prints a remote's HEAD symref as just `origin`.
   Use `%(refname)` and skip `refs/remotes/*/HEAD`.
 
@@ -79,6 +83,9 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
 - **A case function's exit code is its last command's.** A helper that ends with
   `cat "$log"` or `echo` reports 0 whatever the script did. Keep the command whose
   exit you're testing last, or capture its code.
+- **A case that reads the real repo's files changes when they do.** The copy-based
+  `check.sh` cases include every tracked file, so a case about plan files failed the
+  day a real plan row matched. Give the case a file of its own.
 - **Cases encode a design, not just a bug.** When review changes the design, rewrite
   the cases rather than adjusting them to pass.
 
@@ -89,7 +96,7 @@ fields (file, exact old text, new text, test command) and an optional fifth (a m
 number, when the old text repeats), paths from the repo root:
 
 ```
-scripts/harvest-scan.sh	if (n >= bar + 0)	if (n > bar + 0)	scripts/tests/run.sh harvest-scan
+scripts/harvest-scan.sh	if [ "$n" -ge "$bar" ]; then	if [ "$n" -gt "$bar" ]; then	scripts/tests/run.sh harvest-scan
 ```
 
 Then run `scripts/tests/prove.sh <spec>`. It copies the repo to a scratch directory,

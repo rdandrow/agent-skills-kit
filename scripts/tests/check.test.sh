@@ -19,6 +19,12 @@ mkdir -p "$copy"
 (cd "$KIT" && env -u GIT_CONFIG_GLOBAL -u GIT_CONFIG_NOSYSTEM git ls-files -co --exclude-standard -z | tar --null -T - -cf -) \
 	| tar -xf - -C "$copy" || exit 2
 git init -q -b main "$copy" && cd "$copy" || exit 2
+# A real plan row may be waiting for its PR number (kit#? in the PR column), which
+# check.sh fails on GitHub Actions. The copy starts without any, so the cases don't
+# change with the state of the branch they run on.
+for f in docs/plans/*.md; do
+	sed 's/| *kit#? *|/| kit#0 |/' "$f" >"$T/plan.tmp" && cat "$T/plan.tmp" >"$f" || exit 2
+done
 git add -A && git commit -qm "the kit" || exit 2
 git init -q --bare "$T/remote.git" && git remote add origin "$T/remote.git" && git push -q origin main 2>/dev/null || exit 2
 # A made-up term, written in two pieces so that this file doesn't contain it: the copy
@@ -100,6 +106,22 @@ echo "as used by $term" >>README.md;           planted "a forbidden term in a fi
 echo "x" >"docs/$term.md";                         planted "a forbidden term in a file name"    1 "file name:.*$term"
 planted "no terms file, locally: an error"              1 "the project-name scan couldn't run" FORBIDDEN_TERMS_FILE="$T/nope"
 planted "no terms file, on GitHub Actions: skipped"     0 "GitHub Actions has no .forbidden-terms" FORBIDDEN_TERMS_FILE="$T/nope" GITHUB_ACTIONS=true
+# A plan's Progress log: kit#<number> in every dated row's PR column. The placeholder
+# kit#? is a warning locally and an error on GitHub Actions; anything else is an error
+# everywhere. The cases use a plan file of their own.
+row="| 2026-12-05 | 9.9 | kit#""? | a step whose PR isn't open yet |"
+plan=docs/plans/zz-cases.md
+echo "$row" >"$plan"; planted "a plan row with the PR placeholder only warns locally" 0 "⚠ a plan's Progress log has the placeholder kit#\\? \\(above\\): put the PR's number in once the PR is open"
+echo "$row" >"$plan"; planted "…and names the file and line"              0 "$plan:1:.*9\\.9"
+echo "$row" >"$plan"; planted "…and is an error on GitHub Actions"        1 "✘ a plan's Progress log still has the placeholder kit#\\?" GITHUB_ACTIONS=true
+echo "$row" >"$plan"; planted "…but CI=1 set locally still only warns about it, so the first push can pass" 1 "⚠ a plan's Progress log has the placeholder" CI=1
+echo "| 2026-12-05 | 9.9 | (this PR) | a habit |" >"$plan"; planted "any other text in the PR column is an error, locally too" 1 "$plan:1:.*this PR"
+echo "| 2026-12-05 | 9.9 | (this PR) | a habit |" >"$plan"; planted "…with what the column takes" 1 "needs kit#<number> in its PR column \\(above\\), or kit#\\? until the PR is open"
+echo "| 2026-12-05 | 9.9 |  | nothing |" >"$plan"; planted "an empty PR column is an error" 1 "needs kit#<number> in its PR column"
+echo "| 2026-12-05 | 9.9 | kit#12 | done |" >"$plan"
+tn "a row with its PR number is fine"                  0 "$plan" check; restore
+echo "write kit#""? in the PR column until the PR is open" >"$plan"
+tn "prose that mentions the placeholder isn't a row"   0 "$plan" check; restore
 
 # --- version bumps ------------------------------------------------------------------------------
 echo "a new sentence" >>"$skill";                  planted "a plugin changed without a bump"    1 "plugins/kit-ci changed since its base but its version is still $(version kit-ci)"
