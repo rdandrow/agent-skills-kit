@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). Phase 0 is done; step 1.1 is next. Tick a step's
+Status: **active** (2026-12-05). Phase 0 and step 1.1 are done; step 2.1 is next. Tick a step's
 checkbox and add its **Progress log** row in the PR that completes it.
 
 Build it with `kit-dev:work-step`: one step per PR unless a step says otherwise,
@@ -148,7 +148,7 @@ required.
 
 ### Phase 1: The rules
 
-- [ ] **1.1 Scope in CLAUDE.md.** A kit skill is a workflow or guidance that holds on
+- [x] **1.1 Scope in CLAUDE.md.** A kit skill is a workflow or guidance that holds on
   any stack once the profile supplies the facts, and that came from real work.
   Engineering guidance beyond the dev loop (API error handling, service health) is
   in scope (D1) on the same terms.
@@ -251,7 +251,9 @@ One proposal at a time, each its own PR if approved. Suggested order:
   with what was actually built, not with this plan: **How the kit learns** (the sort,
   the gate, one repo's evidence being enough, capture in `work-step`), the
   **Plugins** table (each promoted skill should already be there from its own PR:
-  check), and **Principles** if the scope statement changed what the kit claims.
+  check), **Principles** if the scope statement changed what the kit claims, and
+  the opening's "the workflow lives here" (also in the marketplace description),
+  which predates guidance skills.
 
 ## 6. Decisions
 
@@ -280,3 +282,4 @@ apply from the first harvest after 1.2.
 | Date | Step | PR | Notes |
 |---|---|---|---|
 | 2026-12-05 | 0.1 to 0.4 | kit#44 | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
+| 2026-12-05 | 1.1 Scope | (PR number in a follow-up commit) | CLAUDE.md gets **What belongs in the kit**: workflows and guidance, three conditions, what's out, and a pointer to the gate until 1.2 |

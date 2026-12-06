@@ -1,6 +1,7 @@
 # agent-skills-kit
 
-A Claude Code plugin marketplace of reusable skills. Each skill holds a **workflow**.
+A Claude Code plugin marketplace of reusable skills. Each skill holds a **workflow**
+(or guidance for a kind of work: see **What belongs in the kit**).
 Each consuming repo supplies its **facts** (commands, ports, base branch, plan source,
 tooling quirks) in its own `.claude/project-profile.md`.
 
@@ -30,6 +31,36 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
   work** says which one is active, if any. Like everything here, plans are public: no consuming-repo
   names.
+
+## What belongs in the kit
+
+A kit skill is one of two things:
+
+- **A workflow** an agent runs: steps, checks, and a stopping point (start the app, do
+  a planned item, review tests, triage a dependency PR).
+- **Guidance** for a kind of engineering work: rules, traps, and design checks. This
+  reaches beyond the dev loop, to how the code itself is built (how an API layer
+  reports errors, how a service checks its own health).
+
+Either one belongs here only when all three hold:
+
+1. **It holds on any stack once the profile supplies the facts.** A step that only
+   works with one framework or library stays in that repo, as a local skill or a
+   profile quirk.
+2. **It came from real work:** an incident, a local skill in use, or a request the
+   user made while doing real work. Not speculation.
+3. **No existing skill can hold it as a section.** Every skill's description is
+   loaded into every session of every repo that enables its plugin, and Claude Code
+   drops descriptions once the listing passes its budget. A new section costs
+   nothing there, so extend a skill before adding one.
+
+Out of scope: one repo's facts (its profile), one repo's rules (its `CLAUDE.md` or
+conventions skill), how to use one framework, and product decisions.
+
+One repo's evidence is enough for a new skill when it passes the promotion gate:
+`docs/plans/skill-promotion.md`, section 4. The repo's `harvest` skill still
+describes the older two-repo rule until that plan's step 1.2 replaces it; the gate
+is the rule to follow.
 
 ## Rules for kit skills
 
