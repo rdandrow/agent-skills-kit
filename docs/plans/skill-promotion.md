@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). Phase 0 is done; step 1.1 is next. Tick a step's
+Status: **active** (2026-12-05). Phase 0 and step 1.1 are done; step 2.1 is next. Tick a step's
 checkbox and add its **Progress log** row in the PR that completes it.
 
 Build it with `kit-dev:work-step`: one step per PR unless a step says otherwise,
@@ -75,7 +75,7 @@ A harvest first sorts each candidate that names no existing skill:
 |---|---|
 | **A workflow** an agent runs (steps, checks, a stopping point) | The gate below |
 | **Guidance** (a rule, a trap, a design check) | A section of an existing skill if one fits. Otherwise the gate, as a guidance skill |
-| **Specific to one framework or library** | Declined: it stays a local skill or a profile quirk |
+| **Specific to one application framework or library** (not a tool repos on different stacks share, such as a test runner or a CI service) | Declined: it stays a local skill or a profile quirk |
 
 The gate, in order. A proposal records the evidence for G1 to G4 and goes to the user;
 G5 to G7 happen on the branch. Failing a step means "stays local", declined with that
@@ -86,7 +86,7 @@ reason.
 - **G2 Scope.** It fits the scope in CLAUDE.md (step 1.1).
 - **G3 Generality.** Draft the profile lines it needs. Every repo fact must become a
   profile line of a *kind* other repos have. A step that only works with one
-  framework fails the gate.
+  application framework fails the gate (CLAUDE.md, **What belongs in the kit**).
 - **G4 Overlap and cost.** Compare with every kit skill's description: extend one
   instead if it fits. List each source repo's local skill of the same name or
   purpose: the origin's own is the one G7 replaces, and one in another repo is more
@@ -148,15 +148,24 @@ required.
 
 ### Phase 1: The rules
 
-- [ ] **1.1 Scope in CLAUDE.md.** A kit skill is a workflow or guidance that holds on
+- [x] **1.1 Scope in CLAUDE.md.** A kit skill is a workflow or guidance that holds on
   any stack once the profile supplies the facts, and that came from real work.
   Engineering guidance beyond the dev loop (API error handling, service health) is
-  in scope (D1) on the same terms.
+  in scope (D1) on the same terms. **Result:** CLAUDE.md's **What belongs in the
+  kit** states those two conditions (G2 tests them), what's out of scope (one
+  repo's facts and rules, one framework's how-to, product decisions), "a section
+  before a skill" (G4 tests it), and that nothing is promoted through the gate
+  until 1.2, 2.2, and 2.3 land. The `harvest` skill's sort row and deferred-lines
+  bullet stopped stating the two-repo rule; 1.2 still writes the gate there.
 - [ ] **1.2 Harvest skill.** Replace the two-repo row with the sort and the gate (in a
   supporting file: the skill is near its length limit). Every candidate is decided:
   taken, declined with a reason, proposed to the user, or deferred with a condition
   and a review date. Record every repo where an idea came up, a spoken request
-  included.
+  included. After its review, write a repo-local plan-review checklist (like
+  `kit-script-review`) from what the reviews of this plan and of this step kept
+  finding: steps that can't run as written, a step ordered before what it needs, a
+  rule changed in one file while others repeat it, and commands only the user can
+  run.
 - [ ] **1.3 The candidate format and everything that repeats it.** After 1.5 the
   format lives in the candidates file's comment, not the profile template.
   `deferred` becomes "waiting on a condition the harvest named". A candidate for a new skill names it
@@ -165,7 +174,10 @@ required.
   CLAUDE.md ("waiting on evidence from more repos"), the README, and the headers of
   `harvest-scan.sh` (which counts deferred lines toward a bar) and
   `harvest-cleanup.sh`: change them together, and add parser and scan cases for a
-  `new: <plugin>:<name>` target. Decide the version level in review (D4).
+  `new: <plugin>:<name>` target. Decide the version level in review (D4). In the
+  same `kit-dev` change: `project-profile`'s opening ("every kit skill holds a
+  workflow") and the template's first comment ("the workflows live in the kit")
+  predate the scope statement.
 - [ ] **1.4 Capture.** `work-step` gets a step before the PR: record any lesson, and
   any procedure that would work in another repo with different facts, as a Kit
   candidate. `wrap-up` says to record each lesson in "exactly one place": reword
@@ -207,7 +219,13 @@ required.
 
 - [ ] **2.1 Ideas file.** `waiting-on:` and `review-by:` keys; `bar:` and `match:`
   become optional. The scan and the session-start status list ideas past their
-  review date. Cases and `prove.sh`, as for any script change.
+  review date. Cases and `prove.sh`, as for any script change. In the same PR, two
+  aids from this plan's own PRs:
+  - CLAUDE.md's review and diff commands say `origin/main...HEAD` after a fetch,
+    not `main...HEAD`: a stale local `main` once made a review read another PR's
+    code.
+  - `check.sh` fails on a placeholder left in a plan's Progress log ("(this PR)",
+    "follow-up commit"): one nearly merged twice.
 - [ ] **2.2 Duplicates.** The scan flags a local skill that shares a name with a kit
   skill, and a local skill no harvest has decided: one with no candidate line
   pointing to it that isn't on that source's list of project-only skills, which the
@@ -251,7 +269,11 @@ One proposal at a time, each its own PR if approved. Suggested order:
   with what was actually built, not with this plan: **How the kit learns** (the sort,
   the gate, one repo's evidence being enough, capture in `work-step`), the
   **Plugins** table (each promoted skill should already be there from its own PR:
-  check), and **Principles** if the scope statement changed what the kit claims.
+  check), **Principles** if the scope statement changed what the kit claims, and
+  every place that says the kit holds workflows only, which the scope statement
+  widened: the tagline, the opening's "the workflow lives here", and the lines
+  around the Plugins table. The marketplace description says the same: update it in
+  the PR that ships the first guidance skill (3.1), not last.
 
 ## 6. Decisions
 
@@ -280,3 +302,4 @@ apply from the first harvest after 1.2.
 | Date | Step | PR | Notes |
 |---|---|---|---|
 | 2026-12-05 | 0.1 to 0.4 | kit#44 | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
+| 2026-12-05 | 1.1 Scope | kit#45 | CLAUDE.md gets **What belongs in the kit**: workflows and guidance, two conditions, a section before a skill, and no promotion until the gate is built |

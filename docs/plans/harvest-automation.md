@@ -8,7 +8,7 @@ completes it; add the PR number in a follow-up commit on the same branch once
 `gh pr create` returns it.
 
 This plan was the source of work for the kit repo until it was done (see
-`.claude/project-profile.md` → **Plan**, which now names no active plan; 1.5 stays
+`.claude/project-profile.md` → **Plan**, which now names the plan that followed; 1.5 stays
 here for its trigger). Build it with `kit-dev:work-step`: one step
 per PR unless a step says otherwise, following CLAUDE.md's **Before opening a PR**.
 

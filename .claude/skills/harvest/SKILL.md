@@ -112,8 +112,8 @@ someone already flagged as general. Each line is
   harvest: skip them. A correction arrives as a new open line naming the old ID
   (`kit-dev:wrap-up` says so). Shrinking a covered line to its summary isn't a change.
 - **Read every source's `[deferred]` lines before sorting any source's open ones.** A
-  deferred idea from one repo plus a matching open line from another meets the
-  two-repo bar for a new skill.
+  deferred idea from one repo plus a matching open line from another is stronger
+  evidence for the same change: record both repos in its `.harvest-ideas` block.
 - Two lines with the same ID mean two branches added one at once: tell the user. The
   cleanup (section 6) gives the later-dated one the next free number in its patch. To
   decide one of the pair, key the decision by that ID plus words only it has.
@@ -127,7 +127,7 @@ someone already flagged as general. Each line is
 | A procedure only that repo needs | Leave it in the repo's local skill |
 | Already covered by a kit skill | Skip it, and note that in the report |
 | Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each |
-| A whole new workflow that two or more repos have built separately | Propose a new kit skill to the user before writing it |
+| A workflow or guidance no kit skill holds | Check it against CLAUDE.md's **What belongs in the kit**. In scope: a section of an existing skill if one fits; otherwise propose a new skill to the user and record it in `.harvest-ideas`. One repo's evidence is enough to propose: don't hold it back only for a second repo. Out of scope: decline it with the reason |
 
 Also report any **duplicates**: a source repo's local skill that a kit plugin now
 covers. Those are candidates for the repo to delete once it adopts the kit.
