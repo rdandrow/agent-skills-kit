@@ -30,7 +30,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
   skill, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
   work** says which one is active, if any. Like everything here, plans are public: no consuming-repo
-  names.
+  names. A plan's Progress log names the PR that completed each step: write `kit#?`
+  in a new row until the PR is open, then its number in a follow-up commit on the
+  branch. `check.sh` warns about the placeholder locally and fails on it in CI.
 
 ## What belongs in the kit
 
@@ -165,7 +167,8 @@ instead.
      repo holds its file names.
 
    A wording-only branch says "Trial run: n/a (wording only)".
-4. **`/code-review` on `main...HEAD`**: `high` if the branch touches `scripts/`,
+4. **`/code-review` on `origin/main...HEAD`**, after a `git fetch` (a stale local
+   `main` once made a review read another PR's code): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
    it, then fix confirmed findings in follow-up commits on the branch.
@@ -175,7 +178,7 @@ instead.
    tool, command, or rule the branch changes, search the whole repo (`git grep -n '<topic>'`,
    which covers `.claude/`, `CLAUDE.md`, and the README too) and make the other files
    agree, or cross-reference the one that owns it. To get a second pair of eyes on it,
-   save the diff (`git diff main...HEAD > "$SCRATCH/branch.diff"`) and hand it to the
+   save the diff (`git diff origin/main...HEAD > "$SCRATCH/branch.diff"`) and hand it to the
    repo's read-only `kit-consistency-checker` agent (`.claude/agents/`): it lists each
    topic the diff changes and quotes every other place that contradicts it, is stale,
    or should cross-reference it. Open each line it cites before changing anything; its
@@ -337,18 +340,20 @@ consuming repos back into the kit. It relies on gitignored local files:
 - `.harvest-sources`: which repos to scan, and when each was last harvested
 - `.forbidden-terms`: names that must never be published (read by
   `scripts/scan-terms.sh`; `#` starts a comment)
-- `.harvest-ideas`: kit changes waiting on a decision or on more evidence, which the scan
+- `.harvest-ideas`: kit changes waiting on a decision or on more evidence (each with a
+  review date, a repo-count bar, or both), which the scan
   checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
   patch made from them; and `ideas.status`, the ideas that met their bar at the last
-  scan (the scan writes it, for the session-start status).
+  scan and every idea's review date (the scan writes it, for the session-start
+  status).
 
 `scripts/harvest-scan.sh` does the read-only scan, including each profile's new or
-changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that now
-meet their bar. `scripts/kit-status.sh` prints a short summary of the same loop from
-local data (agent-file commits since the last harvest, ideas that met their bar,
-installs behind); `.claude/settings.json` runs it when a session starts here (not
+changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that are
+due for review or now meet their bar. `scripts/kit-status.sh` prints a short summary
+of the same loop from local data (agent-file commits since the last harvest, ideas
+that met their bar or are due for review, installs behind); `.claude/settings.json` runs it when a session starts here (not
 after `/clear`), and it prints nothing on a clone without `.harvest-sources` (a linked
 worktree reads the main clone's). The session's copy names no source repo. After a harvest merges,
 `scripts/harvest-cleanup.sh` turns the

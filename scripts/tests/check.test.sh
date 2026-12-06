@@ -100,6 +100,16 @@ echo "as used by $term" >>README.md;           planted "a forbidden term in a fi
 echo "x" >"docs/$term.md";                         planted "a forbidden term in a file name"    1 "file name:.*$term"
 planted "no terms file, locally: an error"              1 "the project-name scan couldn't run" FORBIDDEN_TERMS_FILE="$T/nope"
 planted "no terms file, on GitHub Actions: skipped"     0 "GitHub Actions has no .forbidden-terms" FORBIDDEN_TERMS_FILE="$T/nope" GITHUB_ACTIONS=true
+# A plan's Progress log placeholder: a warning locally, an error in CI. The cases use a
+# plan file of their own, so a real row waiting for its PR number can't change them.
+# (The row is built from pieces so this file, which the copy includes, holds none.)
+row="| 2026-12-05 | 9.9 | kit#""? | a step whose PR isn't open yet |"
+plan=docs/plans/zz-cases.md
+echo "$row" >"$plan"; planted "a plan row with the PR placeholder only warns locally" 0 "⚠ a plan's Progress log has the placeholder kit#\\? \\(above\\): put the PR's number in once the PR is open"
+echo "$row" >"$plan"; planted "…and names the file and line"              0 "$plan:1:.*9\\.9"
+echo "$row" >"$plan"; planted "…and is an error in CI"                    1 "✘ a plan's Progress log still has the placeholder kit#\\?" CI=true
+echo "write kit#""? in the PR column until the PR is open" >"$plan"
+tn "prose that mentions the placeholder isn't a row"   0 "$plan" check; restore
 
 # --- version bumps ------------------------------------------------------------------------------
 echo "a new sentence" >>"$skill";                  planted "a plugin changed without a bump"    1 "plugins/kit-ci changed since its base but its version is still $(version kit-ci)"

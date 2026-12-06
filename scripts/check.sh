@@ -126,6 +126,20 @@ need_tool() {
 	if [ -n "${CI:-}" ]; then err "$1 not found; CI must run this check"; else echo "⚠ $1 not found: skipping $2"; fi
 }
 
+# A plan's Progress log names the PR that completed each step, and the number isn't
+# known until the PR is open. A new row carries the placeholder kit#? in the meantime.
+# Locally that's a warning, so the branch can be pushed; in CI it's an error, so the PR
+# can't merge until a follow-up commit fills the number in.
+placeholders=$(grep -nE '^\|.*\|[[:space:]]*kit#\?[[:space:]]*\|' docs/plans/*.md 2>/dev/null || true)
+if [ -n "$placeholders" ]; then
+	echo "$placeholders"
+	if [ -n "${CI:-}" ]; then
+		err "a plan's Progress log still has the placeholder kit#? (above): put the PR's number in"
+	else
+		echo "⚠ a plan's Progress log has the placeholder kit#? (above): put the PR's number in once the PR is open; CI fails until then"
+	fi
+fi
+
 # Version bumps. A change under plugins/<p>/ reaches consuming repos only through a
 # new version in its plugin.json, so a change without a bump is shipped to no one.
 # Uncommitted and untracked files count, so the bump is caught before the commit.

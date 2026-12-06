@@ -62,6 +62,16 @@ t  "ideas that met their bar are named, spaces and all" 0 'met their bar at the 
 tn "…an unchanged ideas file isn't flagged"          0 'changed since'      "$status"
 touch -t 202612020000 "$HARVEST_STATE_DIR/ideas.status"; touch "$HARVEST_IDEAS"   # edited after the scan
 t  "an ideas file edited since the scan is flagged" 0 '\.harvest-ideas changed since; scripts/harvest-scan\.sh rechecks it' "$status"
+printf 'scanned 2026-12-02\ntotal 3\nreview 2026-12-10 first idea\nreview 2026-12-19 second\nreview 2027-01-01 later\n' >"$HARVEST_STATE_DIR/ideas.status"; touch -t 202612010000 "$HARVEST_IDEAS"
+status_on() { HARVEST_TODAY=$1 "$status"; }
+t  "ideas due for review are named with their dates" 0 'Ideas due for review: first idea \(2026-12-10\), second \(2026-12-19\)\. Decide them' status_on 2026-12-19
+tn "…not the ones still ahead"                      0 'later'                    status_on 2026-12-19
+t  "…the day before, only the earlier one"          0 'Ideas due for review: first idea \(2026-12-10\)\. Decide' status_on 2026-12-18
+tn "none due: no review line"                       0 'due for review'           status_on 2026-12-01
+printf 'review 2020-01-01 long ago\n' >>"$HARVEST_STATE_DIR/ideas.status"; touch -t 202612010000 "$HARVEST_IDEAS"
+t  "a HARVEST_TODAY that isn't a date (and sorts before every date) is ignored" 0 'Ideas due for review: .*long ago \(2020-01-01\)' status_on 1st-of-May
+session_text() { HARVEST_TODAY=2026-12-19 "$status" --hook | jq -r '.hookSpecificOutput.additionalContext'; }
+t  "the session's copy carries the review line too" 0 'Ideas due for review: first idea' session_text
 printf 'scanned 2026-12-02\ntotal 2\n' >"$HARVEST_STATE_DIR/ideas.status"; touch -t 202612010000 "$HARVEST_IDEAS"
 
 hook() { "$status" --hook | jq -r '.systemMessage, .hookSpecificOutput.hookEventName, .hookSpecificOutput.additionalContext'; }

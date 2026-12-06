@@ -23,8 +23,8 @@ This skill relies on gitignored local files:
   each harvest reviewed (`.tips`, `.pending`: written by the scan script, never by
   hand), this harvest's decisions (`.decisions`: you write it, section 6), and the
   cleanup patch made from them (`.patch`: written by `scripts/harvest-cleanup.sh`).
-  Also `ideas.status`: the ideas that met their bar at the last scan, which the scan
-  writes for the session-start status.
+  Also `ideas.status`: the ideas that met their bar at the last scan and every idea's
+  review date, which the scan writes for the session-start status.
 - `.forbidden-terms`: names that must never appear in anything published here. Every
   source repo's name, former names, and product names belong in it. Add any that are
   missing.
@@ -103,11 +103,11 @@ someone already flagged as general. Each line is
   harvest that the repo hasn't applied yet: search the kit (`git log --grep`, or the
   target skill) for the lesson before sorting it again, and report it as covered by
   that PR if so.
-- **Deferring an idea:** add or update its block in `.harvest-ideas` (the change,
-  the bar, the repos so far by folder name as in `.harvest-sources`, and a
-  case-insensitive `grep -E` pattern that would match a second repo's line),
-  and report the line as `deferred`. When the scan says an idea meets its bar,
-  propose the change to the user.
+- **Deferring an idea:** add or update its block in `.harvest-ideas`: the change, the
+  repos so far by folder name as in `.harvest-sources`, what it's waiting on, and a
+  `review-by:` date (optionally a bar and a case-insensitive `grep -E` pattern that
+  would match another repo's line). Report the line as `deferred`. When the scan says
+  an idea is due for review or meets its bar, propose the change to the user.
 - `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
   harvest: skip them. A correction arrives as a new open line naming the old ID
   (`kit-dev:wrap-up` says so). Shrinking a covered line to its summary isn't a change.

@@ -13,7 +13,8 @@
 #     saved branch tips, else since the date in .harvest-sources. A commit count, not a
 #     count of new Kit candidates: those need the scan's per-branch parse.
 #   - the deferred ideas that met their bar at the last scan (harvest-scan.sh records
-#     them in .harvest-state/ideas.status), and whether .harvest-ideas changed since
+#     them in .harvest-state/ideas.status), the ideas whose review date (recorded
+#     there too) is today or earlier, and whether .harvest-ideas changed since
 #   - kit plugin installs per check-installs.sh --offline: behind, missing, needing a
 #     look (MAIN-ONLY, NO-CATALOG), or not checkable, against the cached catalog, with
 #     its date. Never "current" for a repo it couldn't check.
@@ -27,7 +28,8 @@
 # user's copy names them.
 #
 # Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR, HARVEST_IDEAS;
-# Claude Code's own CLAUDE_CONFIG_DIR.
+# Claude Code's own CLAUDE_CONFIG_DIR. HARVEST_TODAY (YYYY-MM-DD) replaces the day
+# review dates are compared with; anything else in it is ignored.
 set -uo pipefail
 
 hook=0
@@ -109,6 +111,19 @@ if [ -f "$ideas" ]; then
 		line="Deferred ideas: $(grep -c '^[[:space:]]*\[.*\][[:space:]]*$' "$ideas" || true), not checked yet (scripts/harvest-scan.sh checks them)."
 	fi
 	user+=("$line"); session+=("$line")
+	if [ -f "$status_file" ]; then
+		today=$(date +%Y-%m-%d)
+		case "${HARVEST_TODAY:-}" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) today=$HARVEST_TODAY ;; esac
+		due=""
+		while read -r kind rdate rname; do
+			[ "$kind" = review ] && [ -n "$rname" ] || continue
+			[[ "$rdate" > "$today" ]] || due="$due, $rname ($rdate)"
+		done <"$status_file"
+		if [ -n "$due" ]; then
+			line="Ideas due for review: ${due#, }. Decide them (harvest skill)."
+			user+=("$line"); session+=("$line")
+		fi
+	fi
 fi
 
 if [ $have_python -eq 1 ]; then

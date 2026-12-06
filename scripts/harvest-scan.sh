@@ -27,24 +27,35 @@
 # unmerged branches names them; one new ID used by different lines on two branches is
 # a DUP-ID.
 #
-# Deferred ideas: the gitignored .harvest-ideas file holds ideas the kit is waiting on
-# evidence for, one block each:
+# Deferred ideas: the gitignored .harvest-ideas file holds kit changes that are waiting
+# on something, one block each:
 #   [<name>]
 #   change: <the kit change it would make>
-#   bar: <how many repos must show it, e.g. 2>
 #   repos: <repos that have shown it so far: their folder names, as in .harvest-sources,
 #           separated by spaces or commas>
+#   waiting-on: <what it's waiting for: a decision, a prototype, usage data>
+#   review-by: <YYYY-MM-DD: the date to decide it by>
+#   bar: <how many repos must show it, e.g. 2>
 #   match: <a grep -E pattern, case-insensitive, for candidate lines that show it>
-# After the sources, the scan prints each idea whose evidence now meets its bar: the
-# repos listed, plus every other source whose default branch has an open, deferred,
-# or older-format candidate line matching "<target> <lesson>". Lines starting with #
-# are comments. An idea with a bar that isn't a whole number, or a pattern grep
-# rejects, is flagged and never counted as met.
+# Every idea needs a review-by: or a bar: (or both), so that something brings it back;
+# the other keys are optional. Lines starting with # are comments. After the sources,
+# the scan prints:
+#   - each idea due for review: its review-by: date is today or earlier
+#   - each idea whose evidence meets its bar: the repos listed, plus every other source
+#     whose default branch has an open, deferred, or older-format candidate line
+#     matching "<target> <lesson>"
+#   - for an idea with a match: and no bar:, the sources that match and aren't in its
+#     repos: line yet (more evidence to record, not a trigger)
+# An idea with neither date nor bar, a date that isn't YYYY-MM-DD, a bar that isn't a
+# whole number, or a pattern grep rejects, is flagged and never counted.
 #
-# It records which ideas met their bar in .harvest-state/ideas.status, for
-# scripts/kit-status.sh.
+# It records which ideas met their bar, and every idea's review date, in
+# .harvest-state/ideas.status, for scripts/kit-status.sh (which compares the dates
+# with the day it runs).
 #
-# Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR, HARVEST_IDEAS.
+# Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR, HARVEST_IDEAS; and
+# the day review dates are compared with: HARVEST_TODAY (YYYY-MM-DD; the scan says so
+# when it's set).
 #
 # The source repos are read-only apart from `git fetch` (no pruning). State is written
 # only under this repo's .harvest-state/.
@@ -62,6 +73,12 @@ esac
 sources_file=${HARVEST_SOURCES:-.harvest-sources}
 state_dir=${HARVEST_STATE_DIR:-.harvest-state}
 ideas_file=${HARVEST_IDEAS:-.harvest-ideas}
+date_re='^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'
+today=$(date +%Y-%m-%d)
+if [ -n "${HARVEST_TODAY:-}" ]; then
+	[[ "$HARVEST_TODAY" =~ $date_re ]] || { echo "HARVEST_TODAY must be a date like 2026-12-19, not '$HARVEST_TODAY'" >&2; exit 2; }
+	today=$HARVEST_TODAY
+fi
 candidates=$PWD/scripts/kit-candidates.sh
 [ -f "$sources_file" ] || { echo "no $sources_file file (see .claude/skills/harvest/SKILL.md)" >&2; exit 1; }
 mkdir -p "$state_dir"
@@ -223,18 +240,33 @@ done <"$sources_file"
 
 [ "$mode" = mark ] && exit 0
 
-# Deferred ideas whose evidence now meets their bar. Patterns are matched with
-# `grep -Ei` against "<target> <lesson>" of each source's open, deferred, and
-# older-format lines (current.tsv: key, name, kind, id, status, date, target, lesson).
-idea_check() { # uses: idea change bar repos pattern
+# Deferred ideas that are due for review, or whose evidence now meets their bar.
+# Patterns are matched with `grep -Ei` against "<target> <lesson>" of each source's
+# open, deferred, and older-format lines (current.tsv: key, name, kind, id, status,
+# date, target, lesson).
+idea_check() { # uses: idea change bar repos pattern waiting review
 	[ -n "$idea" ] || return 0
 	total=$((total + 1))
-	if ! [[ "$bar" =~ ^[1-9][0-9]*$ ]]; then echo "  ⚠ [$idea] bar: must be a whole number, not '${bar}'"; return 0; fi
-	if [ -z "$pattern" ]; then echo "  ⚠ [$idea] needs a match: line"; return 0; fi
-	if printf '' | grep -Eq -- "$pattern" 2>/dev/null; [ $? -eq 2 ]; then
+	if [ -n "$review" ] && ! [[ "$review" =~ $date_re ]]; then
+		echo "  ⚠ [$idea] review-by: must be a date like 2026-12-19, not '${review}'"; return 0
+	fi
+	if [ -z "$bar" ] && [ -z "$review" ]; then
+		echo "  ⚠ [$idea] has neither review-by: nor bar:, so nothing would bring it back"; return 0
+	fi
+	# The review date first: a bad bar or pattern below mustn't hide a review that's due.
+	if [ -n "$review" ]; then
+		review_rows+=("$review $idea")
+		if ! [[ "$review" > "$today" ]]; then
+			due=$((due + 1))
+			echo "  ● [$idea] is due for review (review-by $review)${waiting:+: waiting on $waiting}"
+			echo "      $change"
+		fi
+	fi
+	if [ -n "$bar" ] && ! [[ "$bar" =~ ^[1-9][0-9]*$ ]]; then echo "  ⚠ [$idea] bar: must be a whole number, not '${bar}'"; return 0; fi
+	if [ -n "$pattern" ] && { printf '' | grep -Eq -- "$pattern" 2>/dev/null; [ $? -eq 2 ]; }; then
 		echo "  ⚠ [$idea] match: isn't a valid extended regex: $pattern"; return 0
 	fi
-	local names=" " n=0 list="" r key name text
+	local names=" " n=0 list="" fresh="" r key name text
 	local -a repo_list=()
 	IFS=', ' read -r -a repo_list <<<"$repos"
 	for r in ${repo_list[@]+"${repo_list[@]}"}; do
@@ -244,41 +276,52 @@ idea_check() { # uses: idea change bar repos pattern
 	done
 	# A source counts once: by its path (two sources can share a folder name), and not
 	# again if its folder name is already in repos:.
-	local keys=" "
-	while IFS=$'\t' read -r key name text; do
-		case "$keys" in *" $key "*) continue ;; esac
-		printf '%s\n' "$text" | grep -Eiq -- "$pattern" || continue
-		keys="$keys$key "
-		case "$names" in *" $name "*) continue ;; esac
-		n=$((n + 1)); list="$list $name(new)"
-	done < <(awk -F '\t' -v OFS='\t' '$3 == "OLD" || ($3 == "KC" && ($5 == "open" || $5 == "deferred")) { print $1, $2, $7 " " $8 }' "$work/current.tsv")
-	if [ "$n" -ge "$bar" ]; then
-		met=$((met + 1)); met_names+=("$idea")
-		echo "  ✔ [$idea] meets its bar: $n of $bar repos:$list"
-		echo "      $change"
+	if [ -n "$pattern" ]; then
+		local keys=" "
+		while IFS=$'\t' read -r key name text; do
+			case "$keys" in *" $key "*) continue ;; esac
+			printf '%s\n' "$text" | grep -Eiq -- "$pattern" || continue
+			keys="$keys$key "
+			case "$names" in *" $name "*) continue ;; esac
+			n=$((n + 1)); list="$list $name(new)"; fresh="$fresh $name"
+		done < <(awk -F '\t' -v OFS='\t' '$3 == "OLD" || ($3 == "KC" && ($5 == "open" || $5 == "deferred")) { print $1, $2, $7 " " $8 }' "$work/current.tsv")
+	fi
+	if [ -n "$bar" ]; then
+		if [ "$n" -ge "$bar" ]; then
+			met=$((met + 1)); met_names+=("$idea")
+			echo "  ✔ [$idea] meets its bar: $n of $bar repos:$list"
+			echo "      $change"
+		fi
+	elif [ -n "$fresh" ]; then
+		echo "  + [$idea] also shows in:$fresh (not in its repos: line yet)"
 	fi
 }
 if [ -f "$ideas_file" ]; then
 	echo "################ deferred ideas ($ideas_file)"
-	total=0 met=0 met_names=() idea="" change="" bar="" repos="" pattern=""
+	[ -z "${HARVEST_TODAY:-}" ] || echo "  ℹ review dates are compared with HARVEST_TODAY=$today, not the real date"
+	total=0 met=0 due=0 met_names=() review_rows=() idea="" change="" bar="" repos="" pattern="" waiting="" review=""
 	while IFS= read -r line || [ -n "$line" ]; do
 		case "$line" in
 			'' | '#'* | [[:space:]]'#'*) ;;
-			'['*']') idea_check; idea=${line#[}; idea=${idea%]}; change="" bar="" repos="" pattern="" ;;
+			'['*']') idea_check; idea=${line#[}; idea=${idea%]}; change="" bar="" repos="" pattern="" waiting="" review="" ;;
 			change:*) change=${line#change:}; change=${change# } ;;
 			bar:*) bar=${line#bar:}; bar=${bar// /} ;;
 			repos:*) repos=${line#repos:} ;;
 			match:*) pattern=${line#match:}; pattern=${pattern# } ;;
+			waiting-on:*) waiting=${line#waiting-on:}; waiting=${waiting# } ;;
+			review-by:*) review=${line#review-by:}; review=${review//[[:space:]]/} ;;
 			*) [ -z "${line//[[:space:]]/}" ] || echo "  ⚠ unreadable line: $line" ;;
 		esac
 	done <"$ideas_file"
 	idea_check
 	echo "  $met of $total ideas meet their bar"
+	[ "$due" -eq 0 ] || echo "  $due of $total ideas are due for review"
 	# For scripts/kit-status.sh (the session-start summary): when, and which.
 	{
 		echo "scanned $(date +%Y-%m-%d)"
 		echo "total $total"
 		for n in ${met_names[@]+"${met_names[@]}"}; do echo "met $n"; done
+		for n in ${review_rows[@]+"${review_rows[@]}"}; do echo "review $n"; done
 	} >"$state_dir/ideas.status"
 fi
 echo "(saved this scan's branch tips as pending; run with --mark-harvested once the harvest PR is open)"

@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). Phase 0 and step 1.1 are done; step 2.1 is next. Tick a step's
+Status: **active** (2026-12-05). Phase 0 and steps 1.1 and 2.1 are done; step 1.5 is next. Tick a step's
 checkbox and add its **Progress log** row in the PR that completes it.
 
 Build it with `kit-dev:work-step`: one step per PR unless a step says otherwise,
@@ -217,7 +217,7 @@ required.
 
 ### Phase 2: The scripts
 
-- [ ] **2.1 Ideas file.** `waiting-on:` and `review-by:` keys; `bar:` and `match:`
+- [x] **2.1 Ideas file.** `waiting-on:` and `review-by:` keys; `bar:` and `match:`
   become optional. The scan and the session-start status list ideas past their
   review date. Cases and `prove.sh`, as for any script change. In the same PR, two
   aids from this plan's own PRs:
@@ -226,6 +226,12 @@ required.
     code.
   - `check.sh` fails on a placeholder left in a plan's Progress log ("(this PR)",
     "follow-up commit"): one nearly merged twice.
+
+  **Result:** every idea needs a `review-by:` date or a `bar:`, and the scan flags
+  one with neither. An idea is due on its date; a pattern with no bar reports new
+  evidence without triggering anything. The placeholder is one fixed token, written
+  in the PR column, and `check.sh` warns locally and fails in CI, because the number
+  doesn't exist until the branch is pushed and the PR is open.
 - [ ] **2.2 Duplicates.** The scan flags a local skill that shares a name with a kit
   skill, and a local skill no harvest has decided: one with no candidate line
   pointing to it that isn't on that source's list of project-only skills, which the
@@ -303,3 +309,4 @@ apply from the first harvest after 1.2.
 |---|---|---|---|
 | 2026-12-05 | 0.1 to 0.4 | kit#44 | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
 | 2026-12-05 | 1.1 Scope | kit#45 | CLAUDE.md gets **What belongs in the kit**: workflows and guidance, two conditions, a section before a skill, and no promotion until the gate is built |
+| 2026-12-05 | 2.1 Ideas file, two aids | kit#? | `review-by:` and `waiting-on:` in the scan and the session-start status; `bar:` and `match:` optional; reviews use `origin/main...HEAD`; the Progress log placeholder check |

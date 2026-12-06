@@ -207,7 +207,7 @@ t  "a declined line isn't evidence"                 0 '0 of 2 ideas meet their b
 candidates beta '- KC-1 [deferred] 2026-12-04 (new): an authorization matrix.'
 t  "a deferred line is evidence"                    0 '1 of 2 ideas meet their bar'       run
 printf '[broken]\nchange: no bar or match\n' >>"$HARVEST_IDEAS"
-t  "an idea without a bar: is flagged"              0 "\\[broken\\] bar: must be a whole number, not ''" run
+t  "an idea with neither a review date nor a bar is flagged" 0 "\\[broken\\] has neither review-by: nor bar:" run
 printf '[wordy]\nchange: x\nbar: two\nmatch: x\n' >>"$HARVEST_IDEAS"
 t  "a bar that isn't a number is flagged, not met"  0 "\\[wordy\\] bar: must be a whole number, not 'two'" run
 tn "…and never counted as met"                      0 '\[wordy\] meets'                   run
@@ -226,6 +226,52 @@ tn "a * in repos: isn't expanded to file names"     0 '\[glob\] meets'          
 t  "patterns ignore case"                           0 '\[shouty\] meets its bar: 2 of 2'      run
 printf 'stray text\n' >>"$HARVEST_IDEAS"
 t  "an unreadable line is flagged, not skipped"     0 'unreadable line: stray text'       run
+
+# --- harvest-scan.sh: review dates, and ideas without a bar ---------------------------------------
+# beta's profile still has the deferred authorization-matrix line from above.
+cat >"$HARVEST_IDEAS" <<'EOF'
+[dated]
+change: decide the dated idea
+waiting-on: a prototype in one repo
+review-by: 2026-12-19
+
+[both]
+change: a date and a bar
+bar: 2
+repos: alpha
+match: authori[sz]ation matrix
+review-by: 2026-12-10
+
+[evidence-only]
+change: a pattern and no bar
+review-by: 2027-01-01
+repos: alpha
+match: authori[sz]ation matrix
+EOF
+on() { HARVEST_TODAY=$1 run; }
+tn "an idea before its review date isn't due"        0 '\[dated\] is due'                  on 2026-12-18
+tn "…and its change isn't printed"                   0 'decide the dated idea'             on 2026-12-18
+t  "an idea is due on its review date, with what it waits on" 0 '\[dated\] is due for review \(review-by 2026-12-19\): waiting on a prototype in one repo' on 2026-12-19
+t  "…and after it"                                   0 '\[dated\] is due for review'       on 2026-12-20
+t  "…with the change it would make"                  0 'decide the dated idea'             on 2026-12-20
+t  "…and the count of ideas due"                     0 '2 of 3 ideas are due for review'   on 2026-12-20
+tn "no idea due: no count line"                      0 'due for review'                    on 2026-12-01
+tn "a review date alone is enough: nothing is flagged" 0 '⚠ \[dated\]'                     on 2026-12-01
+t  "an idea with a date and a bar still meets its bar" 0 '\[both\] meets its bar: 2 of 2 repos: alpha beta\(new\)' on 2026-12-01
+t  "a pattern without a bar reports the new evidence" 0 '\[evidence-only\] also shows in: beta \(not in its repos: line yet\)' on 2026-12-01
+tn "…and is never counted as met"                    0 'evidence-only\] meets'             on 2026-12-01
+t  "review dates are recorded for kit-status.sh"     0 '^review 2026-12-19 dated$'         recorded
+t  "the scan says when the date is overridden"       0 'compared with HARVEST_TODAY=2026-12-01' on 2026-12-01
+tn "…and says nothing when it isn't"                 0 'HARVEST_TODAY'                     run
+t  "a HARVEST_TODAY that isn't a date stops the scan" 2 "HARVEST_TODAY must be a date like 2026-12-19, not 'tomorrow'" on tomorrow
+printf '\n[baddate]\nchange: x\nreview-by: 2026-13-01\n' >>"$HARVEST_IDEAS"
+t  "a review date that isn't a date is flagged"      0 "\\[baddate\\] review-by: must be a date like 2026-12-19, not '2026-13-01'" run
+tn "…and isn't recorded"                             0 'baddate'                           recorded
+printf '\n[badbar-due]\nchange: x\nbar: two\nreview-by: 2026-01-01\n' >>"$HARVEST_IDEAS"
+t  "a bad bar doesn't hide a review that's due"      0 '\[badbar-due\] is due for review'  run
+t  "…and is still flagged"                           0 "\\[badbar-due\\] bar: must be a whole number" run
+printf '\n[nomatch]\nchange: x\nbar: 1\nrepos: alpha\n' >>"$HARVEST_IDEAS"
+t  "a bar with no pattern counts the repos listed"   0 '\[nomatch\] meets its bar: 1 of 1 repos: alpha' run
 rm -f "$HARVEST_IDEAS"
 tn "no ideas file: no ideas section"                0 'deferred ideas'                    run
 
