@@ -190,19 +190,36 @@ printf '\n- **Deploy target:** a line the template lacks\n' >>"$T/p.md"
 cp "$T/p.md" "$T/beta/.claude/project-profile.md"
 git -C "$T/beta" commit -qam "drift" && git -C "$T/beta" push -q origin main 2>/dev/null
 t  "a template line the profile lacks is missing"   0 'missing: Test → Scoped runs' "$sync" --dry-run
-t  "a line the template lacks is extra"             0 'extra: +Kit candidates → Deploy target' "$sync" --dry-run
+t  "a line the template lacks is extra"             0 'extra: +Dependencies → Deploy target' "$sync" --dry-run
 t  "a profile that matches says so"                 0 'profile \(origin/main\): matches the template' "$sync" --dry-run
-# An older Kit candidates comment (no KC- IDs) is drift too.
-sed 's/KC-<n>/<old format>/g' "$T/beta/.claude/project-profile.md" >"$T/p.md" && cp "$T/p.md" "$T/beta/.claude/project-profile.md"
-git -C "$T/beta" commit -qam "old comment" && git -C "$T/beta" push -q origin main 2>/dev/null
-t  "an older Kit candidates comment is reported"    0 'missing: Kit candidates comment in the current format' "$sync" --dry-run
-# No comment at all under the heading is reported the same way.
-awk '/^<!--$/ && kc { c = 1 } c && /^-->$/ { c = 0; next } c { next } /^## Kit candidates/ { kc = 1 } { print }' "$T/beta/.claude/project-profile.md" >"$T/p.md"
-cp "$T/p.md" "$T/beta/.claude/project-profile.md"
-git -C "$T/beta" commit -qam "no comment" && git -C "$T/beta" push -q origin main 2>/dev/null
-t  "…and so is a missing one"                       0 'missing: Kit candidates comment in the current format' "$sync" --dry-run
+tn "a profile with no candidates section has nothing to move" 0 'move:' "$sync" --dry-run
+# Kit candidates have their own file. A profile that still has the section (here with a
+# label under it too) has a move to make: it isn't reported as an extra heading.
+printf '\n## Kit candidates\n\n- **Stray label:** under the old section\n- KC-1 [open] 2026-12-01 (new): still in the profile.\n' >>"$T/beta/.claude/project-profile.md"
+git -C "$T/beta" commit -qam "the old section" && git -C "$T/beta" push -q origin main 2>/dev/null
+t  "a profile that still has Kit candidates is reported as a move" 0 'move: +the Kit candidates section, to \.claude/kit-candidates\.md \(scripts/harvest-cleanup\.sh writes the patch; apply it once the repo.s kit-dev is 1\.0\.0 or later\)' "$sync" --dry-run
+tn "…not as an extra heading"                       0 'extra: +Kit candidates' "$sync" --dry-run
+t  "…and the other drift is still listed"           0 'extra: +Dependencies → Deploy target' "$sync" --dry-run
+# The candidates file's comment is the line format: one that isn't the template's is drift.
+cand_template=$KIT/plugins/kit-dev/skills/project-profile/kit-candidates-template.md
+cp "$cand_template" "$T/alpha/.claude/kit-candidates.md"
+git -C "$T/alpha" add -A && git -C "$T/alpha" commit -qm "a candidates file" && git -C "$T/alpha" push -q origin main 2>/dev/null
+alpha_part() { "$sync" --dry-run | sed -n '/^#* alpha /,/^#* beta /p'; }
+t  "a candidates file with the template's comment is no drift" 0 'profile \(origin/main\): matches the template' alpha_part
+sed 's/waiting for a harvest/an earlier wording/' "$cand_template" >"$T/alpha/.claude/kit-candidates.md"
+git -C "$T/alpha" commit -qam "an older comment" && git -C "$T/alpha" push -q origin main 2>/dev/null
+t  "a candidates file with another comment is reported" 0 "\\.claude/kit-candidates\\.md: its format comment isn't the template's" alpha_part
+tn "…and the profile no longer 'matches'"           0 'matches the template' alpha_part
+printf '# Kit candidates\n\nnone yet\n' >"$T/alpha/.claude/kit-candidates.md"
+git -C "$T/alpha" commit -qam "no comment" && git -C "$T/alpha" push -q origin main 2>/dev/null
+t  "…and so is one with no comment"                 0 "\\.claude/kit-candidates\\.md: its format comment isn't the template's" alpha_part
 
 # --- setup -------------------------------------------------------------------------------------
+# A kit with no candidates template can't compare anything: the run stops before it starts.
+mkdir -p "$T/kc/scripts/lib" "$T/kc/plugins/kit-dev/skills/project-profile"
+cp "$sync" "$T/kc/scripts/"; cp "$KIT/scripts/lib/repo.sh" "$T/kc/scripts/lib/"
+cp "$KIT/plugins/kit-dev/skills/project-profile/template.md" "$KIT/plugins/kit-dev/skills/project-profile/check-installs.sh" "$T/kc/plugins/kit-dev/skills/project-profile/"
+t  "no candidates template in the kit, exit 2"      2 'sync-installs: no .*/kit-candidates-template\.md' "$T/kc/scripts/sync-installs.sh" --dry-run
 printf '%s\n' "$T/not-a-repo" >"$T/sources2"; mkdir -p "$T/not-a-repo"
 not_repo() { HARVEST_SOURCES=$T/sources2 "$sync" --dry-run; }
 t  "a source that isn't a git repo is reported, exit 1" 1 'not a git repo' not_repo

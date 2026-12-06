@@ -5,8 +5,7 @@ description: Hand a focused, read-only task to a sub-agent (a codebase audit, ma
 
 Read `.claude/project-profile.md` before briefing: the **Test** section (runners,
 **Test locations**), the **Plan** section (where requirements live) and its
-**Plan → Conventions skill** line, and **Branching** (base branch). Lessons about the
-agents themselves go in its **Kit candidates** section. If the profile is missing or
+**Plan → Conventions skill** line, and **Branching** (base branch). If the profile is missing or
 a section is empty, use `kit-dev:project-profile` (if it's enabled) or ask the user.
 Never put guessed commands or paths in a brief. A sub-agent starts with an empty context. It loads the
 repo's `CLAUDE.md`, but none of your conversation, so it knows only what your brief
@@ -102,4 +101,5 @@ re-brief with what went wrong instead of patching around it.
   were misreads"), not just what the sub-agent said. Say which findings you dropped
   and why.
 - If a sub-agent's mistake points to a gap in its definition or this skill, record it
-  in the profile's **Kit candidates** (`kit-dev:wrap-up`, if it's enabled).
+  as a Kit candidate in `.claude/kit-candidates.md`: `kit-dev:wrap-up` (if it's
+  enabled) has the line format and where the file comes from.

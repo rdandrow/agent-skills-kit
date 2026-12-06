@@ -39,6 +39,7 @@ mark alpha; mark beta
 t  "all quiet: no commits since the last harvest"   0 'No agent-file commits in any source repo since the last harvest' "$status"
 t  "…installs current, against the cached catalog"  0 'Kit installs: current against the cached catalog of 2026-11-15' "$status"
 tn "no ideas file: no ideas line"                   0 'Deferred ideas'     "$status"
+tn "no profile with a Kit candidates section: no line about moving" 0 'still in the profile' "$status"
 
 echo "x" >>"$T/alpha/.claude/project-profile.md"; git -C "$T/alpha" commit -qam "a lesson"
 echo "y" >"$T/alpha/CLAUDE.md"; git -C "$T/alpha" add -A; git -C "$T/alpha" commit -qm "notes"
@@ -122,6 +123,31 @@ rm "$HARVEST_STATE_DIR/$(state_id "$T/beta").tips"
 printf '%s\n' "$T/alpha" "$T/beta 2099-01-01" >"$HARVEST_SOURCES"
 t  "no tips: counted since the first-harvest date"  0 'No agent-file commits in any source repo' "$status"
 printf '%s\n' "$T/alpha" "$T/beta" >"$HARVEST_SOURCES"; mark beta
+
+# Kit candidates have their own file: a source whose profile still has the section is
+# named to the user and counted for the session, until the section is gone.
+printf '\n## Kit candidates\n\n- KC-1 [open] 2026-12-01 (new): still in the profile.\n' >>"$T/beta/.claude/project-profile.md"
+git -C "$T/beta" commit -qam "the old section"; mark beta
+t  "a source with Kit candidates still in its profile is named" 0 'Kit candidates still in the profile: beta\. They have their own file now: scripts/harvest-cleanup\.sh writes each repo.s move as a patch, to apply once that repo.s kit-dev is 1\.0\.0 or later' "$status"
+unmoved_session() { "$status" --hook | jq -r '.hookSpecificOutput.additionalContext' | grep 'still in the profile'; }
+t  "…and counted, not named, in the session's copy" 0 '^- Source repos with Kit candidates still in the profile: 1\. ' unmoved_session
+tn "…never by name there"                           0 'beta'               unmoved_session
+printf '# Kit candidates\n\n- KC-2 [open] 2026-12-02 (new): written in the file.\n' >"$T/beta/.claude/kit-candidates.md"
+git -C "$T/beta" add -A; git -C "$T/beta" commit -qm "a candidate in the file"
+t  "a commit to the candidates file alone counts as an agent-file commit" 0 'beta \(1\)' "$status"
+printf '# Profile\n' >"$T/beta/.claude/project-profile.md"
+git -C "$T/beta" commit -qam "the section moved out"; mark beta
+tn "once the section is gone, so is the line"       0 'still in the profile' "$status"
+# The default branch is found without asking a remote: a session start stays offline.
+# (A git that logs each call, in front of the real one.)
+git -C "$T/beta" remote add origin "$T/nowhere.git"
+mkdir -p "$T/gitbin"
+printf '#!/usr/bin/env bash\necho "$*" >>"%s"\nexec "%s" "$@"\n' "$T/git.log" "$(type -P git)" >"$T/gitbin/git"; chmod +x "$T/gitbin/git"
+remote_calls() { : >"$T/git.log"; PATH=$T/gitbin:$PATH "$status" >/dev/null; grep -E 'ls-remote|fetch' "$T/git.log" || echo "no remote calls"; }
+t  "finding the default branch asks no remote"      0 '^no remote calls$'  remote_calls
+logged() { : >"$T/git.log"; PATH=$T/gitbin:$PATH "$status" >/dev/null; grep -c 'rev-parse' "$T/git.log"; }
+t  "…and the logging git really was the one used"   0 '^[1-9]'             logged
+git -C "$T/beta" remote remove origin
 
 printf '%s\n' "$T/alpha" "$T/not-a-repo" >"$HARVEST_SOURCES"; mkdir -p "$T/not-a-repo"
 t  "a source that isn't a repo is a note, still exit 0" 0 'Not readable as git repos: not-a-repo' "$status"

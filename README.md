@@ -86,14 +86,18 @@ To install for yourself only (every repo), use
 
 1. Work happens in a project. At the end of a session, `kit-dev:wrap-up` records each
    lesson in one place: the project's profile, its `CLAUDE.md`, personal memory, or
-   the profile's **Kit candidates** section if the lesson would help any repo.
+   the project's `.claude/kit-candidates.md` if the lesson would help any repo.
 2. In this repo, the `harvest` skill (in `.claude/skills/`) scans the project repos
-   across all branches for changes to local skills, profiles, and `CLAUDE.md`. It
+   across all branches for changes to local skills, profiles, Kit candidates, and
+   `CLAUDE.md`. It
    brings the general lessons back into the kit without project names, and opens a PR.
-3. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each project's
-   profile: the harvest's decision on each Kit candidates line (covered, deferred, or
+3. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each
+   project: the harvest's decision on each Kit candidates line (covered, deferred, or
    declined), IDs for older lines, and any template lines the profile lacks. The
    project applies it with `kit-dev:project-profile` (**Apply a harvest report**).
+   Candidates used to be a section of the profile; the same patch moves them into
+   `.claude/kit-candidates.md`, once per project. Update the project's `kit-dev` to
+   1.0.0 or later before applying that move: an older `wrap-up` puts the section back.
 
 ## Updating
 

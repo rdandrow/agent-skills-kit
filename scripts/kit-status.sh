@@ -8,10 +8,13 @@
 #                                  # for the session (additionalContext)
 #
 # It reports, from local data only (no fetch, no catalog refresh, so it stays fast):
-#   - per source repo, the commits to its agent files (local skills, profile,
-#     CLAUDE.md) since the last harvest, on the refs as of its last fetch: since the
-#     saved branch tips, else since the date in .harvest-sources. A commit count, not a
-#     count of new Kit candidates: those need the scan's per-branch parse.
+#   - per source repo, the commits to its agent files (local skills, profile, Kit
+#     candidates file, CLAUDE.md) since the last harvest, on the refs as of its last
+#     fetch: since the saved branch tips, else since the date in .harvest-sources. A
+#     commit count, not a count of new Kit candidates: those need the scan's
+#     per-branch parse.
+#   - the source repos whose default branch still keeps Kit candidates in the profile
+#     (they have their own file now), until each has moved them
 #   - the deferred ideas that met their bar at the last scan (harvest-scan.sh records
 #     them in .harvest-state/ideas.status) and whether .harvest-ideas changed since;
 #     and the ideas whose review-by: date is today or earlier, read from
@@ -53,7 +56,7 @@ check=$kit/plugins/kit-dev/skills/project-profile/check-installs.sh
 have_python=0; command -v python3 >/dev/null && have_python=1
 
 user=() session=()   # the lines for the user, and for the session (no repo names)
-changed="" changed_n=0 quiet=0 unread="" unread_n=0
+changed="" changed_n=0 quiet=0 unread="" unread_n=0 unmoved="" unmoved_n=0
 behind=0 missing=0 look=0 unchecked="" unchecked_n=0 needs="" needs_n=0
 while read -r src since _; do
 	case "$src" in '' | '#'*) continue ;; esac
@@ -76,6 +79,12 @@ while read -r src since _; do
 		0) quiet=$((quiet + 1)) ;;
 		*) changed="$changed, $name ($n)"; changed_n=$((changed_n + 1)) ;;
 	esac
+	# Candidates still in the profile, on the default branch as last fetched (offline:
+	# no question to the remote from a session start).
+	base=$(default_branch "$src" offline)
+	if [ -n "$base" ] && profile_has_candidates "$src" "$base"; then
+		unmoved="$unmoved, $name"; unmoved_n=$((unmoved_n + 1))
+	fi
 	[ $have_python -eq 1 ] || continue
 	root=$(git -C "$src" rev-parse --show-toplevel 2>/dev/null)
 	if ! rows=$( (cd "$root" && "$check" --offline --tsv) 2>/dev/null) && [ -z "$rows" ]; then
@@ -94,6 +103,11 @@ if [ -n "$changed" ]; then
 else
 	user+=("No agent-file commits in any source repo since the last harvest.")
 	session+=("${user[${#user[@]}-1]}")
+fi
+
+if [ $unmoved_n -gt 0 ]; then
+	user+=("Kit candidates still in the profile:${unmoved#,}. They have their own file now: scripts/harvest-cleanup.sh writes each repo's move as a patch, to apply once that repo's kit-dev is 1.0.0 or later (the user's call)")
+	session+=("Source repos with Kit candidates still in the profile: $unmoved_n. They have their own file now: scripts/harvest-cleanup.sh writes each repo's move as a patch, to apply once that repo's kit-dev is 1.0.0 or later (the user's call)")
 fi
 
 if [ -f "$ideas" ]; then
