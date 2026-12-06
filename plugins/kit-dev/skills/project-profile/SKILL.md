@@ -87,7 +87,8 @@ a harvest report** change a line's status.
   1. Create the file from the template if there is none.
   2. Copy every line under the section, except its comment and a "none yet", to the
      end of the file, in order, as written (the file's own "none yet" goes when the
-     first line arrives).
+     first line arrives). Skip a line the file already has word for word, and a
+     sentence that only says the section doesn't apply ("n/a").
   3. If a line being moved has an ID the file already uses, give the later-dated of
      the two the next free number (one more than the highest `KC-` in the file and
      the section together), and tell the user.

@@ -223,7 +223,11 @@ scripts/check.sh
   any candidates still in the profile into that file (creating it from
   `kit-candidates-template.md` if needed), and adds the template lines the profile
   lacks, checked against that repo's default branch. A source with no decisions
-  still gets a patch if its profile has the old section: the move needs no harvest. It never changes the repo's files (it
+  still gets a patch if its profile has the old section, or its file's format
+  comment isn't the template's: neither needs a harvest (that patch gives older
+  lines no ID, since only decisions say which of them aren't open). **A patch that
+  moves the section is applied only once that repo's `kit-dev` is 1.0.0 or later**
+  (`scripts/sync-installs.sh`): an older `wrap-up` there would put the section back. It never changes the repo's files (it
   fetches, as the scan does). The patch's first line names the commit it was made
   against: if the repo's default branch has moved on by the time it's applied, run
   the cleanup again for a fresh one. Give the user each patch's path: they apply it there, on a branch (`git -C <repo> apply

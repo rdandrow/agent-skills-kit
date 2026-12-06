@@ -40,6 +40,15 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   Never print the normal green line.
 - **Validate inputs a later step trusts:** numbers (`bar: two` read as 0), regexes
   (`grep -E` exits 2 on a bad one: test it first), and every argument, not only `$1`.
+- **Two readers of one file must agree before anything is deleted.** When one tool
+  finds a section and another reads its lines, a difference between them (CRLF, a
+  trailing form feed, a looser regex) makes the first delete what the second never
+  saw. Count what the range holds against what was read, and leave it alone on a
+  mismatch. (The cleanup's Python found a profile heading the awk parser missed, and
+  its patch deleted the candidates under it.)
+- **A message that names another script's fix must match that script's gate.** One
+  script said "harvest-cleanup.sh writes the patch" for a case the cleanup skipped.
+  Add a case in the named script's tests for the exact state the message describes.
 - **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
   unless the directory holds something the user may need afterwards (backups, logs a
   report points to): then keep it, print its path, and say why in a comment.

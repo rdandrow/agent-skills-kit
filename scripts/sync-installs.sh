@@ -100,10 +100,9 @@ headings_and_labels() {
 	' "$1" | sort -u
 }
 headings_and_labels "$template" >"$work/template.txt"
-# first_comment <file>: its first comment block (in a candidates file, the format).
-first_comment() { awk '/^[ \t]*<!--/ { c = 1 } c { print } c && /-->/ { exit }' "$1"; }
 
-# state_id, default_branch, PROFILE_PATH, CANDIDATES_PATH: shared with harvest-scan.sh.
+# state_id, default_branch, first_comment, PROFILE_PATH, CANDIDATES_PATH: shared with
+# harvest-scan.sh and harvest-cleanup.sh.
 # shellcheck source=scripts/lib/repo.sh
 . "$kit/scripts/lib/repo.sh"
 # enabled_kit <settings json on stdin>: the kit plugins it enables, one per line.
@@ -231,7 +230,7 @@ while read -r src _; do
 		move=""
 		if grep -q '^## Kit candidates[[:space:]]*$' "$work/$id/profile.md"; then
 			extra=$(printf '%s\n' "$extra" | grep -v '^Kit candidates\( → .*\)\{0,1\}$' || true)
-			move="the Kit candidates section, to $CANDIDATES_PATH (scripts/harvest-cleanup.sh writes the patch)"
+			move="the Kit candidates section, to $CANDIDATES_PATH (scripts/harvest-cleanup.sh writes the patch; apply it once the repo's kit-dev is 1.0.0 or later)"
 		fi
 		# The candidates file's comment defines the line format (harvest-cleanup.sh
 		# replaces one that differs, or adds a missing one, the same way).

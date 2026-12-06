@@ -103,6 +103,11 @@ fcount() { fparse | wc -l | tr -d ' '; }
 t  "…four rows, no more"                            0 '^4$'                               fcount
 t  "--file --lines: each row's line numbers in the file" 0 $'^OLD\t.*\t9\t10$'           flines
 t  "…in either order"                               0 $'^KC\tKC-1\t.*\t8\t8$'            "$cand" parse --lines --file <"$T/candidates.md"
+two_titles() { printf '# Kit candidates\n\n- KC-1 [open] 2026-12-01 (a): one.\n# Notes for later\n- KC-2 [open] 2026-12-02 (b): two.\n' | "$cand" parse --file; }
+t  "--file: only the first '# ' line is the title; a later one is malformed" 0 $'^BAD\t-\t-\t-\t-\t# Notes for later$' two_titles
+t  "…and the lines around it are still read"        0 $'^KC\tKC-2\topen\t'              two_titles
+crlf() { printf '## Kit candidates\r\n\r\n- KC-1 [open] 2026-12-01 (a): saved with CRLF.\r\n' | "$cand" parse; }
+t  "CRLF line endings: the section is still found"  0 $'^KC\tKC-1\topen\t2026-12-01\ta\tsaved with CRLF\\.$' crlf
 tn "without --file, a candidates file has no section to read" 0 'KC-1'                   "$cand" parse <"$T/candidates.md"
 tn "with --file, a profile's other sections aren't skipped silently" 0 '^$'              "$cand" parse --file <"$T/profile.md"
 

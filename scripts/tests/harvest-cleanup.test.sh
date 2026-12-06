@@ -15,7 +15,6 @@ fi
 export HARVEST_SOURCES=$T/sources HARVEST_STATE_DIR=$T/state
 mkdir -p "$HARVEST_STATE_DIR"
 template=$KIT/plugins/kit-dev/skills/project-profile/template.md
-cand_template=$KIT/plugins/kit-dev/skills/project-profile/kit-candidates-template.md
 prof=.claude/project-profile.md
 file=.claude/kit-candidates.md
 
@@ -104,7 +103,9 @@ t  "an undecided older line gets the next ID, open" 0 '^- KC-7 \[open\] 2026-11-
 t  "a duplicate ID: the later-dated line is renumbered" 0 '^- KC-3 \[open\] 2026-11-25 \(kit-ci:watch-pr-ci\): the same ID from another branch\.$' applied
 t  "…and the run says so"                           0 'KC-2 was used twice: the 2026-11-25 line becomes KC-3' "$clean"
 t  "a malformed line moves as it is"                0 '^- an undated line$' applied
-t  "…reported"                                      0 '1 malformed line\(s\) in Kit candidates left' "$clean"
+t  "…reported"                                      0 '1 malformed line\(s\) moved as written' "$clean"
+tn "…not as 'left as they are'"                     0 'left as they are'   "$clean"
+t  "a patch that moves the section says which kit-dev the repo needs first" 0 "it moves Kit candidates out of the profile: first make sure this repo.s kit-dev is 1\\.0\\.0 or later" "$clean"
 moved_order() { applied | grep -E '^- (KC-[0-9]+|an undated)' | sed -E 's/^- (KC-[0-9]+|an undated).*/\1/' | tr '\n' ' '; }
 t  "the lines keep the order they had in the profile" 0 '^KC-2 KC-4 KC-5 KC-6 KC-7 KC-3 an undated $' moved_order
 t  "a template line the profile lacks is added, TODO" 0 '^- \*\*Scoped runs:\*\* <!-- TODO:' applied_profile
@@ -167,6 +168,10 @@ t  "a moved repo: a decision is applied in the candidates file" 0 'KC-7 → KC-7
 t  "…in place"                                      0 '^- KC-7 \[declined\] 2026-11-24 \(kit-testing:playwright-e2e\): left open\. Evidence: PR #5\.$' applied
 patch_files() { "$clean" >/dev/null; grep -c '^diff --git' "$patch"; grep '^diff --git' "$patch"; }
 t  "…and the patch touches that file only"          0 '^1$'                patch_files
+tn "…with no word about kit-dev: nothing moves"     0 'kit-dev is 1\.0\.0' "$clean"
+printf -- '- a stray line in the file\n' >>"$T/alpha/$file"; push alpha "a stray line"
+t  "malformed lines already in the file (the moved one, and this) are left as they are" 0 '2 malformed line\(s\) in Kit candidates left as they are' "$clean"
+tn "…and isn't said to have moved"                  0 'moved as written'   "$clean"
 tn "…not the profile"                               0 'project-profile'    patch_files
 rm -f "$decisions"
 t  "a moved repo with no decisions is left alone"   0 'No decisions files in .*, and no source with Kit candidates still in its profile' "$clean"
@@ -266,14 +271,16 @@ EOF
 both '- KC-2 [open] 2026-11-12 (kit-ci:watch-pr-ci): the section reused the number. Evidence: PR #3.' \
 	'- 2026-11-05 (new): an older line still in the profile.' \
 	'' '  an indented stray line'
-t  "a source with no decisions file still gets the move" 0 'no decisions file: only the move out of the profile' "$clean"
+t  "a source with no decisions file still gets the move" 0 'no decisions file: only the move out of the profile and the file.s format comment' "$clean"
 t  "an ID used in the file and in the section is renumbered in the section" 0 'KC-2 was used twice \(in the profile and in the candidates file\): the 2026-11-12 line becomes KC-3' "$clean"
 t  "…the file's line keeps it"                      0 '^- KC-2 \[open\] 2026-11-10 \(kit-dev:wrap-up\): the file.s own second line' gapplied
 t  "…the section's gets the next free number"       0 '^- KC-3 \[open\] 2026-11-12 \(kit-ci:watch-pr-ci\): the section reused the number' gapplied
-t  "an older line from the section continues the numbering" 0 '^- KC-4 \[open\] 2026-11-05 \(new\): an older line still in the profile\.$' gapplied
+t  "with no decisions, an older line moves as written: no ID, no [open]" 0 '^- 2026-11-05 \(new\): an older line still in the profile\.$' gapplied
+tn "…so nothing an earlier harvest decided comes out open" 0 'KC-4'       gapplied
+t  "…and the run says a harvest's decisions give it one" 0 "1 older-format line\\(s\\) keep no ID" "$clean"
 t  "an indented stray line moves without its indent" 0 '^an indented stray line$' gapplied
-gorder() { gapplied | grep -E '^(- KC-[0-9]+|an indented)' | sed -E 's/^(- KC-[0-9]+|an indented).*/\1/' | tr '\n' ' '; }
-t  "the section's lines go after the file's"        0 '^- KC-1 - KC-2 - KC-3 - KC-4 an indented $' gorder
+gorder() { gapplied | grep -E '^(- KC-[0-9]+|- 2026|an indented)' | sed -E 's/^(- KC-[0-9]+|- 2026|an indented).*/\1/' | tr '\n' ' '; }
+t  "the section's lines go after the file's"        0 '^- KC-1 - KC-2 - KC-3 - 2026 an indented $' gorder
 t  "a comment that differs from the template's is replaced" 0 'kit-candidates\.md: replaced the format comment with the template.s' "$clean"
 tn "…the earlier wording is gone"                   0 'An earlier wording' gapplied
 t  "…the template's is there"                       0 'Never delete a line' gapplied
@@ -284,12 +291,24 @@ both '- KC-2 [open] 2026-11-10 (kit-ci:watch-pr-ci): same number, same day.'
 t  "on the same date, the file's line keeps the ID" 0 '^- KC-2 \[open\] 2026-11-10 \(kit-dev:wrap-up\)' gapplied
 t  "…and the section's is renumbered"               0 '^- KC-3 \[open\] 2026-11-10 \(kit-ci:watch-pr-ci\): same number, same day\.$' gapplied
 # A decision can name a line in either place.
-both '- KC-5 [open] 2026-11-12 (new): decided while still in the profile. Evidence: PR #4.'
+both '- KC-5 [open] 2026-11-12 (new): decided while still in the profile. Evidence: PR #4.' \
+	'- 2026-11-05 (new): an older line still in the profile.'
 printf 'KC-5\tdeclined\tstill in the profile\t\nKC-2\tdeferred\town second line\t\n' >"$gdec"
 "$clean" >/dev/null 2>&1
 t  "a decision on a line still in the profile moves with it" 0 '^- KC-5 \[declined\] 2026-11-12 \(new\): decided while still in the profile\. Evidence: PR #4\.$' gapplied
 t  "…and one on a line in the file is applied there" 0 '^- KC-2 \[deferred\] 2026-11-10 \(kit-dev:wrap-up\)' gapplied
+t  "with decisions, an older line from the section continues the numbering" 0 '^- KC-6 \[open\] 2026-11-05 \(new\): an older line still in the profile\.$' gapplied
 rm -f "$gdec"
+# A line the file already has, word for word (a hand move that stopped after the copy):
+# the profile's copy goes with the section and isn't added again under a new number.
+both "- KC-2 [open] 2026-11-10 (kit-dev:wrap-up): the file's own second line. Evidence: PR #2." \
+	'- KC-7 [open] 2026-11-13 (new): only in the profile.'
+t  "a line the file already has isn't moved again"  0 "KC-2: the candidates file has this line already; the profile.s copy isn.t moved again" "$clean"
+tn "…nor renumbered as a duplicate"                 0 'was used twice'     "$clean"
+copies() { gapplied | grep -c "the file's own second line"; }
+t  "…so the file holds it once"                     0 '^1$'                copies
+t  "…the line only the profile had still moves"     0 '^- KC-7 \[open\] 2026-11-13 \(new\): only in the profile\.$' gapplied
+tn "…and the profile's section is gone"             0 'Kit candidates'     gprofile
 # A file with no comment gets the template's, after its title.
 printf '# Kit candidates\n\n- KC-1 [open] 2026-11-01 (new): a file with no comment.\n' >"$T/gamma/$file"
 cp "$template" "$T/gamma/$prof"
@@ -309,6 +328,35 @@ gno_file() { gapply; [ -e "$T/gapply/$file" ] && echo "a file" || echo "no file"
 t  "…and no candidates file is made for it"         0 '^no file$'          gno_file
 same_as_template() { gapply; cmp "$T/gapply/$prof" "$template" && echo same; }
 t  "…leaving exactly the template"                  0 '^same$'             same_as_template
+# A section that only says it doesn't apply: it goes, and no file is made to hold the note.
+{ cat "$template"; printf '\n## Kit candidates\n\nn/a. Lessons go straight into PRs here.\n'; } >"$T/gamma/$prof"
+push gamma "a note, not candidates"
+t  "a section holding only a note is removed with it" 0 "Kit candidates: the profile.s section held only a note \\('n/a\\. Lessons go straight into PRs here\\.'\\); removed with it" "$clean"
+t  "…no candidates file is made for the note"       0 '^no file$'          gno_file
+t  "…leaving exactly the template"                  0 '^same$'             same_as_template
+# A section with a line the parser didn't read (here the heading ends in a form feed,
+# which the profile's own reader takes for the heading and the parser doesn't): nothing
+# is deleted that wasn't moved.
+{ cat "$template"; printf '\n## Kit candidates\f\n\n- KC-1 [open] 2026-11-01 (new): unseen by the parser.\n'; } >"$T/gamma/$prof"
+push gamma "a heading the parser misses"
+printf 'KC-9\tdeferred\tnowhere\t\n' >"$gdec"
+t  "a section with lines the parser didn't read is left where it is, exit 1" 1 "the profile.s Kit candidates section has 1 line\\(s\\) the parser didn.t read; the section is left where it is" "$clean"
+gpatch_there() { "$clean" >/dev/null 2>&1; [ -e "$gpatch" ] && echo "a patch" || echo "no patch"; }
+t  "…and no patch deletes it"                       0 '^no patch$'         gpatch_there
+rm -f "$gdec"
+# CRLF line endings: every line would come out changed, so the run refuses.
+{ cat "$template"; printf '\n## Kit candidates\n\n- KC-1 [open] 2026-11-01 (new): saved with CRLF.\n'; } | sed "s/\$/$(printf '\r')/" >"$T/gamma/$prof"
+push gamma "CRLF"
+t  "a profile with CRLF line endings is refused, exit 1" 1 'the profile or the candidates file has CRLF line endings' "$clean"
+t  "…with no patch"                                 0 '^no patch$'         gpatch_there
+# A repo that has moved, with no decisions, whose file's comment is out of date: the
+# patch sync-installs.sh points to is written.
+cp "$template" "$T/gamma/$prof"
+printf '# Kit candidates\n\n<!--\nAn earlier wording.\n-->\n\n- KC-1 [open] 2026-11-01 (new): moved long ago.\n' >"$T/gamma/$file"
+push gamma "a moved repo with an old comment"
+t  "no decisions, no section, an out-of-date comment: still a patch" 0 'kit-candidates\.md: replaced the format comment with the template.s' "$clean"
+t  "…which brings the template's comment"           0 'Never delete a line' gapplied
+git -C "$T/gamma" rm -q "$file"
 # A section that isn't the last one: only it goes, and what follows stays.
 { awk '/^## Dependencies/ { print "## Kit candidates"; print ""; print "- KC-1 [open] 2026-11-01 (new): in the middle."; print "" } { print }' "$template"; } >"$T/gamma/$prof"
 push gamma "a section in the middle"
@@ -329,6 +377,10 @@ rm -f "$HARVEST_STATE_DIR/$(state_id "$T/not-a-repo").decisions"
 t  "…is nothing to report when it has no decisions" 0 'No decisions files in' not_repo
 t  "--pr needs a number"                            2 'usage'              "$clean" --pr x
 t  "an unknown argument"                            2 'usage'              "$clean" --nope
-[ -f "$cand_template" ] || echo "  ✘ no candidates template at $cand_template"
+# A kit with no candidates template can't build a file: the run stops before it starts.
+mkdir -p "$T/kc/scripts/lib" "$T/kc/plugins/kit-dev/skills/project-profile"
+cp "$clean" "$KIT/scripts/kit-candidates.sh" "$T/kc/scripts/"; cp "$KIT/scripts/lib/repo.sh" "$T/kc/scripts/lib/"
+cp "$template" "$T/kc/plugins/kit-dev/skills/project-profile/"
+t  "no candidates template in the kit, exit 2"      2 'harvest-cleanup: no .*/kit-candidates-template\.md' "$T/kc/scripts/harvest-cleanup.sh"
 
 done_testing

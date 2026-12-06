@@ -197,7 +197,7 @@ tn "a profile with no candidates section has nothing to move" 0 'move:' "$sync" 
 # label under it too) has a move to make: it isn't reported as an extra heading.
 printf '\n## Kit candidates\n\n- **Stray label:** under the old section\n- KC-1 [open] 2026-12-01 (new): still in the profile.\n' >>"$T/beta/.claude/project-profile.md"
 git -C "$T/beta" commit -qam "the old section" && git -C "$T/beta" push -q origin main 2>/dev/null
-t  "a profile that still has Kit candidates is reported as a move" 0 'move: +the Kit candidates section, to \.claude/kit-candidates\.md \(scripts/harvest-cleanup\.sh writes the patch\)' "$sync" --dry-run
+t  "a profile that still has Kit candidates is reported as a move" 0 'move: +the Kit candidates section, to \.claude/kit-candidates\.md \(scripts/harvest-cleanup\.sh writes the patch; apply it once the repo.s kit-dev is 1\.0\.0 or later\)' "$sync" --dry-run
 tn "…not as an extra heading"                       0 'extra: +Kit candidates' "$sync" --dry-run
 t  "…and the other drift is still listed"           0 'extra: +Dependencies → Deploy target' "$sync" --dry-run
 # The candidates file's comment is the line format: one that isn't the template's is drift.
@@ -215,6 +215,11 @@ git -C "$T/alpha" commit -qam "no comment" && git -C "$T/alpha" push -q origin m
 t  "…and so is one with no comment"                 0 "\\.claude/kit-candidates\\.md: its format comment isn't the template's" alpha_part
 
 # --- setup -------------------------------------------------------------------------------------
+# A kit with no candidates template can't compare anything: the run stops before it starts.
+mkdir -p "$T/kc/scripts/lib" "$T/kc/plugins/kit-dev/skills/project-profile"
+cp "$sync" "$T/kc/scripts/"; cp "$KIT/scripts/lib/repo.sh" "$T/kc/scripts/lib/"
+cp "$KIT/plugins/kit-dev/skills/project-profile/template.md" "$KIT/plugins/kit-dev/skills/project-profile/check-installs.sh" "$T/kc/plugins/kit-dev/skills/project-profile/"
+t  "no candidates template in the kit, exit 2"      2 'sync-installs: no .*/kit-candidates-template\.md' "$T/kc/scripts/sync-installs.sh" --dry-run
 printf '%s\n' "$T/not-a-repo" >"$T/sources2"; mkdir -p "$T/not-a-repo"
 not_repo() { HARVEST_SOURCES=$T/sources2 "$sync" --dry-run; }
 t  "a source that isn't a git repo is reported, exit 1" 1 'not a git repo' not_repo

@@ -33,6 +33,10 @@ PROFILE_PATH=.claude/project-profile.md
 # shellcheck disable=SC2034
 CANDIDATES_PATH=.claude/kit-candidates.md
 
+# first_comment [<file>]: the file's (or stdin's) first comment block. In a candidates
+# file, and in its template, that's the line format.
+first_comment() { awk '/^[ \t]*<!--/ { c = 1 } c { print } c && /-->/ { exit }' "$@"; }
+
 # The agent files a harvest reads in each source repo.
 # shellcheck disable=SC2034
 AGENT_PATHS=(.claude/skills "$PROFILE_PATH" "$CANDIDATES_PATH" CLAUDE.md)

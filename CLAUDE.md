@@ -375,7 +375,9 @@ worktree reads the main clone's). The session's copy names no source repo. After
 decisions the harvest wrote (`.harvest-state/<repo id>.decisions`) into a patch per
 repo for the user to apply; it never changes the repos' files. The same patch moves
 candidates still in a profile into the repo's candidates file, and a repo with no
-decisions gets a patch for that move alone. **Never name a consuming repo** in
+decisions gets a patch for that move alone. Update a repo's `kit-dev` to 1.0.0 or
+later (`scripts/sync-installs.sh`) before its move is applied: an older `wrap-up`
+puts the section back. **Never name a consuming repo** in
 commits, PRs, or files here.
 
 ## Developing against a real repo

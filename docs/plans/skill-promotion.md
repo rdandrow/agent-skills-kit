@@ -229,7 +229,10 @@ the next step. Section 7 is.
   section as before. The scan, the status, and the cleanup treat the two as one
   list. The move itself is written once, in `project-profile`'s **The Kit
   candidates file**: `wrap-up` points there before its first write, and a repo with
-  no decisions file still gets a cleanup patch for the move alone. The file is
+  no decisions file still gets a cleanup patch for the move alone (it gives older
+  lines no ID: only decisions say which aren't open). A repo needs `kit-dev` 1.0.0
+  before its move is applied, or an older `wrap-up` puts the section back: the
+  status, scan, sync, and cleanup output all say so. The file is
   created with the first candidate, not before, and an empty old section is just
   removed. The cleanup replaces a file comment that differs from the template's
   (the old test, "has no `KC-<n>`", can't tell two versions of the new comment

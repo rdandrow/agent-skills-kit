@@ -10,9 +10,10 @@
 #                                                       # last line number in the file
 #   kit-candidates.sh diff <old.tsv> <new.tsv>          # what a harvest should look at
 #
-# With --file the whole input is candidates: its "# " title is skipped, and any other
-# heading is a malformed line (nothing in the file is silently left out). Without it,
-# only the lines under "## Kit candidates" are read, up to the next "## " heading.
+# With --file the whole input is candidates: its "# " title (the first such line) is
+# skipped, and any other heading is a malformed line (nothing in the file is silently
+# left out). Without it, only the lines under "## Kit candidates" are read, up to the
+# next "## " heading. A CR at the end of a line (a file saved with CRLF) is dropped.
 #
 # parse prints, for each line read (outside a <!-- --> comment):
 #   KC   <TAB> <id> <TAB> <status> <TAB> <date> <TAB> <target> <TAB> <lesson>
@@ -86,10 +87,11 @@ case "${1:-}" in
 			}
 			cur = ""
 		}
+		{ sub(/\r$/, "") }
 		in_sec && in_com { if ($0 ~ /-->/) in_com = 0; next }
-		# The whole file: its title is no candidate; any other heading falls through to
-		# the last rule and comes out BAD.
-		whole && /^# / { flush(); next }
+		# The whole file: its title (the first "# " line) is no candidate; any other
+		# heading falls through to the last rule and comes out BAD.
+		whole && /^# / && !titled { titled = 1; flush(); next }
 		!whole && /^## / { if (in_sec) { flush(); in_sec = 0 } }
 		!whole && /^## Kit candidates[ \t]*$/ { in_sec = 1; in_com = 0; next }
 		!in_sec { next }
