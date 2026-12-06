@@ -31,10 +31,13 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
-- `.claude/agents/`, `.claude/skills/`: this repo's own review aids and the `harvest`
-  skill, not published. `check.sh` holds these agents to the same read-only rule.
+- `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-script-review`,
+  `kit-plan-review`, the consistency checker) and the `harvest` skill with its
+  `promotion-gate.md`, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
-  work** says which one is active, if any. Like everything here, plans are public: no consuming-repo
+  work** says which one is active, if any. Load the repo's `kit-plan-review` skill before
+  writing a plan or changing its steps: it lists what reviews of the plans kept
+  finding. Like everything here, plans are public: no consuming-repo
   names. A plan's Progress log names the PR that completed each step: write `kit#?`
   in a new row until the PR is open, then its number in a follow-up commit on the
   branch. `check.sh` warns about the placeholder locally and fails on it on GitHub

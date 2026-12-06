@@ -100,9 +100,10 @@ a harvest report** change a line's status.
 ## Apply a harvest report
 
 After a kit harvest PR merges, the user may bring its report: a status for each Kit
-candidates line it decided (`covered kit#<PR>`, `deferred` with what the kit is
-waiting on, or `declined` with the reason), listing
-lines in the older format by date and first words. Apply it only with the user's
+candidates line it decided (`covered kit#<PR>`, `deferred`, or `declined`), listing
+lines in the older format by date and first words. The report also says what each
+deferred line waits on and why each declined one was declined: that goes to the
+user, not into the line. Apply it only with the user's
 go-ahead, on a branch.
 
 **If it comes as a patch the kit made for this repo:** it changes

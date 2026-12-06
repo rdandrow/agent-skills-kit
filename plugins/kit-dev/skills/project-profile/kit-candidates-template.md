@@ -21,13 +21,14 @@ Status is one of:
   open               waiting for a harvest
   covered kit#<PR>   the kit took it in that PR
   deferred           the kit is waiting on a condition the harvest named (a
-                     decision, a prototype, usage data), with a date to look again
+                     decision, a prototype, usage data). The harvest's report
+                     says which, and the kit keeps the date it looks again
   declined           the kit won't take it; it stays a note for this repo
 A covered line shrinks to
   - KC-<n> [covered kit#<PR>] YYYY-MM-DD (<target>): <one-line summary>
 with no Evidence part: the kit now holds the lesson. Deferred and declined lines keep
-their evidence (the harvest weighs it again on its review date, and a declined line
-stays this repo's note). Never delete a line, so its ID isn't reused. Lines in the older
+their evidence (a later harvest weighs it again, and a declined line stays this
+repo's note). Never delete a line, so its ID isn't reused. Lines in the older
 format (no ID) are still read; they get IDs when a harvest's report is applied.
 -->
 

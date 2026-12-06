@@ -139,8 +139,8 @@ someone already flagged as general. Each line is
 | A better workflow step, guardrail, or trap in a common tool (Playwright, GitHub Actions, Dependabot, git, package managers) | Bring it into the matching kit skill |
 | A fact about that repo (its command, port, package pin, env var) | Leave it. If it's a *kind* of fact other repos will also have, add a line to `template.md` for it |
 | A procedure only that repo needs | Leave it in the repo's local skill |
-| Already covered by a kit skill | Skip it, and note that in the report |
-| Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each |
+| Already covered by a kit skill | Skip it, and report it as covered by the PR that added the text |
+| Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each. Undecided by the end of the harvest: deferred, waiting on their decision |
 | A workflow or guidance no kit skill holds | Follow `promotion-gate.md` (next to this file): sort it (workflow, guidance, or one framework's how-to), then take it through the gate. One repo's evidence is enough; a second repo is extra evidence, not a requirement |
 
 Also report any **duplicates**: a source repo's local skill that a kit plugin now
