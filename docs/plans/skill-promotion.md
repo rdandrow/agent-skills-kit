@@ -279,4 +279,4 @@ apply from the first harvest after 1.2.
 
 | Date | Step | PR | Notes |
 |---|---|---|---|
-| 2026-12-05 | 0.1 to 0.4 | (this PR) | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
+| 2026-12-05 | 0.1 to 0.4 | kit#44 | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
