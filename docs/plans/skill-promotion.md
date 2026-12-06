@@ -42,8 +42,9 @@ session transcripts still on disk) found:
    show the listing's size, its biggest contributors, and each skill's use.
 9. **The profile costs more than the listing** (found in Phase 0). Every kit skill
    reads the profile, and in the two largest profiles half or more of the file was
-   Kit candidates lines, which only `wrap-up` and the harvest need. One profile came
-   to about 12k tokens. This plan adds capture, so the section would keep growing.
+   Kit candidates lines, which most skill runs never use (`wrap-up`, the harvest,
+   `project-profile`'s harvest-report step, and `delegate`'s agent candidates do).
+   One profile came to about 12k tokens. This plan adds capture, so the section would keep growing.
 
 ## 2. Goals
 
@@ -93,8 +94,9 @@ reason.
   it was measured (step 0.2), and a skill costs about 100 to 170 tokens of it, so a
   section of an existing skill is the default when the fit is close: it costs
   nothing there. The proposal records the new description's length and the listing size
-  *before*: the user runs `/context` in the repo from step 0.2 (it's an interactive
-  command) and passes on the Skills row. The size *after* is recorded on the branch,
+  *before*: the user runs `/context` in the reference repo from step 0.2 (it's an
+  interactive command) and passes on the Skills row. Before and after are measured
+  in that same repo on the same model: repos differ by more than one skill costs. The size *after* is recorded on the branch,
   with G5 to G7.
 - **G5 Second-stack trial.** A headless trial run (CLAUDE.md step 3) on a stack that
   differs from the origin's, with the profile lines from G3 already in the trial's
@@ -115,7 +117,7 @@ required.
 
 ## 5. Phases
 
-### Phase 0: Before changing the rules (no kit PR)
+### Phase 0: Before changing the rules (no kit code changes)
 
 - [x] **0.4** One-time sweep of local session transcripts for skill ideas that were
   said and never written down. **Result:** every message about skills in the stored
@@ -133,7 +135,10 @@ required.
   context window, for 49 to 52 skills: at the documented budget. `/doctor` put the
   five kit plugins at about 2k tokens of it (a fifth); the rest is bundled and
   account-level skills. Whether descriptions are being dropped today isn't known
-  (only a `--debug` log shows the warning). Plan as if there's no room.
+  (only a `--debug` log shows the warning). Plan as if there's no room. On a 200k
+  window the budget would be about 2k tokens, a fifth of these listings: inferred
+  from the 1% rule, not measured. **Reference repo** for G4 and 4.1: the one with
+  the largest listing (9.7k tokens, 52 skills).
 - [x] **0.3** Experiment: one eval case that loads two plugins through the case's
   `plugins:` list and grades which skill fired. **Result (CLI 2.1.332):** it works
   only when every listed plugin is under the directory the eval runs against. A
@@ -169,21 +174,34 @@ required.
   wrote instead of adding a second (its existing rule for open candidates). Add an
   eval case; run `kit-dev`'s suite.
 - [ ] **1.5 Move Kit candidates out of the profile** (D7), into their own file
-  (`.claude/kit-candidates.md`) that only `wrap-up`, `work-step`'s capture step, and
-  the harvest read. Own PR, before 1.2 to 1.4 so they're written against the new
-  home:
-  - the template loses the **Kit candidates** heading (a major `kit-dev` bump) and
-    the new file gets its format comment
+  (`.claude/kit-candidates.md`). Its readers and writers are `wrap-up`,
+  `work-step`'s capture step, `project-profile`'s **Apply a harvest report**,
+  `kit-agents:delegate` (agent candidates: a `kit-agents` bump), and the harvest;
+  no other skill opens it. Own PR, before 1.2 to 1.4 so they're written against the
+  new home:
+  - the template loses the **Kit candidates** heading (a major `kit-dev` bump). The
+    format comment's one canonical copy moves to a template for the new file, next
+    to `template.md`; `harvest-cleanup.sh` takes it from there and stops re-adding
+    the section to a profile
+  - **a repo with both** (the old section and the new file): `wrap-up` and
+    `work-step` move the old section into the new file before their first write
+    there, so IDs continue from the highest. The scripts read both and flag the
+    repo until the section is gone, with a case for an ID used in both
   - `kit-candidates.sh`, `harvest-scan.sh`, `harvest-cleanup.sh`, and
     `kit-status.sh` read the new file, and still read a profile that has the old
     section, so an unmigrated repo isn't dropped; cases and `prove.sh` for each
   - the cleanup patch does each repo's one-time move
-  - every skill that names the section (`wrap-up`, `project-profile`, `delegate`),
-    the eval fixtures, CLAUDE.md, and the README
-- [ ] **1.6 Trim the kit's descriptions.** Key use first, trigger phrases kept, the
-  longest ones shortened. Record the listing size before and after (the user runs
-  `/context`). A patch bump per plugin touched; run `kit-dev`'s suite, since
-  descriptions decide triggering.
+  - `sync-installs.sh` (it checks the section's comment and reports headings the
+    template lacks as extra) and its tests
+  - every skill that names the section (`wrap-up`, `project-profile`, `delegate`,
+    and this repo's `harvest` skill), the eval fixtures, the kit's own profile,
+    CLAUDE.md, and the README
+- [ ] **1.6 Trim the kit's descriptions**, after 2.3. Key use first, trigger phrases
+  kept, the longest ones shortened. Descriptions decide triggering and only
+  `kit-dev` has a suite, so each skill whose description changes first gets a
+  trigger case (in its plugin's suite, or the cross-plugin one from 2.3), run before
+  and after. Record the listing size before and after in the reference repo. A
+  patch bump per plugin touched.
 
 ### Phase 2: The scripts
 
@@ -195,6 +213,11 @@ required.
   pointing to it that isn't on that source's list of project-only skills, which the
   harvest keeps in `.harvest-state/` (a repo-only deploy skill is listed once and
   never flagged again).
+- [ ] **2.3 A cross-plugin eval suite**, before 1.6 and Phase 3 (G6 needs it). Pick
+  its home above `plugins/` (step 0.3), extend `run-evals.sh` to run it (today it
+  refuses a target with no `plugin.json`; cases and `prove.sh`), say in CLAUDE.md's
+  Layout and Releasing when it runs, and decide whether a change to it needs any
+  plugin's version bump (it ships to no one).
 
 ### Phase 3: The backlog, through the gate
 
@@ -207,7 +230,7 @@ One proposal at a time, each its own PR if approved. Suggested order:
   different framework's policies).
 - [ ] **3.4** Tool-driven mutation testing: likely a section of `review-tests`.
 - [ ] **3.5** Test-only switches that fail closed: likely a section of `work-step`.
-- [ ] **3.6** Test-evidence reports (restore to the ideas file first).
+- [ ] **3.6** Test-evidence reports (back in the ideas file since step 0.4).
 - [ ] **3.7** `mutate.sh`'s post-restore command: decide on merit, as a script option.
 - [ ] **3.8** Give the remaining deferred ideas their condition and review date:
   writing e2e tests for a change, pruning dead code (prototype locally first), two
@@ -248,7 +271,7 @@ One proposal at a time, each its own PR if approved. Suggested order:
 Phase 0 (done) → 1.1 → 2.1 (before 1.2: the harvest can't write a condition and a
 review date until the scan reads them) → 1.5 (before 1.2 to 1.4, which then target
 the new file) → 1.2 to 1.4 (one PR if it stays small; 1.3 and 1.4 change `kit-dev`)
-→ 1.6 → 2.2 → Phase 3 in its listed order
+→ 2.3 → 1.6 → 2.2 → Phase 3 in its listed order
 → 4.3 last, when the rest is done, so the README describes what exists. 4.1 and 4.2
 apply from the first harvest after 1.2.
 
@@ -256,4 +279,4 @@ apply from the first harvest after 1.2.
 
 | Date | Step | PR | Notes |
 |---|---|---|---|
-| 2026-12-05 | 0.1 to 0.4 | (this PR) | No kit code changed. Results are under each step. Added from them: finding 9, step 1.5 (D7), step 1.6, G4's default, G6's suite location |
+| 2026-12-05 | 0.1 to 0.4 | (this PR) | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
