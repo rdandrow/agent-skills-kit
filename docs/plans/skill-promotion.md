@@ -186,6 +186,13 @@ required.
   *and* a candidate that points to it. `wrap-up` updates a line `work-step` already
   wrote instead of adding a second (its existing rule for open candidates). Add an
   eval case; run `kit-dev`'s suite.
+  In the same PR, the review range: `work-step` builds `<base>...HEAD` from the
+  base branch's local name, and `kit-testing:review-tests` falls back to it when a
+  branch has no upstream. When the branch sits on something newer than the local
+  base (cut from the remote ref, or rebased onto it), the range picks up other
+  merged work. Say to fetch and use the base's remote-tracking ref, with the wording
+  checked against git's docs (the remote isn't always `origin`). A `kit-testing`
+  patch bump too.
 - [ ] **1.5 Move Kit candidates out of the profile** (D7), into their own file
   (`.claude/kit-candidates.md`). Its readers and writers are `wrap-up`,
   `work-step`'s capture step, `project-profile`'s **Apply a harvest report**,
