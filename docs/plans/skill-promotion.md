@@ -86,7 +86,7 @@ reason.
 - **G2 Scope.** It fits the scope in CLAUDE.md (step 1.1).
 - **G3 Generality.** Draft the profile lines it needs. Every repo fact must become a
   profile line of a *kind* other repos have. A step that only works with one
-  framework fails the gate.
+  application framework fails the gate (CLAUDE.md, **What belongs in the kit**).
 - **G4 Overlap and cost.** Compare with every kit skill's description: extend one
   instead if it fits. List each source repo's local skill of the same name or
   purpose: the origin's own is the one G7 replaces, and one in another repo is more
