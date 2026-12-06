@@ -33,8 +33,11 @@
 #   CHANGED  an open KC line whose lesson changed, or that went back to open; or a
 #            deferred line whose lesson changed (deferred lines keep their evidence,
 #            so a change is new evidence)
+#   CHANGED  also an open line whose target alone changed (same ID, date, and lesson:
+#            "new" became "new: <plugin>:<name>"); on a decided line that's not reported
 #   DUP      an ID used by more than one line, or an ID the old version gave a line
-#            with another date or target (both: two branches added one at once)
+#            with another date, or another target and lesson (both: two branches added
+#            one at once)
 #   BAD      every malformed line, whether or not it's new
 # Not reported, because they're a harvest's report being applied: a covered or
 # declined line whose text changed (it shrank), a line whose status moved from open to
@@ -118,7 +121,7 @@ case "${1:-}" in
 		BEGIN {
 			while ((getline line < oldf) > 0) {
 				split(line, o, "\t")
-				if (o[1] == "KC") { old_id[o[2]] = 1; old_ls[o[2] "\t" o[6]] = 1; old_open[o[2] "\t" o[6]] = (o[3] == "open"); old_dt[o[2] "\t" o[4] "\t" o[5]] = 1 }
+				if (o[1] == "KC") { old_idd[o[2] "\t" o[4]] = 1; old_id[o[2]] = 1; old_ls[o[2] "\t" o[6]] = 1; old_open[o[2] "\t" o[6]] = (o[3] == "open"); old_dt[o[2] "\t" o[4] "\t" o[5]] = 1 }
 				else if (o[1] == "OLD") { old_line[o[4] "\t" o[5] "\t" o[6]] = 1; old_dated[o[4] "\t" o[5]] = 1 }
 				# The same lesson under any ID or none: a line that only got a (new) ID.
 				if (o[1] == "KC" || o[1] == "OLD") old_text[o[4] "\t" o[5] "\t" o[6]] = 1
@@ -136,7 +139,14 @@ case "${1:-}" in
 				if (($4 "\t" $5 "\t" $6) in old_text) next
 				if ($3 == "open" || !(($4 "\t" $5) in old_dated)) print "NEW", $2, $3, $4, $5, $6
 			} else if (!(($2 "\t" $4 "\t" $5) in old_dt)) {
-				# Same ID, but a different date or target: another line reused the number.
+				if ((($2 "\t" $4) in old_idd) && (($2 "\t" $6) in old_ls)) {
+					# The same line (ID, date, lesson) with a new target: retargeted, which
+					# is worth a read while the line is open.
+					if ($3 == "open") print "CHANGED", $2, $3, $4, $5, $6
+					next
+				}
+				# Same ID, but a different date, or target and lesson: another line reused
+				# the number.
 				print "DUP", $2, $3, $4, $5, "reuses an ID an earlier line had: " $6
 			} else if ($3 == "open") {
 				if (!(($2 "\t" $6) in old_open) || !old_open[$2 "\t" $6]) print "CHANGED", $2, $3, $4, $5, $6

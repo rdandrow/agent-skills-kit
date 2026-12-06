@@ -34,7 +34,7 @@
 #
 # Deferred ideas: the gitignored .harvest-ideas file holds kit changes that are waiting
 # on something (a candidate line's [deferred] status means the same: a condition the
-# harvest named, not a count of repos), one block each:
+# harvest named; a repo-count bar is optional, extra evidence), one block each:
 #   [<name>]
 #   change: <the kit change it would make>
 #   repos: <repos that have shown it so far: their folder names, as in .harvest-sources,
@@ -44,7 +44,10 @@
 #   bar: <how many repos must show it, e.g. 2>
 #   match: <a grep -E pattern, case-insensitive, for candidate lines that show it>
 # Every idea needs a review-by: or a bar: (or both), so that something brings it back;
-# the other keys are optional. Lines starting with # are comments. After the sources,
+# the other keys are optional here (the harvest skill asks for more: waiting-on: and
+# review-by: on every idea it defers). A note after " #" on a repos:, bar:, or
+# review-by: line is dropped; on the other keys a # is part of the value (a pattern
+# may hold one), so keep longer notes on their own # lines. Lines starting with # are comments. After the sources,
 # the scan prints:
 #   - each idea due for review: its review-by: date is today or earlier
 #   - each idea whose evidence meets its bar: the repos listed, plus every other source
@@ -331,11 +334,11 @@ if [ -f "$ideas_file" ]; then
 			'' | '#'* | [[:space:]]'#'*) ;;
 			'['*']') idea_check; idea=${line#[}; idea=${idea%]}; change="" bar="" repos="" pattern="" waiting="" review="" ;;
 			change:*) change=${line#change:}; change=${change# } ;;
-			bar:*) bar=${line#bar:}; bar=${bar// /} ;;
-			repos:*) repos=${line#repos:} ;;
+			bar:*) bar=${line#bar:}; bar=${bar%%#*}; bar=${bar// /} ;;
+			repos:*) repos=${line#repos:}; repos=${repos%%#*} ;;
 			match:*) pattern=${line#match:}; pattern=${pattern# } ;;
 			waiting-on:*) waiting=${line#waiting-on:}; waiting=${waiting# } ;;
-			review-by:*) review=${line#review-by:}; review=${review//[[:space:]]/} ;;
+			review-by:*) review=${line#review-by:}; review=${review%%#*}; review=${review//[[:space:]]/} ;;
 			# A header that can't be read ends the idea above it: the keys under it
 			# belong to neither.
 			'['*) idea_check; idea=""; echo "  ⚠ unreadable line: $line" ;;

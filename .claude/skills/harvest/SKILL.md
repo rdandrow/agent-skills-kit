@@ -30,7 +30,7 @@ This skill relies on gitignored local files:
   source repo's name, former names, and product names belong in it. Add any that are
   missing.
 - `.harvest-ideas`: kit changes waiting on a decision or on more evidence (the format
-  is in `scripts/harvest-scan.sh`'s header). Repo names are fine in it; it's never
+  is in `scripts/harvest-scan.sh`'s header; what a block must hold, in `promotion-gate.md`). Repo names are fine in it; it's never
   published.
 
 ## 1. Scan
@@ -116,13 +116,13 @@ someone already flagged as general. Each line is
   `promotion-gate.md` (next to this file) has the four, how each is reported, and
   what a deferred idea's block in `.harvest-ideas` must hold: every repo where it
   came up, `waiting-on:`, and `review-by:`. When the scan says an idea is due or
-  meets its bar, put it to the user: take it, decline it, or set a new date and
-  what it now waits on.
+  meets its bar, put it to the user: take it (a new skill goes through the gate),
+  decline it, or set a new date. Its last section has two checks for every harvest.
 - A line whose target is `new: <plugin>:<name>` proposes a new skill, and names the
   local skill it came from if there is one (`.claude/skills/<name>/`): read that
   skill too. Older lines say just `new`, or name a plugin loosely.
 - `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
-  harvest: skip them. A correction arrives as a new open line naming the old ID
+  harvest: skip them (a deferred one comes back through its idea's block). A correction arrives as a new open line naming the old ID
   (`kit-dev:wrap-up` says so). Shrinking a covered line to its summary isn't a change.
 - **Read every source's `[deferred]` lines before sorting any source's open ones.** A
   deferred idea from one repo plus a matching open line from another is stronger

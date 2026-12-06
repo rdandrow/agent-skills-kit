@@ -143,7 +143,7 @@ if [ -f "$ideas" ]; then
 		case "$iline" in
 			'['*']') idea_due; iname=${iline#[}; iname=${iname%]}; idate="" ;;
 			'['*) idea_due; iname="" idate="" ;;
-			review-by:*) idate=${iline#review-by:}; idate=${idate//[[:space:]]/} ;;
+			review-by:*) idate=${iline#review-by:}; idate=${idate%%#*}; idate=${idate//[[:space:]]/} ;;
 		esac
 	done <"$ideas"
 	idea_due

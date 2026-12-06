@@ -30,8 +30,10 @@ either way, and its block in `.harvest-ideas` says what it waits on.
 
 ## 2. The gate
 
-In order. Failing a step means "stays local": **declined**, with that step as the
-reason. G1 to G4 are evidence you gather and put to the user as a proposal (section
+In order. Failing G1, G2, G3, or G5 means "stays local": **declined**, with that step
+as the reason. G4 has a third outcome (a section of an existing skill: **taken**),
+and a failed G6 case means fixing the description and running it again. G1 to G4
+are evidence you gather and put to the user as a proposal (section
 3). G5 to G7 happen on the branch, after the user says yes.
 
 - **G1 Origin.** It comes from work that happened: an incident, a local skill in
@@ -49,11 +51,9 @@ reason. G1 to G4 are evidence you gather and put to the user as a proposal (sect
     nothing to the skill listing, which is already at its budget where it was measured.
   - List each source repo's local skill with the same name or purpose. The origin's
     own is the one G7 replaces. One in another repo is more evidence to merge in.
-  - Record the draft description's length in characters, and ask the user for the
-    listing size **before**: they run `/context` in the reference repo (the one
-    from step 0.2 of `docs/plans/skill-promotion.md`; ask them which, its name isn't
-    in this repo) and pass on the Skills row (it's an interactive command, so only they can). Before and after
-    are measured in that same repo on the same model.
+  - Record the draft description's length in characters. The listing size is
+    measured later, when the build starts (G7), so the before and after bracket
+    this skill and nothing else.
 - **G5 Second-stack trial.** A headless trial run (CLAUDE.md, **Before opening a
   PR**, step 3) on a stack that differs from the origin's, with the profile lines
   from G3 already in the trial's profile (a headless run can't edit files under
@@ -63,9 +63,13 @@ reason. G1 to G4 are evidence you gather and put to the user as a proposal (sect
 - **G6 Trigger eval.** A case where a natural request loads the new skill, and the
   nearest neighbouring skill still loads for its own request. When the neighbour is
   in another plugin, the case goes in the cross-plugin suite.
-- **G7 Replace the original.** The harvest's report names the local skill the kit
-  version replaces, for the repo to delete once it has the release. Record the
-  listing size **after** (the user's `/context` again) in the PR.
+- **G7 Replace the original, and measure.** The harvest's report names the local
+  skill the kit version replaces, for the repo to delete once it has the release.
+  The PR records the listing size **before** and **after**: the user runs `/context`
+  in the reference repo (the one from step 0.2 of `docs/plans/skill-promotion.md`;
+  ask them which, its name isn't in this repo) when the build starts and again with
+  the new skill loaded, and passes on the Skills row each time. It's an interactive
+  command, so only they can; same repo, same model, both times.
 
 **Not built yet** (`docs/plans/skill-promotion.md`): the cross-plugin suite G6 needs
 (step 2.3) and the scan that flags a replaced local skill until it's gone (step 2.2).
@@ -88,7 +92,7 @@ One proposal at a time, in chat (it names repos, so never in a tracked file):
 - **G3 Profile lines:** <the lines it would read; new ones marked "new">
 - **G4 Nearest kit skills:** <each, and why this isn't a section of it>
   **Local skills:** <per repo, or "none">
-  **Description:** <n> characters. **Listing before:** <ask the user>
+  **Description:** <n> characters (the listing is measured when the build starts)
 - **Trial plan (G5):** <the second stack, and where>
 - **If yes:** its own PR, one skill, with G5 to G7 in the test plan (once the gate's
   last steps can run: see section 2)
@@ -96,18 +100,26 @@ One proposal at a time, in chat (it names repos, so never in a tracked file):
 
 The user answers yes, no, or not yet. Yes: build it in its own PR (one new skill per
 PR), or, while section 2 says to stop at the proposal, keep it **proposed** with
-`waiting-on:` naming the plan steps and the user's yes recorded in a `#` note. No:
+`waiting-on:` naming the plan steps and the user's yes recorded on a `#` line. No:
 **declined**, with their reason. Not yet: **deferred**, with what they're waiting
 for and a date.
 
 ## 4. Record it
 
-In `.harvest-ideas`, one block per idea that isn't taken (repo names are fine there):
+In `.harvest-ideas`, one block per idea that isn't taken (repo names are fine there;
+the full format is in `scripts/harvest-scan.sh`'s header):
 
+- `[<name>]` opens the block, and `change:` says in one line what the kit would
+  gain. The scan prints it when the idea comes due.
 - `repos:` lists **every** repo where the idea came up, by folder name, however it
-  came up: a candidate line, a local skill, a request the user made in a session
-  (add a `#` note with the date and which of these it was). An idea raised three
-  times once counted zero repos because two of the three weren't candidate lines.
+  came up: a candidate line, a local skill, a request the user made in a session.
+  An idea raised three times once counted zero repos because two of the three
+  weren't candidate lines.
+- **Notes go on their own lines, starting with `#`**, inside the block: for each
+  repo, how it came up and when, and **the candidate line it came from** (`KC-<n>`,
+  or the date and first words of an older line). When the idea is later taken or
+  declined, each of those lines gets that decision too (section 6 of the skill):
+  otherwise it stays `[deferred]` in its repo, waiting on nothing.
 - `waiting-on:` says what has to happen, and `review-by:` when to look again. Write
   both for a proposed or deferred idea: the scan brings it back on that date. The
   scan only flags a block with neither a date nor a `bar:`, so it won't catch a
@@ -121,4 +133,16 @@ In `.harvest-ideas`, one block per idea that isn't taken (repo names are fine th
 Then report the decision for each candidate line, per repo, as section 6 of the skill
 describes, with the reason or the condition next to every `declined` and `deferred`.
 The repo's line carries only the status: what a deferred line waits on, and its
-date, stay in this file and in that report.
+date, stay in the ideas file and in that report.
+
+## 5. At every harvest
+
+Two standing checks, whatever the candidates were:
+
+- **Ask the user for usage and listing numbers:** `/skill-doctor` and `/context`
+  output from the consuming repos, or from the reference repo (both are interactive,
+  and the kit's own repo enables too few plugins for its numbers to mean much). A
+  kit skill that never runs is evidence for folding it into another or removing it.
+  Put it to the user; nothing is removed on usage numbers alone.
+- **About 30 days after a promoted skill ships,** report where it ran and whether
+  the local original it replaced is gone.

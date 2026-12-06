@@ -81,6 +81,10 @@ t  "the session's copy carries the review line too" 0 'Ideas due for review.*: f
 # Edited after the scan: the dates still come from the file as it is now.
 printf '%b' "$two_bars"'\n[second]\nchange: b\nreview-by: 2026-12-19\n\n[added since]\nchange: d\nreview-by: 2026-12-15\n\n[typo]\nchange: e\nreview-by: 12/19/2026\n\n[twice]\nchange: f\nreview-by: 2026-12-01\nreview-by: 2027-06-01\n' >"$HARVEST_IDEAS"
 t  "an idea added since the last scan is listed"    0 'second \(2026-12-19\), added since \(2026-12-15\)' status_on 2026-12-19
+cp "$HARVEST_IDEAS" "$T/ideas.keep"
+printf '\n[noted]\nchange: x\nreview-by: 2026-12-18 # the user said yes\n' >>"$HARVEST_IDEAS"
+t  "a note after # on review-by: isn't part of the date" 0 'noted \(2026-12-18\)' status_on 2026-12-19
+cp "$T/ideas.keep" "$HARVEST_IDEAS"
 tn "…an idea deleted since isn't"                   0 'first idea'               status_on 2026-12-19
 tn "…a date that isn't a date is left to the scan to flag" 0 'typo'              status_on 2026-12-19
 tn "…the last review-by: in a block is the one that counts" 0 'twice'            status_on 2026-12-19

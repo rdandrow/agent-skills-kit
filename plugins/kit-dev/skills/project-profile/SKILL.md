@@ -106,7 +106,8 @@ deferred line waits on and why each declined one was declined: that goes to the
 user, not into the line. Apply it only with the user's
 go-ahead, on a branch.
 
-**If it comes as a patch the kit made for this repo:** it changes
+**If it comes as a patch the kit made for this repo:** it carries the statuses only
+(ask the user for the report if a reason is needed). It changes
 `.claude/kit-candidates.md` (creating it if needed), and the profile too when that
 still has a `## Kit candidates` section to move out or lacks template lines. Its
 first line names the commit it was made against. If the default branch has moved

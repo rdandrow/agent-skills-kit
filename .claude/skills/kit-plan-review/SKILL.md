@@ -16,7 +16,8 @@ and nothing else.
   told an eval suite to load a sibling plugin; the tool refuses anything outside the
   directory it runs against, and only an experiment showed it.
 - **A command only the user can run is marked as theirs.** Interactive commands
-  (`/context`, `/doctor`, `/skill-doctor`, `/plugin`) can't be run by a session.
+  (`/context`, `/doctor`, `/skill-doctor`) can't be run by a session. Check for a
+  CLI form first: `claude plugin …` does from a shell what `/plugin` does.
   Write "the user runs … and passes on …", and say what the step does with the
   answer. Anything in a consuming repo is the user's call too: say "with the user's
   go-ahead".
@@ -72,7 +73,7 @@ And always:
 
 - **No consuming-repo names**, here or in the PR. Say "a consuming repo", "the
   reference repo from step 0.2". The mapping lives in personal memory.
-- **One step per PR** unless the order table says rows may share one; say in the
+- **One step per PR** unless the plan says steps may share one; say in the order
   table when they did, and why.
 - **Version levels are decided in the step**, against CLAUDE.md's **Releasing**
   list, with the reason in the Result. Don't leave "decide in review" standing

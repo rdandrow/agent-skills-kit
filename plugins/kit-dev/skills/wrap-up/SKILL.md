@@ -63,7 +63,9 @@ Look back over the session for:
 Skip anything already written down, anything you'd figure out in seconds next time,
 and anything that only mattered to this session.
 
-Record each lesson in **exactly one** place:
+Record each lesson in **exactly one** place (one exception: a procedure that would
+work in other repos stays in its local skill *and* gets a Kit candidate line that
+points to it, as the entry rules below say):
 
 | The lesson is… | Write it to |
 |---|---|

@@ -174,7 +174,9 @@ the next step. Section 7 is.
   run. **Result:** the sort, the gate, the four decisions, the proposal format, and
   what an idea's block must hold are in `.claude/skills/harvest/promotion-gate.md`;
   the skill's sort row and its candidates section point there. The gate says to
-  stop at the proposal until 2.2 and 2.3 land. The checklist is the repo-local
+  stop at the proposal until 2.2 and 2.3 land, measures the listing when a build
+  starts instead of at the proposal (so before and after bracket one skill), and
+  holds the two standing checks (4.1, 4.2). The checklist is the repo-local
   `kit-plan-review` skill.
 - [x] **1.3 The candidate format and everything that repeats it.** After 1.5 the
   format lives in the candidates file's comment, not the profile template.

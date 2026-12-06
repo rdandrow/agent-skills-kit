@@ -182,6 +182,14 @@ reused() {
 	printf '%s\n' '## Kit candidates' '' '- KC-3 [open] 2026-12-09 (b): a different lesson, same number.' | "$cand" parse >"$T/r-new.tsv"
 	"$cand" diff "$T/r-old.tsv" "$T/r-new.tsv"
 }
+retargeted() {
+	printf '%s\n' '## Kit candidates' '' '- KC-7 [open] 2026-12-01 (new): a debugging routine. Evidence: PR #4.' '- KC-8 [covered kit#5] 2026-12-01 (new): a covered one.' | "$cand" parse >"$T/t-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-7 [open] 2026-12-01 (new: kit-dev:debug-routine): a debugging routine. Evidence: PR #4.' '- KC-8 [covered kit#5] 2026-12-01 (kit-dev:work-step): a covered one.' | "$cand" parse >"$T/t-new.tsv"
+	"$cand" diff "$T/t-old.tsv" "$T/t-new.tsv"
+}
+t  "an open line whose target alone changed is CHANGED" 0 $'^CHANGED\tKC-7\topen\t2026-12-01\tnew: kit-dev:debug-routine\t' retargeted
+tn "…not a reused ID"                                0 'DUP'                              retargeted
+tn "…and a decided line that was retargeted isn't reported" 0 'KC-8'                     retargeted
 t  "an ID reused by a different line is DUP"        0 $'^DUP\tKC-3\topen\t2026-12-09\tb\treuses an ID' reused
 tn "an unchanged duplicate isn't CHANGED"           0 'CHANGED'                           dup_old
 t  "…but is still a DUP"                            0 $'^DUP\tKC-7'                        dup_old
@@ -307,6 +315,16 @@ tn "review dates aren't cached: kit-status.sh reads the file" 0 '2026-12-19'    
 t  "the scan says when the date is overridden"       0 'compared with HARVEST_TODAY=2026-12-01' on 2026-12-01
 tn "…and says nothing when it isn't"                 0 'HARVEST_TODAY'                     run
 t  "a HARVEST_TODAY that isn't a date stops the scan" 2 "HARVEST_TODAY must be a date like 2026-12-19, not 'tomorrow'" on tomorrow
+# A short note after " #" on repos:, bar:, or review-by: isn't part of the value.
+cp "$HARVEST_IDEAS" "$T/ideas.keep"
+printf '[noted]\nchange: an idea with notes on its lines\nrepos: alpha # a request in a session, 2026-12-01\nbar: 3 # three repos\nreview-by: 2026-12-10 # the user said yes\nmatch: zz#qq\n' >"$HARVEST_IDEAS"
+tn "a note after # on repos: isn't counted as repos" 0 '\[noted\] meets'                  on 2026-12-01
+t  "…nor part of the review date"                    0 '\[noted\] is due for review \(review-by 2026-12-10\)' on 2026-12-10
+tn "…so the date isn't flagged"                      0 '\[noted\] review-by: must be'     on 2026-12-10
+tn "…nor the bar"                                    0 '\[noted\] bar: must be'           on 2026-12-10
+printf '[noted]\nchange: x\nrepos: alpha # one, two, three\nbar: 1 # one is enough\n' >"$HARVEST_IDEAS"
+t  "…and the bar before the note still counts"       0 '\[noted\] meets its bar: 1 of 1 repos: alpha$' run
+cp "$T/ideas.keep" "$HARVEST_IDEAS"
 printf '\n[baddate]\nchange: x\nreview-by: 2026-13-01\n' >>"$HARVEST_IDEAS"
 t  "a review date that isn't a date is flagged"      0 "\\[baddate\\] review-by: must be a date like 2026-12-19, not '2026-13-01'" run
 printf '\n[baddate-bar]\nchange: x\nbar: 1\nrepos: alpha\nreview-by: 12/19/2026\n' >>"$HARVEST_IDEAS"
