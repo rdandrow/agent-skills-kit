@@ -44,17 +44,22 @@ A kit skill is one of two things:
 
 Either one belongs here when both hold:
 
-1. **It holds on any stack once the profile supplies the facts.** A step that only
-   works with one framework or library stays in that repo, as a local skill or a
+1. **It holds across stacks once the profile supplies the facts.** That includes a
+   tool repos on different stacks share: a test runner, a CI service, a browser
+   driver, a dependency bot, git, a package manager. It excludes what one
+   application framework or library does (how one web framework routes, when one
+   auth library runs its hooks): that stays in the repo, as a local skill or a
    profile quirk.
 2. **It came from real work:** an incident, a local skill in use, or a request the
    user made while doing real work. Not speculation.
 
 Out of scope: one repo's facts (its profile), one repo's rules (its `CLAUDE.md` or
-conventions skill), how to use one framework, and product decisions.
+conventions skill), how to use one application framework, and product decisions.
+The same test, and the same gate, apply to a new sub-agent.
 
-**A section before a skill.** Something in scope goes into an existing skill as a
-section when one fits, and becomes a new skill only when none does. Every skill's
+**A section before a skill.** Something in scope goes into an existing skill when
+one fits, as a section or, where the skill is near its length limit (rule 6 below),
+a supporting file next to it. It becomes a new skill only when none fits. Every skill's
 description is in every session of every repo that enables its plugin, and Claude
 Code drops descriptions, least-used first, once the listing passes its budget (1% of
 the context window). A new section costs nothing there.
@@ -64,7 +69,9 @@ in `docs/plans/skill-promotion.md`, section 4. Until that plan's steps 1.2, 2.2,
 2.3 land (the gate in the `harvest` skill, the duplicate scan, and the cross-plugin
 eval suite), no skill is promoted through the gate: a harvest proposes a
 skill-shaped candidate to the user and records it in `.harvest-ideas`, and doesn't
-hold it back only because a second repo hasn't asked.
+hold it back only because a second repo hasn't asked. The profile template and the
+scan still describe `deferred` and an idea's `bar:` as waiting for another repo;
+steps 1.3 and 2.1 change those.
 
 ## Rules for kit skills
 

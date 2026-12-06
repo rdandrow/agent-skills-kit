@@ -75,7 +75,7 @@ A harvest first sorts each candidate that names no existing skill:
 |---|---|
 | **A workflow** an agent runs (steps, checks, a stopping point) | The gate below |
 | **Guidance** (a rule, a trap, a design check) | A section of an existing skill if one fits. Otherwise the gate, as a guidance skill |
-| **Specific to one framework or library** | Declined: it stays a local skill or a profile quirk |
+| **Specific to one application framework or library** (not a tool repos on different stacks share, such as a test runner or a CI service) | Declined: it stays a local skill or a profile quirk |
 
 The gate, in order. A proposal records the evidence for G1 to G4 and goes to the user;
 G5 to G7 happen on the branch. Failing a step means "stays local", declined with that
@@ -170,7 +170,10 @@ required.
   CLAUDE.md ("waiting on evidence from more repos"), the README, and the headers of
   `harvest-scan.sh` (which counts deferred lines toward a bar) and
   `harvest-cleanup.sh`: change them together, and add parser and scan cases for a
-  `new: <plugin>:<name>` target. Decide the version level in review (D4).
+  `new: <plugin>:<name>` target. Decide the version level in review (D4). In the
+  same `kit-dev` change: `project-profile`'s opening ("every kit skill holds a
+  workflow") and the template's first comment ("the workflows live in the kit")
+  predate the scope statement.
 - [ ] **1.4 Capture.** `work-step` gets a step before the PR: record any lesson, and
   any procedure that would work in another repo with different facts, as a Kit
   candidate. `wrap-up` says to record each lesson in "exactly one place": reword
@@ -257,8 +260,8 @@ One proposal at a time, each its own PR if approved. Suggested order:
   the gate, one repo's evidence being enough, capture in `work-step`), the
   **Plugins** table (each promoted skill should already be there from its own PR:
   check), **Principles** if the scope statement changed what the kit claims, and
-  every place that says the kit holds workflows only, which predates guidance
-  skills: the tagline, the opening's "the workflow lives here", and the lines
+  every place that says the kit holds workflows only, which the scope statement
+  widened: the tagline, the opening's "the workflow lives here", and the lines
   around the Plugins table. The marketplace description says the same: update it in
   the PR that ships the first guidance skill (3.1), not last.
 
