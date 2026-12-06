@@ -1,7 +1,8 @@
 # Plan: promoting new skills into the kit
 
-Status: **proposed** (2026-12-05), not started. Tick a step's checkbox and add its
-**Progress log** row in the PR that completes it.
+Status: **active** from the PR that adds this file (2026-12-05); no step started.
+Tick a step's checkbox and add its **Progress log** row in the PR that completes it.
+Phase 0 has no PR of its own: its ticks and results land in step 1.1's PR.
 
 Build it with `kit-dev:work-step`: one step per PR unless a step says otherwise,
 following CLAUDE.md's **Before opening a PR**.
@@ -81,15 +82,23 @@ reason.
   profile line of a *kind* other repos have. A step that only works with one
   framework fails the gate.
 - **G4 Overlap and cost.** Compare with every kit skill's description: extend one
-  instead if it fits. Check no source repo has a local skill of the same name, and
-  record the listing size (`/context`) before and after.
-- **G5 Second-stack trial.** A headless trial run (CLAUDE.md step 3) in a throwaway
-  worktree of a repo whose stack differs from the origin's. This replaces waiting for
-  a second repo to ask.
+  instead if it fits. List each source repo's local skill of the same name or
+  purpose: the origin's own is the one G7 replaces, and one in another repo is more
+  evidence to merge in, not a failure. The proposal records the listing size
+  *before*: the user runs `/context` in the repo from step 0.2 (it's an interactive
+  command) and passes on the Skills row. The size *after* is recorded on the branch,
+  with G5 to G7.
+- **G5 Second-stack trial.** A headless trial run (CLAUDE.md step 3) on a stack that
+  differs from the origin's, with the profile lines from G3 already in the trial's
+  profile (a headless run can't edit files under `.claude/`). Prefer a throwaway
+  repo in the scratchpad with a small profile. Use a throwaway worktree of a
+  second-stack consuming repo only when the behavior needs that repo's setup, with
+  the user's go-ahead and its profile seeded before the run. This replaces waiting
+  for a second repo to ask.
 - **G6 Trigger eval.** A case where a natural request loads the skill, and the nearest
   neighbouring skill still loads for its own request (step 0.3 settles how).
 - **G7 Replace the original.** The harvest's report names the local skill the kit
-  version replaces; the scan flags it until it's gone (step 2.2).
+  version replaces. Once step 2.2 lands, the scan flags it until it's gone.
 
 A second repo showing the same need is extra evidence for G1 and G3. It's no longer
 required.
@@ -98,6 +107,12 @@ required.
 
 ### Phase 0: Before changing the rules (no kit PR)
 
+- [ ] **0.4 first: it doesn't wait on 0.1.** One-time sweep of local session
+  transcripts for skill ideas that were said and never written down. The audit only
+  counted keyword matches and sampled them; this reads each match and adds any idea
+  that's in neither the ideas file nor a candidate line. Transcripts are deleted
+  after 30 days by default, and the earliest sessions go first. Results go to the
+  gitignored ideas file only.
 - [ ] **0.1** Apply the cleanup patches from the last harvest, and run a cleanup for
   the sources that still have older-format lines, so candidate lists are accurate.
 - [ ] **0.2** Measure the listing: `/context` in a repo with every kit plugin enabled.
@@ -105,9 +120,6 @@ required.
 - [ ] **0.3** Experiment: one eval case that loads two plugins through the case's
   `plugins:` list (documented, no example) and grades which skill fired. If it
   doesn't work, G6 grades the new skill's trigger only, and the plan says so.
-- [ ] **0.4** One-time sweep of local session transcripts for skill ideas that were
-  said and never written down. Transcripts are deleted after 30 days by default, so
-  do it early. Results go to the gitignored ideas file only.
 
 ### Phase 1: The rules
 
@@ -120,13 +132,21 @@ required.
   taken, declined with a reason, proposed to the user, or deferred with a condition
   and a review date. Record every repo where an idea came up, a spoken request
   included.
-- [ ] **1.3 Template.** `deferred` becomes "waiting on a condition the harvest named".
-  A candidate for a new skill names it (`new: <plugin>:<name>`) and points to the
-  local skill if one exists. Decide the version level in review (D4).
+- [ ] **1.3 Template and everything that repeats it.** `deferred` becomes "waiting on
+  a condition the harvest named". A candidate for a new skill names it
+  (`new: <plugin>:<name>`) and points to the local skill if one exists. The same
+  meaning and format are stated in `kit-dev:wrap-up`, `kit-dev:project-profile`,
+  CLAUDE.md ("waiting on evidence from more repos"), the README, and the headers of
+  `harvest-scan.sh` (which counts deferred lines toward a bar) and
+  `harvest-cleanup.sh`: change them together, and add parser and scan cases for a
+  `new: <plugin>:<name>` target. Decide the version level in review (D4).
 - [ ] **1.4 Capture.** `work-step` gets a step before the PR: record any lesson, and
   any procedure that would work in another repo with different facts, as a Kit
-  candidate. `wrap-up`'s table gets the matching row: such a procedure is a local
-  skill *and* a candidate that points to it. Add an eval case; run `kit-dev`'s suite.
+  candidate. `wrap-up` says to record each lesson in "exactly one place": reword
+  that rule with one named exception, a portable procedure, which is a local skill
+  *and* a candidate that points to it. `wrap-up` updates a line `work-step` already
+  wrote instead of adding a second (its existing rule for open candidates). Add an
+  eval case; run `kit-dev`'s suite.
 
 ### Phase 2: The scripts
 
@@ -134,7 +154,10 @@ required.
   become optional. The scan and the session-start status list ideas past their
   review date. Cases and `prove.sh`, as for any script change.
 - [ ] **2.2 Duplicates.** The scan flags a local skill that shares a name with a kit
-  skill, and a new local skill no candidate line points to.
+  skill, and a local skill no harvest has decided: one with no candidate line
+  pointing to it that isn't on that source's list of project-only skills, which the
+  harvest keeps in `.harvest-state/` (a repo-only deploy skill is listed once and
+  never flagged again).
 
 ### Phase 3: The backlog, through the gate
 
@@ -155,10 +178,14 @@ One proposal at a time, each its own PR if approved. Suggested order:
 
 ### Phase 4: Review after shipping
 
-- [ ] **4.1** At each harvest, read `/skill-doctor` and `/context`: a kit skill that
-  never runs is evidence for folding it into another or removing it. The user
-  decides; nothing is removed automatically (D6).
-- [ ] **4.2** About 30 days after a promoted skill ships, report where it ran and
+4.1 and 4.2 are standing rules for every harvest, so they have no checkbox.
+
+- **4.1** At each harvest, ask the user for `/skill-doctor` and `/context` output
+  from the consuming repos (or the repo from step 0.2). Both are interactive, and
+  the kit's own repo enables only two plugins, so its numbers say nothing about the
+  rest. A kit skill that never runs is evidence for folding it into another or
+  removing it. The user decides; nothing is removed automatically (D6).
+- **4.2** About 30 days after a promoted skill ships, report where it ran and
   whether its local original is gone.
 - [ ] **4.3 README, last.** Once Phases 1 to 3 are in, bring the README up to date
   with what was actually built, not with this plan: **How the kit learns** (the sort,
@@ -180,9 +207,11 @@ One proposal at a time, each its own PR if approved. Suggested order:
 
 ## 7. Order
 
-0.1 → 0.2, 0.3, 0.4 (any order) → 1.1 to 1.4 (one PR if it stays small; 1.3 and 1.4
-change `kit-dev`) → 2.1 → 2.2 → Phase 3 in its listed order → 4.1 and 4.2 at the
-next harvest → 4.3 last, when the rest is done, so the README describes what exists.
+0.4 → 0.1 → 0.2 and 0.3 (either order) → 1.1 → 2.1 (before 1.2: the harvest can't
+write a condition and a review date until the scan reads them) → 1.2 to 1.4 (one PR
+if it stays small; 1.3 and 1.4 change `kit-dev`) → 2.2 → Phase 3 in its listed order
+→ 4.3 last, when the rest is done, so the README describes what exists. 4.1 and 4.2
+apply from the first harvest after 1.2.
 
 ## 8. Progress log
 
