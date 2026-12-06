@@ -19,6 +19,9 @@
 #   KC   <TAB> <id> <TAB> <status> <TAB> <date> <TAB> <target> <TAB> <lesson>
 #   OLD  <TAB> -    <TAB> -        <TAB> <date> <TAB> <target> <TAB> <lesson>   (no ID yet)
 #   BAD  <TAB> -    <TAB> -        <TAB> -      <TAB> -        <TAB> <the line as written>
+# <target> is everything in the parentheses, up to the first "): ": a kit skill
+# (kit-dev:run-locally), "new: <plugin>:<name>" for a skill the kit doesn't have, or
+# whatever an older line says (they name targets loosely). It isn't checked.
 # A line that starts with spaces continues the one above it. "none yet" and blank
 # lines are skipped. A KC line whose status isn't one of open, covered kit#<n>,
 # deferred, or declined is BAD. TABs inside a line become spaces.

@@ -73,13 +73,14 @@ Code drops descriptions, least-used first, once the listing passes its budget (1
 the context window). A new section costs nothing there.
 
 **One repo's evidence is enough for a new skill**, if it passes the promotion gate
-in `docs/plans/skill-promotion.md`, section 4. Until that plan's steps 1.2, 2.2, and
-2.3 land (the gate in the `harvest` skill, the duplicate scan, and the cross-plugin
-eval suite), no skill is promoted through the gate: a harvest proposes a
-skill-shaped candidate to the user and records it in `.harvest-ideas`, and doesn't
-hold it back only because a second repo hasn't asked. The candidates file's
-template still describes `deferred` as waiting for another repo; step 1.3 changes
-that.
+(`.claude/skills/harvest/promotion-gate.md`; the plan behind it is
+`docs/plans/skill-promotion.md`). Until that plan's steps 2.2 and 2.3 land (the
+duplicate scan and the cross-plugin eval suite), no skill is promoted through the
+gate: a harvest takes a skill-shaped candidate as far as a proposal to the user,
+records it in `.harvest-ideas` with what it waits on and a review date, and doesn't
+hold it back only because a second repo hasn't asked. A candidate line's `deferred`
+status means the same thing in a consuming repo: waiting on a condition the harvest
+named.
 
 ## Rules for kit skills
 

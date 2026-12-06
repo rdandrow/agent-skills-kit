@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 1.2.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 1.4.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -163,7 +163,7 @@ the next step. Section 7 is.
   before a skill" (G4 tests it), and that nothing is promoted through the gate
   until 1.2, 2.2, and 2.3 land. The `harvest` skill's sort row and deferred-lines
   bullet stopped stating the two-repo rule; 1.2 still writes the gate there.
-- [ ] **1.2 Harvest skill.** Replace the two-repo row with the sort and the gate (in a
+- [x] **1.2 Harvest skill.** Replace the two-repo row with the sort and the gate (in a
   supporting file: the skill is near its length limit). Every candidate is decided:
   taken, declined with a reason, proposed to the user, or deferred with a condition
   and a review date. Record every repo where an idea came up, a spoken request
@@ -171,8 +171,12 @@ the next step. Section 7 is.
   `kit-script-review`) from what the reviews of this plan and of this step kept
   finding: steps that can't run as written, a step ordered before what it needs, a
   rule changed in one file while others repeat it, and commands only the user can
-  run.
-- [ ] **1.3 The candidate format and everything that repeats it.** After 1.5 the
+  run. **Result:** the sort, the gate, the four decisions, the proposal format, and
+  what an idea's block must hold are in `.claude/skills/harvest/promotion-gate.md`;
+  the skill's sort row and its candidates section point there. The gate says to
+  stop at the proposal until 2.2 and 2.3 land. The checklist is the repo-local
+  `kit-plan-review` skill.
+- [x] **1.3 The candidate format and everything that repeats it.** After 1.5 the
   format lives in the candidates file's comment, not the profile template.
   `deferred` becomes "waiting on a condition the harvest named". A candidate for a new skill names it
   (`new: <plugin>:<name>`) and points to the local skill if one exists. The same
@@ -183,7 +187,13 @@ the next step. Section 7 is.
   `new: <plugin>:<name>` target. Decide the version level in review (D4). In the
   same `kit-dev` change: `project-profile`'s opening ("every kit skill holds a
   workflow") and the template's first comment ("the workflows live in the kit")
-  predate the scope statement.
+  predate the scope statement. **Result:** `kit-dev` 1.1.0, a minor bump (D4): the
+  status name and what a repo does with a `deferred` line are unchanged, and
+  `new: <plugin>:<name>` is a new form of a field the parser never checked. The
+  parser still doesn't check targets: the source repos' existing lines name them
+  loosely ("new, kit-dev or kit-testing"), and a line the parser calls malformed
+  can't be decided by the cleanup. A new-skill line names its local skill by path
+  (`.claude/skills/<name>/`), which is what step 2.2's scan will look for.
 - [ ] **1.4 Capture.** `work-step` gets a step before the PR: record any lesson, and
   any procedure that would work in another repo with different facts, as a Kit
   candidate. `wrap-up` says to record each lesson in "exactly one place": reword
@@ -323,6 +333,7 @@ One proposal at a time, each its own PR if approved. Suggested order:
 - **D3:** the two-repo count is no longer a gate. It's extra evidence.
 - **D4:** no new candidate status. "Proposed" exists only inside a harvest. Whether
   rewording `deferred` is a minor or major `kit-dev` bump is settled in 1.3's review.
+  **Settled: minor** (the reasons are in 1.3's result).
 - **D5:** usage comes from `/skill-doctor`, not a new script.
 - **D6:** no skill is removed on usage numbers alone.
 - **D7 (2026-12-05, user):** Kit candidates move out of the profile (step 1.5).
@@ -338,9 +349,9 @@ it does because a later one needs it.
 | 2 | 1.1 Scope in CLAUDE.md | done | The gate tests against it |
 | 3 | 2.1 Ideas file: review dates | done | 1.2 has the harvest write a condition and a date; the scan had to read them first |
 | 4 | 1.5 Move Kit candidates out of the profile | done | 1.2 to 1.4 all change text about where candidates live: do the move first, so they're written once, against the new file |
-| 5 | **1.2 Harvest skill: the sort and the gate** | **next** | After its review, write the plan-review checklist the step names |
-| 6 | 1.3 The candidate format and what repeats it | | |
-| 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
+| 5 | 1.2 Harvest skill: the sort and the gate | done | After its review, write the plan-review checklist the step names |
+| 6 | 1.3 The candidate format and what repeats it | done | With row 5, in one PR: the gate decides what `deferred` and a `new:` target mean, and the format states it |
+| 7 | **1.4 Capture in `work-step` and `wrap-up`, and the review range** | **next** | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
 | 8 | 2.3 A cross-plugin eval suite | | 1.6 and the gate's trigger check (G6) need it |
 | 9 | 1.6 Trim the kit's descriptions | | Each trim is checked by a trigger case from row 8 |
 | 10 | 2.2 Duplicate scan | | Reads the candidates where 1.5 put them; the gate's G7 needs it |
@@ -378,4 +389,5 @@ between rows, it doesn't block them):
 | 2026-12-05 | 0.1 to 0.4 | kit#44 | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
 | 2026-12-05 | 1.1 Scope | kit#45 | CLAUDE.md gets **What belongs in the kit**: workflows and guidance, two conditions, a section before a skill, and no promotion until the gate is built |
 | 2026-12-05 | 1.5 Candidates file | kit#47 | Candidates live in `.claude/kit-candidates.md`; the profile template loses the heading (`kit-dev` 1.0.0). The scripts read both homes and flag a repo until its section is gone; the cleanup patch does the move |
+| 2026-12-06 | 1.2 Gate, 1.3 Format | kit#? | `promotion-gate.md` in the harvest skill: the sort, G1 to G7, four decisions, the proposal. `deferred` means "waiting on a condition the harvest named"; a new-skill line's target is `new: <plugin>:<name>` (`kit-dev` 1.1.0). The `kit-plan-review` checklist |
 | 2026-12-05 | 2.1 Ideas file, two aids | kit#46 | `review-by:` and `waiting-on:` in the scan and the session-start status; `bar:` and `match:` optional; reviews use `origin/main...HEAD`; the Progress log placeholder check |

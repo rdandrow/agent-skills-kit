@@ -111,12 +111,16 @@ someone already flagged as general. Each line is
   harvest that the repo hasn't applied yet: search the kit (`git log --grep`, or the
   target skill) for the lesson before sorting it again, and report it as covered by
   that PR if so.
-- **Deferring an idea:** add or update its block in `.harvest-ideas`: the change, the
-  repos so far by folder name as in `.harvest-sources`, what it's waiting on, and a
-  `review-by:` date (optionally a bar and a case-insensitive `grep -E` pattern that
-  would match another repo's line). Report the line as `deferred`. When the scan says
-  an idea is due or meets its bar, put it to the user: take it, decline it (delete
-  the block, keep a comment saying why), or set a new date and what it now waits on.
+- **Every open line gets a decision at this harvest**: taken, declined with a
+  reason, proposed to the user, or deferred with a condition and a review date.
+  `promotion-gate.md` (next to this file) has the four, how each is reported, and
+  what a deferred idea's block in `.harvest-ideas` must hold: every repo where it
+  came up, `waiting-on:`, and `review-by:`. When the scan says an idea is due or
+  meets its bar, put it to the user: take it, decline it, or set a new date and
+  what it now waits on.
+- A line whose target is `new: <plugin>:<name>` proposes a new skill, and names the
+  local skill it came from if there is one (`.claude/skills/<name>/`): read that
+  skill too. Older lines say just `new`, or name a plugin loosely.
 - `[covered kit#…]`, `[deferred]`, and `[declined]` lines were decided by an earlier
   harvest: skip them. A correction arrives as a new open line naming the old ID
   (`kit-dev:wrap-up` says so). Shrinking a covered line to its summary isn't a change.
@@ -137,7 +141,7 @@ someone already flagged as general. Each line is
 | A procedure only that repo needs | Leave it in the repo's local skill |
 | Already covered by a kit skill | Skip it, and note that in the report |
 | Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each |
-| A workflow or guidance no kit skill holds | Check it against CLAUDE.md's **What belongs in the kit**. In scope: a section of an existing skill if one fits; otherwise propose a new skill to the user and record it in `.harvest-ideas` with a `review-by:` date. One repo's evidence is enough to propose: don't hold it back only for a second repo. Out of scope: decline it with the reason |
+| A workflow or guidance no kit skill holds | Follow `promotion-gate.md` (next to this file): sort it (workflow, guidance, or one framework's how-to), then take it through the gate. One repo's evidence is enough; a second repo is extra evidence, not a requirement |
 
 Also report any **duplicates**: a source repo's local skill that a kit plugin now
 covers. Those are candidates for the repo to delete once it adopts the kit.
@@ -197,7 +201,8 @@ scripts/check.sh
   reading, so new commits may have landed, rescan and review those first.
 - Tell the user, per source repo, the new status of every Kit candidates line this
   harvest decided, by ID: `covered kit#<this PR>`, `deferred`, or `declined`, with the
-  reason for each that isn't covered. Name lines in the older format by date and first
+  reason for each declined line and, for each deferred one, what it waits on and its
+  review date. No open line is left without one of the three. Name lines in the older format by date and first
   words, not by a number: they get IDs when the report is applied, from the highest
   `KC-` at that time, so a lesson added in between can't take the same number. The
   repo applies the report once this PR merges, with `kit-dev:project-profile`'s

@@ -33,7 +33,8 @@
 # default branch's profile has the section.
 #
 # Deferred ideas: the gitignored .harvest-ideas file holds kit changes that are waiting
-# on something, one block each:
+# on something (a candidate line's [deferred] status means the same: a condition the
+# harvest named, not a count of repos), one block each:
 #   [<name>]
 #   change: <the kit change it would make>
 #   repos: <repos that have shown it so far: their folder names, as in .harvest-sources,
