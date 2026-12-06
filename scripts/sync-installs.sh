@@ -27,7 +27,10 @@
 # It also reports plugins the repo's default branch enables but the checked-out branch
 # doesn't ("enabled on the base branch only": not installed from here), and the
 # profile's headings and line labels, on the default branch, that template.md has and
-# the profile lacks, or the other way round.
+# the profile lacks, or the other way round. Kit candidates have their own file
+# (.claude/kit-candidates.md): a profile that still has the section is reported as
+# one to move, and a candidates file whose format comment isn't the one in
+# kit-candidates-template.md is reported too (harvest-cleanup.sh's patch does both).
 #
 # It never commits, pushes, switches branches, or touches files other than the two
 # settings files (which end byte-identical unless the CLI changed their content). It
@@ -56,12 +59,14 @@ done
 kit=$(cd "$(dirname "$0")/.." && pwd)
 check=$kit/plugins/kit-dev/skills/project-profile/check-installs.sh
 template=$kit/plugins/kit-dev/skills/project-profile/template.md
+cand_template=$kit/plugins/kit-dev/skills/project-profile/kit-candidates-template.md
 sources=${HARVEST_SOURCES:-$kit/.harvest-sources}
 market=agent-skills-kit
 for tool in git jq python3 claude; do
 	command -v "$tool" >/dev/null || { echo "✘ sync-installs: needs $tool" >&2; exit 2; }
 done
 [ -f "$sources" ] || { echo "✘ sync-installs: no $sources (see .claude/skills/harvest/SKILL.md)" >&2; exit 2; }
+[ -f "$cand_template" ] || { echo "✘ sync-installs: no $cand_template" >&2; exit 2; }
 
 # Where the catalog comes from: GitHub, or a local checkout registered under the
 # kit's name while developing against a real repo.
@@ -96,7 +101,8 @@ headings_and_labels() {
 }
 headings_and_labels "$template" >"$work/template.txt"
 
-# state_id and default_branch: shared with harvest-scan.sh.
+# state_id, default_branch, first_comment, PROFILE_PATH, CANDIDATES_PATH: shared with
+# harvest-scan.sh and harvest-cleanup.sh.
 # shellcheck source=scripts/lib/repo.sh
 . "$kit/scripts/lib/repo.sh"
 # enabled_kit <settings json on stdin>: the kit plugins it enables, one per line.
@@ -214,23 +220,35 @@ while read -r src _; do
 	fi
 
 	# Profile drift, on the default branch.
-	if [ -n "$default" ] && git -C "$root" cat-file -e "$default:.claude/project-profile.md" 2>/dev/null; then
-		git -C "$root" show "$default:.claude/project-profile.md" >"$work/$id/profile.md"
+	if [ -n "$default" ] && git -C "$root" cat-file -e "$default:$PROFILE_PATH" 2>/dev/null; then
+		git -C "$root" show "$default:$PROFILE_PATH" >"$work/$id/profile.md"
 		headings_and_labels "$work/$id/profile.md" >"$work/$id/profile.txt"
 		missing=$(comm -23 "$work/template.txt" "$work/$id/profile.txt")
 		extra=$(comm -13 "$work/template.txt" "$work/$id/profile.txt")
-		# The Kit candidates comment defines the line format: missing, or an older one
-		# without KC- IDs (harvest-cleanup.sh adds or replaces it the same way).
-		if grep -q '^## Kit candidates' "$work/$id/profile.md" \
-			&& ! awk '/^## Kit candidates/ { s = 1; next } /^## / { s = 0 } s' "$work/$id/profile.md" | grep -q 'KC-<n>'; then
-			missing="${missing:+$missing$'\n'}Kit candidates comment in the current format (KC-<n> IDs)"
+		# Kit candidates left the profile for their own file. A profile that still has
+		# the section isn't carrying an extra heading: it has a move to make.
+		move=""
+		if grep -q '^## Kit candidates[[:space:]]*$' "$work/$id/profile.md"; then
+			extra=$(printf '%s\n' "$extra" | grep -v '^Kit candidates\( → .*\)\{0,1\}$' || true)
+			move="the Kit candidates section, to $CANDIDATES_PATH (scripts/harvest-cleanup.sh writes the patch; apply it once the repo's kit-dev is 1.0.0 or later)"
 		fi
-		if [ -z "$missing$extra" ]; then
+		# The candidates file's comment defines the line format (harvest-cleanup.sh
+		# replaces one that differs, or adds a missing one, the same way).
+		comment=""
+		if git -C "$root" cat-file -e "$default:$CANDIDATES_PATH" 2>/dev/null; then
+			git -C "$root" show "$default:$CANDIDATES_PATH" >"$work/$id/candidates.md"
+			if [ "$(first_comment "$work/$id/candidates.md")" != "$(first_comment "$cand_template")" ]; then
+				comment="$CANDIDATES_PATH: its format comment isn't the template's (scripts/harvest-cleanup.sh writes the patch)"
+			fi
+		fi
+		if [ -z "$missing$extra$move$comment" ]; then
 			echo "  profile ($default): matches the template"
 		else
 			echo "  profile ($default):"
 			[ -z "$missing" ] || printf '%s\n' "$missing" | sed 's/^/      missing: /'
 			[ -z "$extra" ] || printf '%s\n' "$extra" | sed 's/^/      extra:   /'
+			[ -z "$move" ] || echo "      move:    $move"
+			[ -z "$comment" ] || echo "      $comment"
 		fi
 	else
 		echo "  profile: none on ${default:-the default branch}"

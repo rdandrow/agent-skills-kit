@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# After a harvest merges: write, for each source repo, a patch for its profile that
-# applies the harvest's decisions to its Kit candidates and adds the template lines it
-# lacks. The source repos are never changed: the patches go to the kit's gitignored
-# .harvest-state/, and the user (or a session in that repo) applies them.
+# After a harvest merges: write, for each source repo, a patch that applies the
+# harvest's decisions to its Kit candidates (.claude/kit-candidates.md), moves any
+# candidates still in its profile into that file, and adds the template lines the
+# profile lacks. The source repos are never changed: the patches go to the kit's
+# gitignored .harvest-state/, and the user (or a session in that repo) applies them.
 #
 #   scripts/harvest-cleanup.sh [--pr <kit PR number>]
 #
@@ -15,28 +16,49 @@
 #   - summary: for a covered line, the one-line text it shrinks to (optional: the
 #     lesson's first sentence otherwise)
 #
-# For each repo it reads the profile on the default branch (after a fetch, as
-# harvest-scan.sh does) and builds the new version:
+# A source with no decisions file still gets a patch when its profile has the old
+# "## Kit candidates" section, or its candidates file's format comment isn't the
+# template's: neither needs a harvest. That patch gives no older-format line an ID
+# (an ID comes with [open], and only a harvest's decisions say which older lines
+# aren't open any more).
+#
+# Apply a patch that moves the section only once that repo's kit-dev is 1.0.0 or
+# later: an older wrap-up skill would put the section back.
+#
+# For each repo it reads the profile and the candidates file on the default branch
+# (after a fetch, as harvest-scan.sh does) and builds the new version of each:
+#   - a profile that still has a Kit candidates section loses it: its lines go to
+#     the end of the candidates file, in order, each on one line, and its comment is
+#     dropped. The file is created from kit-candidates-template.md (next to the
+#     profile template) if the repo has none. A section with no lines, or with only
+#     a sentence (such as "n/a"), is just removed. A line the file already has, word
+#     for word, isn't moved again. A section with lines the parser didn't read is
+#     left where it is, and reported
 #   - each decided line gets its status; a covered one shrinks to
 #     "- KC-n [covered kit#N] date (target): summary" (deferred and declined keep their
 #     evidence); a wrapped line becomes one line
-#   - every older-format line gets the next free ID (one more than the highest), in
-#     the order they appear, and [open] unless it was decided
-#   - two lines with one ID: the later-dated (then the later) gets the next free ID
-#   - an older Kit candidates comment (no KC-<n>) is replaced with the template's
+#   - every older-format line gets the next free ID (one more than the highest in
+#     the file and the section together), in the order they appear (the file's
+#     first), and [open] unless it was decided
+#   - two lines with one ID, in one place or one in each: the later-dated gets the
+#     next free ID (on the same date, the later one; the file's lines come first)
+#   - a format comment in the candidates file that differs from the template's is
+#     replaced with it, and a missing one is added
 #   - each template heading or line the profile lacks is added, with "TODO" in its
 #     comment, for a session there to fill in
 # A decision whose line can't be found (changed or removed since the harvest), or
 # matches more than one line, is reported and not applied.
 #
-# Output: .harvest-state/<repo id>.patch, made against the default branch and checked
-# to apply to it in a scratch copy. Its first line names that commit: if the branch has
+# Output: .harvest-state/<repo id>.patch (both files in one patch), made against the
+# default branch and checked to apply to it in a scratch copy. Its first line names that commit: if the branch has
 # moved on before the patch is applied, run this again for a fresh one. Apply it from the repo, on a branch:
 #   git -C <repo> apply <patch>
 #
 # Files can be moved for tests: HARVEST_SOURCES, HARVEST_STATE_DIR.
-# Exit: 0 every decision applied (or nothing to do); 1 a decision couldn't be applied;
-# 2 the run couldn't start.
+# Exit: 0 every decision applied (or nothing to do); 1 a decision couldn't be applied,
+# or a source couldn't be patched (not a git repo, no profile, CRLF line endings, a
+# section with lines the parser didn't read, a patch that doesn't apply); 2 the run
+# couldn't start.
 set -uo pipefail
 
 pr=""
@@ -52,11 +74,15 @@ kit=$(cd "$(dirname "$0")/.." && pwd)
 sources=${HARVEST_SOURCES:-$kit/.harvest-sources}
 state_dir=${HARVEST_STATE_DIR:-$kit/.harvest-state}
 template=$kit/plugins/kit-dev/skills/project-profile/template.md
+cand_template=$kit/plugins/kit-dev/skills/project-profile/kit-candidates-template.md
 candidates=$kit/scripts/kit-candidates.sh
 for tool in git python3; do
 	command -v "$tool" >/dev/null || { echo "✘ harvest-cleanup: needs $tool" >&2; exit 2; }
 done
 [ -f "$sources" ] || { echo "✘ harvest-cleanup: no $sources" >&2; exit 2; }
+for f in "$template" "$cand_template"; do
+	[ -f "$f" ] || { echo "✘ harvest-cleanup: no $f" >&2; exit 2; }
+done
 # shellcheck source=scripts/lib/repo.sh
 . "$kit/scripts/lib/repo.sh"
 
@@ -70,24 +96,60 @@ while read -r src _; do
 	# The same id harvest-scan.sh gives this source's .tips: from the path as written.
 	id=$(state_id "$src")
 	decisions=$state_dir/$id.decisions
-	[ -f "$decisions" ] || continue
-	# An earlier run's patch is removed first: a run that fails must not leave one that
-	# no longer matches the decisions or the repo.
+	has_dec=0; [ ! -f "$decisions" ] || has_dec=1
+	# An earlier run's patch is removed first: a run that fails, or finds nothing left
+	# to do, must not leave one that no longer matches the decisions or the repo.
 	rm -f "$state_dir/$id.patch"
-	root=$(git -C "$src" rev-parse --show-toplevel 2>/dev/null) || { echo "################ $name"; echo "  ✘ not a git repo"; status=1; continue; }
+	# A source with no decisions is looked at only for the one-time move, so one that
+	# can't be read is nothing to report here (the scan reports it).
+	root=$(git -C "$src" rev-parse --show-toplevel 2>/dev/null) || {
+		[ $has_dec -eq 1 ] || continue
+		echo "################ $name"; echo "  ✘ not a git repo"; status=1; any=1; continue
+	}
+	fetch_warn=""
+	git -C "$root" fetch -q --all 2>/dev/null || fetch_warn="  ⚠ fetch failed; using local refs"
+	base=$(default_branch "$root")
+	if [ -z "$base" ] || ! git -C "$root" cat-file -e "$base:$PROFILE_PATH" 2>/dev/null; then
+		[ $has_dec -eq 1 ] || continue
+		echo "################ $name"; [ -z "$fetch_warn" ] || echo "$fetch_warn"
+		echo "  ✘ no profile on ${base:-the default branch}"; status=1; any=1; continue
+	fi
+	had_section=0; ! profile_has_candidates "$root" "$base" || had_section=1
+	if [ $has_dec -eq 0 ]; then
+		# Nothing decided: only a section to move, or a format comment to bring up to
+		# date, is this run's business.
+		drift=0
+		if git -C "$root" cat-file -e "$base:$CANDIDATES_PATH" 2>/dev/null \
+			&& [ "$(git -C "$root" show "$base:$CANDIDATES_PATH" | first_comment)" != "$(first_comment "$cand_template")" ]; then
+			drift=1
+		fi
+		[ $((had_section + drift)) -gt 0 ] || continue
+		decisions=/dev/null
+	fi
 	any=1
 	echo "################ $name"
-	git -C "$root" fetch -q --all 2>/dev/null || echo "  ⚠ fetch failed; using local refs"
-	base=$(default_branch "$root")
-	if [ -z "$base" ] || ! git -C "$root" cat-file -e "$base:.claude/project-profile.md" 2>/dev/null; then
-		echo "  ✘ no profile on ${base:-the default branch}"; status=1; continue
-	fi
+	[ -z "$fetch_warn" ] || echo "$fetch_warn"
 	echo "  base: $base"
-	d=$work/$id; mkdir -p "$d"
-	git -C "$root" show "$base:.claude/project-profile.md" >"$d/old.md"
-	"$candidates" parse --lines <"$d/old.md" >"$d/rows.tsv"
+	[ $has_dec -eq 1 ] || echo "  no decisions file: only the move out of the profile and the file's format comment (older-format lines keep no ID)"
+	# a/ is the repo as it is on the base branch (the two files), b/ as it should be.
+	d=$work/$id; mkdir -p "$d/a/.claude" "$d/b/.claude"
+	git -C "$root" show "$base:$PROFILE_PATH" >"$d/a/$PROFILE_PATH"
+	"$candidates" parse --lines <"$d/a/$PROFILE_PATH" >"$d/profile-rows.tsv"
+	old_cand=""
+	: >"$d/file-rows.tsv"
+	if git -C "$root" cat-file -e "$base:$CANDIDATES_PATH" 2>/dev/null; then
+		old_cand=$d/a/$CANDIDATES_PATH
+		git -C "$root" show "$base:$CANDIDATES_PATH" >"$old_cand"
+		"$candidates" parse --file --lines <"$old_cand" >"$d/file-rows.tsv"
+	fi
+	# A file with CRLF line endings would come out with every line changed.
+	if grep -q "$(printf '\r')" "$d/a/$PROFILE_PATH" ${old_cand:+"$old_cand"}; then
+		echo "  ✘ the profile or the candidates file has CRLF line endings, which this script would rewrite: convert the file there, or apply the report by hand"
+		status=1; continue
+	fi
 
-	python3 - "$d/old.md" "$d/rows.tsv" "$decisions" "$template" "$pr" "$d/new.md" <<'PY'
+	python3 - "$d/a/$PROFILE_PATH" "$old_cand" "$d/profile-rows.tsv" "$d/file-rows.tsv" "$decisions" \
+		"$template" "$cand_template" "$pr" "$d/b/$PROFILE_PATH" "$d/b/$CANDIDATES_PATH" "$has_dec" <<'PY'
 import re, sys, traceback
 
 def crashed(kind, value, tb):
@@ -96,9 +158,13 @@ def crashed(kind, value, tb):
     sys.exit(2)
 sys.excepthook = crashed
 
-old_path, rows_path, dec_path, tpl_path, pr, new_path = sys.argv[1:7]
+(old_path, cand_path, prows_path, crows_path, dec_path, tpl_path, ctpl_path, pr,
+ new_path, new_cand_path, has_dec) = sys.argv[1:12]
+has_dec = has_dec == "1"
 old = open(old_path).read().split("\n")
+cand = open(cand_path).read().split("\n") if cand_path else None   # None: no file yet
 tpl = open(tpl_path).read().split("\n")
+ctpl = open(ctpl_path).read().split("\n")
 warn = 0
 
 def say(msg):
@@ -109,14 +175,33 @@ def report(msg):
     warn = 1
     print("  ⚠ " + msg)
 
-# Candidate rows, with their line ranges (1-based).
+def blank(l):
+    return l.strip() == ""
+
+# Candidate rows, with their line ranges (1-based) in the file they're in: the
+# candidates file's first, then the ones still in the profile's old section.
 rows = []
-for line in open(rows_path).read().split("\n"):
-    if not line:
-        continue
-    f = line.split("\t")
-    rows.append(dict(kind=f[0], id=f[1], status=f[2], date=f[3], target=f[4], lesson=f[5],
-                     first=int(f[6]), last=int(f[7]), decided=None, new_id=None))
+def load(path, home):
+    for line in open(path).read().split("\n"):
+        if not line:
+            continue
+        f = line.split("\t")
+        rows.append(dict(kind=f[0], id=f[1], status=f[2], date=f[3], target=f[4], lesson=f[5],
+                         first=int(f[6]), last=int(f[7]), decided=None, new_id=None, home=home,
+                         order=(0 if home == "file" else 1, int(f[6]))))
+load(crows_path, "file")
+load(prows_path, "profile")
+# A line the file already has, word for word (a move by hand that stopped after the
+# copy, a merge that brought the section back): the profile's copy goes with the
+# section, and isn't moved, renumbered, or decided a second time.
+def same(r):
+    return (r["kind"], r["id"], r["status"], r["date"], r["target"], r["lesson"])
+in_file = {same(r) for r in rows if r["home"] == "file"}
+copies = [r for r in rows if r["home"] == "profile" and same(r) in in_file]
+rows = [r for r in rows if not (r["home"] == "profile" and same(r) in in_file)]
+for r in copies:
+    what = r["id"] if r["kind"] == "KC" else (r["date"] if r["kind"] == "OLD" else repr(r["lesson"][:40]))
+    say(f"{what}: the candidates file has this line already; the profile's copy isn't moved again")
 
 # Decisions.
 STATUS = re.compile(r"^(covered( kit#[0-9]+)?|deferred|declined)$")
@@ -170,8 +255,8 @@ for n, line in enumerate(open(dec_path).read().split("\n"), 1):
         continue
     r["decided"] = (st, summary)
 
-# IDs: the next free number, for duplicates (later-dated, then later in the file) and
-# older-format lines (in file order).
+# IDs: the next free number, for duplicates (later-dated, then later: the file's lines
+# before the profile's) and older-format lines (in that same order).
 # Every number in use counts, a malformed line's "- KC-n …" included, so none is reused.
 ids = [int(r["id"][3:]) for r in rows if r["kind"] == "KC"]
 ids += [int(m.group(1)) for r in rows if r["kind"] == "BAD" for m in [re.match(r"^- KC-([0-9]+)", r["lesson"])] if m]
@@ -182,12 +267,18 @@ for r in rows:
         groups.setdefault(r["id"], []).append(r)
 for key, group in groups.items():
     if len(group) > 1:
-        group.sort(key=lambda r: (r["date"], r["first"]))
+        group.sort(key=lambda r: (r["date"], r["order"]))
+        both = " (in the profile and in the candidates file)" if len({r["home"] for r in group}) > 1 else ""
         for r in group[1:]:
             r["new_id"] = f"KC-{next_id}"; next_id += 1
-            say(f"{key} was used twice: the {r['date']} line becomes {r['new_id']}")
-for r in sorted((r for r in rows if r["kind"] == "OLD"), key=lambda r: r["first"]):
+            say(f"{key} was used twice{both}: the {r['date']} line becomes {r['new_id']}")
+# Only with a harvest's decisions: an ID comes with a status, and without them an
+# older line an earlier harvest decided would come out [open].
+for r in sorted((r for r in rows if r["kind"] == "OLD" and has_dec), key=lambda r: r["order"]):
     r["new_id"] = f"KC-{next_id}"; next_id += 1
+unnumbered = sum(1 for r in rows if r["kind"] == "OLD" and not has_dec)
+if unnumbered:
+    say(f"{unnumbered} older-format line(s) keep no ID: a run with a harvest's decisions gives them one")
 
 ABBREV = re.compile(r"(?:\b(?:e\.g|i\.e|etc|vs|cf|approx|incl|no)\.)$", re.I)
 def first_sentence(text):
@@ -200,29 +291,42 @@ def first_sentence(text):
             return head
     return text
 
-edits = []   # (first line, last line, replacement lines): replace that range
+edits = []     # the profile: (first line, last line, replacement lines): replace that range
+c_edits = []   # the candidates file, the same way
+moved = []     # the lines that leave the profile's old section for the file, in order
 for r in rows:
-    if r["kind"] == "BAD":
-        continue
     rid = r["new_id"] or r["id"]
-    if r["decided"]:
+    line = None
+    if r["kind"] == "BAD":
+        pass
+    elif r["decided"]:
         st, summary = r["decided"]
         text = (summary or first_sentence(r["lesson"])) if st.startswith("covered") else r["lesson"]
         line = f"- {rid} [{st}] {r['date']} ({r['target']}): {text}"
         was = r["id"] if r["kind"] == "KC" else f"{r['date']} ({r['target'][:30]})"
         say(f"{was} → {rid} [{st}]")
-    elif r["kind"] == "OLD":
+    elif r["kind"] == "OLD" and r["new_id"]:
         line = f"- {rid} [open] {r['date']} ({r['target']}): {r['lesson']}"
         say(f"{r['date']} ({r['target'][:30]}) → {rid} [open]")
     elif r["new_id"]:
         line = f"- {rid} [{r['status']}] {r['date']} ({r['target']}): {r['lesson']}"
+    if r["home"] == "file":
+        if line is not None:
+            c_edits.append((r["first"], r["last"], [line]))
+    elif line is not None:
+        moved.append(line)
+    elif r["kind"] == "BAD":
+        # As written, without its indent: indented, it would read as part of the line
+        # above it in the file.
+        moved.append(r["lesson"].lstrip())
+    elif r["kind"] == "OLD":
+        moved.append(f"- {r['date']} ({r['target']}): {r['lesson']}")
     else:
-        continue
-    edits.append((r["first"], r["last"], [line]))
-bad = sum(1 for r in rows if r["kind"] == "BAD")
+        moved.append(f"- {r['id']} [{r['status']}] {r['date']} ({r['target']}): {r['lesson']}")
+bad = sum(1 for r in rows if r["kind"] == "BAD" and r["home"] == "file")
 if bad:
     # A note about the repo's own text, not a decision that failed: no exit 1.
-    say(f"⚠ {bad} malformed line(s) in Kit candidates left as they are (scripts/kit-candidates.sh parse shows them)")
+    say(f"⚠ {bad} malformed line(s) in Kit candidates left as they are (scripts/kit-candidates.sh parse --file shows them)")
 
 # Headings and labels, outside comment blocks (the rules scripts/skill-contract.awk and
 # sync-installs.sh's headings_and_labels use; change all three together).
@@ -243,23 +347,18 @@ def structure(lines):
             labels[h].append((m.group(1), i))
     return heads, labels
 
-# The template's Kit candidates comment (the line format).
-def section_comment(lines):
-    start = next((i for i, l in enumerate(lines, 1) if l.rstrip() == "## Kit candidates"), None)
-    if start is None:
-        return None, None, None
-    for i in range(start + 1, len(lines) + 1):
-        l = lines[i - 1]
-        if l.startswith("## "):
-            break
+# A file's first comment block: (first line, last line), or (None, None).
+def first_comment(lines):
+    for i, l in enumerate(lines, 1):
         if re.match(r"^[ \t]*<!--", l):
             j = i
             while "-->" not in lines[j - 1] and j < len(lines):
                 j += 1
-            return start, i, j
-    return start, None, None
-_, ti, tj = section_comment(tpl)
-tpl_comment = tpl[ti - 1:tj] if ti else []
+            return i, j
+    return None, None
+# The candidates template's comment (the line format).
+ti, tj = first_comment(ctpl)
+tpl_comment = ctpl[ti - 1:tj] if ti else []
 t_heads, t_labels = structure(tpl)
 o_heads, o_labels = structure(old)
 o_names = [h for h, _ in o_heads]
@@ -275,8 +374,6 @@ for h, ti in t_heads:
         later = [name for name, _ in t_heads[[x for x, _ in t_heads].index(h) + 1:] if name in o_names]
         at = (dict(o_heads)[later[0]] - 1) if later else len(old)
         block = ["## " + h, ""] + [tpl_line[(h, lab)] for lab in want] + [""]
-        if h == "Kit candidates":
-            block = ["## " + h, ""] + tpl_comment + ["", "none yet", ""]
         inserts.append((at, block))
         say(f"template: added section {h} ({len(want)} line(s), TODO)")
         continue
@@ -295,50 +392,119 @@ for h, ti in t_heads:
     for lab in missing:
         say(f"template: added {h} → {lab} (TODO)")
 
-# The Kit candidates comment: replace an older one (no KC-<n>), add one if missing.
-start, ci, cj = section_comment(old)
-if start and tpl_comment:
-    if ci is None:
-        inserts.append((start, [""] + tpl_comment))
-        say("Kit candidates: added the format comment")
-    elif not any("KC-<n>" in l for l in old[ci - 1:cj]):
-        edits.append((ci, cj, tpl_comment))
-        say("Kit candidates: replaced the older format comment")
+# apply(lines, edits, inserts): the new lines. Inserts at the same line keep the order
+# they were made in (template order); everything is applied from the bottom up, so
+# earlier line numbers stay valid.
+def apply(lines, edits, inserts):
+    merged = {}
+    for a, ls in inserts:
+        merged.setdefault(a, []).extend(ls)
+    new = list(lines)
+    changes = [(a, b, repl, "edit") for a, b, repl in edits] + [(a, a, ls, "insert") for a, ls in sorted(merged.items())]
+    for a, b, repl, kind in sorted(changes, key=lambda c: (c[0], 0 if c[3] == "edit" else 1), reverse=True):
+        if kind == "edit":
+            new[a - 1:b] = repl
+        else:
+            new[a:a] = repl
+    return new
 
-# Inserts at the same line keep the order they were made in (template order).
-merged = {}
-for a, ls in inserts:
-    merged.setdefault(a, []).extend(ls)
-inserts = sorted(merged.items())
-# Apply from the bottom up, so earlier line numbers stay valid.
-new = list(old)
-changes = [(a, b, repl, "edit") for a, b, repl in edits] + [(a, a, ls, "insert") for a, ls in inserts]
-for a, b, repl, kind in sorted(changes, key=lambda c: (c[0], 0 if c[3] == "edit" else 1), reverse=True):
-    if kind == "edit":
-        new[a - 1:b] = repl
+# The profile's old Kit candidates section goes: heading, comment, and lines, up to
+# the next heading. Its lines are in `moved`.
+sec = next((i for h, i in o_heads if h == "Kit candidates"), None)
+if sec:
+    nxt = next((i for _, i in o_heads if i > sec), None)
+    end = (nxt - 1) if nxt else len(old)
+    # Every line of the section must be one the parser read (a row, or a copy dropped
+    # above), a comment, a blank, or "none yet". Anything else would be deleted
+    # without being moved: leave the section where it is instead.
+    read = set()
+    for r in [r for r in rows if r["home"] == "profile"] + copies:
+        read.update(range(r["first"], r["last"] + 1))
+    unread, in_com = 0, False
+    for i in range(sec + 1, end + 1):
+        l = old[i - 1]
+        if in_com:
+            in_com = "-->" not in l
+        elif re.match(r"^[ \t]*<!--", l):
+            in_com = "-->" not in l
+        elif not (blank(l) or re.match(r"^[ \t]*none yet[ \t.]*$", l) or i in read):
+            unread += 1
+    profile_bad = [r for r in rows if r["kind"] == "BAD" and r["home"] == "profile"]
+    if unread:
+        report(f"the profile's Kit candidates section has {unread} line(s) the parser didn't read; the section is left where it is (move it by hand)")
+        moved = []
     else:
-        new[a:a] = repl
+        if moved and len(profile_bad) == len(moved) and not any(re.match(r"^[ \t]*[-*] ", r["lesson"]) for r in profile_bad):
+            # Not candidates, and nothing that tried to be one: a sentence saying the
+            # section doesn't apply. It goes with the section; no file is made for it.
+            say(f"Kit candidates: the profile's section held only a note ({moved[0][:60]!r}); removed with it")
+            moved = []
+        elif profile_bad:
+            say(f"⚠ {len(profile_bad)} malformed line(s) moved as written (scripts/kit-candidates.sh parse --file shows them)")
+        edits.append((sec, end, []))
+        if moved:
+            say(f"Kit candidates: {len(moved)} line(s) moved from the profile to .claude/kit-candidates.md")
+        elif not profile_bad:
+            say("Kit candidates: the profile's section had no lines; removed")
+new = apply(old, edits, inserts)
+if sec:
+    # The section was usually the last one: end the file with one newline.
+    while new and blank(new[-1]):
+        new.pop()
+    new.append("")
 open(new_path, "w").write("\n".join(new))
+
+# The candidates file: the one the repo has, or the template when lines arrive and
+# there is none.
+new_cand = None
+if cand is not None:
+    c_inserts = []
+    ci, cj = first_comment(cand)
+    if tpl_comment and ci is None:
+        if cand[0].startswith("# "):
+            c_inserts.append((1, [""] + tpl_comment))
+        else:
+            c_inserts.append((0, tpl_comment + [""]))
+        say("kit-candidates.md: added the format comment")
+    elif tpl_comment and cand[ci - 1:cj] != tpl_comment:
+        c_edits.append((ci, cj, tpl_comment))
+        say("kit-candidates.md: replaced the format comment with the template's")
+    new_cand = apply(cand, c_edits, c_inserts)
+elif moved:
+    new_cand = list(ctpl)
+    say("kit-candidates.md: created from the template")
+if moved:
+    # After the last line there, in place of a "none yet".
+    while new_cand and blank(new_cand[-1]):
+        new_cand.pop()
+    if new_cand and re.match(r"^[ \t]*none yet[ \t.]*$", new_cand[-1]):
+        new_cand.pop()
+        while new_cand and blank(new_cand[-1]):
+            new_cand.pop()
+    if new_cand and not re.match(r"^([-*] |[ \t]+\S)", new_cand[-1]):
+        new_cand.append("")
+    new_cand += moved + [""]
+if new_cand is not None:
+    open(new_cand_path, "w").write("\n".join(new_cand))
 sys.exit(1 if warn else 0)
 PY
 	rc=$?
 	[ $rc -le 1 ] || { echo "  ✘ couldn't build the new profile (exit $rc)"; status=1; continue; }
 	[ $rc -eq 0 ] || status=1
-	if cmp -s "$d/old.md" "$d/new.md"; then
+	if diff -r "$d/a" "$d/b" >/dev/null 2>&1; then
 		echo "  nothing to change"
 		continue
 	fi
 
 	# The patch, relative to the repo root, and proven to apply to the base version.
-	mkdir -p "$d/a/.claude" "$d/b/.claude"
-	cp "$d/old.md" "$d/a/.claude/project-profile.md"; cp "$d/new.md" "$d/b/.claude/project-profile.md"
 	# Without the user's git config (mnemonicPrefix, noprefix, an external diff), so
-	# the a/ and b/ prefixes the next line relies on are the defaults.
+	# the a/ and b/ prefixes the next line relies on are the defaults. A file only b/
+	# has (a new candidates file) is named b/ on both sides of its "diff --git" line.
 	(cd "$d" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git diff --no-index --no-color --no-ext-diff \
-		--src-prefix=a/ --dst-prefix=b/ a/.claude/project-profile.md b/.claude/project-profile.md) >"$d/patch" 2>/dev/null
-	sed -i.bak -e 's#^diff --git a/a/#diff --git a/#; s# b/b/\.claude# b/.claude#; s#^--- a/a/#--- a/#; s#^+++ b/b/#+++ b/#' "$d/patch"
-	mkdir -p "$d/check/.claude" && cp "$d/old.md" "$d/check/.claude/project-profile.md"
-	if ! (cd "$d/check" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git apply "$d/patch" && cmp -s .claude/project-profile.md "$d/new.md"); then
+		--src-prefix=a/ --dst-prefix=b/ a b) >"$d/patch" 2>/dev/null
+	sed -i.bak -e 's#^diff --git a/[ab]/#diff --git a/#; s# b/b/\.claude# b/.claude#; s#^--- a/a/#--- a/#; s#^+++ b/b/#+++ b/#' "$d/patch"
+	cp -R "$d/a" "$d/check"
+	if ! (cd "$d/check" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git apply "$d/patch") || ! diff -r "$d/check" "$d/b" >/dev/null 2>&1; then
 		echo "  ✘ the patch doesn't apply cleanly to $base; not written"; status=1; continue
 	fi
 	mkdir -p "$state_dir"
@@ -347,7 +513,8 @@ PY
 	{ echo "# base: $(git -C "$root" rev-parse "$base") ($base), $(date +%Y-%m-%d)"; cat "$d/patch"; } >"$state_dir/$id.patch"
 	echo "  patch: $state_dir/$id.patch"
 	echo "    apply it on a branch: git -C $root apply $state_dir/$id.patch"
+	[ $had_section -eq 0 ] || echo "    it moves Kit candidates out of the profile: first make sure this repo's kit-dev is 1.0.0 or later (scripts/sync-installs.sh), or an older wrap-up puts the section back"
 done <"$sources"
 
-[ $any -eq 1 ] || echo "No decisions files in $state_dir: run a harvest first (its section 6 writes them)."
+[ $any -eq 1 ] || echo "No decisions files in $state_dir, and no source with Kit candidates still in its profile: run a harvest first (its section 6 writes the decisions)."
 exit $status

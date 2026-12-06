@@ -19,6 +19,11 @@ tooling quirks) in its own `.claude/project-profile.md`.
   fields plugin agents ignore (`hooks`, `mcpServers`, `permissionMode`, `initialPrompt`).
 - `plugins/kit-dev/skills/project-profile/template.md`: the profile skeleton.
   **Its headings are the contract** that every skill reads by name.
+- `plugins/kit-dev/skills/project-profile/kit-candidates-template.md`: the skeleton
+  of a repo's `.claude/kit-candidates.md`. **Its comment is the one copy of the
+  candidate line format**: `scripts/kit-candidates.sh` parses that format, and
+  `harvest-cleanup.sh` and `sync-installs.sh` compare a repo's comment with it, so
+  change the comment and the parser together.
 - `plugins/<plugin>/evals/<case>/`: regression evals for that plugin's skills
   (`prompt.md`, `graders/*.md`, and a `fixture.sh` named by `case.yaml`). Only
   `kit-dev` has a suite so far. `scripts/run-evals.sh` runs it (see **Releasing**).
@@ -72,8 +77,9 @@ in `docs/plans/skill-promotion.md`, section 4. Until that plan's steps 1.2, 2.2,
 2.3 land (the gate in the `harvest` skill, the duplicate scan, and the cross-plugin
 eval suite), no skill is promoted through the gate: a harvest proposes a
 skill-shaped candidate to the user and records it in `.harvest-ideas`, and doesn't
-hold it back only because a second repo hasn't asked. The profile template still
-describes `deferred` as waiting for another repo; step 1.3 changes that.
+hold it back only because a second repo hasn't asked. The candidates file's
+template still describes `deferred` as waiting for another repo; step 1.3 changes
+that.
 
 ## Rules for kit skills
 
@@ -332,7 +338,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 - **For the source repos in `.harvest-sources`**, `scripts/sync-installs.sh` does that
   for all of them at once: it refreshes the catalog, runs the update or install for
   each plugin that needs it from each repo's root, puts back a settings file the CLI
-  only reordered, and reports each repo's profile lines that differ from the template.
+  only reordered, and reports each repo's profile lines that differ from the template
+  (and a Kit candidates section still to move out of the profile).
   Run `--dry-run` first. It changes the repos' plugin installs, so run it only when
   the user says to.
 
@@ -349,20 +356,28 @@ consuming repos back into the kit. It relies on gitignored local files:
   checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
-  patch made from them; and `ideas.status`, the ideas that met their bar at the last
+  patch (made from them, or for a move out of the profile alone); and `ideas.status`, the ideas that met their bar at the last
   scan (the scan writes it, for the session-start status, which reads review dates
   from `.harvest-ideas` itself).
 
-`scripts/harvest-scan.sh` does the read-only scan, including each profile's new or
+`scripts/harvest-scan.sh` does the read-only scan, including each repo's new or
 changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that are
-due for review or now meet their bar. `scripts/kit-status.sh` prints a short summary
-of the same loop from local data (agent-file commits since the last harvest, ideas
+due for review or now meet their bar. Candidates live in each repo's
+`.claude/kit-candidates.md`. They used to be a section of the profile: the scripts
+still read a profile that has one, as one list with the file, and the scan, the
+session-start status, and `sync-installs.sh` flag that repo until the section is gone. `scripts/kit-status.sh` prints a short summary
+of the same loop from local data (agent-file commits since the last harvest, repos
+with candidates still in the profile, ideas
 that met their bar or are due for review, installs behind); `.claude/settings.json` runs it when a session starts here (not
 after `/clear`), and it prints nothing on a clone without `.harvest-sources` (a linked
 worktree reads the main clone's). The session's copy names no source repo. After a harvest merges,
 `scripts/harvest-cleanup.sh` turns the
 decisions the harvest wrote (`.harvest-state/<repo id>.decisions`) into a patch per
-repo for the user to apply; it never changes the repos' files. **Never name a consuming repo** in
+repo for the user to apply; it never changes the repos' files. The same patch moves
+candidates still in a profile into the repo's candidates file, and a repo with no
+decisions gets a patch for that move alone. Update a repo's `kit-dev` to 1.0.0 or
+later (`scripts/sync-installs.sh`) before its move is applied: an older `wrap-up`
+puts the section back. **Never name a consuming repo** in
 commits, PRs, or files here.
 
 ## Developing against a real repo
