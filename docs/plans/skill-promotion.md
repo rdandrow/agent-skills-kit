@@ -151,7 +151,12 @@ required.
 - [x] **1.1 Scope in CLAUDE.md.** A kit skill is a workflow or guidance that holds on
   any stack once the profile supplies the facts, and that came from real work.
   Engineering guidance beyond the dev loop (API error handling, service health) is
-  in scope (D1) on the same terms.
+  in scope (D1) on the same terms. **Result:** CLAUDE.md's **What belongs in the
+  kit** states those two conditions (G2 tests them), what's out of scope (one
+  repo's facts and rules, one framework's how-to, product decisions), "a section
+  before a skill" (G4 tests it), and that nothing is promoted through the gate
+  until 1.2, 2.2, and 2.3 land. The `harvest` skill's sort row and deferred-lines
+  bullet stopped stating the two-repo rule; 1.2 still writes the gate there.
 - [ ] **1.2 Harvest skill.** Replace the two-repo row with the sort and the gate (in a
   supporting file: the skill is near its length limit). Every candidate is decided:
   taken, declined with a reason, proposed to the user, or deferred with a condition
@@ -252,8 +257,10 @@ One proposal at a time, each its own PR if approved. Suggested order:
   the gate, one repo's evidence being enough, capture in `work-step`), the
   **Plugins** table (each promoted skill should already be there from its own PR:
   check), **Principles** if the scope statement changed what the kit claims, and
-  the opening's "the workflow lives here" (also in the marketplace description),
-  which predates guidance skills.
+  every place that says the kit holds workflows only, which predates guidance
+  skills: the tagline, the opening's "the workflow lives here", and the lines
+  around the Plugins table. The marketplace description says the same: update it in
+  the PR that ships the first guidance skill (3.1), not last.
 
 ## 6. Decisions
 

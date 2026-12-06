@@ -42,25 +42,29 @@ A kit skill is one of two things:
   reaches beyond the dev loop, to how the code itself is built (how an API layer
   reports errors, how a service checks its own health).
 
-Either one belongs here only when all three hold:
+Either one belongs here when both hold:
 
 1. **It holds on any stack once the profile supplies the facts.** A step that only
    works with one framework or library stays in that repo, as a local skill or a
    profile quirk.
 2. **It came from real work:** an incident, a local skill in use, or a request the
    user made while doing real work. Not speculation.
-3. **No existing skill can hold it as a section.** Every skill's description is
-   loaded into every session of every repo that enables its plugin, and Claude Code
-   drops descriptions once the listing passes its budget. A new section costs
-   nothing there, so extend a skill before adding one.
 
 Out of scope: one repo's facts (its profile), one repo's rules (its `CLAUDE.md` or
 conventions skill), how to use one framework, and product decisions.
 
-One repo's evidence is enough for a new skill when it passes the promotion gate:
-`docs/plans/skill-promotion.md`, section 4. The repo's `harvest` skill still
-describes the older two-repo rule until that plan's step 1.2 replaces it; the gate
-is the rule to follow.
+**A section before a skill.** Something in scope goes into an existing skill as a
+section when one fits, and becomes a new skill only when none does. Every skill's
+description is in every session of every repo that enables its plugin, and Claude
+Code drops descriptions, least-used first, once the listing passes its budget (1% of
+the context window). A new section costs nothing there.
+
+**One repo's evidence is enough for a new skill**, if it passes the promotion gate
+in `docs/plans/skill-promotion.md`, section 4. Until that plan's steps 1.2, 2.2, and
+2.3 land (the gate in the `harvest` skill, the duplicate scan, and the cross-plugin
+eval suite), no skill is promoted through the gate: a harvest proposes a
+skill-shaped candidate to the user and records it in `.harvest-ideas`, and doesn't
+hold it back only because a second repo hasn't asked.
 
 ## Rules for kit skills
 
@@ -326,7 +330,7 @@ consuming repos back into the kit. It relies on gitignored local files:
 - `.harvest-sources`: which repos to scan, and when each was last harvested
 - `.forbidden-terms`: names that must never be published (read by
   `scripts/scan-terms.sh`; `#` starts a comment)
-- `.harvest-ideas`: kit changes waiting on evidence from more repos, which the scan
+- `.harvest-ideas`: kit changes waiting on a decision or on more evidence, which the scan
   checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
