@@ -1,8 +1,9 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). Phase 0 and steps 1.1 and 2.1 are done; step 1.5 is next. Tick a step's
-checkbox and add its **Progress log** row in the PR that completes it, with `kit#?`
-as the PR until it's open (CLAUDE.md, **Layout**).
+Status: **active** (2026-12-05). **Next: step 1.5.** The steps are **not** done in
+number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
+step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
+that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
 
 Build it with `kit-dev:work-step`: one step per PR unless a step says otherwise,
 following CLAUDE.md's **Before opening a PR**.
@@ -117,6 +118,10 @@ A second repo showing the same need is extra evidence for G1 and G3. It's no lon
 required.
 
 ## 5. Phases
+
+The phases group steps by kind (0 checks, 1 rules, 2 scripts, 3 the backlog, 4 after
+shipping). They are **not** the order of work: the first unticked box below is not
+the next step. Section 7 is.
 
 ### Phase 0: Before changing the rules (no kit code changes)
 
@@ -306,12 +311,47 @@ One proposal at a time, each its own PR if approved. Suggested order:
 
 ## 7. Order
 
-Phase 0 (done) → 1.1 → 2.1 (before 1.2: the harvest can't write a condition and a
-review date until the scan reads them) → 1.5 (before 1.2 to 1.4, which then target
-the new file) → 1.2 to 1.4 (one PR if it stays small; 1.3 and 1.4 change `kit-dev`)
-→ 2.3 → 1.6 → 2.2 → Phase 3 in its listed order
-→ 4.3 last, when the rest is done, so the README describes what exists. 4.1 and 4.2
-apply from the first harvest after 1.2.
+**Work down this table, top to bottom. Don't go by step numbers.** A step sits where
+it does because a later one needs it.
+
+| # | Step | State | Why it's here |
+|---|---|---|---|
+| 1 | Phase 0 (0.4, 0.1, 0.2, 0.3) | done | Measurements the rules rest on |
+| 2 | 1.1 Scope in CLAUDE.md | done | The gate tests against it |
+| 3 | 2.1 Ideas file: review dates | done | 1.2 has the harvest write a condition and a date; the scan had to read them first |
+| 4 | **1.5 Move Kit candidates out of the profile** | **next** | 1.2 to 1.4 all change text about where candidates live: do the move first, so they're written once, against the new file |
+| 5 | 1.2 Harvest skill: the sort and the gate | | After its review, write the plan-review checklist the step names |
+| 6 | 1.3 The candidate format and what repeats it | | |
+| 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
+| 8 | 2.3 A cross-plugin eval suite | | 1.6 and the gate's trigger check (G6) need it |
+| 9 | 1.6 Trim the kit's descriptions | | Each trim is checked by a trigger case from row 8 |
+| 10 | 2.2 Duplicate scan | | Reads the candidates where 1.5 put them; the gate's G7 needs it |
+| 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
+| 12 | 4.3 README | | Last, so it describes what was built |
+
+Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
+
+Every row: its own branch and PR, CLAUDE.md's **Before opening a PR** in full, push
+and open the PR only with the user's go-ahead, and never merge.
+
+**Waiting outside this plan** (kit work with no plan step; raise it with the user
+between rows, it doesn't block them):
+
+- **A follow-up to the pre-push hook**, from a review that ran after its last change
+  merged:
+  - a first push to a configured remote with no tracking refs yet scans from the
+    root commit, the case the hook already avoids for a bare URL
+  - in a fork setup, upstream commits the fork lacks are scanned as new: decide
+    whether a commit another remote has counts as published, and say so
+  - `check.sh`'s machine-path pattern matches a URL whose host starts with `users.`
+  - a push through an `insteadOf` alias isn't matched to its remote
+  - the case for a push to a configured remote's URL can't fail (HEAD equals the
+    remote's tip there)
+  - `kit-script-review`'s `GIT_DIR` lesson names one of the three variables the hook
+    clears, and CLAUDE.md doesn't mention the URL fallback
+- **Bringing a new source repo onto the kit** waits until row 10 at the earliest, so
+  it starts on the final layout. Its own port of the hook waits for the follow-up
+  above.
 
 ## 8. Progress log
 

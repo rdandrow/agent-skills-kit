@@ -54,7 +54,8 @@ validation.
   from step 1.5, which waits for its trigger), requests from the user, harvests (`.claude/skills/harvest/`), and **Kit
   candidates** in consuming repos' profiles.
 - **Picking the next item:** the next unchecked step in the active plan's **Order**
-  section, skipping steps marked "(Optional)" or deferred. Stop and ask the user when that step
+  section (its table, top to bottom: not the first unticked checkbox, and not step
+  numbers), skipping steps marked "(Optional)" or deferred. Stop and ask the user when that step
   depends on an open decision, or when **Order** says to reassess. With no active
   plan: ask the user, or run a harvest. The plan says how to record progress.
 - **Done when:** the PR's test plan is complete and `Kit checks` is green.
