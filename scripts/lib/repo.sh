@@ -10,11 +10,12 @@ state_id() { printf '%s' "$1" | sed 's#^/##; s#[^A-Za-z0-9._-]#_#g'; }
 
 # default_branch <repo>: its default branch as a ref name (usually origin/<name>), or
 # nothing if it can't tell. origin/HEAD first, then asking the remote, then the
-# common names.
+# common names. default_branch <repo> offline never asks the remote (kit-status.sh
+# stays off the network).
 default_branch() {
 	local repo=$1 d b
 	d=$(git -C "$repo" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null || true)
-	if [ -z "$d" ]; then
+	if [ -z "$d" ] && [ "${2:-}" != offline ]; then
 		d=$(git -C "$repo" ls-remote --symref origin HEAD 2>/dev/null \
 			| awk '/^ref:/ { sub("refs/heads/", "origin/", $2); print $2; exit }' || true)
 	fi
@@ -24,9 +25,24 @@ default_branch() {
 	done
 }
 
-# The agent files a harvest reads in each source repo.
+# Where a repo keeps its profile and its Kit candidates. The candidates had a section
+# of the profile ("## Kit candidates") before they got their own file; a repo that
+# hasn't moved them yet is still read, and flagged until it has.
 # shellcheck disable=SC2034  # used by the scripts that source this file
-AGENT_PATHS=(.claude/skills .claude/project-profile.md CLAUDE.md)
+PROFILE_PATH=.claude/project-profile.md
+# shellcheck disable=SC2034
+CANDIDATES_PATH=.claude/kit-candidates.md
+
+# The agent files a harvest reads in each source repo.
+# shellcheck disable=SC2034
+AGENT_PATHS=(.claude/skills "$PROFILE_PATH" "$CANDIDATES_PATH" CLAUDE.md)
+
+# profile_has_candidates <repo> <rev>: true when the profile at that revision still has
+# the old Kit candidates section. grep reads all of git's output (no -q): stopping
+# early would end git with SIGPIPE, which pipefail in the caller would read as "no".
+profile_has_candidates() {
+	git -C "$1" show "$2:$PROFILE_PATH" 2>/dev/null | grep '^## Kit candidates[[:space:]]*$' >/dev/null
+}
 
 # valid_tips <repo> <tips file>: the saved branch tips that still exist in the repo,
 # one per line (a re-clone or a deleted branch can drop some).

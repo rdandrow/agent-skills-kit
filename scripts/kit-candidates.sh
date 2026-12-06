@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
-# Read the Kit candidates section of a project profile (the format is in the comment
-# under that heading in plugins/kit-dev/skills/project-profile/template.md).
+# Read a repo's Kit candidates: its .claude/kit-candidates.md (the format is in the
+# comment at the top of plugins/kit-dev/skills/project-profile/kit-candidates-template.md),
+# or the "## Kit candidates" section of a profile that still has one (where they lived
+# before they got their own file).
 #
-#   kit-candidates.sh parse < profile.md          # one TAB-separated row per line
-#   kit-candidates.sh parse --lines < profile.md  # the same, plus each entry's first and
-#                                                 # last line number in the file
-#   kit-candidates.sh diff <old.tsv> <new.tsv>    # what a harvest should look at
+#   kit-candidates.sh parse --file < kit-candidates.md  # one TAB-separated row per line
+#   kit-candidates.sh parse < profile.md                # the same, from the old section
+#   kit-candidates.sh parse [--file] --lines < …        # plus each entry's first and
+#                                                       # last line number in the file
+#   kit-candidates.sh diff <old.tsv> <new.tsv>          # what a harvest should look at
 #
-# parse prints, for each line of the section (outside its <!-- --> comment):
+# With --file the whole input is candidates: its "# " title is skipped, and any other
+# heading is a malformed line (nothing in the file is silently left out). Without it,
+# only the lines under "## Kit candidates" are read, up to the next "## " heading.
+#
+# parse prints, for each line read (outside a <!-- --> comment):
 #   KC   <TAB> <id> <TAB> <status> <TAB> <date> <TAB> <target> <TAB> <lesson>
 #   OLD  <TAB> -    <TAB> -        <TAB> <date> <TAB> <target> <TAB> <lesson>   (no ID yet)
 #   BAD  <TAB> -    <TAB> -        <TAB> -      <TAB> -        <TAB> <the line as written>
@@ -15,7 +22,8 @@
 # lines are skipped. A KC line whose status isn't one of open, covered kit#<n>,
 # deferred, or declined is BAD. TABs inside a line become spaces.
 #
-# diff compares two parse outputs (an earlier version of the profile, then the newest)
+# diff compares two parse outputs (an earlier version, then the newest; for a repo
+# with candidates in both places, the rows of both, one after the other)
 # and prints, for a harvest to read:
 #   NEW      a KC or older-format line that wasn't there before
 #   CHANGED  an open KC line whose lesson changed, or that went back to open; or a
@@ -34,13 +42,21 @@
 # Exit: 0 (rows may or may not be printed), 2 bad usage or unreadable input.
 set -uo pipefail
 
-usage() { echo "usage: kit-candidates.sh parse [--lines] < profile.md | diff <old.tsv> <new.tsv>" >&2; exit 2; }
+usage() { echo "usage: kit-candidates.sh parse [--file] [--lines] < kit-candidates.md or profile.md | diff <old.tsv> <new.tsv>" >&2; exit 2; }
 
 case "${1:-}" in
 	parse)
-		lines=0
-		if [ $# -eq 2 ] && [ "$2" = --lines ]; then lines=1; elif [ $# -ne 1 ]; then usage; fi
-		awk -v lines="$lines" '
+		lines=0 whole=0
+		shift
+		for arg in "$@"; do
+			case "$arg" in
+				--lines) lines=1 ;;
+				--file) whole=1 ;;
+				*) usage ;;
+			esac
+		done
+		awk -v lines="$lines" -v whole="$whole" '
+		BEGIN { in_sec = whole }
 		# With lines=1, every row ends with two more columns: the first and last
 		# line of the entry in the file (an entry can wrap onto indented lines).
 		function out(row) { if (lines) row = row "\t" first "\t" last; print row }
@@ -71,8 +87,11 @@ case "${1:-}" in
 			cur = ""
 		}
 		in_sec && in_com { if ($0 ~ /-->/) in_com = 0; next }
-		/^## / { if (in_sec) { flush(); in_sec = 0 } }
-		/^## Kit candidates[ \t]*$/ { in_sec = 1; in_com = 0; next }
+		# The whole file: its title is no candidate; any other heading falls through to
+		# the last rule and comes out BAD.
+		whole && /^# / { flush(); next }
+		!whole && /^## / { if (in_sec) { flush(); in_sec = 0 } }
+		!whole && /^## Kit candidates[ \t]*$/ { in_sec = 1; in_com = 0; next }
 		!in_sec { next }
 		/^[ \t]*<!--/ { flush(); if ($0 !~ /-->/) in_com = 1; next }
 		/^[ \t]*$/ { flush(); next }

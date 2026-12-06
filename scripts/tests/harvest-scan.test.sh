@@ -76,6 +76,35 @@ t  "a target may hold parentheses"                  0 $'^KC\tKC-1\topen\t2026-12
 t  "an indented bullet is its own entry"            0 $'^KC\tKC-2\topen\t2026-12-01\ty\tindented\\.$' edge
 t  "a '*' bullet is read too"                       0 $'^OLD\t-\t-\t2026-11-01\tz\tstar bullet\\.$' edge
 t  "no section: no rows"                            0 '^$'                                sh -c "printf '## Stack\n\nx\n' | '$cand' parse"
+# --file: the whole input is candidates (.claude/kit-candidates.md).
+cat >"$T/candidates.md" <<'EOF'
+# Kit candidates
+
+<!--
+  - KC-<n> [<status>] YYYY-MM-DD (<target>): <lesson>
+- KC-9 [open] 2026-01-01 (x): a line inside the comment is never a candidate
+-->
+
+- KC-1 [open] 2026-12-01 (kit-dev:wrap-up): the first line of the file. Evidence: PR #1.
+- 2026-11-20 (new): an older line
+  that wraps.
+## A heading someone added
+- KC-2 [deferred] 2026-12-02 (new): after the heading.
+EOF
+fparse() { "$cand" parse --file <"$T/candidates.md"; }
+flines() { "$cand" parse --file --lines <"$T/candidates.md"; }
+t  "--file: a line with no section heading above it is read" 0 $'^KC\tKC-1\topen\t2026-12-01\tkit-dev:wrap-up\tthe first line of the file' fparse
+t  "…and so is the one after a heading"             0 $'^KC\tKC-2\tdeferred\t'          fparse
+t  "…a wrapped older line too"                      0 $'^OLD\t-\t-\t2026-11-20\tnew\tan older line that wraps\\.$' fparse
+t  "…a heading in the file is malformed, not skipped" 0 $'^BAD\t-\t-\t-\t-\t## A heading someone added$' fparse
+tn "…the title isn't a row"                         0 '# Kit candidates'                  fparse
+tn "…nor a line inside the comment"                 0 'KC-9'                              fparse
+fcount() { fparse | wc -l | tr -d ' '; }
+t  "…four rows, no more"                            0 '^4$'                               fcount
+t  "--file --lines: each row's line numbers in the file" 0 $'^OLD\t.*\t9\t10$'           flines
+t  "…in either order"                               0 $'^KC\tKC-1\t.*\t8\t8$'            "$cand" parse --lines --file <"$T/candidates.md"
+tn "without --file, a candidates file has no section to read" 0 'KC-1'                   "$cand" parse <"$T/candidates.md"
+tn "with --file, a profile's other sections aren't skipped silently" 0 '^$'              "$cand" parse --file <"$T/profile.md"
 
 # --- kit-candidates.sh diff ------------------------------------------------------------------
 "$cand" parse <"$T/profile.md" >"$T/old.tsv"
@@ -148,7 +177,8 @@ t  "…but is still a DUP"                            0 $'^DUP\tKC-7'           
 t  "diff of nothing against a profile: all NEW"     0 $'^NEW\tKC-3'                       sh -c ": >'$T/empty.tsv'; '$cand' diff '$T/empty.tsv' '$T/old.tsv'"
 t  "diff with a missing file"                       2 "can't read"                        "$cand" diff "$T/old.tsv" "$T/nope.tsv"
 t  "no mode"                                        2 'usage'                             "$cand"
-t  "parse takes no arguments"                       2 'usage'                             "$cand" parse extra
+t  "parse takes only --file and --lines"            2 'usage'                             "$cand" parse extra
+t  "…in any position"                               2 'usage'                             "$cand" parse --file extra
 
 # --- harvest-scan.sh: files and candidates ------------------------------------------------------
 run() { (cd "$KIT" && "$scan" "$@"); }
@@ -358,6 +388,62 @@ printf '%s\n' "$T/x/app" "$T/y/app" >"$T/same-name"
 printf '[zebra]\nchange: x\nbar: 2\nrepos:\nmatch: zebra crossing\n' >"$T/zebra-ideas"
 same_name() { HARVEST_SOURCES=$T/same-name HARVEST_IDEAS=$T/zebra-ideas HARVEST_STATE_DIR=$T/state2 run; }
 t  "two sources with one folder name are two repos" 0 '\[zebra\] meets its bar: 2 of 2 repos: app\(new\) app\(new\)' same_name
+
+# --- the candidates file, and a profile that still has the section ---------------------------------
+# gamma starts with candidates in the profile, as every repo did.
+new_source gamma
+printf '%s\n' "$T/gamma" >"$T/gamma-sources"
+grun() { HARVEST_SOURCES=$T/gamma-sources HARVEST_STATE_DIR=$T/state3 HARVEST_IDEAS=$T/gamma-ideas run "$@"; }
+candidates gamma '- KC-1 [open] 2026-12-01 (kit-dev:run-locally): written in the profile. Evidence: PR #1.' \
+	'- 2026-11-30 (new): a zebra crossing, older format.'
+t  "a profile that still has the section is flagged" 0 'Kit candidates are still in the profile on origin/main: they belong in \.claude/kit-candidates\.md now' grun
+t  "…and its lines are still read"                  0 'NEW +KC-1 \[open\] 2026-12-01 \(kit-dev:run-locally\): written in the profile' grun
+grun --mark-harvested >/dev/null
+# to_file <repo> <line>...: write the candidates file, then commit and push.
+to_file() {
+	local repo=$T/$1; shift
+	{ printf '# Kit candidates\n\n<!--\nThe format comment.\n-->\n\n'; printf '%s\n' "$@"; } >"$repo/.claude/kit-candidates.md"
+	g "$repo" add -A && g "$repo" commit -qm "candidates file" && g "$repo" push -q origin main 2>/dev/null
+}
+# A new line in the file while the section is still there: both are one list.
+to_file gamma '- KC-2 [open] 2026-12-03 (kit-ci:watch-pr-ci): written in the new file.'
+t  "a new line in the candidates file is listed"    0 'NEW +KC-2 \[open\] 2026-12-03 \(kit-ci:watch-pr-ci\): written in the new file' grun
+t  "…once, and the profile's harvested lines aren't new" 0 'Kit candidates to read \(1\):' grun
+t  "…the candidates file is listed as a changed file" 0 '^  \.claude/kit-candidates\.md$' grun
+t  "…the repo is still flagged: the section is still there" 0 'Kit candidates are still in the profile' grun
+printf '[zebra]\nchange: x\nbar: 1\nrepos:\nmatch: zebra crossing\n\n[run-id]\nchange: y\nbar: 1\nrepos:\nmatch: written in the new file\n' >"$T/gamma-ideas"
+t  "the ideas check reads the profile's section"    0 '\[zebra\] meets its bar: 1 of 1 repos: gamma\(new\)' grun
+t  "…and the candidates file"                       0 '\[run-id\] meets its bar: 1 of 1 repos: gamma\(new\)' grun
+grun --mark-harvested >/dev/null
+# An ID used in the section and in the file is a DUP-ID.
+to_file gamma '- KC-2 [open] 2026-12-03 (kit-ci:watch-pr-ci): written in the new file.' \
+	'- KC-1 [open] 2026-12-04 (new): the file took a number the profile has.'
+t  "an ID used in the profile and in the file is a DUP-ID" 0 'DUP-ID +KC-1: 2 lines use this ID' grun
+grun --mark-harvested >/dev/null
+# The move: the section leaves the profile, its lines join the file (the older one gets
+# its ID, the duplicate the next number), as harvest-cleanup.sh's patch does it.
+printf '# Project profile\n\n## Stack\n\nA thing.\n' >"$T/gamma/.claude/project-profile.md"
+to_file gamma '- KC-2 [open] 2026-12-03 (kit-ci:watch-pr-ci): written in the new file.' \
+	'- KC-3 [open] 2026-12-04 (new): the file took a number the profile has.' \
+	'- KC-1 [open] 2026-12-01 (kit-dev:run-locally): written in the profile. Evidence: PR #1.' \
+	'- KC-4 [open] 2026-11-30 (new): a zebra crossing, older format.'
+t  "after the move, both files are listed as changed" 0 '^  \.claude/project-profile\.md$' grun
+tn "…a moved line isn't NEW"                        0 'NEW +KC-(1|2) '                     grun
+tn "…nor one that got its ID, or a new number, on the way" 0 'NEW +KC-(3|4) '             grun
+tn "…and nothing else is listed to read"            0 'Kit candidates to read'            grun
+tn "…the repo is no longer flagged"                 0 'still in the profile'              grun
+t  "…the ideas check reads the moved lines from the file" 0 '\[zebra\] meets its bar: 1 of 1 repos: gamma\(new\)' grun
+grun --mark-harvested >/dev/null
+to_file gamma '- KC-2 [open] 2026-12-03 (kit-ci:watch-pr-ci): written in the new file.' \
+	'- KC-3 [open] 2026-12-04 (new): the file took a number the profile has.' \
+	'- KC-1 [open] 2026-12-01 (kit-dev:run-locally): written in the profile. Evidence: PR #1.' \
+	'- KC-4 [open] 2026-11-30 (new): a zebra crossing, older format.' \
+	'- KC-5 [open] 2026-12-06 (new): added after the move.'
+t  "a repo with only the file: a new line is listed, with no profile change" 0 'NEW +KC-5 \[open\] 2026-12-06 \(new\): added after the move' grun
+tn "…and the profile isn't among the changed files" 0 'project-profile'                   grun
+# --since reads both files at the last commit before the date.
+since() { grun --since 2000-01-01; }
+t  "--since: everything in the file is new against an empty baseline" 0 'Kit candidates to read \(5\):' since
 
 # --- arguments and setup -----------------------------------------------------------------------
 t  "an unknown argument"                            2 'usage'                             run --nope

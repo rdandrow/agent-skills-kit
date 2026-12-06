@@ -51,8 +51,9 @@ validation.
 
 - **Source of work:** the active plan in `docs/plans/`, if there is one (now:
   `docs/plans/skill-promotion.md`; `docs/plans/harvest-automation.md` is done apart
-  from step 1.5, which waits for its trigger), requests from the user, harvests (`.claude/skills/harvest/`), and **Kit
-  candidates** in consuming repos' profiles.
+  from step 1.5, which waits for its trigger), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
+  candidates in consuming repos (`.claude/kit-candidates.md` there; this repo has
+  none: its lessons go straight into kit PRs).
 - **Picking the next item:** the next unchecked step in the active plan's **Order**
   section (its table, top to bottom: not the first unticked checkbox, and not step
   numbers), skipping steps marked "(Optional)" or deferred. Stop and ask the user when that step
@@ -113,7 +114,3 @@ validation.
 - **Held packages:** none
 - **Tooling traps:** the strict "up to date" rule makes Dependabot PRs go stale after
   any merge. Refresh them with `@dependabot rebase`, never "Update branch".
-
-## Kit candidates
-
-n/a. This is the kit; lessons go straight into kit PRs.

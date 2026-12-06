@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 1.5.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 1.2.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -198,7 +198,7 @@ the next step. Section 7 is.
   merged work. Say to fetch and use the base's remote-tracking ref, with the wording
   checked against git's docs (the remote isn't always `origin`). A `kit-testing`
   patch bump too.
-- [ ] **1.5 Move Kit candidates out of the profile** (D7), into their own file
+- [x] **1.5 Move Kit candidates out of the profile** (D7), into their own file
   (`.claude/kit-candidates.md`). Its readers and writers are `wrap-up`,
   `work-step`'s capture step, `project-profile`'s **Apply a harvest report**,
   `kit-agents:delegate` (agent candidates: a `kit-agents` bump), and the harvest;
@@ -221,6 +221,21 @@ the next step. Section 7 is.
   - every skill that names the section (`wrap-up`, `project-profile`, `delegate`,
     and this repo's `harvest` skill), the eval fixtures, the kit's own profile,
     CLAUDE.md, and the README
+
+  **Result:** `kit-dev` 1.0.0, `kit-agents` 0.1.3. The file's template is
+  `kit-candidates-template.md`, and its comment is the one copy of the format.
+  `kit-candidates.sh parse --file` reads the whole file (a heading someone adds
+  there comes out malformed, not skipped); without the flag it reads a profile's old
+  section as before. The scan, the status, and the cleanup treat the two as one
+  list. The move itself is written once, in `project-profile`'s **The Kit
+  candidates file**: `wrap-up` points there before its first write, and a repo with
+  no decisions file still gets a cleanup patch for the move alone. The file is
+  created with the first candidate, not before, and an empty old section is just
+  removed. The cleanup replaces a file comment that differs from the template's
+  (the old test, "has no `KC-<n>`", can't tell two versions of the new comment
+  apart, and 1.3 changes the comment again). The eval fixtures had no candidates
+  section, so they didn't change. **Left for 1.4:** `work-step` has no capture step
+  yet; when it gets one, it needs the same pointer `wrap-up` has.
 - [ ] **1.6 Trim the kit's descriptions**, after 2.3. Key use first, trigger phrases
   kept, the longest ones shortened. Descriptions decide triggering and only
   `kit-dev` has a suite, so each skill whose description changes first gets a
@@ -319,8 +334,8 @@ it does because a later one needs it.
 | 1 | Phase 0 (0.4, 0.1, 0.2, 0.3) | done | Measurements the rules rest on |
 | 2 | 1.1 Scope in CLAUDE.md | done | The gate tests against it |
 | 3 | 2.1 Ideas file: review dates | done | 1.2 has the harvest write a condition and a date; the scan had to read them first |
-| 4 | **1.5 Move Kit candidates out of the profile** | **next** | 1.2 to 1.4 all change text about where candidates live: do the move first, so they're written once, against the new file |
-| 5 | 1.2 Harvest skill: the sort and the gate | | After its review, write the plan-review checklist the step names |
+| 4 | 1.5 Move Kit candidates out of the profile | done | 1.2 to 1.4 all change text about where candidates live: do the move first, so they're written once, against the new file |
+| 5 | **1.2 Harvest skill: the sort and the gate** | **next** | After its review, write the plan-review checklist the step names |
 | 6 | 1.3 The candidate format and what repeats it | | |
 | 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
 | 8 | 2.3 A cross-plugin eval suite | | 1.6 and the gate's trigger check (G6) need it |
@@ -359,4 +374,5 @@ between rows, it doesn't block them):
 |---|---|---|---|
 | 2026-12-05 | 0.1 to 0.4 | kit#44 | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
 | 2026-12-05 | 1.1 Scope | kit#45 | CLAUDE.md gets **What belongs in the kit**: workflows and guidance, two conditions, a section before a skill, and no promotion until the gate is built |
+| 2026-12-05 | 1.5 Candidates file | kit#? | Candidates live in `.claude/kit-candidates.md`; the profile template loses the heading (`kit-dev` 1.0.0). The scripts read both homes and flag a repo until its section is gone; the cleanup patch does the move |
 | 2026-12-05 | 2.1 Ideas file, two aids | kit#46 | `review-by:` and `waiting-on:` in the scan and the session-start status; `bar:` and `match:` optional; reviews use `origin/main...HEAD`; the Progress log placeholder check |

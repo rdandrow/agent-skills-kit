@@ -14,18 +14,23 @@
 # timestamp. A scan saves the current tips to .harvest-state/<repo>.pending, and
 # --mark-harvested promotes them to <repo>.tips. The next scan then shows only commits
 # not reachable from those tips, which includes commits authored earlier but pushed
-# later. For every changed agent file (local skills, project profile, CLAUDE.md), across
+# later. For every changed agent file (local skills, project profile, Kit candidates
+# file, CLAUDE.md), across
 # all local and remote branches, it prints:
 #   - the newest commit
 #   - the version the last harvest saw (diff from that)
 #   - whether the default branch has the change yet
 # It also lists uncommitted edits and stashes, which it reports but doesn't scan.
 #
-# When the profile changed, it also lists its Kit candidates lines that are new or
-# changed (scripts/kit-candidates.sh diff), from every branch with new commits to the
-# profile, each compared with every version the last harvest saw. A line found only on
-# unmerged branches names them; one new ID used by different lines on two branches is
-# a DUP-ID.
+# When the Kit candidates changed, it also lists the lines that are new or changed
+# (scripts/kit-candidates.sh diff), from every branch with new commits to them, each
+# compared with every version the last harvest saw. A line found only on unmerged
+# branches names them; one new ID used by different lines on two branches is a DUP-ID.
+#
+# Candidates live in .claude/kit-candidates.md. They used to be a section of the
+# profile, and a repo that hasn't moved them is still read: both places count as one
+# list (an ID used in both is a DUP-ID), and the source is flagged for as long as its
+# default branch's profile has the section.
 #
 # Deferred ideas: the gitignored .harvest-ideas file holds kit changes that are waiting
 # on something, one block each:
@@ -83,36 +88,44 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/harvest-scan.XXXXXX") || exit 1
 trap 'rm -rf "$work"' EXIT
 : >"$work/current.tsv"   # every source's current candidate lines, for the ideas check
 
-# state_id, default_branch, valid_tips, AGENT_PATHS: shared (scripts/lib/repo.sh).
+# state_id, default_branch, valid_tips, profile_has_candidates, AGENT_PATHS,
+# PROFILE_PATH, CANDIDATES_PATH: shared (scripts/lib/repo.sh).
 # shellcheck source=scripts/lib/repo.sh
 . scripts/lib/repo.sh
 PATHS=("${AGENT_PATHS[@]}")   # from scripts/lib/repo.sh, shared with kit-status.sh
 
 
 
-# show_parsed <rev> <path>: that version's Kit candidates, parsed; nothing if the
-# file doesn't exist there (deleted, renamed, or not yet created).
+# show_parsed <rev>: that revision's Kit candidates, parsed: the candidates file's,
+# then the ones in a profile that still has the old section. Nothing for a file that
+# doesn't exist there (deleted, renamed, or not yet created).
 show_parsed() {
-	git -C "$src" cat-file -e "$1:$2" 2>/dev/null || return 0
-	git -C "$src" show "$1:$2" 2>/dev/null | "$candidates" parse || true
+	if git -C "$src" cat-file -e "$1:$CANDIDATES_PATH" 2>/dev/null; then
+		git -C "$src" show "$1:$CANDIDATES_PATH" 2>/dev/null | "$candidates" parse --file || true
+	fi
+	if git -C "$src" cat-file -e "$1:$PROFILE_PATH" 2>/dev/null; then
+		git -C "$src" show "$1:$PROFILE_PATH" 2>/dev/null | "$candidates" parse || true
+	fi
 }
 
-# candidates_report <profile path>: the Kit candidates lines to read, from every branch
-# with new commits to the profile. Every branch is compared with the union of the
-# versions the last harvest saw (the profile at each saved tip, or on every branch
-# before the --since date), so a line harvested on one branch doesn't come back after
-# a merge, squash, or rebase, and a branch that lacks another's lines can't make them
-# look new. Rows found on several branches are listed once, with the branches named.
+# candidates_report: the Kit candidates lines to read, from every branch with new
+# commits to the candidates file or the profile. Every branch is compared with the
+# union of the versions the last harvest saw (both files at each saved tip, or on every
+# branch before the --since date), so a line harvested on one branch doesn't come back
+# after a merge, squash, or rebase, a branch that lacks another's lines can't make them
+# look new, and a line moved from the profile to the file is the same line. Rows found
+# on several branches are listed once, with the branches named.
 candidates_report() {
-	local f=$1 ref name tip seen_tips=" " b
+	local ref name tip seen_tips=" " b
+	local -a homes=("$CANDIDATES_PATH" "$PROFILE_PATH")
 	: >"$work/rows.tsv"
 	: >"$work/old.tsv"
 	case $base_mode in
-		tips) for b in "${old_tips[@]}"; do show_parsed "$b" "$f" >>"$work/old.tsv"; done ;;
+		tips) for b in "${old_tips[@]}"; do show_parsed "$b" >>"$work/old.tsv"; done ;;
 		until)
 			while IFS= read -r b; do
-				b=$(git -C "$src" log -1 --format=%H "$b" "${base_for[@]}" -- "$f" 2>/dev/null || true)
-				[ -z "$b" ] || show_parsed "$b" "$f" >>"$work/old.tsv"
+				b=$(git -C "$src" log -1 --format=%H "$b" "${base_for[@]}" -- "${homes[@]}" 2>/dev/null || true)
+				[ -z "$b" ] || show_parsed "$b" >>"$work/old.tsv"
 			done < <(git -C "$src" for-each-ref --format='%(refname)' refs/heads refs/remotes | grep -v '^refs/remotes/[^/]*/HEAD$') ;;
 	esac
 	# Full ref names, so a remote's HEAD symref can be told apart and skipped.
@@ -121,10 +134,10 @@ candidates_report() {
 		tip=$(git -C "$src" rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || continue
 		case "$seen_tips" in *" $tip "*) continue ;; esac
 		seen_tips="$seen_tips$tip "
-		# Only branches with new commits to the profile.
-		[ -n "$(git -C "$src" rev-list -1 "$ref" ${range[@]+"${range[@]}"} -- "$f" 2>/dev/null)" ] || continue
+		# Only branches with new commits to either file.
+		[ -n "$(git -C "$src" rev-list -1 "$ref" ${range[@]+"${range[@]}"} -- "${homes[@]}" 2>/dev/null)" ] || continue
 		name=${ref#refs/heads/}; name=${name#refs/remotes/}
-		show_parsed "$tip" "$f" >"$work/new.tsv"
+		show_parsed "$tip" >"$work/new.tsv"
 		"$candidates" diff "$work/old.tsv" "$work/new.tsv" | awk -v r="$name" '{ print $0 "\t" r }' >>"$work/rows.tsv"
 	done < <(git -C "$src" for-each-ref --format='%(refname)' refs/heads refs/remotes | grep -v '^refs/remotes/[^/]*/HEAD$')
 	[ -s "$work/rows.tsv" ] || return 0
@@ -138,7 +151,7 @@ candidates_report() {
 	$1 == "NEW" || $1 == "CHANGED" { if ($2 != "-") { if (($2 in lesson) && lesson[$2] != $6) clash[$2] = 1; lesson[$2] = $6 } }
 	END {
 		for (id in clash) { order[++n] = "DUP\t" id "\t-\t-\t-\tused by different new lines on different branches"; refs[order[n]] = def }
-		printf "      Kit candidates to read (%d):\n", n
+		printf "  Kit candidates to read (%d):\n", n
 		for (i = 1; i <= n; i++) {
 			split(order[i], c, "\t")
 			where = (refs[order[i]] == def || index(" " refs[order[i]] " ", " " def " ")) ? "" : "   [only on: " refs[order[i]] "]"
@@ -217,13 +230,17 @@ while read -r src since _; do
 			echo "  $f$gone"
 			echo "      newest: $newest$merged"
 			echo "      diff from: ${base:-none (new since baseline)}"
-			[ "$f" != .claude/project-profile.md ] || candidates_report "$f"
 		done <<<"$files"
+		# Once, whichever of the two files changed: they hold one list between them.
+		if printf '%s\n' "$files" | grep -xF -e "$CANDIDATES_PATH" -e "$PROFILE_PATH" >/dev/null; then candidates_report; fi
 	fi
-	# The ideas check reads each source's profile on its default branch: settled lines,
-	# not a branch that may still change.
+	# The ideas check reads each source's candidates on its default branch: settled
+	# lines, not a branch that may still change.
 	if [ -n "$default" ]; then
-		show_parsed "$default" .claude/project-profile.md \
+		if profile_has_candidates "$src" "$default"; then
+			echo "  ⚠ Kit candidates are still in the profile on $default: they belong in $CANDIDATES_PATH now (scripts/harvest-cleanup.sh writes the move as a patch)"
+		fi
+		show_parsed "$default" \
 			| awk -F '\t' -v OFS='\t' -v key="$id" -v name="$(basename "$src")" '{ print key, name, $0 }' >>"$work/current.tsv"
 	fi
 

@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: End a work session cleanly. Stop what you started, report the repo's state (uncommitted work, unpushed commits, open PRs, CI), record each lesson from the session in the one place it belongs (project profile, CLAUDE.md, a local skill, personal memory, or the profile's Kit candidates for the shared kit), and write a short handoff for the next session. Use when the user says "wrap up", "let's stop here", "end of session", or "we're done for today", after a PR is opened or merged, and before ending any long session that started servers or learned something the hard way.
+description: End a work session cleanly. Stop what you started, report the repo's state (uncommitted work, unpushed commits, open PRs, CI), record each lesson from the session in the one place it belongs (project profile, CLAUDE.md, a local skill, personal memory, or the repo's Kit candidates file for the shared kit), and write a short handoff for the next session. Use when the user says "wrap up", "let's stop here", "end of session", or "we're done for today", after a PR is opened or merged, and before ending any long session that started servers or learned something the hard way.
 ---
 
 A session isn't finished when the code is. It's finished when the machine is back the
@@ -8,8 +8,10 @@ way you found it, the repo state is clear, and anything learned the hard way is 
 down where the next session will find it.
 
 Read `.claude/project-profile.md` first: **Run** (what to stop), **Branching** (base
-branch), **Plan** (its **Conventions skill** line), and the **Kit candidates** section. If the profile is missing, do the cleanup
-and handoff anyway, and offer to create it with the `project-profile` skill.
+branch), and **Plan** (its **Conventions skill** line). If the profile is missing, do the cleanup
+and handoff anyway, and offer to create it with the `project-profile` skill. Lessons
+for the shared kit go in `.claude/kit-candidates.md`, not the profile: open that file
+only in step 3, and only if there's a candidate to write.
 
 **Don't commit, push, or open PRs during wrap-up unless the user says to.** Wrap-up
 writes notes and reports state. It doesn't ship.
@@ -69,7 +71,7 @@ Record each lesson in **exactly one** place:
 | A rule for anyone working in this repo (convention, decision, guardrail) | `CLAUDE.md`, or the profile's **Conventions skill** if the repo has one |
 | A multi-step procedure only this repo needs | A local skill in `.claude/skills/`, linked from the profile |
 | The user's personal preference or working style, across projects | Your memory system, if one is available. Not the repo |
-| A general lesson that would help any repo (a better workflow step, a trap in a common tool) | The profile's **Kit candidates** section, so the kit's harvest step picks it up |
+| A general lesson that would help any repo (a better workflow step, a trap in a common tool) | `.claude/kit-candidates.md`, so the kit's harvest step picks it up |
 
 How to write each entry:
 
@@ -77,17 +79,22 @@ How to write each entry:
   happened, ideally with the commit or PR. "`reuseExistingServer: false`: a leftover
   preview made an e2e test pass without rebuilding (<commit or PR link>)" beats "be
   careful with servers".
-- **Kit candidates** get an ID, a status, a date, and the kit skill they'd change (or
+- **Kit candidates** go in `.claude/kit-candidates.md`. **Before the first one:** if
+  that file doesn't exist, or the profile still has a `## Kit candidates` section
+  (where they lived before they had their own file), do the `project-profile`
+  skill's **The Kit candidates file** first. It creates the file from its template
+  and moves the old section's lines over, so the numbering carries on.
+  Each one gets an ID, a status, a date, and the kit skill it would change (or
   "new"):
   `- KC-12 [open] 2026-11-28 (kit-testing:playwright-debug): <lesson>. Evidence: <commit/PR>`.
-  The ID is one more than the highest `KC-` in the section (`KC-1` for the first),
-  even if the section still has lines in the older format without IDs; never reuse
-  one. A new line is always `[open]`. Keep the evidence specific here, because the
+  The ID is one more than the highest `KC-` in the file (`KC-1` for the first),
+  even if it still has lines in the older format without IDs; never reuse
+  one. A new line is always `[open]`, and replaces the file's "none yet". Keep the
+  evidence specific here, because the
   harvest step removes project names when it brings the lesson into the kit. The
   other statuses (`covered kit#<PR>`, `deferred`, `declined`) are set from a harvest's
-  report (`project-profile`'s **Apply a harvest report**). If the section's comment
-  still shows the older format (no `KC-` IDs), replace that comment with the one in
-  the `project-profile` skill's `template.md`.
+  report (`project-profile`'s **Apply a harvest report**). The comment at the top of
+  the file defines the format: leave it as it is.
 - **Update an open candidate instead of adding a second one** about the same lesson:
   more evidence makes the line stronger. Don't change a line whose status isn't open;
   if the lesson came back, add a new line that points to the old ID.
@@ -97,7 +104,7 @@ How to write each entry:
   wrong, so the next harvest sees the correction.
 - **No secrets**, tokens, passwords, or real user data, anywhere.
 
-Edits to tracked files (profile, `CLAUDE.md`, skills) are changes like any other. Show
+Edits to tracked files (profile, Kit candidates file, `CLAUDE.md`, skills) are changes like any other. Show
 the user the diff. Commit them only with the user's go-ahead: on the current branch if
 they relate to its work, otherwise on a small `chore/` branch.
 

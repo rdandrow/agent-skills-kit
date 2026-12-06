@@ -15,12 +15,16 @@ fi
 export HARVEST_SOURCES=$T/sources HARVEST_STATE_DIR=$T/state
 mkdir -p "$HARVEST_STATE_DIR"
 template=$KIT/plugins/kit-dev/skills/project-profile/template.md
+cand_template=$KIT/plugins/kit-dev/skills/project-profile/kit-candidates-template.md
+prof=.claude/project-profile.md
+file=.claude/kit-candidates.md
 
-# A profile: the template's sections, minus one line, with an older Kit candidates
-# comment and these candidate lines.
+# A profile from before the candidates had their own file: the template's sections,
+# minus one line, then the old Kit candidates section with its comment and these lines.
 profile() {
-	awk '/^## Kit candidates/ { exit } { print }' "$template" | grep -v '^- \*\*Scoped runs:\*\*'
+	grep -v '^- \*\*Scoped runs:\*\*' "$template"
 	cat <<'EOF'
+
 ## Kit candidates
 
 <!--
@@ -41,10 +45,22 @@ new_repo() { # <name>
 	git init -q --bare "$T/$1.git"
 	git init -q -b main "$T/$1"
 	mkdir -p "$T/$1/.claude"
-	profile >"$T/$1/.claude/project-profile.md"
+	profile >"$T/$1/$prof"
 	git -C "$T/$1" add -A && git -C "$T/$1" commit -qm start
 	git -C "$T/$1" remote add origin "$T/$1.git" && git -C "$T/$1" push -q origin main 2>/dev/null
 	git -C "$T/$1" remote set-head origin main
+}
+# push <name> <message>: commit everything and push main.
+push() { git -C "$T/$1" add -A && git -C "$T/$1" commit -qm "$2" && git -C "$T/$1" push -q origin main 2>/dev/null; }
+# apply_to <name>: the base branch's two files with that source's patch applied, in a
+# scratch copy ($T/apply). Fails if the patch doesn't apply.
+apply_to() {
+	local f
+	rm -rf "$T/apply" && mkdir -p "$T/apply/.claude"
+	for f in "$prof" "$file"; do
+		! git -C "$T/$1" cat-file -e "origin/main:$f" 2>/dev/null || git -C "$T/$1" show "origin/main:$f" >"$T/apply/$f"
+	done
+	(cd "$T/apply" && git apply "$HARVEST_STATE_DIR/$(state_id "$T/$1").patch")
 }
 new_repo alpha
 printf '%s\n' "$T/alpha" >"$HARVEST_SOURCES"
@@ -53,23 +69,32 @@ id=$(state_id "$T/alpha")
 decisions=$HARVEST_STATE_DIR/$id.decisions
 patch=$HARVEST_STATE_DIR/$id.patch
 decide() { printf '%s\n' "# decisions" "$@" | tr '|' '\t' >"$decisions"; }
-# applied: the base profile with the patch applied, in a scratch copy.
-applied() {
-	rm -rf "$T/apply" && mkdir -p "$T/apply/.claude"
-	git -C "$T/alpha" show origin/main:.claude/project-profile.md >"$T/apply/.claude/project-profile.md"
-	(cd "$T/apply" && git apply "$patch") && cat "$T/apply/.claude/project-profile.md"
-}
+# applied: alpha's candidates file after the patch; applied_profile: its profile.
+applied() { apply_to alpha && cat "$T/apply/$file"; }
+applied_profile() { apply_to alpha && cat "$T/apply/$prof"; }
 
-# --- the main run ---------------------------------------------------------------------------
+# --- the main run: decisions, and the move out of the profile ---------------------------------
 decide "2026-11-21|covered kit#30|autodiscovery|" \
 	"2026-11-22|deferred|authorization matrix|" \
 	"2026-11-23|declined|framework-only|" \
 	"KC-2|covered kit#30|an ID'd line|Shrunk by its summary."
 head_before=$(git -C "$T/alpha" rev-parse HEAD)
 t  "a run with decisions writes a patch"            0 "patch: $HARVEST_STATE_DIR/.*\\.patch" "$clean"
-t  "…which applies to the base branch"              0 '^## Kit candidates$' applied
+t  "…which applies to the base branch"              0 '^# Kit candidates$' applied
 base_line() { head -1 "$patch"; }
 t  "…and names the commit it was made against"      0 "^# base: $(git -C "$T/alpha" rev-parse origin/main) \\(origin/main\\), [0-9]{4}-[0-9]{2}-[0-9]{2}$" base_line
+t  "the profile's section moves to a new candidates file" 0 'Kit candidates: 7 line\(s\) moved from the profile to \.claude/kit-candidates\.md' "$clean"
+new_file_header() { grep '^diff --git .*kit-candidates' "$patch"; }
+t  "…named by its repo path on both sides of the patch header" 0 '^diff --git a/\.claude/kit-candidates\.md b/\.claude/kit-candidates\.md$' new_file_header
+t  "…created from the template"                     0 'kit-candidates\.md: created from the template' "$clean"
+t  "…with the template's format comment"            0 'KC-<n> \[<status>\]' applied
+tn "…and not the profile's older one"               0 'Format: - YYYY-MM-DD' applied
+tn "…nor the template's 'none yet'"                 0 '^none yet$'        applied
+tn "the profile loses the section"                  0 'Kit candidates'    applied_profile
+tn "…its lines"                                     0 'KC-|2026-11-2|an undated line' applied_profile
+tn "…and its comment"                               0 'Format: - YYYY-MM-DD' applied_profile
+profile_end() { applied_profile | tail -1; }
+t  "…and ends on its last line, with one newline"   0 '^- \*\*Tooling traps:\*\*' profile_end
 t  "a covered line shrinks to its summary"          0 '^- KC-2 \[covered kit#30\] 2026-11-20 \(kit-dev:run-locally\): Shrunk by its summary\.$' applied
 t  "…or to its first sentence, marks and all"       0 '^- KC-4 \[covered kit#30\] 2026-11-21 \(kit-ci:lighthouse-ci\): \*\*Autodiscovery stops at 5 pages\.\*\*$' applied
 t  "a deferred line keeps its evidence, on one line" 0 '^- KC-5 \[deferred\] 2026-11-22 \(new\): an authorization matrix skill, wrapped onto a second line\. Evidence: PR #3\.$' applied
@@ -78,12 +103,12 @@ t  "a declined line keeps its evidence"             0 '^- KC-6 \[declined\] 2026
 t  "an undecided older line gets the next ID, open" 0 '^- KC-7 \[open\] 2026-11-24 \(kit-testing:playwright-e2e\): left open\. Evidence: PR #5\.$' applied
 t  "a duplicate ID: the later-dated line is renumbered" 0 '^- KC-3 \[open\] 2026-11-25 \(kit-ci:watch-pr-ci\): the same ID from another branch\.$' applied
 t  "…and the run says so"                           0 'KC-2 was used twice: the 2026-11-25 line becomes KC-3' "$clean"
-t  "a malformed line is left as it is"              0 '^- an undated line$' applied
+t  "a malformed line moves as it is"                0 '^- an undated line$' applied
 t  "…reported"                                      0 '1 malformed line\(s\) in Kit candidates left' "$clean"
-t  "the older comment becomes the template's"       0 'KC-<n> \[<status>\]' applied
-tn "…and the old one is gone"                       0 'Format: - YYYY-MM-DD' applied
-t  "a template line the profile lacks is added, TODO" 0 '^- \*\*Scoped runs:\*\* <!-- TODO:' applied
-tn "…no other template line is added twice"         0 'Baseline \(all gates\):.*TODO' applied
+moved_order() { applied | grep -E '^- (KC-[0-9]+|an undated)' | sed -E 's/^- (KC-[0-9]+|an undated).*/\1/' | tr '\n' ' '; }
+t  "the lines keep the order they had in the profile" 0 '^KC-2 KC-4 KC-5 KC-6 KC-7 KC-3 an undated $' moved_order
+t  "a template line the profile lacks is added, TODO" 0 '^- \*\*Scoped runs:\*\* <!-- TODO:' applied_profile
+tn "…no other template line is added twice"         0 'Baseline \(all gates\):.*TODO' applied_profile
 untouched() { [ "$(git -C "$T/alpha" rev-parse HEAD)" = "$head_before" ] && [ -z "$(git -C "$T/alpha" status --short)" ] && echo untouched; }
 t  "the source repo itself is never changed"        0 '^untouched$'        untouched
 
@@ -113,42 +138,56 @@ t  "two decisions for one line: the second is refused" 1 'that line already has 
 # --- branches, sections, and nothing to do -----------------------------------------------------------
 decide "2026-11-21|deferred|autodiscovery|"
 git -C "$T/alpha" switch -q -c feature
-printf -- '- 2026-11-30 (new): only on a feature branch. Evidence: PR #9.\n' >>"$T/alpha/.claude/project-profile.md"
+printf -- '- 2026-11-30 (new): only on a feature branch. Evidence: PR #9.\n' >>"$T/alpha/$prof"
 git -C "$T/alpha" commit -qam "feature line"
 on_base() { "$clean" >/dev/null; applied; }
 tn "the patch is made against the default branch, not the checkout" 0 'only on a feature branch' on_base
 git -C "$T/alpha" switch -q main
-# A profile missing a whole template section, and with no comment under Kit candidates.
-awk '/^## Browser/ { skip = 1; next } /^## / { skip = 0 } !skip' "$T/alpha/.claude/project-profile.md" \
-	| awk '/^<!--$/ && seen_kc { c = 1 } c && /^-->$/ { c = 0; next } c { next } /^## Kit candidates/ { seen_kc = 1 } { print }' >"$T/p.md"
-cp "$T/p.md" "$T/alpha/.claude/project-profile.md"
-git -C "$T/alpha" commit -qam "no Browser section, no comment" && git -C "$T/alpha" push -q origin main 2>/dev/null
+# A profile missing a whole template section.
+awk '/^## Browser/ { skip = 1; next } /^## / { skip = 0 } !skip' "$T/alpha/$prof" >"$T/p.md"
+cp "$T/p.md" "$T/alpha/$prof"
+push alpha "no Browser section"
 t  "a missing section is added, with its lines"     0 'template: added section Browser \([0-9]+ line\(s\), TODO\)' "$clean"
-t  "…before the next section the profile has"       0 '^## Browser$' applied
-section_order() { applied | grep -n '^## \(Browser\|CI\)$' | tr '\n' ' '; }
+t  "…before the next section the profile has"       0 '^## Browser$' applied_profile
+section_order() { applied_profile | grep -n '^## \(Browser\|CI\)$' | tr '\n' ' '; }
 t  "…in the template's order"                       0 '^[0-9]+:## Browser [0-9]+:## CI $' section_order
-t  "a missing comment is added"                     0 'Kit candidates: added the format comment' "$clean"
 # Once everything is applied, there's nothing to do.
-"$clean" >/dev/null && applied >"$T/final.md"
-cp "$T/final.md" "$T/alpha/.claude/project-profile.md"
-git -C "$T/alpha" commit -qam "applied" && git -C "$T/alpha" push -q origin main 2>/dev/null
+"$clean" >/dev/null && apply_to alpha
+cp "$T/apply/$prof" "$T/alpha/$prof"; cp "$T/apply/$file" "$T/alpha/$file"
+push alpha "applied"
 # The same decisions as before, by date: each is found as already applied.
 decide "2026-11-21|deferred|autodiscovery|"
 t  "an applied report has nothing left to change"   0 'nothing to change'  "$clean"
 t  "…its decisions are found as already applied"    0 "decision line 2 \\(2026-11-21 'autodiscovery'\\): already applied \\(KC-4 \\[deferred\\]\\)" "$clean"
 no_patch() { "$clean" >/dev/null; [ -e "$patch" ] && echo there || echo "no patch"; }
 t  "…and leaves no patch behind"                    0 '^no patch$'         no_patch
+# A repo that has moved: a decision changes the file, and the profile isn't in the patch.
+decide "KC-7|declined|left open|"
+t  "a moved repo: a decision is applied in the candidates file" 0 'KC-7 → KC-7 \[declined\]' "$clean"
+t  "…in place"                                      0 '^- KC-7 \[declined\] 2026-11-24 \(kit-testing:playwright-e2e\): left open\. Evidence: PR #5\.$' applied
+patch_files() { "$clean" >/dev/null; grep -c '^diff --git' "$patch"; grep '^diff --git' "$patch"; }
+t  "…and the patch touches that file only"          0 '^1$'                patch_files
+tn "…not the profile"                               0 'project-profile'    patch_files
+rm -f "$decisions"
+t  "a moved repo with no decisions is left alone"   0 'No decisions files in .*, and no source with Kit candidates still in its profile' "$clean"
+tn "…with no section for it in the output"          0 '#### alpha'         "$clean"
 
 # --- review cases ---------------------------------------------------------------------------------
 new_repo beta
 printf '%s\n' "$T/beta/" >"$HARVEST_SOURCES"   # written with a trailing slash
 bid=$(state_id "$T/beta/")
 bdec=$HARVEST_STATE_DIR/$bid.decisions bpatch=$HARVEST_STATE_DIR/$bid.patch
-bapplied() {
+# The patch is found by the id of the path as written, trailing slash and all.
+bapply() {
 	rm -rf "$T/bapply" && mkdir -p "$T/bapply/.claude"
-	git -C "$T/beta" show origin/main:.claude/project-profile.md >"$T/bapply/.claude/project-profile.md"
-	(cd "$T/bapply" && git apply "$bpatch") && cat "$T/bapply/.claude/project-profile.md"
+	local f
+	for f in "$prof" "$file"; do
+		! git -C "$T/beta" cat-file -e "origin/main:$f" 2>/dev/null || git -C "$T/beta" show "origin/main:$f" >"$T/bapply/$f"
+	done
+	(cd "$T/bapply" && git apply "$bpatch")
 }
+bapplied() { bapply && cat "$T/bapply/$file"; }
+bprofile() { bapply && cat "$T/bapply/$prof"; }
 printf '2026-11-21\tdeferred\tautodiscovery\t\n' >"$bdec"
 t  "a source written with a trailing slash still finds its decisions" 0 'patch:' "$clean"
 # The user's git config mustn't change the patch's paths.
@@ -165,40 +204,131 @@ mv "$T/beta/.git.off" "$T/beta/.git"
 # A profile without Browser or CI, whose Test section ends in a label with sub-bullets,
 # with a malformed KC-9, a covered lesson with an abbreviation and no summary, and one
 # with no full stop at all.
-awk '/^## (Browser|CI)/ { skip = 1; next } /^## / { skip = 0 } !skip' "$T/beta/.claude/project-profile.md" \
+awk '/^## (Browser|CI)/ { skip = 1; next } /^## / { skip = 0 } !skip' "$T/beta/$prof" \
 	| awk '{ print } /^- \*\*Test locations:\*\*/ { print "  - unit: next to the source"; print "  - e2e: tests/e2e" }' \
 	| grep -v '^- \*\*Mutation testing:\*\*' >"$T/p.md"
 printf -- '- KC-9 [wip] 2026-11-26 (x): an unknown status.\n- 2026-11-27 (new): Use a scoped run, e.g. a filter, before pushing. Evidence: PR #7.\n- 2026-11-28 (new): no full stop here; Evidence: PR #8\n' >>"$T/p.md"
-cp "$T/p.md" "$T/beta/.claude/project-profile.md"
-git -C "$T/beta" commit -qam "drift" && git -C "$T/beta" push -q origin main 2>/dev/null
+cp "$T/p.md" "$T/beta/$prof"
+push beta "drift"
 printf '2026-11-27\tcovered kit#30\tscoped run\t\n2026-11-28\tcovered kit#30\tno full stop\t\n' >"$bdec"
 "$clean" >/dev/null 2>&1
-order() { bapplied | grep -n '^## \(Browser\|CI\|Dependencies\)$' | cut -d: -f2 | tr '\n' ' '; }
+order() { bprofile | grep -n '^## \(Browser\|CI\|Dependencies\)$' | cut -d: -f2 | tr '\n' ' '; }
 t  "two missing sections keep the template's order" 0 '^## Browser ## CI ## Dependencies $' order
-subs() { bapplied | grep -A3 '^- \*\*Test locations:\*\*' | tr '\n' '|'; }
+subs() { bprofile | grep -A3 '^- \*\*Test locations:\*\*' | tr '\n' '|'; }
 t  "a missing label goes after a label's sub-bullets" 0 '^- \*\*Test locations:\*\*[^|]*\|  - unit: next to the source\|  - e2e: tests/e2e\|- \*\*[A-Za-z ]+:\*\* <!-- TODO' subs
 t  "an abbreviation doesn't end the summary"        0 '^- KC-[0-9]+ \[covered kit#30\] 2026-11-27 \(new\): Use a scoped run, e\.g\. a filter, before pushing\.$' bapplied
 t  "no full stop: the summary still drops Evidence" 0 '^- KC-[0-9]+ \[covered kit#30\] 2026-11-28 \(new\): no full stop here$' bapplied
 t  "a malformed line's KC-9 isn't handed out again" 0 '^- KC-10 ' bapplied
 tn "…so no line becomes KC-9"                       0 '^- KC-9 \[open\]'  bapplied
-# A profile with no Kit candidates section at all gets it, with its comment.
-awk '/^## Kit candidates/ { exit } { print }' "$T/beta/.claude/project-profile.md" >"$T/p.md"
-cp "$T/p.md" "$T/beta/.claude/project-profile.md"
-git -C "$T/beta" commit -qam "no candidates section" && git -C "$T/beta" push -q origin main 2>/dev/null
+# A profile with no Kit candidates section, in a repo with no candidates file: neither
+# is added.
+awk '/^## Kit candidates/ { exit } { print }' "$T/beta/$prof" >"$T/p.md"
+cp "$T/p.md" "$T/beta/$prof"
+push beta "no candidates section"
 printf 'KC-1\tdeferred\tnothing here\t\n' >"$bdec"
 "$clean" >/dev/null 2>&1
-kc_section() { bapplied | sed -n '/^## Kit candidates/,$p' | tr '\n' '|'; }
-t  "a missing Kit candidates section comes with its comment and 'none yet'" 0 '^## Kit candidates\|\|<!--.*KC-<n>.*-->\|\|none yet' kc_section
+tn "no section and no file: the profile doesn't get the section back" 0 'Kit candidates' bprofile
+no_file() { bapply; [ -e "$T/bapply/$file" ] && echo "a file" || echo "no file"; }
+t  "…and no empty candidates file is made"          0 '^no file$'          no_file
+
+# --- the move: a file and a section together, sections in odd places, no decisions ------------------
+# gamma has both: a candidates file with an out-of-date comment, and a profile section
+# added on another branch, which reuses KC-2 and has an older line and an indented one.
+new_repo gamma
+printf '%s\n' "$T/gamma" >"$HARVEST_SOURCES"
+gid=$(state_id "$T/gamma")
+gdec=$HARVEST_STATE_DIR/$gid.decisions gpatch=$HARVEST_STATE_DIR/$gid.patch
+gapply() {
+	rm -rf "$T/gapply" && mkdir -p "$T/gapply/.claude"
+	local f
+	for f in "$prof" "$file"; do
+		! git -C "$T/gamma" cat-file -e "origin/main:$f" 2>/dev/null || git -C "$T/gamma" show "origin/main:$f" >"$T/gapply/$f"
+	done
+	(cd "$T/gapply" && git apply "$gpatch")
+}
+gapplied() { gapply && cat "$T/gapply/$file"; }
+gprofile() { gapply && cat "$T/gapply/$prof"; }
+both() { # <the profile section's lines...>: the file below, plus a profile with that section
+	cat >"$T/gamma/$file" <<'EOF'
+# Kit candidates
+
+<!--
+An earlier wording of the format comment.
+  - KC-<n> [<status>] YYYY-MM-DD (<target>): <lesson>
+-->
+
+- KC-1 [covered kit#30] 2026-11-01 (kit-dev:work-step): in the file already.
+- KC-2 [open] 2026-11-10 (kit-dev:wrap-up): the file's own second line. Evidence: PR #2.
+EOF
+	{ cat "$template"; printf '\n## Kit candidates\n\n'; printf '%s\n' "$@"; } >"$T/gamma/$prof"
+	push gamma "both"
+}
+both '- KC-2 [open] 2026-11-12 (kit-ci:watch-pr-ci): the section reused the number. Evidence: PR #3.' \
+	'- 2026-11-05 (new): an older line still in the profile.' \
+	'' '  an indented stray line'
+t  "a source with no decisions file still gets the move" 0 'no decisions file: only the move out of the profile' "$clean"
+t  "an ID used in the file and in the section is renumbered in the section" 0 'KC-2 was used twice \(in the profile and in the candidates file\): the 2026-11-12 line becomes KC-3' "$clean"
+t  "…the file's line keeps it"                      0 '^- KC-2 \[open\] 2026-11-10 \(kit-dev:wrap-up\): the file.s own second line' gapplied
+t  "…the section's gets the next free number"       0 '^- KC-3 \[open\] 2026-11-12 \(kit-ci:watch-pr-ci\): the section reused the number' gapplied
+t  "an older line from the section continues the numbering" 0 '^- KC-4 \[open\] 2026-11-05 \(new\): an older line still in the profile\.$' gapplied
+t  "an indented stray line moves without its indent" 0 '^an indented stray line$' gapplied
+gorder() { gapplied | grep -E '^(- KC-[0-9]+|an indented)' | sed -E 's/^(- KC-[0-9]+|an indented).*/\1/' | tr '\n' ' '; }
+t  "the section's lines go after the file's"        0 '^- KC-1 - KC-2 - KC-3 - KC-4 an indented $' gorder
+t  "a comment that differs from the template's is replaced" 0 'kit-candidates\.md: replaced the format comment with the template.s' "$clean"
+tn "…the earlier wording is gone"                   0 'An earlier wording' gapplied
+t  "…the template's is there"                       0 'Never delete a line' gapplied
+tn "the profile loses its section here too"         0 'Kit candidates'     gprofile
+# The same ID on the same date: the file's line keeps it.
+both '- KC-2 [open] 2026-11-10 (kit-ci:watch-pr-ci): same number, same day.'
+"$clean" >/dev/null 2>&1
+t  "on the same date, the file's line keeps the ID" 0 '^- KC-2 \[open\] 2026-11-10 \(kit-dev:wrap-up\)' gapplied
+t  "…and the section's is renumbered"               0 '^- KC-3 \[open\] 2026-11-10 \(kit-ci:watch-pr-ci\): same number, same day\.$' gapplied
+# A decision can name a line in either place.
+both '- KC-5 [open] 2026-11-12 (new): decided while still in the profile. Evidence: PR #4.'
+printf 'KC-5\tdeclined\tstill in the profile\t\nKC-2\tdeferred\town second line\t\n' >"$gdec"
+"$clean" >/dev/null 2>&1
+t  "a decision on a line still in the profile moves with it" 0 '^- KC-5 \[declined\] 2026-11-12 \(new\): decided while still in the profile\. Evidence: PR #4\.$' gapplied
+t  "…and one on a line in the file is applied there" 0 '^- KC-2 \[deferred\] 2026-11-10 \(kit-dev:wrap-up\)' gapplied
+rm -f "$gdec"
+# A file with no comment gets the template's, after its title.
+printf '# Kit candidates\n\n- KC-1 [open] 2026-11-01 (new): a file with no comment.\n' >"$T/gamma/$file"
+cp "$template" "$T/gamma/$prof"
+push gamma "no comment"
+printf 'KC-1\tdeferred\tno comment\t\n' >"$gdec"
+t  "a candidates file with no comment gets the template's" 0 'kit-candidates\.md: added the format comment' "$clean"
+head3() { gapplied | head -3 | tr '\n' '|'; }
+t  "…after its title"                               0 '^# Kit candidates\|\|<!--\|$' head3
+rm -f "$gdec"
+# A section with nothing in it, in a repo with no file: the section goes, no file is made.
+git -C "$T/gamma" rm -q "$file"
+{ cat "$template"; printf '\n## Kit candidates\n\n<!--\nThe old comment.\n-->\n\nnone yet\n'; } >"$T/gamma/$prof"
+push gamma "an empty section"
+t  "an empty section is just removed"               0 "Kit candidates: the profile.s section had no lines; removed" "$clean"
+tn "…from the profile"                              0 'Kit candidates|none yet|The old comment' gprofile
+gno_file() { gapply; [ -e "$T/gapply/$file" ] && echo "a file" || echo "no file"; }
+t  "…and no candidates file is made for it"         0 '^no file$'          gno_file
+same_as_template() { gapply; cmp "$T/gapply/$prof" "$template" && echo same; }
+t  "…leaving exactly the template"                  0 '^same$'             same_as_template
+# A section that isn't the last one: only it goes, and what follows stays.
+{ awk '/^## Dependencies/ { print "## Kit candidates"; print ""; print "- KC-1 [open] 2026-11-01 (new): in the middle."; print "" } { print }' "$template"; } >"$T/gamma/$prof"
+push gamma "a section in the middle"
+"$clean" >/dev/null 2>&1
+t  "a section in the middle: the section after it stays" 0 '^## Dependencies$' gprofile
+t  "…the profile is the template again"             0 '^same$'             same_as_template
+t  "…and its line is in the new file"               0 '^- KC-1 \[open\] 2026-11-01 \(new\): in the middle\.$' gapplied
 printf '%s\n' "$T/alpha" >"$HARVEST_SOURCES"
 
 # --- setup ----------------------------------------------------------------------------------------
 rm -f "$decisions"
-t  "no decisions files: says to run a harvest first" 0 'No decisions files in' "$clean"
+t  "no decisions files, nothing to move: says to run a harvest first" 0 'No decisions files in' "$clean"
 printf '%s\n' "$T/not-a-repo" >"$T/sources2"; mkdir -p "$T/not-a-repo"
 printf 'KC-1\tdeferred\t\t\n' >"$HARVEST_STATE_DIR/$(state_id "$T/not-a-repo").decisions"
 not_repo() { HARVEST_SOURCES=$T/sources2 "$clean"; }
 t  "a source that isn't a git repo"                 1 'not a git repo'     not_repo
+rm -f "$HARVEST_STATE_DIR/$(state_id "$T/not-a-repo").decisions"
+t  "…is nothing to report when it has no decisions" 0 'No decisions files in' not_repo
 t  "--pr needs a number"                            2 'usage'              "$clean" --pr x
 t  "an unknown argument"                            2 'usage'              "$clean" --nope
+[ -f "$cand_template" ] || echo "  ✘ no candidates template at $cand_template"
 
 done_testing

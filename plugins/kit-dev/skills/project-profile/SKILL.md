@@ -43,11 +43,11 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 - Change only the lines that are now wrong or missing; keep the headings.
 - After a kit release, or when kit skills are missing, run **Check installs** (below).
 - Compare the profile's headings with `template.md`. If the template gained a heading
-  or line since this profile was written (for example **Kit candidates**), add it.
-  Also compare the comment under **Kit candidates**: it defines the line format, so
-  replace an older one with the template's.
+  or line since this profile was written, add it. If the profile has a
+  `## Kit candidates` section, the template no longer does: move it out (**The Kit
+  candidates file**, below).
 - Lessons from the end of a session go in through the `wrap-up` skill, which decides
-  whether each belongs here, in `CLAUDE.md`, or in **Kit candidates**.
+  whether each belongs here, in `CLAUDE.md`, or in the Kit candidates file.
 - When a kit skill hits a quirk that cost time (a hang, a port clash, a flaky
   command), add one line under that section's **Quirks** / **Tool quirks** / **CI quirks** so the next
   session doesn't rediscover it.
@@ -71,6 +71,31 @@ installed for this project fails silently.
 3. Rerun the check until it exits 0, then tell the user to `/reload-plugins` in open
    sessions.
 
+## The Kit candidates file
+
+General lessons for the shared kit live in `.claude/kit-candidates.md`, one line each,
+in the format its opening comment defines. They aren't in the profile, so the skills
+that read the profile at every start don't read the whole list too. Only `wrap-up`
+(and a skill that points to it) writes there, and only the kit's harvest and **Apply
+a harvest report** change a line's status.
+
+- **No file yet:** copy `kit-candidates-template.md` (next to this file) to
+  `.claude/kit-candidates.md`. Do this when the first candidate is written, not
+  before: an empty file helps no one.
+- **The profile still has a `## Kit candidates` section** (profiles written before the
+  file existed do). Move it, once, with the user's go-ahead like any profile change:
+  1. Create the file from the template if there is none.
+  2. Copy every line under the section, except its comment and a "none yet", to the
+     end of the file, in order, as written (the file's own "none yet" goes when the
+     first line arrives).
+  3. If a line being moved has an ID the file already uses, give the later-dated of
+     the two the next free number (one more than the highest `KC-` in the file and
+     the section together), and tell the user.
+  4. Delete the section from the profile: its heading, its comment, and its lines.
+
+  A patch from the kit (**Apply a harvest report**) does the same move: if one is
+  on its way, apply it instead of moving by hand.
+
 ## Apply a harvest report
 
 After a kit harvest PR merges, the user may bring its report: a status for each Kit
@@ -78,16 +103,20 @@ candidates line it decided (`covered kit#<PR>`, `deferred`, or `declined`), list
 lines in the older format by date and first words. Apply it only with the user's
 go-ahead, on a branch.
 
-**If it comes as a patch the kit made for this profile:** its first line names the
-commit it was made against. If the default branch has moved past that commit, a line
-added since could get the same ID as one the patch assigns: ask for a fresh patch
-instead. Otherwise check it applies (`git apply --check <patch>`), apply it, read the
-diff, and fill in the `TODO` lines it added (template lines this profile lacked).
+**If it comes as a patch the kit made for this repo:** it changes
+`.claude/kit-candidates.md` (creating it if needed), and the profile too when that
+still has a `## Kit candidates` section to move out or lacks template lines. Its
+first line names the commit it was made against. If the default branch has moved
+past that commit, a line added since could get the same ID as one the patch assigns:
+ask for a fresh patch instead. Otherwise check it applies
+(`git apply --check <patch>`), apply it, read the diff, and fill in the `TODO` lines
+it added (template lines this profile lacked).
 
-**By hand,** in this order (the same one the kit's patch uses):
+**By hand,** in this order (the same one the kit's patch uses). If the profile still
+has a `## Kit candidates` section, move it first (**The Kit candidates file**):
 
 1. If two lines share an ID (two branches added one at once), give the later-dated one
-   the next free number (one more than the highest `KC-` in the section now), and tell
+   the next free number (one more than the highest `KC-` in the file now), and tell
    the user.
 2. Give every older-format line an ID the same way, in the order the lines appear: the
    decided ones get their status, the rest `[open]`.
@@ -95,11 +124,11 @@ diff, and fill in the `TODO` lines it added (template lines this profile lacked)
    `- KC-<n> [covered kit#<PR>] YYYY-MM-DD (<target>): <one-line summary>`, dropping
    the Evidence part; keep a deferred or declined line whole, since its evidence still
    matters. Never delete a line: its ID would be reused.
-4. Replace the section's comment with the template's if it's the older one, or add it
-   if there's none.
+4. Replace the file's opening comment with the one in `kit-candidates-template.md` if
+   the two differ, or add it if there's none.
 
 ## Keep it short
 
 The profile is read at the start of most kit skills. Aim for under ~150 lines.
 Long procedures (database setup, credential rotation) belong in a local skill or doc
-the profile links to.
+the profile links to. Kit candidates have their own file for the same reason.

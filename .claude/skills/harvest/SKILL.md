@@ -1,6 +1,6 @@
 ---
 name: harvest
-description: Pull general lessons from the repos that use the kit back into the kit's shared skills. Scan each source repo's local skills, project profile (including Kit candidates), and CLAUDE.md across all branches since the last harvest, sort each change into kit material vs. project-only, write the kit changes without project names, and open a PR. Use when asked to "harvest", "sync from the repos", "check what changed in the project skills", or "update the kit from the source repos", and before merging a plugin version bump (CI tags releases automatically after merge).
+description: Pull general lessons from the repos that use the kit back into the kit's shared skills. Scan each source repo's local skills, project profile, Kit candidates file, and CLAUDE.md across all branches since the last harvest, sort each change into kit material vs. project-only, write the kit changes without project names, and open a PR. Use when asked to "harvest", "sync from the repos", "check what changed in the project skills", or "update the kit from the source repos", and before merging a plugin version bump (CI tags releases automatically after merge).
 ---
 
 The kit stays useful only while it keeps learning from the repos that use it. This
@@ -45,19 +45,23 @@ scripts/harvest-scan.sh --since <date>     # or a fixed window, ignoring saved s
 ```
 
 For every source, the scan lists each changed agent file (local skills, profile,
-`CLAUDE.md`) across all local and remote branches. For each file it shows the newest
+Kit candidates file, `CLAUDE.md`) across all local and remote branches. For each file it shows the newest
 commit and the version the last harvest saw (**diff from**). It flags changes not yet
 on the default branch, and it lists uncommitted edits and stashes, which it doesn't
 scan.
 
-When a profile changed, the scan also lists its **Kit candidates to read**
-(`scripts/kit-candidates.sh`), from every branch with new commits to it, each compared
-with every version the last harvest saw: `NEW` lines, `CHANGED` open lines (and
+When a repo's candidates changed, the scan also lists its **Kit candidates to read**
+(`scripts/kit-candidates.sh`), from every branch with new commits to them, each compared
+with every version the last harvest saw. Candidates live in `.claude/kit-candidates.md`.
+They used to be a section of the profile, and the scan still reads one that's there:
+the two count as one list, and the source is flagged ("still in the profile") until
+its default branch has moved them (the cleanup's patch does it, section 6). The list shows `NEW` lines, `CHANGED` open lines (and
 deferred lines with new evidence), `DUP-ID` (an ID used twice, in one version, reused
 for a different line, or new on two branches), and `MALFORMED` lines, marked `[only on: <branch>]` when they aren't on the
 default branch. A harvest's report being applied (a covered line shortened, a status
-set, an older line given its ID) isn't listed. The list is a starting point,
-not the whole input: lessons also arrive in other profile sections and local skills,
+set, an older line given its ID, a line moved from the profile to the file) isn't
+listed. The list is a starting point,
+not the whole input: lessons also arrive in profile sections and local skills,
 which only the file diff shows.
 
 Last, it prints the **deferred ideas** from `.harvest-ideas` that are due for review
@@ -93,11 +97,12 @@ to see every new commit.
 Check the uncommitted edits and stashes the scan listed with the user before treating
 them as lessons. They aren't settled yet.
 
-Also read each profile's **Kit candidates** section. Those entries are lessons that
+Also read each repo's Kit candidates: `.claude/kit-candidates.md`, and the profile's
+`## Kit candidates` section where a repo still has one. Those entries are lessons that
 someone already flagged as general. Each line is
 `- KC-<n> [<status>] <date> (<target>): <lesson>. Evidence: …`
-(the format is in the comment under that heading in
-`plugins/kit-dev/skills/project-profile/template.md`):
+(the format is in the comment at the top of
+`plugins/kit-dev/skills/project-profile/kit-candidates-template.md`):
 
 - `[open]` lines are this harvest's to sort, along with lines in the older format
   that have no ID. An older-format line may already have been decided by an earlier
@@ -116,7 +121,8 @@ someone already flagged as general. Each line is
 - **Read every source's `[deferred]` lines before sorting any source's open ones.** A
   deferred idea from one repo plus a matching open line from another is stronger
   evidence for the same change: record both repos in its `.harvest-ideas` block.
-- Two lines with the same ID mean two branches added one at once: tell the user. The
+- Two lines with the same ID mean two branches added one at once, or one was added
+  to the file while another sat in the profile's old section: tell the user. The
   cleanup (section 6) gives the later-dated one the next free number in its patch. To
   decide one of the pair, key the decision by that ID plus words only it has.
 
@@ -213,8 +219,11 @@ scripts/check.sh
   harvest.
 - **Once the PR merges**, run `scripts/harvest-cleanup.sh` (with `--pr <n>` if needed).
   It writes a patch per source repo to `.harvest-state/` that applies those
-  decisions, gives older lines IDs, and adds the template lines the profile lacks,
-  checked against that repo's default branch. It never changes the repo's files (it
+  decisions in the repo's `.claude/kit-candidates.md`, gives older lines IDs, moves
+  any candidates still in the profile into that file (creating it from
+  `kit-candidates-template.md` if needed), and adds the template lines the profile
+  lacks, checked against that repo's default branch. A source with no decisions
+  still gets a patch if its profile has the old section: the move needs no harvest. It never changes the repo's files (it
   fetches, as the scan does). The patch's first line names the commit it was made
   against: if the repo's default branch has moved on by the time it's applied, run
   the cleanup again for a fresh one. Give the user each patch's path: they apply it there, on a branch (`git -C <repo> apply
