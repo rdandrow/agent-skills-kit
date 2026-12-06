@@ -302,4 +302,4 @@ apply from the first harvest after 1.2.
 | Date | Step | PR | Notes |
 |---|---|---|---|
 | 2026-12-05 | 0.1 to 0.4 | kit#44 | No kit code changed. Results are under each step. Added from them: finding 9, steps 1.5 (D7), 1.6, and 2.3, G4's default, G6's suite location |
-| 2026-12-05 | 1.1 Scope | (PR number in a follow-up commit) | CLAUDE.md gets **What belongs in the kit**: workflows and guidance, three conditions, what's out, and a pointer to the gate until 1.2 |
+| 2026-12-05 | 1.1 Scope | kit#45 | CLAUDE.md gets **What belongs in the kit**: workflows and guidance, two conditions, a section before a skill, and no promotion until the gate is built |
