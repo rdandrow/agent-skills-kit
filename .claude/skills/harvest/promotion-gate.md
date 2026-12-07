@@ -14,7 +14,7 @@ without a named condition and a date.
 |---|---|---|
 | **Taken** | It fits an existing skill as a section, or it passed the gate below and its skill is written | `covered kit#<PR>` |
 | **Declined** | It fails a gate step, or it's out of scope. Say which, in one line | `declined` |
-| **Proposed** | A new-skill candidate passed G1 to G4, and the user hasn't decided yet or the rest of the gate can't run yet (below) | `deferred` (waiting on that) |
+| **Proposed** | A new-skill candidate passed G1 to G4, and the user hasn't decided yet | `deferred` (waiting on that) |
 | **Deferred** | Something specific has to happen first: a prototype, usage data, a tool release | `deferred` (waiting on that) |
 
 "Proposed" exists only inside a harvest. In the repo's file the line is `deferred`
@@ -77,11 +77,9 @@ are evidence you gather and put to the user as a proposal (section
   only they can run it): ask for it when the question is whether descriptions are
   being dropped, not for every skill.
 
-**Not built yet** (`docs/plans/skill-promotion.md`): the scan that flags a replaced
-local skill until it's gone (step 2.2).
-Until it lands, stop at the proposal, **even when the user says yes**: record it as
-**proposed**, waiting on that step, and don't write the skill. CLAUDE.md says
-the same.
+Every step can run now. G7 is followed up by the scan: it flags the local skill a
+covered candidate line names, and any local skill with the name of a kit skill the
+repo loads, until the repo deletes it.
 
 A second repo showing the same need is extra evidence for G1 and G3. It isn't
 required.
@@ -100,13 +98,11 @@ One proposal at a time, in chat (it names repos, so never in a tracked file):
   **Local skills:** <per repo, or "none">
   **Description:** <n> characters (its plugin's listing cost is measured when the build starts)
 - **Trial plan (G5):** <the second stack, and where>
-- **If yes:** its own PR, one skill, with G5 to G7 in the test plan (once the gate's
-  last step can run: see section 2)
+- **If yes:** its own PR, one skill, with G5 to G7 in the test plan
 ```
 
 The user answers yes, no, or not yet. Yes: build it in its own PR (one new skill per
-PR), or, while section 2 says to stop at the proposal, keep it **proposed** with
-`waiting-on:` naming the plan step and the user's yes recorded on a `#` line. No:
+PR). No:
 **declined**, with their reason. Not yet: **deferred**, with what they're waiting
 for and a date.
 
@@ -135,6 +131,24 @@ the full format is in `scripts/harvest-scan.sh`'s header):
   the format is in `scripts/harvest-scan.sh`'s header.
 - A declined idea's block is deleted, and a `#` comment keeps the reason, so the
   next harvest doesn't sort it again.
+
+**Local skills the scan flags** get a decision too, at the same harvest:
+
+- `⚠ local skill <name> has the name of <plugin>:<name>, which the repo enables`: a
+  duplicate, loaded twice. Tell the user to delete it in that repo once it has the
+  kit's version (or rename it, if it's a different thing that happens to share the
+  name). The flag stays until it's gone.
+- `⚠ local skill <name>: the kit took it (KC-<n> [covered kit#<PR>])`: the original
+  of something the kit now holds, under whatever name. Tell the user to delete it
+  once the repo has that release. The flag stays until it's gone. (This is why a
+  covered line that names a local skill keeps the path when it shrinks.)
+- `● local skill <name>: no harvest has decided it`: read it, and sort it like any
+  candidate (section 1). Then add its name to
+  `.harvest-state/<repo id>.local-skills` (the flag prints the path), one name per
+  line with the decision after it, and it isn't flagged again: `project-only: <why>`
+  for one that's only that repo's (a deploy procedure, a conventions skill), or
+  `proposed: <idea name>` for kit material, with its block in `.harvest-ideas` as
+  for any proposal. Nothing has to be written in the consuming repo for this.
 
 Then report the decision for each candidate line, per repo, as section 6 of the skill
 describes, with the reason or the condition next to every `declined` and `deferred`.

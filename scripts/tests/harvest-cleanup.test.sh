@@ -299,6 +299,14 @@ t  "a decision on a line still in the profile moves with it" 0 '^- KC-5 \[declin
 t  "…and one on a line in the file is applied there" 0 '^- KC-2 \[deferred\] 2026-11-10 \(kit-dev:wrap-up\)' gapplied
 t  "with decisions, an older line from the section continues the numbering" 0 '^- KC-6 \[open\] 2026-11-05 \(new\): an older line still in the profile\.$' gapplied
 rm -f "$gdec"
+# A covered line that names its local skill keeps the path when it shrinks.
+both '- KC-8 [open] 2026-11-14 (new: kit-testing:authz-matrix): a matrix of role by procedure, with a guard test. Local skill: .claude/skills/authz-matrix/. Evidence: PR #9.' \
+	'- KC-9 [open] 2026-11-14 (kit-dev:run-locally): check the port after stopping. Evidence: PR #10.'
+printf 'KC-8\tcovered kit#60\trole by procedure\t\nKC-9\tcovered kit#60\tcheck the port\tCheck the port is free.\n' >"$gdec"
+"$clean" >/dev/null 2>&1
+t  "a covered line keeps the path of the local skill it named" 0 '^- KC-8 \[covered kit#60\] 2026-11-14 \(new: kit-testing:authz-matrix\): a matrix of role by procedure, with a guard test\. Local skill: \.claude/skills/authz-matrix/\.$' gapplied
+t  "…and one that named none gets nothing added"     0 '^- KC-9 \[covered kit#60\] 2026-11-14 \(kit-dev:run-locally\): Check the port is free\.$' gapplied
+rm -f "$gdec"
 # A line the file already has, word for word (a hand move that stopped after the copy):
 # the profile's copy goes with the section and isn't added again under a new number.
 both "- KC-2 [open] 2026-11-10 (kit-dev:wrap-up): the file's own second line. Evidence: PR #2." \

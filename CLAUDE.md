@@ -26,8 +26,11 @@ tooling quirks) in its own `.claude/project-profile.md`.
   change the comment and the parser together.
 - `plugins/<plugin>/evals/<case>/`: regression evals for that plugin's skills
   (`prompt.md`, `graders/*.md`, and a `fixture.sh` named by `case.yaml`). Every
-  plugin has a suite, with at least a trigger case for each skill: a plain request
-  that must load it. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
+  plugin has a suite, with at least a trigger case for each skill (a plain request
+  that must load it). A guardrail case (tagged `guardrail`) grades what a skill makes
+  the agent propose against one of its rules; there's one only where the case fails
+  on a copy whose skill says the opposite, which most rules don't allow: the model
+  keeps them unprompted. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
 - `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
   which of two neighbouring skills a request loads. A case names its plugins in
   `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the
@@ -86,11 +89,10 @@ the context window). A new section costs nothing there.
 
 **One repo's evidence is enough for a new skill**, if it passes the promotion gate
 (`.claude/skills/harvest/promotion-gate.md`; the plan behind it is
-`docs/plans/skill-promotion.md`). Until that plan's step 2.2 lands (the
-duplicate scan), no skill is promoted through the
-gate: a harvest takes a skill-shaped candidate as far as a proposal to the user,
-records it in `.harvest-ideas` with what it waits on and a review date, and doesn't
-hold it back only because a second repo hasn't asked. A candidate line's `deferred`
+`docs/plans/skill-promotion.md`). A harvest takes a skill-shaped candidate as far
+as a proposal to the user, records it in `.harvest-ideas` with what it waits on and
+a review date, and doesn't hold it back only because a second repo hasn't asked;
+the skill is written once the user says yes. A candidate line's `deferred`
 status means the same thing in a consuming repo: waiting on a condition the harvest
 named.
 
@@ -274,6 +276,10 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
   total in `scripts/description-budgets.tsv`
 - the profile contract (`scripts/skill-contract.awk`): profile references, openings,
   and cross-plugin skill names
+- step citations: "`<skill>` step N" (or "section N") must name a `## N.` heading
+  that skill has, in the Markdown files under `plugins/` and `.claude/`, this file,
+  and the README. Not checked: `docs/plans/`, the eval cases, "its step N", and
+  whether the number still means the same step
 - `actionlint` on this repo's own workflows (CI installs it pinned by version and
   checksum; locally, `brew install actionlint` or its releases page)
 - ShellCheck on every `*.sh` under `scripts/`, `plugins/`, `evals/`, and `.claude/`, and every
@@ -348,16 +354,18 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 - **Before releasing a plugin** (each has an eval suite), run
   `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
-  a case: from that for `kit-browser` to under two dollars for `kit-dev`, and about
-  four dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
+  a case: from twenty cents for `kit-agents` to about two dollars for `kit-dev`, and
+  about five dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
   do. A failing case means the change altered what the skill makes an agent do: fix
   the skill, or change the case on purpose and say so in the PR, never to get green.
   - The runs get no Bash, Write, or Edit, so cases grade which skill loads, what it
     reads, and the commands it **proposes**, not what those commands do. A trial run
     (**Before opening a PR**) covers real execution.
   - When a skill gains a rule that came from an incident, add a case for it, and
-    prove the case can fail: copy the plugin to the scratchpad, break the rule there,
-    and run `scripts/run-evals.sh <that copy>`. For a cross-plugin case, the copy is
+    prove the case can fail: copy the plugin to the scratchpad, make the rule say the
+    opposite there, and run `scripts/run-evals.sh <that copy>`. If it still passes,
+    the model is keeping the rule without the skill, and the case shows nothing:
+    leave it out and say so in the PR (four of six did, in plan step 2.4). For a cross-plugin case, the copy is
     of the whole repo (the files git would publish), since the case loads its plugins
     from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in
@@ -408,13 +416,17 @@ consuming repos back into the kit. It relies on gitignored local files:
   which the scan checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
-  patch (made from them, or for a move out of the profile alone); and `ideas.status`, the ideas that met their bar at the last
+  patch (made from them, or for a move out of the profile alone), and its project-only
+  local skills the harvest has decided (`.local-skills`: the harvest writes it, so
+  the scan stops flagging them); and `ideas.status`, the ideas that met their bar at the last
   scan (the scan writes it, for the session-start status, which reads review dates
   from `.harvest-ideas` itself).
 
 `scripts/harvest-scan.sh` does the read-only scan, including each repo's new or
-changed Kit candidates (parsed by `scripts/kit-candidates.sh`) and the ideas that are
-due for review or now meet their bar. Candidates live in each repo's
+changed Kit candidates (parsed by `scripts/kit-candidates.sh`), each repo's local
+skills that duplicate a kit skill it loads, that the kit has taken, or that no
+harvest has decided, and the ideas that
+are due for review or now meet their bar. Candidates live in each repo's
 `.claude/kit-candidates.md`. They used to be a section of the profile: the scripts
 still read a profile that has one, as one list with the file, and the scan, the
 session-start status, and `sync-installs.sh` flag that repo until the section is gone. `scripts/kit-status.sh` prints a short summary

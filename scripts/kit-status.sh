@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A short, read-only status of the harvest loop, for the start of a session in this
-# repo (plan step 5.1; .claude/settings.json runs it as a SessionStart hook).
+# repo (.claude/settings.json runs it as a SessionStart hook).
 #
 #   scripts/kit-status.sh          # a few lines of text
 #   scripts/kit-status.sh --hook   # SessionStart hook JSON: the text for the user

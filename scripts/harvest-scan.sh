@@ -32,6 +32,21 @@
 # list (an ID used in both is a DUP-ID), and the source is flagged for as long as its
 # default branch's profile has the section.
 #
+# Local skills. For each source's default branch, every skill under .claude/skills/
+# (a directory with a SKILL.md) is one of:
+#   - a duplicate: it has the name of a skill in a kit plugin the repo enables (its
+#     .claude/settings.json on that branch). Both load there, so it's flagged until
+#     the local one is gone (or renamed)
+#   - taken: a covered candidate line names it by path (.claude/skills/<name>/), so
+#     the kit holds it now, under whatever name. Flagged until it's gone
+#   - decided: a candidate line in another status names it by path, or it's on that
+#     source's list of decided local skills, .harvest-state/<repo id>.local-skills,
+#     which the harvest writes: one skill name per line, the decision after it
+#     (project-only, proposed as <idea>, …), # starts a comment
+#   - undecided: none of those. Flagged, so that a local skill can't sit unseen: the
+#     harvest sorts it, then lists it with its decision
+# A name on the list that the repo no longer has is noted, for the line to be removed.
+#
 # Deferred ideas: the gitignored .harvest-ideas file holds kit changes that are waiting
 # on something (a candidate line's [deferred] status means the same: a condition the
 # harvest named; a repo-count bar is optional, extra evidence), one block each:
@@ -168,6 +183,53 @@ candidates_report() {
 	}' "$work/rows.tsv"
 }
 
+# The kit's own skills, as <plugin>:<name> lines: a local skill with one of these names
+# is a duplicate.
+kit_skills=$(for d in plugins/*/skills/*/; do [ -f "${d}SKILL.md" ] || continue; d=${d%/}; p=${d#plugins/}; echo "${p%%/*}:${d##*/}"; done)
+
+# local_skills_report: the duplicate and undecided local skills on the default branch
+# (uses: src default id state_dir kit_skills).
+local_skills_report() {
+	local name kit hit list=$state_dir/$id.local-skills listed="" rows enabled found=""
+	[ ! -f "$list" ] || listed=$(awk '{ sub(/#.*/, "") } NF { print $1 }' "$list")
+	rows=$(show_parsed "$default")
+	# The kit plugins this repo enables on its default branch: a name shared with a
+	# skill of a plugin it doesn't enable isn't loaded twice.
+	enabled=$(git -C "$src" show "$default:.claude/settings.json" 2>/dev/null | tr -d ' \t\n' \
+		| grep -oE '"kit-[a-z-]+@agent-skills-kit":true' | sed -E 's/^"([^@]+)@.*/\1/' || true)
+	while IFS= read -r name; do
+		[ -n "$name" ] || continue
+		git -C "$src" cat-file -e "$default:.claude/skills/$name/SKILL.md" 2>/dev/null || continue
+		found="$found$name"$'\n'
+		kit=$(printf '%s\n' "$kit_skills" | awk -F: -v n="$name" '$2 == n { print; exit }')
+		if [ -n "$kit" ] && printf '%s\n' "$enabled" | grep -qxF -- "${kit%%:*}"; then
+			echo "  ⚠ local skill $name has the name of $kit, which the repo enables: both load there. It goes once the repo has the kit's (or gets another name, if it's a different thing)"
+			continue
+		fi
+		# A candidate line that names it by path: ".claude/skills/<name>" not followed by
+		# more of a name (so "auth" doesn't match ".claude/skills/auth-matrix/"). A covered
+		# one means the kit took the skill; any other status is a decision that leaves it.
+		hit=$(printf '%s\n' "$rows" | awk -F '\t' -v n=".claude/skills/$name" '
+			function names(s,   i) {
+				while ((i = index(s, n)) > 0) { if (substr(s, i + length(n), 1) !~ /[A-Za-z0-9_-]/) return 1; s = substr(s, i + 1) }
+				return 0
+			}
+			names($5 " " $6) { if ($3 ~ /^covered/) { print $2 " [" $3 "]"; taken = 1; exit } other = 1 }
+			END { if (!taken && other) print "decided" }')
+		case "$hit" in
+			decided) continue ;;
+			'') ;;
+			*) echo "  ⚠ local skill $name: the kit took it ($hit). It goes once the repo has that release"; continue ;;
+		esac
+		if printf '%s\n' "$listed" | grep -qxF -- "$name"; then continue; fi
+		echo "  ● local skill $name: no harvest has decided it (no candidate line names .claude/skills/$name/, and it isn't in $list). Sort it, then list it there with the decision"
+	done < <(git -C "$src" ls-tree -d --name-only "$default:.claude/skills/" 2>/dev/null || true)
+	while IFS= read -r name; do
+		[ -n "$name" ] || continue
+		printf '%s' "$found" | grep -qxF -- "$name" || echo "  ℹ $list lists $name, which $default no longer has: remove the line"
+	done <<<"$listed"
+}
+
 while read -r src since _; do
 	case "$src" in '' | '#'*) continue ;; esac
 	src="${src/#\~/$HOME}"
@@ -246,6 +308,7 @@ while read -r src since _; do
 		fi
 		show_parsed "$default" \
 			| awk -F '\t' -v OFS='\t' -v key="$id" -v name="$(basename "$src")" '{ print key, name, $0 }' >>"$work/current.tsv"
+		local_skills_report
 	fi
 
 	dirty=$(git -C "$src" status --short -- "${PATHS[@]}")

@@ -26,7 +26,9 @@ Status is one of:
   declined           the kit won't take it; it stays a note for this repo
 A covered line shrinks to
   - KC-<n> [covered kit#<PR>] YYYY-MM-DD (<target>): <one-line summary>
-with no Evidence part: the kit now holds the lesson. Deferred and declined lines keep
+with no Evidence part: the kit now holds the lesson. If it named a local skill, the
+summary keeps that path ("Local skill: .claude/skills/<name>/."), and the local
+skill is deleted once this repo has the kit's. Deferred and declined lines keep
 their evidence (a later harvest weighs it again, and a declined line stays this
 repo's note). Never delete a line, so its ID isn't reused. Lines in the older
 format (no ID) are still read; they get IDs when a harvest's report is applied.

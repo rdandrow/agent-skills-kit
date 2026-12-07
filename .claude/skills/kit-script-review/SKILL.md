@@ -14,6 +14,11 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
 
 - **bash 3.2:** no associative arrays (`declare -A`), no `${var,,}`, no `mapfile`, no
   `|&`, no negative array indexes. `local -a x=()` and `read -r -a` are fine.
+- **bash 3.2 reads an apostrophe in a comment inside `$( … )` or `<( … )` as an open
+  quote** ("bad substitution: no closing `)`"). A newer bash, and `bash -n` run with
+  one, accept it, so only the macOS system bash shows it. Keep comments out of
+  substitutions, or out of apostrophes. (A comment in `check.sh`'s step-citation
+  loop broke every case in its test file.)
 - **`awk 'FNR == NR'`** treats the second file as the first when the first is empty, or
   when both arguments are the same file. Read the first file in `BEGIN` with
   `getline` instead. (It hid every first-ever Kit candidate until a test caught it.)
@@ -80,6 +85,10 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   `--tag` is repeatable and matches any of the tags, so `-- --tag x` beside the
   script's own tag widened a run it was meant to narrow. Read how the tool combines
   repeats before passing extra flags through, and refuse the ones that undo yours.
+- **Don't edit a script while something is still running it.** bash reads a script
+  as it goes, so an edit lands in the middle of a run: a loop calling
+  `run-evals.sh` died with a syntax error at a line that had just moved. Wait for
+  background runs to finish, or run a copy.
 - **The date is an input too.** A script that compares dates gets a test override
   (`HARVEST_TODAY`), checks its format, and says when it's in use. A case that relies
   on the real date passes today and fails later (one expected "due" for a date that

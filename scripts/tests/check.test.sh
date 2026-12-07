@@ -73,6 +73,29 @@ edit "$skill" 's/^name: lighthouse-ci$/name: lighthouse/'; planted "a skill name
 edit "$skill" '/^description: /d';                 planted "a skill without a description"      1 "lighthouse-ci/SKILL.md: missing description"
 long=$(printf 'word %.0s' $(seq 260))
 edit "$skill" "s/^description: .*/description: $long/"; planted "a description over 1024 characters" 1 "description is [0-9]+ chars \(max 1024\)"
+# Step citations: "`<skill>` step N" must name a "## N." heading that skill has.
+ws=plugins/kit-dev/skills/work-step/SKILL.md
+edit "$ws" 's/^## 7\. Commit and PR$/## 8. Commit and PR/'
+bump kit-dev 9.9.9;                                planted "a renumbered step breaks another plugin's citation of it" 1 "plugins/kit-ci/skills/quality-gates/SKILL.md: cites \`kit-dev:work-step\` step 7 but plugins/kit-dev/skills/work-step/SKILL.md has no \"## 7\.\" heading"
+edit "$ws" 's/^## 7\. Commit and PR$/## 8. Commit and PR/'
+bump kit-dev 9.9.9;                                planted "…and this repo's own skills that cite it" 1 "\.claude/skills/kit-skill-review/SKILL.md: cites \`kit-dev:work-step\` step 7 but"
+edit "$ws" 's/^## 6\. Review before pushing$/## 9. Review before pushing/'
+bump kit-dev 9.9.9;                                planted "…and CLAUDE.md" 1 "^✘ CLAUDE.md: cites \`kit-dev:work-step\` step 6 but"
+printf '\nFor formatting, see `kit-dev:work-step`, step 9.\n' >>plugins/kit-ci/skills/lighthouse-ci/SKILL.md
+bump kit-ci 9.9.9;                                 planted "a citation with a comma before \"step\" is read, and quoted cleanly" 1 "lighthouse-ci/SKILL.md: cites \`kit-dev:work-step\` step 9 but"
+mkdir -p plugins/kit-ci/evals/results/old-run
+printf 'An old report: `kit-dev:work-step` step 9.\n' >plugins/kit-ci/evals/results/old-run/report.md
+planted "a gitignored file isn't read: only what git would publish" 0 'kit checks passed'
+edit plugins/kit-dev/skills/run-locally/SKILL.md 's/^## 5\. /## 6. /'
+bump kit-dev 9.9.9;                                planted "a bare name is looked up in the citing skill's own plugin" 1 "plugins/kit-dev/skills/wrap-up/SKILL.md: cites \`run-locally\` step 5 but plugins/kit-dev/skills/run-locally/SKILL.md has no"
+edit plugins/kit-dev/skills/wrap-up/SKILL.md 's/^## 3\. /## 9. /'
+bump kit-dev 9.9.9;                                planted "\"the \`x\` skill's step N\" is a citation too" 1 "project-profile/SKILL.md: cites \`wrap-up\` skill.s step 3 but"
+edit plugins/kit-ci/skills/dependency-upgrades/SKILL.md 's/^## 3\. /## 9. /'
+bump kit-ci 9.9.9;                                 planted "…and so is \"section N\"" 1 "add-package/SKILL.md: cites \`kit-ci:dependency-upgrades\` section 3 but"
+printf '\nWhen done, stop it (`kit-dev:run-locally`\n  step 9, if it is enabled).\n' >>plugins/kit-ci/skills/lighthouse-ci/SKILL.md
+bump kit-ci 9.9.9;                                 planted "a citation that wraps onto the next line is still read" 1 "lighthouse-ci/SKILL.md: cites \`kit-dev:run-locally\` step 9 but"
+printf '\nSee `some-tool` step 3, and run `npm test` section 2 of the docs.\n' >>plugins/kit-ci/skills/lighthouse-ci/SKILL.md
+bump kit-ci 9.9.9;                                 planted "a backticked word that isn't a skill is no citation" 0 'kit checks passed'
 # Description budgets: each plugin's descriptions (skills and agents) have a total they
 # may not pass without the number being raised in the same change. The cases set each
 # budget to that plugin's total in the copy first (exact fits it): they'd otherwise
