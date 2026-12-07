@@ -238,7 +238,8 @@ scripts/check.sh
   against: if the repo's default branch has moved on by the time it's applied, run
   the cleanup again for a fresh one. Give the user each patch's path: they apply it there, on a branch (`git -C <repo> apply
   <patch>`), or hand it to a session in that repo. A decision it couldn't apply (the
-  line changed since the harvest) is reported: settle it by hand.
+  line changed since the harvest) is reported: settle it by hand. After the repo
+  merges its patch, run the cleanup again and delete a decisions file it calls spent.
 
 ## Report
 

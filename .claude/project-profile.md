@@ -44,7 +44,8 @@ validation.
   version that changes only its `CHANGELOG.md` and `plugin.json`), and
   `scripts/run-evals.sh cross-plugin` before releasing a change to any skill's
   description (real model runs, about twenty cents a case, about five dollars for
-  every suite; not part of the baseline or CI).
+  every suite; not part of the baseline or CI). A full passing run leaves a stamp,
+  and the pre-push hook warns about a pushed suite that changed and has none.
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,
   and confirm `scripts/check.sh` fails with the right message.
@@ -112,7 +113,10 @@ validation.
 - **Package managers / lockfiles:** npm (`package-lock.json`), dev tooling only
 - **Upgrade policy:** Dependabot monthly for GitHub Actions (grouped) and npm. Every PR
   goes through `kit-ci:dependency-upgrades` before merge.
-- **CLI pin (`@anthropic-ai/claude-code`):** it runs the checks, so diff the old and
+- **CLI pin (`@anthropic-ai/claude-code`):** it also runs the evals and loads the
+  skills, so run every suite when it's bumped (`scripts/run-evals.sh <plugin>` for
+  each plugin, then `cross-plugin`; about five dollars): no plugin file changes, so
+  the pre-push hook won't ask. It runs the checks too, so diff the old and
   new versions' full validator output. `scripts/check.sh` prints that output only on
   failure, so run the loop directly with each version's binary:
   `for t in . plugins/*/; do echo "== $t"; <claude> plugin validate "$t" 2>&1; done > $SCRATCH/<ver>.txt`,

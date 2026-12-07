@@ -154,7 +154,18 @@ file while five others stated it. So, before the first edit:
 commit not on that remote's tracking refs (messages, authors and committers, file
 names, and added lines) for `.forbidden-terms`, then runs `scripts/check.sh` on the
 pushed commit, and refuses the push on any failure. Never bypass it with `git push --no-verify`: fix the commit
-instead.
+instead. Three things it does that aren't a refusal:
+
+- **A push with no tracking refs to go by** (to a URL no remote is configured with,
+  or to a remote just added) skips the commits any remote already has, and says so.
+  Scanning from the root commit would refuse every push over a term an old commit
+  added and a later one removed.
+- **A commit only another remote has is scanned as new.** In a fork setup, commits
+  pulled from the upstream are scanned on their way to the fork. To count a remote's
+  commits as published, name it: `git config --add kit.publishedRemotes <remote>`
+  (the hook says so on every push).
+- **It warns when a push changes an eval suite's content and no passing run is on
+  record** (**Releasing**), with the command to run. The push goes ahead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
    the local `.forbidden-terms`), so local runs and the pre-push hook are the only
@@ -378,7 +389,13 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 - **Before releasing a plugin** (each has an eval suite), run
   `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. The one
   exception is a version that changes only the plugin's `CHANGELOG.md` and
-  `plugin.json`: nothing an agent reads changed, so say that instead. It isn't in
+  `plugin.json`: nothing an agent reads changed, so say that instead. A full passing
+  run leaves a stamp (the id of the content it covered, in the clone's git
+  directory; `scripts/lib/eval-stamp.sh` says what counts), and the pre-push hook
+  warns about a pushed suite that changed and has none. No stamp comes from a run
+  narrowed with flags after `--`, one with fewer than three runs per case, a run
+  against a copy, or one whose suite was edited while it ran. The warning is a reminder, not proof: the output still goes in the
+  test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
   a case: from twenty cents for `kit-agents` to about two dollars for `kit-dev`, and
   about five dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
@@ -464,7 +481,9 @@ after `/clear`), and it prints nothing on a clone without `.harvest-sources` (a 
 worktree reads the main clone's). The session's copy names no source repo. After a harvest merges,
 `scripts/harvest-cleanup.sh` turns the
 decisions the harvest wrote (`.harvest-state/<repo id>.decisions`) into a patch per
-repo for the user to apply; it never changes the repos' files. The same patch moves
+repo for the user to apply; it never changes the repos' files. Once a repo has
+applied its patch, a later run finds each decision already applied and says the
+decisions file is spent: delete it then (the harvest skill, section 6). The same patch moves
 candidates still in a profile into the repo's candidates file, and a repo with no
 decisions gets a patch for that move alone. Update a repo's `kit-dev` to 1.0.0 or
 later (`scripts/sync-installs.sh`) before its move is applied: an older `wrap-up`

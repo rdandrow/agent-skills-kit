@@ -73,8 +73,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   switch narrows or skips a check.
 - **A hook's `GIT_DIR` follows its children.** Git sets it for a hook run from a linked
   worktree, so a child that `cd`s into another checkout still reads the pushing
-  worktree's index. Clear it for that child only (`env -u GIT_DIR …`): the hook's own
-  git calls may need it. (The pre-push hook's `check.sh` run missed a file dropped from
+  worktree's index. Clear it for that child only, with the two that travel with it
+  (`env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE …`): the hook's own git calls
+  may need them. (The pre-push hook's `check.sh` run missed a file dropped from
   the index this way.)
 - **Files the script reads by default** (`.forbidden-terms`, `.harvest-sources`,
   `~/.claude`): give tests a variable to move them (`FORBIDDEN_TERMS_FILE`,

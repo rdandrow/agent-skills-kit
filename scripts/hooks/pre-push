@@ -13,12 +13,23 @@
 #     against their first parent, binary-flagged files as text). Removed lines aren't
 #     scanned, so a commit that deletes a leaked term can be pushed. Each commit is
 #     scanned once, even when several refs share it.
-#     A push to a URL uses the remote configured with that URL (url or pushurl). For a
-#     URL no remote has, it skips commits ANY remote has, and says so: scanning from
-#     the root would refuse every push over a term an old commit added and a later
-#     one removed.
+#     A push to a URL uses the remote configured with that URL: its url or pushurl,
+#     after git's insteadOf and pushInsteadOf rewrites, which is the form git hands
+#     the hook (`git remote get-url` gives the same). For a URL no remote
+#     has, and for a remote with no tracking refs yet (just added), it skips commits
+#     ANY remote has, and says so: scanning from the root would refuse every push
+#     over a term an old commit added and a later one removed.
+#     A commit only ANOTHER remote has is new here and is scanned: a private mirror
+#     may hold what this remote must not. In a fork setup that means commits pulled
+#     from the upstream are scanned on their way to the fork. To count a remote's
+#     commits as published everywhere, name it (the hook says so on each push):
+#       git config --add kit.publishedRemotes upstream
 # Then it runs scripts/check.sh on each pushed tip, in a temporary checkout of exactly
 # that commit, so uncommitted or untracked files can't change the result.
+# Last, a warning that never refuses the push: each eval suite whose content these
+# commits change (scripts/lib/eval-stamp.sh says what counts) and that has no passing
+# run on record, with the command to run. A merge to main is the release, and every
+# run is billed, so the hook reminds and the maintainer decides.
 #
 # Never bypass it with `git push --no-verify`. If it blocks a push, fix the commit
 # (amend or rebase before pushing), don't skip the check.
@@ -41,21 +52,49 @@ note() { echo "✘ pre-push: $*" >&2; }
 if git config --get "remote.$remote.url" >/dev/null 2>&1; then
 	published=("--remotes=$remote")
 else
+	# Git passes the URL after its insteadOf rewrite, and a remote may be stored before
+	# it: compare with each remote's URLs as get-url gives them, rewritten too.
 	name=""
-	while read -r key value; do
-		[ "$value" = "$url" ] || continue
-		case $key in
-			*.pushurl) name=${key%.pushurl} ;;
-			*) name=${key%.url} ;;
-		esac
-		name=${name#remote.}; break
-	done < <(git config --get-regexp '^remote\..*\.(push)?url$' 2>/dev/null)
+	while IFS= read -r r; do
+		while IFS= read -r u; do
+			if [ "$u" = "$url" ]; then name=$r; break 2; fi
+		done < <(git remote get-url --all "$r" 2>/dev/null; git remote get-url --push --all "$r" 2>/dev/null)
+	done < <(git remote)
 	if [ -n "$name" ]; then
+		remote=$name
 		published=("--remotes=$name")
 	else
 		published=(--remotes)
 		echo "ℹ pre-push: no remote is configured for $url; skipping commits any remote already has" >&2
 	fi
+fi
+# A remote with no tracking refs yet (just added, never fetched): "what it has" would be
+# nothing, and the scan would start at the root commit.
+if [ "${published[0]}" != --remotes ] && [ -z "$(git for-each-ref --count=1 "refs/remotes/$remote/")" ]; then
+	published=(--remotes)
+	if [ -n "$(git for-each-ref --count=1 refs/remotes/)" ]; then
+		echo "ℹ pre-push: no tracking refs for $remote yet; skipping commits any remote already has" >&2
+	fi
+fi
+# Remotes whose commits count as published wherever they are pushed (a fork's upstream).
+while IFS= read -r also; do
+	[ -n "$also" ] || continue
+	if git config --get "remote.$also.url" >/dev/null 2>&1; then
+		published+=("--remotes=$also")
+		echo "ℹ pre-push: skipping commits $also already has too (kit.publishedRemotes)" >&2
+	else
+		echo "⚠ pre-push: kit.publishedRemotes names $also, which isn't a remote here; ignored" >&2
+	fi
+done < <(git config --get-all kit.publishedRemotes 2>/dev/null)
+
+# Eval stamps (the warning at the end). Without the helper there is nothing to compare.
+stamps="" evals_seen=" " unstamped=""
+# shellcheck source=scripts/lib/eval-stamp.sh
+if [ -f "$root/scripts/lib/eval-stamp.sh" ] && . "$root/scripts/lib/eval-stamp.sh" && stamps=$(eval_stamp_dir); then
+	:
+else
+	stamps=""
+	echo "⚠ pre-push: can't check for eval runs (scripts/lib/eval-stamp.sh is missing or the stamp directory can't be found)" >&2
 fi
 
 # scan_stdin <label>: scan stdin; record a match (1) or an unscannable input (2).
@@ -78,14 +117,33 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 	if [ "$(git cat-file -t "$local_sha")" = "tag" ]; then
 		scan_stdin "tag $remote_ref" < <(git cat-file -p "$local_sha")
 	fi
-	# Only what this remote already has: a commit another remote has (a mirror, a
-	# fork) is still new here.
+	# Only what this remote already has (and any remote kit.publishedRemotes names): a
+	# commit another remote has (a mirror, a fork) is still new here.
 	exclude=("${published[@]}")
 	if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
 		exclude+=("$remote_sha")
 	fi
-	commits=$(git rev-list "$local_sha^{commit}" --not "${exclude[@]}") \
+	# --boundary also lists, with a leading "-", the published commits the new ones sit on.
+	listed=$(git rev-list --boundary "$local_sha^{commit}" --not "${exclude[@]}") \
 		|| { note "can't list commits for $local_ref"; exit 1; }
+	commits="" bounds=""
+	for c in $listed; do
+		case $c in -*) bounds="$bounds ${c#-}" ;; *) commits="$commits $c" ;; esac
+	done
+	# A suite these commits changed: its content at the tip differs from its content at
+	# every commit they sit on (with a merge of published work, it equals one of them).
+	if [ -n "$commits" ] && [ -n "$stamps" ]; then
+		for suite in $(eval_suites "$local_sha^{commit}"); do
+			id=$(eval_content_id "$local_sha^{commit}" "$suite") || continue
+			case "$evals_seen" in *" $suite:$id "*) continue ;; esac
+			evals_seen="$evals_seen$suite:$id "
+			for b in $bounds; do
+				[ "$(eval_content_id "$b" "$suite" 2>/dev/null)" != "$id" ] || continue 2
+			done
+			if grep -q "^$id " "$stamps/$suite" 2>/dev/null; then continue; fi
+			case " $unstamped " in *" $suite "*) ;; *) unstamped="$unstamped $suite" ;; esac
+		done
+	fi
 	for c in $commits; do
 		case "$commits_seen" in *" $c "*) continue ;; esac
 		commits_seen="$commits_seen$c "
@@ -128,3 +186,8 @@ for tip in ${tips[@]+"${tips[@]}"}; do
 	rm -f "$wt.log"
 done
 echo "✔ pre-push: $(($(wc -w <<<"$commits_seen"))) commit(s) scanned, check.sh passed on $(($(wc -w <<<"$checked"))) tip(s)"
+if [ -n "$unstamped" ]; then
+	echo "⚠ pre-push: no passing eval run on record for what this push changes in:$unstamped" >&2
+	echo "  The push goes ahead. Before the merge that releases it (each run is billed):" >&2
+	for suite in $unstamped; do echo "    scripts/run-evals.sh $suite" >&2; done
+fi

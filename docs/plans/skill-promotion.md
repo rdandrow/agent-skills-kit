@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: the rest of step 5.2.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 5.3.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -497,11 +497,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   second copy (the flag exists: `-m, --message <msg>`). CLAUDE.md's **Releasing**
   also says a version that changes only the changelog and `plugin.json` needs no
   eval run.
-- [ ] **5.2 Checks for what still depends on someone remembering.** Script work, in
-  one PR or two. **Done with 5.1:** the PR body, the macOS leg, and the fixtures.
-  **Left:** evals before a release, the pre-push hook follow-up (both are
-  pre-push hook work, so they go together), and the end of a decisions file's life
-  (the last bullet: found by step 5.6's read-only pass).
+- [x] **5.2 Checks for what still depends on someone remembering.** Script work, in
+  two PRs. **With 5.1:** the PR body, the macOS leg, and the fixtures. **In the
+  second:** evals before a release, the pre-push hook follow-up (both are pre-push
+  hook work), and the end of a decisions file's life (the last bullet: found by
+  step 5.6's read-only pass). The **Result** is after the bullets.
   - **The PR body.** *(Done: the hook refuses a `gh pr create`, or a `gh pr edit`
     that replaces the body, without the four parts, in any wording that names
     them; another repo's PR is exempt, as before.)* CLAUDE.md's step 6 lists what a test plan records; nothing
@@ -538,6 +538,41 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     decision it can no longer match and exits 1. Say when the file goes (the
     harvest skill, after the patch is applied), or have the cleanup recognise a
     spent one; with cases.
+
+  **Result (the second PR; no plugin changed, so no version moved):**
+  - *Evals.* A stamp is one line in a file per suite, in the clone's shared git
+    directory (`kit-eval-stamps/`), not a gitignored file in the tree: every
+    worktree reads the same stamps, and there's nothing to ignore. It names content,
+    not a tree hash: for a plugin, every file but its `CHANGELOG.md` and
+    `plugin.json` (the bump is often committed after the run, and CLAUDE.md already
+    says a version that changes only those needs no run); for the cross-plugin
+    suite, the root `evals/` and every skill's description line. One helper
+    (`scripts/lib/eval-stamp.sh`) computes it for both sides, from the working tree
+    for the run and from the commit for the hook. No stamp is written for a
+    narrowed run, fewer than three runs per case, a partial result, a copy of a
+    plugin, or a suite edited while the run was going (the id is taken before and
+    after). The hook warns only for a suite the pushed commits changed: one whose
+    content differs from every published commit they sit on, so merging `main`
+    into a branch asks for nothing. The profile's **CLI pin** line says to run
+    every suite on a CLI bump, which the hook can't see (no plugin file changes).
+  - *The hook follow-up, all six.* A remote with no tracking refs is treated like
+    an unknown URL (skip what any remote has, and say so). **Decided:** a commit
+    only another remote has stays new, since a private mirror may hold what a
+    public remote must not; for a fork, `git config --add kit.publishedRemotes
+    <remote>` counts the upstream's commits as published, and the hook says so on
+    each push. A URL is matched to its remote after git's `insteadOf` rewrite
+    (`git remote get-url`; checked by experiment: git hands the hook the rewritten
+    URL, and a typed alias as the name, where its docs say the two are the same). The by-URL case now pushes a new commit, and a commit only the mirror
+    has, so it can fail. `check.sh`'s path pattern wants a drive letter that isn't
+    the end of a word, and a separator after `Users`. The checklist names the
+    three variables; CLAUDE.md states the fallback, the decision, and the warning.
+  - *A decisions file's end.* Both: the cleanup recognises applied decisions whose
+    words are gone (several covered lines of one date and one PR shrink to their
+    summaries: it counts them, and reports only when there are more decisions
+    than such lines), and says a file is spent when every decision in it is
+    applied; the harvest skill says to delete it then. The script doesn't delete
+    it. Run against the real sources: three leftover files, exit 1 before, exit 0
+    after, two of them called spent.
 - [ ] **5.3 What a consuming repo would hit.** Plugin changes, each with its bump:
   - **A profile check that ships.** `project-profile` tells a repo to compare its
     profile with the template by hand, and the mechanical comparison lives only in
@@ -562,6 +597,14 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `dependency-upgrades` defines it); `browser-check` says to note a stale-build
     guard under **Browser → Tool quirks** while the template has a **Stale-build
     guard** line for it.
+  - **`check-installs.sh` points to the changelog** (added 2026-12-07). When it
+    reports a plugin BEHIND, it prints the update command and nothing about what
+    changed; step 5.1 gave every plugin a `CHANGELOG.md` and the README's
+    **Updating** points to them, but the script a consumer actually runs doesn't.
+    Print where to read it (the installed marketplace copy's path, or the file's
+    URL: check which the script can know). A shipped script's output, so a
+    `kit-dev` minor bump, shared with the profile check's; cases in
+    `check-installs.test.sh`.
 - [ ] **5.6 A pilot in one consuming repo, before the backlog** (added 2026-12-07,
   D9; numbered after 5.5 but done before Phase 3: section 7). Everything Phases 1,
   2, and 5 built changes how an existing repo works, and none of it has run in one:
@@ -660,8 +703,8 @@ it does because a later one needs it.
 | 10 | 2.2 Duplicate scan | done | Reads the candidates where 1.5 put them; the gate's G7 needs it. One PR with row 10a: both are script work with a few eval cases, and 2.4's step check was easiest to test beside the scan's |
 | 10a | 2.4 Coverage gaps: guardrail cases (two held up), step references, `publish-shots.sh` | done | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
 | 10b | 5.1 Changelogs, and the check that a bump has an entry | done | Before Phase 3, so every promoted skill ships with its entry |
-| 10c | **5.2 Checks for what depends on memory**: the PR body, a macOS CI leg, and fixtures against the template are done (with row 10b: all `check.sh`, hook, and CI work); **next: evals before a release, the pre-push follow-up, and a decisions file's end** | **in part** | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
-| 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, two small skill faults | | The profile check has to exist before Phase 3 adds its first profile line |
+| 10c | 5.2 Checks for what depends on memory: the PR body, a macOS CI leg, and fixtures against the template (with row 10b: all `check.sh`, hook, and CI work); then evals before a release, the pre-push follow-up, and a decisions file's end, in a second PR | done | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
+| 10d | **5.3 What a consuming repo would hit**: a shipped profile check, agent names resolving, a new repo's duplicates, two small skill faults, the changelog pointer in `check-installs.sh` | **next** | The profile check has to exist before Phase 3 adds its first profile line |
 | 10e | 5.6 A pilot in one consuming repo: installs, the move, a real work item, the listing, a real harvest | | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
@@ -676,7 +719,7 @@ and open the PR only with the user's go-ahead, and never merge.
 **Waiting outside this plan:** nothing now. The pre-push hook follow-up is part of
 step 5.2, and bringing the consuming repos (and a new one) up to date is step 5.6
 for one of them and the end of step 5.5 for the rest. The hook follow-up's items, from a review that ran after its last change
-merged:
+merged (all six done: step 5.2's result says how):
 
 - a first push to a configured remote with no tracking refs yet scans from the
   root commit, the case the hook already avoids for a bare URL
@@ -703,3 +746,4 @@ merged:
 | 2026-12-06 | 1.6 Description trim | kit#51 | Twelve descriptions shortened (about 18% fewer characters, about 540 fewer always-on tokens); a trigger case for every skill and a suite in every plugin; `check.sh` holds each plugin's descriptions to a budget in `scripts/description-budgets.tsv` |
 | 2026-12-07 | 2.2 Duplicate scan, 2.4 Coverage, Phase 5 added | kit#52 | The scan flags a local skill with a kit skill's name and one no harvest has decided; the gate is complete. Two guardrail cases that fail when their rule is reversed (four others didn't and were dropped); `check.sh` checks step citations; tests for `publish-shots.sh`. Phase 5 (a stable V1) joins the plan |
 | 2026-12-07 | 5.1 Changelogs; 5.2 in part | kit#53 | A `CHANGELOG.md` in every plugin, and `check.sh` holds its newest entry to the plugin's version. The PR-text hook requires four parts of the test plan; `check.sh` checks eval fixtures against the profile template; a macOS job runs the script tests |
+| 2026-12-07 | 5.2, the rest | kit#? | `run-evals.sh` stamps a full passing run and the pre-push hook warns about a pushed suite that changed and has none; the hook's six follow-up items (a `kit.publishedRemotes` setting for a fork's upstream among them); `harvest-cleanup.sh` recognises a spent decisions file |

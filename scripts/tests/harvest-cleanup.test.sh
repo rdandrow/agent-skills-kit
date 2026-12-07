@@ -372,6 +372,43 @@ push gamma "a section in the middle"
 t  "a section in the middle: the section after it stays" 0 '^## Dependencies$' gprofile
 t  "…the profile is the template again"             0 '^same$'             same_as_template
 t  "…and its line is in the new file"               0 '^- KC-1 \[open\] 2026-11-01 \(new\): in the middle\.$' gapplied
+
+# --- a decisions file after its patch is applied -----------------------------------------------------
+# delta has moved, and its covered lines have shrunk to their summaries: two of one date
+# and one PR, which no words tell apart any more.
+new_repo delta
+cp "$template" "$T/delta/$prof"
+{
+	grep -v '^none yet$' "$KIT/plugins/kit-dev/skills/project-profile/kit-candidates-template.md"
+	cat <<'EOF'
+- KC-1 [covered kit#9] 2026-11-01 (kit-dev:run-locally): First summary.
+- KC-2 [covered kit#9] 2026-11-01 (kit-dev:run-locally): Second summary.
+- KC-3 [deferred] 2026-11-01 (new): a kept lesson. Evidence: PR #1.
+- KC-4 [open] 2026-11-02 (new): still open. Evidence: PR #2.
+EOF
+} >"$T/delta/$file"
+push delta "moved, and a report applied"
+printf '%s\n' "$T/delta" >"$HARVEST_SOURCES"
+ddec=$HARVEST_STATE_DIR/$(state_id "$T/delta").decisions
+ddecide() { printf '%s\n' "# decisions" "$@" | tr '|' '\t' >"$ddec"; }
+ddecide "2026-11-01|covered kit#9|the port was taken|" "2026-11-01|covered kit#9|a stale build|" "2026-11-01|deferred|a kept lesson|"
+t  "applied decisions whose words are gone: found by count, exit 0" 0 "decision line 2 \\(2026-11-01 'the port was taken'\\): already applied \\(one of 2 \\[covered kit#9\\] line\\(s\\) with that date or ID\\)" "$clean"
+t  "…each of them"                                  0 "decision line 3 \\(2026-11-01 'a stale build'\\): already applied \\(one of 2 " "$clean"
+t  "…the file is called spent, with the command that removes it" 0 "every decision in this file is already applied: it is spent\\. Delete it: rm $ddec\$" "$clean"
+t  "…and nothing changes"                           0 'nothing to change'  "$clean"
+still_there() { "$clean" >/dev/null; [ -f "$ddec" ] && echo "still there"; }
+t  "…the script itself doesn't delete it"           0 '^still there$'      still_there
+ddecide "2026-11-01|covered kit#9|the port was taken|" "2026-11-01|covered kit#9|a stale build|" "2026-11-01|covered kit#9|a third lesson|" "2026-11-01|deferred|a kept lesson|"
+t  "one more decision than there are such lines: reported, exit 1" 1 "decision line 4 \\(2026-11-01 'a third lesson'\\): no such line on the base branch" "$clean"
+tn "…and the file isn't called spent, though one decision in it is applied" 1 'is spent' "$clean"
+# A line one decision still finds by its words isn't counted again for another.
+ddecide "2026-11-01|covered kit#9|First summary|" "2026-11-01|covered kit#9|the port was taken|" "2026-11-01|covered kit#9|a stale build|"
+t  "a line a decision found by its words isn't counted twice" 1 "decision line 3 \\(2026-11-01 'the port was taken'\\): no such line on the base branch" "$clean"
+t  "…while that decision is still found"            1 "decision line 2 \\(2026-11-01 'First summary'\\): already applied \\(KC-1 " "$clean"
+ddecide "2026-11-01|covered kit#9|the port was taken|" "KC-4|declined|still open|"
+t  "a file with a decision still to apply isn't spent" 0 'KC-4 → KC-4 \[declined\]' "$clean"
+tn "…and isn't said to be"                          0 'is spent'           "$clean"
+rm -f "$ddec"
 printf '%s\n' "$T/alpha" >"$HARVEST_SOURCES"
 
 # --- setup ----------------------------------------------------------------------------------------

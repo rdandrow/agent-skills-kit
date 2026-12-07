@@ -50,6 +50,10 @@
 #     comment, for a session there to fill in
 # A decision whose line can't be found (changed or removed since the harvest), or
 # matches more than one line, is reported and not applied.
+# A decision an earlier patch applied is recognised (the line has the decided status,
+# and that date or ID) and changes nothing. When every decision in a file is like
+# that, the run says the file is spent and names it: delete it then. This script
+# doesn't (it changes nothing but its own patches).
 #
 # Output: .harvest-state/<repo id>.patch (both files in one patch), made against the
 # default branch and checked to apply to it in a scratch copy. Its first line names that commit: if the branch has
@@ -206,6 +210,8 @@ for r in copies:
     say(f"{what}: the candidates file has this line already; the profile's copy isn't moved again")
 
 # Decisions.
+unplaced = {}   # (key, status) -> labels of decisions that match no line by words
+n_new = n_already = 0
 STATUS = re.compile(r"^(covered( kit#[0-9]+)?|deferred|declined)$")
 for n, line in enumerate(open(dec_path).read().split("\n"), 1):
     if not line.strip() or line.startswith("#"):
@@ -245,8 +251,13 @@ for n, line in enumerate(open(dec_path).read().split("\n"), 1):
             done = [r for r in done if has_words(r)] or done
         if len(done) == 1:
             say(f"{label}: already applied ({done[0]['id']} [{st}])")
+            done[0]["claimed"] = True
+            n_already += 1
             continue
-        report(f"{label}: no such line on the base branch (changed or removed since the harvest?); not applied")
+        # Several lines of that date have that status and none holds the words (each
+        # covered line shrank to its summary): which is which can't be told. Settled
+        # below, by count.
+        unplaced.setdefault((key, st), []).append(label)
         continue
     if len(found) > 1:
         report(f"{label}: matches {len(found)} lines; give more words; not applied")
@@ -256,6 +267,23 @@ for n, line in enumerate(open(dec_path).read().split("\n"), 1):
         report(f"{label}: that line already has a decision ({r['decided'][0]}); not applied")
         continue
     r["decided"] = (st, summary)
+    n_new += 1
+
+# Decisions whose line can't be told apart from others of its date and status: if at
+# least that many such lines exist that no other decision accounted for, each was
+# applied. One short means a line changed or went since the harvest.
+for (key, st), labels in unplaced.items():
+    pool = [r for r in rows if r["kind"] == "KC" and r["status"] == st and not r.get("claimed")
+            and (r["id"] == key or r["date"] == key)]
+    if len(labels) <= len(pool):
+        for label in labels:
+            say(f"{label}: already applied (one of {len(pool)} [{st}] line(s) with that date or ID)")
+        n_already += len(labels)
+    else:
+        for label in labels:
+            report(f"{label}: no such line on the base branch (changed or removed since the harvest?); not applied")
+if has_dec and n_already and not n_new and not warn:
+    say(f"every decision in this file is already applied: it is spent. Delete it: rm {dec_path}")
 
 # IDs: the next free number, for duplicates (later-dated, then later: the file's lines
 # before the profile's) and older-format lines (in that same order).

@@ -17,8 +17,10 @@ git init -q --bare "$remote"
 repo=$T/repo
 git init -q -b main "$repo"
 cd "$repo" || exit 2
-mkdir -p scripts/hooks
+mkdir -p scripts/hooks scripts/lib
 cp "$KIT/scripts/hooks/pre-push" scripts/hooks/
+cp "$KIT/scripts/lib/eval-stamp.sh" scripts/lib/
+export KIT_EVAL_STAMPS=$T/stamps   # never the real clone's stamps
 cp "$KIT/scripts/scan-terms.sh" "$KIT/scripts/install-hooks.sh" scripts/
 cat >scripts/check.sh <<'STUB'
 #!/usr/bin/env bash
@@ -87,10 +89,44 @@ undo
 
 # A push to a URL. The history holds a commit that added a term and a later one that
 # removed it (above), both on origin: scanning from the root would refuse every push.
-t "a push to a configured remote's URL uses that remote's refs" 0 'pre-push: 0 commit\(s\) scanned' git push "$remote" HEAD:refs/heads/by-url
-git push -q origin --delete by-url >/dev/null 2>&1
+# by_url [<url>]: push HEAD to a new branch by URL, then take the branch away again, so
+# every call starts from the same remote.
+by_url() {
+	local rc
+	git push "${1:-$remote}" HEAD:refs/heads/by-url 2>&1; rc=$?
+	git push -q --no-verify origin --delete by-url >/dev/null 2>&1
+	return $rc
+}
+commit "a clean one" clean.md "fine"
+t  "a push to a configured remote's URL scans what that remote lacks" 0 'pre-push: 1 commit\(s\) scanned' by_url
+tn "…as that remote's, with no word about an unknown URL" 0 'no remote is configured' by_url
+undo
+# The commit only the mirror has (above): new to origin, by name or by URL.
+git reset -q --hard mirror/main
+t  "…and a commit only another remote has is still scanned there" 1 'commit [0-9a-f]{12}:.*fix for acme-shop' by_url
+# The same remote stored through an insteadOf alias: git hands the hook the rewritten
+# URL, which the stored one doesn't equal as written.
+git config "url.$T/.insteadOf" "al:"
+git remote set-url origin al:remote.git
+t  "a remote stored through an insteadOf alias is matched to a push by its full URL" 1 'commit [0-9a-f]{12}:.*fix for acme-shop' by_url
+tn "…not taken for a URL no remote has"         1 'no remote is configured' by_url
+git remote set-url origin "$remote"
+t  "…and a push typed as the alias is matched to a remote stored in full" 1 'commit [0-9a-f]{12}:.*fix for acme-shop' by_url al:remote.git
+git config --unset "url.$T/.insteadOf"
+# A fork's upstream: named in kit.publishedRemotes, its commits count as published.
+git config --add kit.publishedRemotes mirror
+t  "kit.publishedRemotes: that remote's commits aren't scanned again, and the push says so" 0 'skipping commits mirror already has too \(kit\.publishedRemotes\)' by_url
+git config --unset-all kit.publishedRemotes; git config --add kit.publishedRemotes nope
+t  "…a name that isn't a remote is said, and ignored" 1 "kit\.publishedRemotes names nope, which isn.t a remote here; ignored" by_url
+git config --unset-all kit.publishedRemotes
+undo
 git init -q --bare "$T/elsewhere.git"
 t "a push to a URL no remote has skips what any remote has, and says so" 0 'no remote is configured for .*elsewhere\.git' git push "$T/elsewhere.git" HEAD:refs/heads/main
+# A remote just added, with no tracking refs: "what it has" is nothing, and the scan
+# would start at the root and meet the term added and removed above.
+git remote add fresh "$T/elsewhere.git"
+t "a first push to a remote with no tracking refs skips what any remote has, and says so" 0 'no tracking refs for fresh yet; skipping commits any remote already has' git push fresh HEAD:refs/heads/other
+git remote remove fresh
 
 # --- refs -----------------------------------------------------------------------------------
 git switch -q -c feature/acme-shop-fix
@@ -120,6 +156,58 @@ commit "one more" more.md "fine"
 no_terms() { FORBIDDEN_TERMS_FILE=$T/nope git push origin main; }
 t "no terms file: refused, not skipped"         1 'refusing to push unscanned content' no_terms
 t "with the file back, the same push passes"    0 'pre-push:'           git push origin main
+
+# --- evals: a warning when a suite changed and no passing run is on record --------------------------
+# One push per state, kept in a file: a second push of the same commit has nothing new.
+pushed() { cat "$T/push.log"; }
+push_main() { git push origin main >"$T/push.log" 2>&1; echo "push exit $?" >>"$T/push.log"; }
+warned='no passing eval run on record'
+mkdir -p plugins/p1/.claude-plugin plugins/p1/skills/s plugins/p1/evals/one plugins/bare/skills/b evals/pair
+echo '{"name": "p1", "version": "1.0.0"}' >plugins/p1/.claude-plugin/plugin.json
+printf '## 1.0.0\n\n- First.\n' >plugins/p1/CHANGELOG.md
+printf -- '---\nname: s\ndescription: Does a thing. Use when asked.\n---\n\nBody.\n' >plugins/p1/skills/s/SKILL.md
+echo "A request." >plugins/p1/evals/one/prompt.md
+echo "no suite here" >plugins/bare/skills/b/SKILL.md
+echo "A request." >evals/pair/prompt.md
+g add -A; g commit -qm "a plugin with a suite, and a cross-plugin suite"; push_main
+t  "a pushed suite with no run on record: a warning naming each" 0 "$warned for what this push changes in: p1 cross-plugin\$" pushed
+t  "…with the command for each"                   0 '^    scripts/run-evals\.sh cross-plugin$' pushed
+t  "…and the push goes ahead"                     0 '^push exit 0$'     pushed
+tn "…a plugin with no suite isn't named"          0 'bare'              pushed
+echo '{"name": "p1", "version": "1.0.1"}' >plugins/p1/.claude-plugin/plugin.json
+printf '## 1.0.1\n\n- Second.\n' >plugins/p1/CHANGELOG.md
+g add -A; g commit -qm "only the version and the changelog"; push_main
+tn "a change to only the changelog and plugin.json isn't warned about" 0 "$warned" pushed
+commit "a skill's body" plugins/p1/skills/s/extra.md "more"; push_main
+t  "a change inside the plugin warns for that plugin only" 0 "$warned for what this push changes in: p1\$" pushed
+# A stamp for the content about to be pushed, as run-evals.sh writes it.
+# shellcheck source=scripts/lib/eval-stamp.sh
+. scripts/lib/eval-stamp.sh
+printf 'x\n' >>plugins/p1/skills/s/extra.md; g add -A; g commit -qm "a stamped change"
+mkdir -p "$KIT_EVAL_STAMPS"
+printf '%s 2026-01-01 model=sonnet runs=3 claude=9.9.9\n' "$(eval_content_id HEAD p1)" >>"$KIT_EVAL_STAMPS/p1"
+push_main
+tn "a suite with a passing run on record for that content isn't warned about" 0 "$warned" pushed
+t  "…and the push still reports its scan"         0 'pre-push: 1 commit\(s\) scanned' pushed
+printf -- '---\nname: s\ndescription: Does another thing. Use when asked.\n---\n\nBody.\n' >plugins/p1/skills/s/SKILL.md
+g add -A; g commit -qm "a description"; push_main
+t  "a changed description warns for the cross-plugin suite too" 0 "$warned for what this push changes in: p1 cross-plugin\$" pushed
+git switch -q -c same-commit
+git push origin same-commit >"$T/push.log" 2>&1
+tn "a new branch at a commit the remote has isn't warned about again" 0 "$warned" pushed
+git switch -q main; git branch -q -D same-commit
+# A branch that changes no suite but merges published work that did: nothing to run.
+git switch -q -c merges-main origin/main~1
+commit "elsewhere" elsewhere.md "x"; g merge -q --no-edit origin/main
+git push origin merges-main >"$T/push.log" 2>&1
+tn "a branch that only merges published plugin changes isn't warned about" 0 "$warned" pushed
+t  "…though its own commits are scanned"          0 'pre-push: 2 commit\(s\) scanned' pushed
+git switch -q main; git branch -q -D merges-main
+mv scripts/lib/eval-stamp.sh "$T/eval-stamp.away"
+commit "another change" plugins/p1/skills/s/extra.md "again"; push_main
+t  "without the stamp helper the hook says it can't check" 0 "can.t check for eval runs \(scripts/lib/eval-stamp\.sh is missing" pushed
+t  "…and the push goes ahead"                     0 '^push exit 0$'     pushed
+mv "$T/eval-stamp.away" scripts/lib/eval-stamp.sh
 
 # --- every worktree, and checkouts without the hook ---------------------------------------------
 git worktree add -q "$T/linked" -b linked-branch
