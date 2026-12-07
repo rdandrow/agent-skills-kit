@@ -70,6 +70,10 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   `~/.claude`): give tests a variable to move them (`FORBIDDEN_TERMS_FILE`,
   `HARVEST_SOURCES`, `CLAUDE_CONFIG_DIR`), and add a case that the real one isn't
   touched.
+- **A script that runs something billed or outward-facing gets an override for the
+  command itself** (`KIT_EVAL_CLAUDE`), and its tests set it to a stub that records
+  its arguments. Never write a `prove.sh` break that could skip the override: in the
+  scratch copy the real command is still on `PATH`.
 - **The date is an input too.** A script that compares dates gets a test override
   (`HARVEST_TODAY`), checks its format, and says when it's in use. A case that relies
   on the real date passes today and fails later (one expected "due" for a date that

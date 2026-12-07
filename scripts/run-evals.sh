@@ -1,12 +1,29 @@
 #!/usr/bin/env bash
-# Run a plugin's regression evals (plugins/<plugin>/evals/) with `claude plugin eval`
-# and say which cases failed. Run it before releasing a plugin that has a suite.
+# Run a suite of regression evals with `claude plugin eval` and say which cases failed:
+# one plugin's (plugins/<plugin>/evals/), or the cross-plugin suite (evals/ at the
+# repo root), whose cases load several plugins at once. Run a plugin's suite before
+# releasing it, and the cross-plugin suite before releasing a change to a skill's
+# description (what decides which skill loads).
 #
 # Usage:
-#   scripts/run-evals.sh [<plugin> | <plugin dir>] [-- <extra claude plugin eval flags>]
+#   scripts/run-evals.sh [<plugin> | cross-plugin | <dir>] [-- <extra claude plugin eval flags>]
 #   scripts/run-evals.sh                      # kit-dev
 #   scripts/run-evals.sh kit-dev -- --case 'run-locally-*' --runs 1
-#   scripts/run-evals.sh /scratch/kit-dev-broken    # a copy, to prove a case can fail
+#   scripts/run-evals.sh cross-plugin         # evals/ at the repo root
+#   scripts/run-evals.sh /scratch/kit-dev-broken    # a copy of a plugin, to prove a case can fail
+#   scripts/run-evals.sh /scratch/kit-copy          # a copy of the repo: its cross-plugin suite
+#
+# A directory target is a plugin (it has .claude-plugin/plugin.json) or a kit root (it
+# has plugins/), and either way holds an evals/ directory. A case can load only
+# plugins under the directory the run is given (the CLI's "containment root": found
+# by experiment on 2.1.332 and in its error text, not in its docs), so a case that
+# needs two plugins can't live inside one of them. A cross-plugin case names them in
+# its prompt.md frontmatter, relative to the case's own directory:
+#   plugins: ["../../plugins/kit-dev", "../../plugins/kit-testing"]
+# and carries the tag cross-plugin. A run against a kit root also finds the suites
+# inside its plugins (observed on 2.1.332: it ran kit-dev's cases too), so this script
+# runs only the cases with that tag, and refuses to start if a case under the root's
+# evals/ lacks it: an untagged case would be skipped without a word.
 #
 # Every run is a real model session billed to the account the claude CLI is logged in
 # to (or ANTHROPIC_API_KEY): three runs of each case, about a dollar for kit-dev on the
@@ -32,6 +49,9 @@
 #   KIT_EVAL_MAX_USD  cost ceiling in dollars (default 5)
 #   KIT_EVAL_OUT      where results go (default: a new directory under $TMPDIR); an
 #                     earlier run's result.json and eval.log there are replaced
+#   KIT_EVAL_CLAUDE   the claude CLI to run (default: the one `npm ci` pinned, else
+#                     the one on PATH). The script's tests point it at a stub, so they
+#                     never start a billed run.
 #
 # Exit: 0 every case passed; 1 a case failed, couldn't load, or none matched; 2 the
 # suite couldn't run or didn't finish (no claude CLI, no jq, no suite, no result).
@@ -41,18 +61,42 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 target=kit-dev
 if [ $# -gt 0 ] && [ "$1" != "--" ]; then target=$1; shift; fi
 if [ $# -gt 0 ]; then
-	[ "$1" = "--" ] || { echo "usage: run-evals.sh [<plugin> | <plugin dir>] [-- <claude plugin eval flags>]" >&2; exit 2; }
+	[ "$1" = "--" ] || { echo "usage: run-evals.sh [<plugin> | cross-plugin | <dir>] [-- <claude plugin eval flags>]" >&2; exit 2; }
 	shift
 fi
 case "$target" in
+	cross-plugin) dir=$root ;;
 	*/*) dir=${target%/} ;;
 	*) dir=$root/plugins/$target ;;
 esac
-[ -f "$dir/.claude-plugin/plugin.json" ] || { echo "✘ run-evals: $dir isn't a plugin (no .claude-plugin/plugin.json)" >&2; exit 2; }
+if [ -f "$dir/.claude-plugin/plugin.json" ]; then
+	what="plugin"
+elif [ -d "$dir/plugins" ]; then
+	what="cross-plugin suite"
+else
+	echo "✘ run-evals: $dir is neither a plugin (no .claude-plugin/plugin.json) nor a kit root (no plugins/)" >&2; exit 2
+fi
 [ -d "$dir/evals" ] || { echo "✘ run-evals: $dir has no evals/ directory" >&2; exit 2; }
+tag_args=()
+if [ "$what" = "cross-plugin suite" ]; then
+	untagged=""
+	for prompt in "$dir"/evals/*/prompt.md; do
+		[ -f "$prompt" ] || continue
+		# The tags line of the frontmatter (the part before the second "---").
+		awk '/^---[ \t]*$/ { n++; next } n == 1 && /^tags:/ { print }' "$prompt" \
+			| grep -Eq '[][ ,]cross-plugin[], ]' || untagged="$untagged ${prompt#"$dir"/}"
+	done
+	[ -z "$untagged" ] || { echo "✘ run-evals: no cross-plugin tag in:$untagged (this run takes only cases with it, so these would be skipped)" >&2; exit 2; }
+	tag_args=(--tag cross-plugin)
+fi
 command -v jq >/dev/null || { echo "✘ run-evals: needs jq" >&2; exit 2; }
-claude_bin=$(command -v "$root/node_modules/.bin/claude" || command -v claude || true)
-[ -n "$claude_bin" ] || { echo "✘ run-evals: needs the claude CLI (npm ci installs the pinned one)" >&2; exit 2; }
+if [ -n "${KIT_EVAL_CLAUDE:-}" ]; then
+	claude_bin=$(command -v "$KIT_EVAL_CLAUDE" || true)
+	[ -n "$claude_bin" ] || { echo "✘ run-evals: KIT_EVAL_CLAUDE isn't a command: $KIT_EVAL_CLAUDE" >&2; exit 2; }
+else
+	claude_bin=$(command -v "$root/node_modules/.bin/claude" || command -v claude || true)
+	[ -n "$claude_bin" ] || { echo "✘ run-evals: needs the claude CLI (npm ci installs the pinned one)" >&2; exit 2; }
+fi
 
 if [ -n "${KIT_EVAL_OUT:-}" ]; then
 	out=$KIT_EVAL_OUT; mkdir -p "$out" || exit 2
@@ -61,12 +105,12 @@ else
 fi
 
 rm -f "$out/result.json" "$out/eval.log" || exit 2   # never report an earlier run's result
-echo "Evals: $dir (model ${KIT_EVAL_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-5})" >&2
+echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-5})" >&2
 "$claude_bin" plugin eval "$dir" \
 	--scaffold --trust-plugin --no-publish --ablation none \
 	--model "${KIT_EVAL_MODEL:-sonnet}" --runs "${KIT_EVAL_RUNS:-3}" --concurrency 4 \
 	--max-cost-usd "${KIT_EVAL_MAX_USD:-5}" \
-	--output-dir "$out" --json "$out/result.json" "$@" </dev/null >"$out/eval.log" 2>&1
+	--output-dir "$out" --json "$out/result.json" ${tag_args[@]+"${tag_args[@]}"} "$@" </dev/null >"$out/eval.log" 2>&1
 rc=$?
 
 if [ ! -s "$out/result.json" ]; then

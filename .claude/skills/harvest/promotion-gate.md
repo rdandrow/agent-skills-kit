@@ -62,7 +62,8 @@ are evidence you gather and put to the user as a proposal (section
   the user's go-ahead. This replaces waiting for a second repo to ask.
 - **G6 Trigger eval.** A case where a natural request loads the new skill, and the
   nearest neighbouring skill still loads for its own request. When the neighbour is
-  in another plugin, the case goes in the cross-plugin suite.
+  in another plugin, the case goes in the cross-plugin suite (`evals/` at the repo
+  root; `scripts/run-evals.sh cross-plugin`).
 - **G7 Replace the original, and measure.** The harvest's report names the local
   skill the kit version replaces, for the repo to delete once it has the release.
   The PR records the listing size **before** and **after**: the user runs `/context`
@@ -71,10 +72,10 @@ are evidence you gather and put to the user as a proposal (section
   the new skill loaded, and passes on the Skills row each time. It's an interactive
   command, so only they can; same repo, same model, both times.
 
-**Not built yet** (`docs/plans/skill-promotion.md`): the cross-plugin suite G6 needs
-(step 2.3) and the scan that flags a replaced local skill until it's gone (step 2.2).
-Until both land, stop at the proposal, **even when the user says yes**: record it as
-**proposed**, waiting on those two steps, and don't write the skill. CLAUDE.md says
+**Not built yet** (`docs/plans/skill-promotion.md`): the scan that flags a replaced
+local skill until it's gone (step 2.2).
+Until it lands, stop at the proposal, **even when the user says yes**: record it as
+**proposed**, waiting on that step, and don't write the skill. CLAUDE.md says
 the same.
 
 A second repo showing the same need is extra evidence for G1 and G3. It isn't
@@ -100,7 +101,7 @@ One proposal at a time, in chat (it names repos, so never in a tracked file):
 
 The user answers yes, no, or not yet. Yes: build it in its own PR (one new skill per
 PR), or, while section 2 says to stop at the proposal, keep it **proposed** with
-`waiting-on:` naming the plan steps and the user's yes recorded on a `#` line. No:
+`waiting-on:` naming the plan step and the user's yes recorded on a `#` line. No:
 **declined**, with their reason. Not yet: **deferred**, with what they're waiting
 for and a date.
 

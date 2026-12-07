@@ -40,7 +40,8 @@ validation.
 - **E2E:** n/a
 - **Types / lint / format:** ShellCheck through `scripts/check.sh`
 - **Generated code:** n/a
-- **Evals:** `scripts/run-evals.sh kit-dev` before a kit-dev release (real model
+- **Evals:** `scripts/run-evals.sh cross-plugin` before releasing a change to any
+  skill's description (about fifty cents), and `scripts/run-evals.sh kit-dev` before a kit-dev release (real model
   runs, about a dollar; not part of the baseline or CI).
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,

@@ -245,16 +245,33 @@ elif [ -z "${CI:-}" ]; then
 	need_tool jq "the manifest and marketplace check"   # in CI the version-bump check already reported it
 fi
 
-# ShellCheck every shell script: repo scripts, git hooks (no extension), and any script
-# shipped with a skill.
+# ShellCheck every shell script: repo scripts, git hooks (no extension), any script
+# shipped with a skill, and the eval fixtures (a plugin's, and the cross-plugin suite's).
 shell_scripts=()
 while IFS= read -r -d '' f; do shell_scripts+=("$f"); done \
-	< <(find scripts plugins .claude -type f \( -name '*.sh' -o -path 'scripts/hooks/*' \) -print0 2>/dev/null)
+	< <(find scripts plugins evals .claude -type f \( -name '*.sh' -o -path 'scripts/hooks/*' \) -print0 2>/dev/null)
 if [ ${#shell_scripts[@]} -gt 0 ]; then
 	if command -v shellcheck >/dev/null; then
 		shellcheck "${shell_scripts[@]}" || err "shellcheck found problems (above)"
 	else
 		need_tool shellcheck "ShellCheck on ${#shell_scripts[@]} scripts"
+	fi
+fi
+
+# actionlint on this repo's own workflows. A workflow GitHub can't parse fails as
+# "invalid workflow" with no run to read, and one of the jobs here has write access.
+workflows=()
+while IFS= read -r -d '' f; do workflows+=("$f"); done \
+	< <(find .github/workflows -type f \( -name '*.yml' -o -name '*.yaml' \) -print0 2>/dev/null)
+if [ ${#workflows[@]} -gt 0 ]; then
+	if command -v actionlint >/dev/null; then
+		if actionlint "${workflows[@]}"; then
+			echo "✔ actionlint: ${#workflows[@]} workflow(s)"
+		else
+			err "actionlint found problems (above)"
+		fi
+	else
+		need_tool actionlint "actionlint on ${#workflows[@]} workflow(s)"
 	fi
 fi
 
