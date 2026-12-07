@@ -20,12 +20,11 @@ This skill relies on gitignored local files:
   only sets the starting point for that repo's first harvest. If the file is missing,
   ask the user which repos use the kit and create it.
 - `.harvest-state/`: per source repo, under the id the scan gives it: the branch tips
-  each harvest reviewed (`.tips`, `.pending`: written by the scan script, never by
-  hand), this harvest's decisions (`.decisions`: you write it, section 6), and the
-  cleanup patch (`.patch`: written by `scripts/harvest-cleanup.sh` from them, or
-  for a move out of the profile alone).
-  Also `ideas.status`: the ideas that met their bar at the last scan, which the scan
-  writes for the session-start status (review dates are read from the ideas file).
+  each harvest reviewed (`.tips`, `.pending`: the scan's, never edited by hand), this
+  harvest's decisions (`.decisions`: you write it, section 6), the cleanup patch
+  (`.patch`: `scripts/harvest-cleanup.sh` writes it), and the project-only local
+  skills (`.local-skills`: you write it, `promotion-gate.md` section 4). Also
+  `ideas.status`: the ideas that met their bar at the last scan, for the status.
 - `.forbidden-terms`: names that must never appear in anything published here. Every
   source repo's name, former names, and product names belong in it. Add any that are
   missing.
@@ -143,8 +142,8 @@ someone already flagged as general. Each line is
 | Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each. Undecided by the end of the harvest: deferred, waiting on their decision |
 | A workflow or guidance no kit skill holds | Follow `promotion-gate.md` (next to this file): sort it (workflow, guidance, or one framework's how-to), then take it through the gate. One repo's evidence is enough; a second repo is extra evidence, not a requirement |
 
-Also report any **duplicates**: a source repo's local skill that a kit plugin now
-covers. Those are candidates for the repo to delete once it adopts the kit.
+The scan also flags **local skills**: a duplicate of a kit skill (`⚠`), and one no
+harvest has decided (`●`). Decide each before the harvest ends (`promotion-gate.md`, section 4).
 
 ## 4. Write the kit changes
 
@@ -207,7 +206,7 @@ scripts/check.sh
   `KC-` at that time, so a lesson added in between can't take the same number. The
   repo applies the report once this PR merges, with `kit-dev:project-profile`'s
   **Apply a harvest report** (if it's enabled). Also tell them:
-  - which local skills duplicate kit skills
+  - which local skills duplicate kit skills (the scan's `⚠` lines), to delete there
   - anything you brought over that's still unmerged in that repo
 
   Don't edit the source repos yourself unless the user asks, and then do it on a branch

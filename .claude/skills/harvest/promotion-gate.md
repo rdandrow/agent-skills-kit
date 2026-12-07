@@ -14,7 +14,7 @@ without a named condition and a date.
 |---|---|---|
 | **Taken** | It fits an existing skill as a section, or it passed the gate below and its skill is written | `covered kit#<PR>` |
 | **Declined** | It fails a gate step, or it's out of scope. Say which, in one line | `declined` |
-| **Proposed** | A new-skill candidate passed G1 to G4, and the user hasn't decided yet or the rest of the gate can't run yet (below) | `deferred` (waiting on that) |
+| **Proposed** | A new-skill candidate passed G1 to G4, and the user hasn't decided yet | `deferred` (waiting on that) |
 | **Deferred** | Something specific has to happen first: a prototype, usage data, a tool release | `deferred` (waiting on that) |
 
 "Proposed" exists only inside a harvest. In the repo's file the line is `deferred`
@@ -77,11 +77,8 @@ are evidence you gather and put to the user as a proposal (section
   only they can run it): ask for it when the question is whether descriptions are
   being dropped, not for every skill.
 
-**Not built yet** (`docs/plans/skill-promotion.md`): the scan that flags a replaced
-local skill until it's gone (step 2.2).
-Until it lands, stop at the proposal, **even when the user says yes**: record it as
-**proposed**, waiting on that step, and don't write the skill. CLAUDE.md says
-the same.
+Every step can run now: the scan flags a local skill that has a kit skill's name
+until the repo deletes it, which is how G7 is followed up.
 
 A second repo showing the same need is extra evidence for G1 and G3. It isn't
 required.
@@ -100,13 +97,11 @@ One proposal at a time, in chat (it names repos, so never in a tracked file):
   **Local skills:** <per repo, or "none">
   **Description:** <n> characters (its plugin's listing cost is measured when the build starts)
 - **Trial plan (G5):** <the second stack, and where>
-- **If yes:** its own PR, one skill, with G5 to G7 in the test plan (once the gate's
-  last step can run: see section 2)
+- **If yes:** its own PR, one skill, with G5 to G7 in the test plan
 ```
 
 The user answers yes, no, or not yet. Yes: build it in its own PR (one new skill per
-PR), or, while section 2 says to stop at the proposal, keep it **proposed** with
-`waiting-on:` naming the plan step and the user's yes recorded on a `#` line. No:
+PR). No:
 **declined**, with their reason. Not yet: **deferred**, with what they're waiting
 for and a date.
 
@@ -135,6 +130,20 @@ the full format is in `scripts/harvest-scan.sh`'s header):
   the format is in `scripts/harvest-scan.sh`'s header.
 - A declined idea's block is deleted, and a `#` comment keeps the reason, so the
   next harvest doesn't sort it again.
+
+**Local skills the scan flags** get a decision too, at the same harvest:
+
+- `⚠ local skill <name> has the name of <plugin>:<name>`: a duplicate. Tell the
+  user to delete it in that repo once it has the kit's version (or rename it, if
+  it's a different thing that happens to share the name). The flag stays until
+  it's gone, which is the follow-up G7 needs.
+- `● local skill <name>: no harvest has decided it`: read it, and sort it like any
+  candidate (section 1). If it's kit material, it gets a candidate decision: tell
+  the user to add a line for it in that repo (target `new: <plugin>:<name>`, naming
+  `.claude/skills/<name>/`), and record the idea here. If it's only that repo's
+  (a deploy procedure, a conventions skill), add its name to
+  `.harvest-state/<repo id>.local-skills`, one name per line with the reason after
+  it, and it's never flagged again.
 
 Then report the decision for each candidate line, per repo, as section 6 of the skill
 describes, with the reason or the condition next to every `declined` and `deferred`.

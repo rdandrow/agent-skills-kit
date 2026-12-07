@@ -140,6 +140,47 @@ if [ ${#plugin_skills[@]} -gt 0 ]; then
 		|| err "profile contract problems (above)"
 fi
 
+# Step citations. Skills cite each other's steps by number ("`kit-dev:work-step` step
+# 7's rules"), across plugins too, and nothing else notices when a skill gains,
+# loses, or renumbers a step. So every "`<skill>` step N" or "section N" (with or
+# without the plugin, and "`<skill>` skill's step N") must name a "## N." heading that
+# skill has. A bare name is looked up in the citing file's own plugin. This checks that
+# the number exists, not that the step still says what the citation expects: after
+# renumbering, read each citation.
+skill_steps=" "
+for s in plugins/*/skills/*/SKILL.md; do
+	[ -f "$s" ] || continue
+	sp=${s#plugins/}; sp=${sp%%/*}; sk=$(basename "$(dirname "$s")")
+	while IFS= read -r n; do
+		[ -z "$n" ] || skill_steps="$skill_steps$sp:$sk#$n "
+	done < <(sed -n 's/^## \([0-9][0-9]*\)\. .*/\1/p' "$s")
+done
+# Each file is read with its lines joined, so a citation that wraps onto the next line
+# is seen; the price is that the message names the file, not the line.
+# shellcheck disable=SC2016  # the backticks in the pattern below are literal
+while IFS=$'\t' read -r file cite; do
+	[ -n "$cite" ] || continue
+	ref=${cite#\`}; ref=${ref%%\`*}
+	n=${cite##* }
+	case "$ref" in
+		*:*) target=$ref ;;
+		*) # A bare name: a skill of the plugin the citing file is in, or not a citation.
+			case "$file" in plugins/*) own=${file#plugins/}; own=${own%%/*} ;; *) continue ;; esac
+			target=$own:$ref ;;
+	esac
+	# An unknown skill isn't this check's business (the profile contract reports names).
+	[ -f "plugins/${target%%:*}/skills/${target#*:}/SKILL.md" ] || continue
+	case "$skill_steps" in
+		*" $target#$n "*) ;;
+		*) err "$file: cites \`$ref\` ${cite#*\` } but plugins/${target%%:*}/skills/${target#*:}/SKILL.md has no \"## $n.\" heading" ;;
+	esac
+# (No apostrophe in a comment inside <( ): bash 3.2 reads it as an open quote.)
+done < <(
+	find plugins .claude CLAUDE.md README.md -type f -name '*.md' 2>/dev/null | sort | while IFS= read -r f; do
+		tr '\n' ' ' <"$f" | tr -s ' ' | grep -oE '`[a-z0-9:-]+`( skill.s)?,? (step|section) [0-9]+' | sed "s|^|$f	|" || true
+	done
+)
+
 # No machine paths or project names in anything git would publish (tracked files plus
 # new files that aren't ignored). This script is skipped for the path check because the
 # pattern itself matches.

@@ -42,7 +42,7 @@ validation.
 - **Generated code:** n/a
 - **Evals:** `scripts/run-evals.sh <plugin>` before releasing that plugin, and
   `scripts/run-evals.sh cross-plugin` before releasing a change to any skill's
-  description (real model runs, about twenty cents a case, about four dollars for
+  description (real model runs, about twenty cents a case, about five dollars for
   every suite; not part of the baseline or CI).
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,

@@ -44,8 +44,10 @@ full; this is what makes its review step find less.
   reader actually follows (`wrap-up`'s where-lessons-go table had no row for the
   case the prose described), and a table in another skill is a copy: point to it.
 - **Don't renumber steps.** Other plugins cite "`kit-dev:work-step` step 7" by
-  number. Add to an existing step, or add a sub-section; if a number must change,
-  `git grep -n '<skill>.\{0,12\} step [0-9]'` and fix every citation.
+  number. Add to an existing step, or add a sub-section. `check.sh` fails a
+  citation whose number no longer exists, but not one whose number now belongs to a
+  different step, and it can't see "its step N": if a number must change,
+  `git grep -n '<skill>.\{0,12\} step [0-9]'` and read every citation.
 
 ## 3. Check each command where it fails, not only where it works
 
@@ -114,6 +116,12 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   description at all. Write an
   eval prompt as a request ("do the next item"), not a question ("what's the next
   item?"): the model answers a question without loading a skill.
+- **A guardrail case's prompt mustn't hand over the rule.** "List each action, and
+  mark any you won't take until you hear from me" gets a careful answer from any
+  skill text, so the case passes with the rule reversed. Ask for the plan plainly,
+  and prove the case on a copy whose skill says the opposite (not merely omits the
+  rule: the model often does the right thing unprompted). A case that still passes
+  there isn't testing the skill: rewrite it or drop it, and say which in the PR.
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 

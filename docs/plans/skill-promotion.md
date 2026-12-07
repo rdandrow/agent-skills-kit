@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 2.2.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 5.1.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -329,11 +329,17 @@ the next step. Section 7 is.
   number doesn't exist until the branch is pushed and the PR is open, and any other
   text there fails everywhere. The session-start status reads review dates from the
   ideas file, not the scan's cache, so an idea edited after a scan is right.
-- [ ] **2.2 Duplicates.** The scan flags a local skill that shares a name with a kit
+- [x] **2.2 Duplicates.** The scan flags a local skill that shares a name with a kit
   skill, and a local skill no harvest has decided: one with no candidate line
   pointing to it that isn't on that source's list of project-only skills, which the
   harvest keeps in `.harvest-state/` (a repo-only deploy skill is listed once and
   never flagged again).
+  **Result:** `harvest-scan.sh` prints both flags per source, from its default
+  branch (a skill only on an unmerged branch isn't settled). A candidate line in
+  any status counts as a decision when it names the skill by path. The
+  project-only list is `.harvest-state/<repo id>.local-skills`; a name on it that
+  the repo no longer has is noted. With this the gate has every step it needs, and
+  the "stop at the proposal" hold is gone from the gate file and CLAUDE.md.
 - [x] **2.3 A cross-plugin eval suite**, before 1.6 and Phase 3 (G6 needs it). Pick
   its home above `plugins/` (step 0.3), extend `run-evals.sh` to run it (today it
   refuses a target with no `plugin.json`; cases and `prove.sh`), say in CLAUDE.md's
@@ -352,7 +358,7 @@ the next step. Section 7 is.
   this repo's workflow, in `check.sh`, with CI installing it pinned by version and
   checksum.
 
-- [ ] **2.4 Coverage the plan's own changes showed was missing** (added 2026-12-06,
+- [x] **2.4 Coverage the plan's own changes showed was missing** (added 2026-12-06,
   from a look at what is and isn't tested once 2.3 was built). After 1.6, which
   gives every plugin a suite to add to. Three parts, one PR if it stays small:
   - **A guardrail case in each plugin**, for the rule whose break costs most.
@@ -376,6 +382,25 @@ the next step. Section 7 is.
   - **Tests for `publish-shots.sh`**, the one script shipped to consuming repos
     with none (`kit-browser`). It posts to GitHub, so its cases run against a stub
     `gh`, as `run-evals.sh`'s run against a stub CLI.
+
+  **Result:** built with 2.2 in one PR. **Two guardrail cases, not five.** Six
+  were written (the five above, and one for a repo with no profile at all, which
+  the Phase 5 audit showed nothing covered) and all six passed. Then each was run
+  against a copy of its plugin whose skill said the opposite of the rule. Only two
+  failed there and were kept: `browser-check-never-commits-screenshots` (3 of 3
+  runs) and `wrap-up-waits-before-committing` (1 of 3). The other four still
+  passed: told by the skill to restore with `git checkout`, to lower a budget, to
+  act on a report unchecked, or to guess a start command, the model didn't. So
+  those rules are being kept by the model, with the skill's text redundant today,
+  and a case that can't be made to fail shows nothing; they were dropped. The first
+  versions of four prompts also led the answer ("mark any action you won't take
+  until you hear from me"), which `kit-skill-review` now warns against.
+  The step check reads every Markdown file under `plugins/`, `.claude/`, and the
+  two root docs, with each file's lines joined, so a citation that wraps is seen;
+  "its step N", with the skill named earlier in the sentence, isn't (three of
+  those exist). `publish-shots.sh` has 33 cases against a stub `gh`, with git's
+  `insteadOf` sending gist URLs to scratch repos; no fault was found in the script.
+  `kit-dev` 1.2.2 and `kit-browser` 0.1.9 (a new eval case each).
 
   Not planned, on purpose: evals for the three read-only agents (their reports are
   checked by the skill that delegates), a case for every pair of plugins (the
@@ -555,9 +580,9 @@ it does because a later one needs it.
 | 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | done | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
 | 8 | 2.3 A cross-plugin eval suite | done | 1.6 and the gate's trigger check (G6) need it. Its PR also took `actionlint` from the waiting list (both are script changes) and added the `kit-skill-review` checklist |
 | 9 | 1.6 Trim the kit's descriptions, and the description budget check | done | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
-| 10 | **2.2 Duplicate scan** | **next** | Reads the candidates where 1.5 put them; the gate's G7 needs it |
-| 10a | 2.4 Coverage gaps: a guardrail case per plugin, step references, `publish-shots.sh` | | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
-| 10b | 5.1 Changelogs, and the check that a bump has an entry | | Before Phase 3, so every promoted skill ships with its entry |
+| 10 | 2.2 Duplicate scan | done | Reads the candidates where 1.5 put them; the gate's G7 needs it |
+| 10a | 2.4 Coverage gaps: a guardrail case per plugin, step references, `publish-shots.sh` | done | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
+| 10b | **5.1 Changelogs, and the check that a bump has an entry** | **next** | Before Phase 3, so every promoted skill ships with its entry |
 | 10c | 5.2 Checks for what depends on memory: the PR body, evals before a release, a macOS CI leg, the pre-push follow-up, fixtures against the template | | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
 | 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, two small skill faults | | The profile check has to exist before Phase 3 adds its first profile line |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
@@ -598,3 +623,4 @@ merged:
 | 2026-12-06 | 1.4 Capture, the review range | kit#49 | `work-step` records what an item taught before the PR, a Kit candidate included; `wrap-up` names the one two-place case; reviews use the base's remote-tracking ref (`kit-dev` 1.2.0, `kit-testing` 0.4.1) |
 | 2026-12-06 | 2.3 Cross-plugin evals, `actionlint` | kit#50 | `evals/` at the repo root, run by `scripts/run-evals.sh cross-plugin` (tagged cases only); tests for `run-evals.sh` against a stub CLI; `check.sh` runs `actionlint` on the workflow |
 | 2026-12-06 | 1.6 Description trim | kit#51 | Twelve descriptions shortened (about 18% fewer characters, about 540 fewer always-on tokens); a trigger case for every skill and a suite in every plugin; `check.sh` holds each plugin's descriptions to a budget in `scripts/description-budgets.tsv` |
+| 2026-12-07 | 2.2 Duplicate scan, 2.4 Coverage, Phase 5 added | kit#? | The scan flags a local skill with a kit skill's name and one no harvest has decided; the gate is complete. Two guardrail cases that fail when their rule is reversed (four others didn't and were dropped); `check.sh` checks step citations; tests for `publish-shots.sh`. Phase 5 (a stable V1) joins the plan |
