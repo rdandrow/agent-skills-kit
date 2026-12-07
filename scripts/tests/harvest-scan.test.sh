@@ -496,18 +496,27 @@ local_skill() { # <repo> <name>...: add local skills, then commit and push
 	for n in "$@"; do mkdir -p "$repo/.claude/skills/$n"; printf -- '---\nname: %s\ndescription: x\n---\n' "$n" >"$repo/.claude/skills/$n/SKILL.md"; done
 	g "$repo" add -A && g "$repo" commit -qm "local skills" && g "$repo" push -q origin main 2>/dev/null
 }
-local_skill delta run-locally deploy authz-matrix authz mystery
+local_skill delta run-locally review-tests deploy authz-matrix authz mystery taken-skill
+# delta enables kit-dev only: its review-tests shares a name with a skill of a plugin
+# it doesn't load.
+printf '{"enabledPlugins": {"kit-dev@agent-skills-kit": true, "kit-ci@agent-skills-kit": false}}\n' >"$T/delta/.claude/settings.json"
 mkdir -p "$T/delta/.claude/skills/notes-only" && echo "no SKILL.md here" >"$T/delta/.claude/skills/notes-only/README.md"
-to_file delta '- KC-1 [declined] 2026-12-01 (new: kit-testing:authz-matrix): a matrix. Local skill: .claude/skills/authz-matrix/. Evidence: PR #1.'
-t  "a local skill with a kit skill's name is flagged as a duplicate" 0 '⚠ local skill run-locally has the name of kit-dev:run-locally: both load in that repo' drun
+to_file delta '- KC-1 [declined] 2026-12-01 (new: kit-testing:authz-matrix): a matrix. Local skill: .claude/skills/authz-matrix/. Evidence: PR #1.' \
+	'- KC-2 [covered kit#60] 2026-12-02 (new: kit-dev:something-else): a routine the kit took under another name. Local skill: .claude/skills/taken-skill/.'
+t  "a local skill with the name of a skill the repo loads is flagged as a duplicate" 0 '⚠ local skill run-locally has the name of kit-dev:run-locally, which the repo enables: both load there' drun
+tn "a name shared with a plugin the repo doesn't enable isn't a duplicate" 0 'local skill review-tests has the name' drun
+t  "…it's an ordinary local skill, undecided until the harvest lists it" 0 '● local skill review-tests: no harvest has decided it' drun
+t  "a local skill a covered line names is flagged as taken, whatever name the kit gave it" 0 '⚠ local skill taken-skill: the kit took it \(KC-2 \[covered kit#60\]\)\. It goes once the repo has that release' drun
 t  "a local skill no candidate line names is flagged as undecided" 0 '● local skill mystery: no harvest has decided it \(no candidate line names \.claude/skills/mystery/' drun
 t  "…and so is one whose name only begins another's path" 0 '● local skill authz: no harvest has decided it' drun
 tn "a local skill a candidate line names by path is decided, whatever the line's status" 0 'local skill authz-matrix' drun
 t  "…and one not yet listed as project-only is still undecided" 0 '● local skill deploy: no harvest has decided it' drun
 tn "a directory with no SKILL.md isn't a skill"    0 'local skill notes-only'                         drun
-mkdir -p "$T/state4"; printf '# project-only skills\ndeploy   only this repo deploys this way\n' >"$dlist"
-tn "a skill on the source's project-only list is never flagged again" 0 'local skill deploy' drun
-t  "…the list is named in the flag for the others"  0 "local skill mystery: .*and it isn.t in $dlist" drun
+mkdir -p "$T/state4"; printf '# decided local skills\ndeploy   project-only: only this repo deploys this way\nmystery  proposed as the mystery-skill idea\ntaken-skill  project-only (wrongly: a covered line names it)\n' >"$dlist"
+tn "a skill on the source's list is never flagged again" 0 'local skill deploy' drun
+tn "…whatever decision the list records for it"    0 'local skill mystery'                drun
+t  "…but a taken skill stays flagged until it's deleted, listed or not" 0 '⚠ local skill taken-skill: the kit took it' drun
+t  "…the list is named in the flag for the others"  0 "local skill authz: .*and it isn.t in $dlist\\)\\. Sort it, then list it there with the decision" drun
 printf 'gone-skill\n' >>"$dlist"
 t  "a listed skill the repo no longer has is noted" 0 "ℹ $dlist lists gone-skill, which origin/main no longer has: remove the line" drun
 tn "…and the comment line in the list isn't a name" 0 'lists #|lists project-only'       drun
@@ -519,6 +528,9 @@ tn "a local skill only on an unmerged branch isn't flagged" 0 'local skill branc
 # Once the duplicate is deleted, its flag goes.
 g "$T/delta" rm -rq .claude/skills/run-locally && g "$T/delta" commit -qm "use the kit's" && g "$T/delta" push -q origin main 2>/dev/null
 tn "a duplicate that's been deleted is no longer flagged" 0 'local skill run-locally'     drun
+g "$T/delta" rm -rq .claude/skills/taken-skill && g "$T/delta" commit -qm "the kit has it" && g "$T/delta" push -q origin main 2>/dev/null
+tn "…nor a taken skill, once it's gone"             0 'the kit took it'                   drun
+t  "…its line in the list is then noted as stale"   0 "lists taken-skill, which origin/main no longer has" drun
 tn "a source with no local skills prints no flags"  0 'local skill'                       grun
 
 # --- arguments and setup -----------------------------------------------------------------------

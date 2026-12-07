@@ -60,6 +60,9 @@ session transcripts still on disk) found:
 - The kit's listing cost is checked each time a skill is added.
 - A skill run doesn't pay for the candidates backlog: candidates live outside the
   profile.
+- **By the end, a stable V1** (added 2026-12-07, D8): a kit that can be used in
+  consuming repos with confidence and without needing changes here straight away.
+  Phase 5 holds what that takes beyond the promotion gate.
 
 ## 3. Constraints
 
@@ -114,7 +117,7 @@ reason.
   plugin directories (step 0.3: a suite inside one plugin can't load a sibling).
 - **G7 Replace the original, and measure.** The harvest's report names the local
   skill the kit version replaces, and the PR records the plugin's listing cost
-  before and after (see G4). Once step 2.2 lands, the scan flags it until it's gone.
+  before and after (see G4). The scan flags it until it's gone (step 2.2).
 
 A second repo showing the same need is extra evidence for G1 and G3. It's no longer
 required.
@@ -122,7 +125,7 @@ required.
 ## 5. Phases
 
 The phases group steps by kind (0 checks, 1 rules, 2 scripts, 3 the backlog, 4 after
-shipping). They are **not** the order of work: the first unticked box below is not
+shipping, 5 what a stable V1 still needs). They are **not** the order of work: the first unticked box below is not
 the next step. Section 7 is.
 
 ### Phase 0: Before changing the rules (no kit code changes)
@@ -340,6 +343,13 @@ the next step. Section 7 is.
   project-only list is `.harvest-state/<repo id>.local-skills`; a name on it that
   the repo no longer has is noted. With this the gate has every step it needs, and
   the "stop at the proposal" hold is gone from the gate file and CLAUDE.md.
+  Review changed three things. A same-name skill is a duplicate only when the repo
+  enables the plugin that owns the kit's (it reads the repo's settings). A covered
+  line that names a local skill flags it as taken until it's deleted, whatever name
+  the kit gave it, and the cleanup keeps that path when the line shrinks: without
+  both, G7's follow-up only worked when the names matched. And the list holds any
+  decision, not only "project-only", so a proposed skill needs nothing written in
+  its repo to stop being flagged.
 - [x] **2.3 A cross-plugin eval suite**, before 1.6 and Phase 3 (G6 needs it). Pick
   its home above `plugins/` (step 0.3), extend `run-evals.sh` to run it (today it
   refuses a target with no `plugin.json`; cases and `prove.sh`), say in CLAUDE.md's
@@ -485,7 +495,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     and the other-skills search. Cases in `scan-pr-text.test.sh`.
   - **Evals before a release.** A merge to `main` is the release, and whether the
     suites ran depends on memory. `run-evals.sh` writes a stamp when a suite passes
-    (the plugin's tree hash, under the gitignored results directory); the pre-push
+    (the plugin's tree hash, in a gitignored file the step picks: today the script's
+    results go to a new temporary directory each run, so there's nowhere yet); the pre-push
     hook warns, and names the command, when a pushed commit changes a plugin whose
     tree has no stamp. A warning, not a refusal: the runs are billed. The profile's
     **CLI pin** line also says to run every suite when the pinned CLI is bumped,
@@ -514,6 +525,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     case that grants the agent tool and requires the call to name
     `kit-agents:codebase-auditor`. Unverified: whether an eval run can grant that
     tool; if it can't, a headless trial, recorded, stands in.
+  - **A new repo is told about its duplicates.** The README says to delete local
+    skills the kit now covers, but `project-profile`'s **Create** step, which a new
+    repo actually follows, only says to move their facts into the profile; and a
+    consuming repo never sees the kit's scan. Have **Create** list the local skills
+    that share a name with an enabled kit skill and say what to do with them.
   - **Small faults the audit found in skills the plan hadn't touched:** three
     `kit-ci` skills use `$SCRATCH` without saying what it is (only
     `dependency-upgrades` defines it); `browser-check` says to note a stale-build
@@ -580,8 +596,8 @@ it does because a later one needs it.
 | 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | done | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
 | 8 | 2.3 A cross-plugin eval suite | done | 1.6 and the gate's trigger check (G6) need it. Its PR also took `actionlint` from the waiting list (both are script changes) and added the `kit-skill-review` checklist |
 | 9 | 1.6 Trim the kit's descriptions, and the description budget check | done | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
-| 10 | 2.2 Duplicate scan | done | Reads the candidates where 1.5 put them; the gate's G7 needs it |
-| 10a | 2.4 Coverage gaps: a guardrail case per plugin, step references, `publish-shots.sh` | done | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
+| 10 | 2.2 Duplicate scan | done | Reads the candidates where 1.5 put them; the gate's G7 needs it. One PR with row 10a: both are script work with a few eval cases, and 2.4's step check was easiest to test beside the scan's |
+| 10a | 2.4 Coverage gaps: guardrail cases (two held up), step references, `publish-shots.sh` | done | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
 | 10b | **5.1 Changelogs, and the check that a bump has an entry** | **next** | Before Phase 3, so every promoted skill ships with its entry |
 | 10c | 5.2 Checks for what depends on memory: the PR body, evals before a release, a macOS CI leg, the pre-push follow-up, fixtures against the template | | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
 | 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, two small skill faults | | The profile check has to exist before Phase 3 adds its first profile line |

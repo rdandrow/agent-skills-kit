@@ -276,8 +276,10 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
   total in `scripts/description-budgets.tsv`
 - the profile contract (`scripts/skill-contract.awk`): profile references, openings,
   and cross-plugin skill names
-- step citations: "`<skill>` step N" in any Markdown file must name a `## N.` heading
-  that skill has
+- step citations: "`<skill>` step N" (or "section N") must name a `## N.` heading
+  that skill has, in the Markdown files under `plugins/` and `.claude/`, this file,
+  and the README. Not checked: `docs/plans/`, the eval cases, "its step N", and
+  whether the number still means the same step
 - `actionlint` on this repo's own workflows (CI installs it pinned by version and
   checksum; locally, `brew install actionlint` or its releases page)
 - ShellCheck on every `*.sh` under `scripts/`, `plugins/`, `evals/`, and `.claude/`, and every
@@ -352,7 +354,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 - **Before releasing a plugin** (each has an eval suite), run
   `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
-  a case: from forty cents for `kit-browser` to about two dollars for `kit-dev`, and
+  a case: from twenty cents for `kit-agents` to about two dollars for `kit-dev`, and
   about five dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
   do. A failing case means the change altered what the skill makes an agent do: fix
   the skill, or change the case on purpose and say so in the PR, never to get green.
@@ -415,14 +417,15 @@ consuming repos back into the kit. It relies on gitignored local files:
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
   patch (made from them, or for a move out of the profile alone), and its project-only
-  local skills (`.local-skills`: the harvest writes it, so the scan stops flagging
-  them); and `ideas.status`, the ideas that met their bar at the last
+  local skills the harvest has decided (`.local-skills`: the harvest writes it, so
+  the scan stops flagging them); and `ideas.status`, the ideas that met their bar at the last
   scan (the scan writes it, for the session-start status, which reads review dates
   from `.harvest-ideas` itself).
 
 `scripts/harvest-scan.sh` does the read-only scan, including each repo's new or
 changed Kit candidates (parsed by `scripts/kit-candidates.sh`), each repo's local
-skills that duplicate a kit skill or that no harvest has decided, and the ideas that
+skills that duplicate a kit skill it loads, that the kit has taken, or that no
+harvest has decided, and the ideas that
 are due for review or now meet their bar. Candidates live in each repo's
 `.claude/kit-candidates.md`. They used to be a section of the profile: the scripts
 still read a profile that has one, as one list with the file, and the scan, the

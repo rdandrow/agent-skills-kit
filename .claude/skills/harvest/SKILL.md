@@ -142,7 +142,7 @@ someone already flagged as general. Each line is
 | Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each. Undecided by the end of the harvest: deferred, waiting on their decision |
 | A workflow or guidance no kit skill holds | Follow `promotion-gate.md` (next to this file): sort it (workflow, guidance, or one framework's how-to), then take it through the gate. One repo's evidence is enough; a second repo is extra evidence, not a requirement |
 
-The scan also flags **local skills**: a duplicate of a kit skill (`⚠`), and one no
+The scan also flags **local skills**: one the kit duplicates or took (`⚠`), and one no
 harvest has decided (`●`). Decide each before the harvest ends (`promotion-gate.md`, section 4).
 
 ## 4. Write the kit changes
@@ -206,7 +206,7 @@ scripts/check.sh
   `KC-` at that time, so a lesson added in between can't take the same number. The
   repo applies the report once this PR merges, with `kit-dev:project-profile`'s
   **Apply a harvest report** (if it's enabled). Also tell them:
-  - which local skills duplicate kit skills (the scan's `⚠` lines), to delete there
+  - which local skills the kit duplicates or took (the scan's `⚠` lines), to delete there
   - anything you brought over that's still unmerged in that repo
 
   Don't edit the source repos yourself unless the user asks, and then do it on a branch

@@ -77,8 +77,9 @@ are evidence you gather and put to the user as a proposal (section
   only they can run it): ask for it when the question is whether descriptions are
   being dropped, not for every skill.
 
-Every step can run now: the scan flags a local skill that has a kit skill's name
-until the repo deletes it, which is how G7 is followed up.
+Every step can run now. G7 is followed up by the scan: it flags the local skill a
+covered candidate line names, and any local skill with the name of a kit skill the
+repo loads, until the repo deletes it.
 
 A second repo showing the same need is extra evidence for G1 and G3. It isn't
 required.
@@ -133,17 +134,21 @@ the full format is in `scripts/harvest-scan.sh`'s header):
 
 **Local skills the scan flags** get a decision too, at the same harvest:
 
-- `⚠ local skill <name> has the name of <plugin>:<name>`: a duplicate. Tell the
-  user to delete it in that repo once it has the kit's version (or rename it, if
-  it's a different thing that happens to share the name). The flag stays until
-  it's gone, which is the follow-up G7 needs.
+- `⚠ local skill <name> has the name of <plugin>:<name>, which the repo enables`: a
+  duplicate, loaded twice. Tell the user to delete it in that repo once it has the
+  kit's version (or rename it, if it's a different thing that happens to share the
+  name). The flag stays until it's gone.
+- `⚠ local skill <name>: the kit took it (KC-<n> [covered kit#<PR>])`: the original
+  of something the kit now holds, under whatever name. Tell the user to delete it
+  once the repo has that release. The flag stays until it's gone. (This is why a
+  covered line that names a local skill keeps the path when it shrinks.)
 - `● local skill <name>: no harvest has decided it`: read it, and sort it like any
-  candidate (section 1). If it's kit material, it gets a candidate decision: tell
-  the user to add a line for it in that repo (target `new: <plugin>:<name>`, naming
-  `.claude/skills/<name>/`), and record the idea here. If it's only that repo's
-  (a deploy procedure, a conventions skill), add its name to
-  `.harvest-state/<repo id>.local-skills`, one name per line with the reason after
-  it, and it's never flagged again.
+  candidate (section 1). Then add its name to
+  `.harvest-state/<repo id>.local-skills` (the flag prints the path), one name per
+  line with the decision after it, and it isn't flagged again: `project-only: <why>`
+  for one that's only that repo's (a deploy procedure, a conventions skill), or
+  `proposed: <idea name>` for kit material, with its block in `.harvest-ideas` as
+  for any proposal. Nothing has to be written in the consuming repo for this.
 
 Then report the decision for each candidate line, per repo, as section 6 of the skill
 describes, with the reason or the condition next to every `declined` and `deferred`.

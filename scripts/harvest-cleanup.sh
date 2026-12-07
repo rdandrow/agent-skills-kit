@@ -36,7 +36,8 @@
 #     for word, isn't moved again. A section with lines the parser didn't read is
 #     left where it is, and reported
 #   - each decided line gets its status; a covered one shrinks to
-#     "- KC-n [covered kit#N] date (target): summary" (deferred and declined keep their
+#     "- KC-n [covered kit#N] date (target): summary", plus "Local skill: <path>." when
+#     the line named one, so the scan can chase it (deferred and declined keep their
 #     evidence); a wrapped line becomes one line
 #   - every older-format line gets the next free ID (one more than the highest in
 #     the file and the section together), in the order they appear (the file's
@@ -303,6 +304,12 @@ for r in rows:
     elif r["decided"]:
         st, summary = r["decided"]
         text = (summary or first_sentence(r["lesson"])) if st.startswith("covered") else r["lesson"]
+        if st.startswith("covered"):
+            # A covered line that names a local skill keeps the path: the scan uses it to
+            # flag the skill the kit replaced until the repo deletes it.
+            local = re.search(r"\.claude/skills/[A-Za-z0-9_-]+", r["lesson"])
+            if local and local.group(0) not in text:
+                text = text.rstrip() + f" Local skill: {local.group(0)}/."
         line = f"- {rid} [{st}] {r['date']} ({r['target']}): {text}"
         was = r["id"] if r["kind"] == "KC" else f"{r['date']} ({r['target'][:30]})"
         say(f"{was} → {rid} [{st}]")

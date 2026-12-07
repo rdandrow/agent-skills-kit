@@ -127,7 +127,9 @@ has a `## Kit candidates` section, move it first (**The Kit candidates file**):
    decided ones get their status, the rest `[open]`.
 3. Set each decided line's status. Shrink a **covered** line to
    `- KC-<n> [covered kit#<PR>] YYYY-MM-DD (<target>): <one-line summary>`, dropping
-   the Evidence part; keep a deferred or declined line whole, since its evidence still
+   the Evidence part but keeping "Local skill: `.claude/skills/<name>/`." if the line
+   named one (the kit now holds that skill: delete the local one once this repo has
+   the release); keep a deferred or declined line whole, since its evidence still
    matters. Never delete a line: its ID would be reused.
 4. Replace the file's opening comment with the one in `kit-candidates-template.md` if
    the two differ, or add it if there's none.

@@ -10,12 +10,14 @@ publish=$KIT/plugins/kit-browser/skills/browser-check/publish-shots.sh
 
 gists=$T/gists
 mkdir -p "$gists" "$T/bin" "$T/bin-sips" "$T/shots"
-export STUB_GISTS=$gists STUB_LOG=$T/gh.log
-: >"$STUB_LOG"; : >"$gists/registry"
+# STUB_LOG is emptied between sections; STUB_ALL holds every gh call of the whole file.
+export STUB_GISTS=$gists STUB_LOG=$T/gh.log STUB_ALL=$T/gh-all.log
+: >"$STUB_LOG"; : >"$STUB_ALL"; : >"$gists/registry"
 cat >"$T/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 # A stand-in for gh: a gist is a bare repo under $STUB_GISTS, listed in its registry.
 echo "$*" >>"$STUB_LOG"
+echo "$*" >>"$STUB_ALL"
 case "$1 $2" in
 	"repo view") echo "acme/site" ;;
 	"api user") echo "octo" ;;
@@ -129,7 +131,9 @@ create_fails() { STUB_CREATE_FAILS=1 run 18 "$T/shots/home.jpg"; }
 t  "a gist that can't be created stops the run"     1 'stub: create failed'    create_fails
 
 # --- nothing real was touched -------------------------------------------------------------------------
-only_stub() { grep -vE '^(repo view|api user|api --paginate|gist create|gist delete|sips) ' "$STUB_LOG" || echo "only the stub's commands"; }
+only_stub() { grep -vE '^(repo view|api user|api --paginate|gist create|gist delete) ' "$STUB_ALL" || echo "only the stub's commands"; }
+calls() { wc -l <"$STUB_ALL" | tr -d ' '; }
+t  "the whole file's gh calls were recorded, not one section's" 0 '^[0-9]{2,}$' calls
 t  "every gh call was one the stub knows"           0 "^only the stub.s commands$" only_stub
 
 done_testing

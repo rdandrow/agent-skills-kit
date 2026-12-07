@@ -78,7 +78,14 @@ ws=plugins/kit-dev/skills/work-step/SKILL.md
 edit "$ws" 's/^## 7\. Commit and PR$/## 8. Commit and PR/'
 bump kit-dev 9.9.9;                                planted "a renumbered step breaks another plugin's citation of it" 1 "plugins/kit-ci/skills/quality-gates/SKILL.md: cites \`kit-dev:work-step\` step 7 but plugins/kit-dev/skills/work-step/SKILL.md has no \"## 7\.\" heading"
 edit "$ws" 's/^## 7\. Commit and PR$/## 8. Commit and PR/'
-bump kit-dev 9.9.9;                                planted "…and this repo's own files that cite it" 1 "CLAUDE.md: cites \`kit-dev:work-step\` step 6|\.claude/skills/kit-skill-review/SKILL.md: cites \`kit-dev:work-step\` step 7"
+bump kit-dev 9.9.9;                                planted "…and this repo's own skills that cite it" 1 "\.claude/skills/kit-skill-review/SKILL.md: cites \`kit-dev:work-step\` step 7 but"
+edit "$ws" 's/^## 6\. Review before pushing$/## 9. Review before pushing/'
+bump kit-dev 9.9.9;                                planted "…and CLAUDE.md" 1 "^✘ CLAUDE.md: cites \`kit-dev:work-step\` step 6 but"
+printf '\nFor formatting, see `kit-dev:work-step`, step 9.\n' >>plugins/kit-ci/skills/lighthouse-ci/SKILL.md
+bump kit-ci 9.9.9;                                 planted "a citation with a comma before \"step\" is read, and quoted cleanly" 1 "lighthouse-ci/SKILL.md: cites \`kit-dev:work-step\` step 9 but"
+mkdir -p plugins/kit-ci/evals/results/old-run
+printf 'An old report: `kit-dev:work-step` step 9.\n' >plugins/kit-ci/evals/results/old-run/report.md
+planted "a gitignored file isn't read: only what git would publish" 0 'kit checks passed'
 edit plugins/kit-dev/skills/run-locally/SKILL.md 's/^## 5\. /## 6. /'
 bump kit-dev 9.9.9;                                planted "a bare name is looked up in the citing skill's own plugin" 1 "plugins/kit-dev/skills/wrap-up/SKILL.md: cites \`run-locally\` step 5 but plugins/kit-dev/skills/run-locally/SKILL.md has no"
 edit plugins/kit-dev/skills/wrap-up/SKILL.md 's/^## 3\. /## 9. /'

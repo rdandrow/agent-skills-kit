@@ -146,7 +146,9 @@ fi
 # without the plugin, and "`<skill>` skill's step N") must name a "## N." heading that
 # skill has. A bare name is looked up in the citing file's own plugin. This checks that
 # the number exists, not that the step still says what the citation expects: after
-# renumbering, read each citation.
+# renumbering, read each citation. It reads the files git would publish under plugins/
+# and .claude/, plus CLAUDE.md and the README: not docs/plans/ (history cites old
+# numbers) or the eval cases.
 skill_steps=" "
 for s in plugins/*/skills/*/SKILL.md; do
 	[ -f "$s" ] || continue
@@ -172,11 +174,13 @@ while IFS=$'\t' read -r file cite; do
 	[ -f "plugins/${target%%:*}/skills/${target#*:}/SKILL.md" ] || continue
 	case "$skill_steps" in
 		*" $target#$n "*) ;;
-		*) err "$file: cites \`$ref\` ${cite#*\` } but plugins/${target%%:*}/skills/${target#*:}/SKILL.md has no \"## $n.\" heading" ;;
+		*) tail=${cite#\`}; tail=${tail#*\`}; tail=${tail#,}; tail=${tail# }
+			err "$file: cites \`$ref\` $tail but plugins/${target%%:*}/skills/${target#*:}/SKILL.md has no \"## $n.\" heading" ;;
 	esac
 # (No apostrophe in a comment inside <( ): bash 3.2 reads it as an open quote.)
 done < <(
-	find plugins .claude CLAUDE.md README.md -type f -name '*.md' 2>/dev/null | sort | while IFS= read -r f; do
+	git ls-files -co --exclude-standard -- plugins .claude CLAUDE.md README.md 2>/dev/null | grep '\.md$' | sort | while IFS= read -r f; do
+		[ -f "$f" ] || continue
 		tr '\n' ' ' <"$f" | tr -s ' ' | grep -oE '`[a-z0-9:-]+`( skill.s)?,? (step|section) [0-9]+' | sed "s|^|$f	|" || true
 	done
 )

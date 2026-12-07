@@ -46,7 +46,8 @@ full; this is what makes its review step find less.
 - **Don't renumber steps.** Other plugins cite "`kit-dev:work-step` step 7" by
   number. Add to an existing step, or add a sub-section. `check.sh` fails a
   citation whose number no longer exists, but not one whose number now belongs to a
-  different step, and it can't see "its step N": if a number must change,
+  different step, and it can't see "its step N", a bare name outside `plugins/`, or
+  anything in `docs/plans/` and the eval cases: if a number must change,
   `git grep -n '<skill>.\{0,12\} step [0-9]'` and read every citation.
 
 ## 3. Check each command where it fails, not only where it works
