@@ -509,7 +509,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     (`.claude/hooks/scan-pr-text.sh`) also refuses a `gh pr create` whose body lacks
     the "Checked against the tool" list, the "Trial run" line, the review level,
     and the other-skills search. Cases in `scan-pr-text.test.sh`.
-  - **Evals before a release.** A merge to `main` is the release, and whether the
+  - **Evals before a release.** *(Done; the Result says where the design changed.)* A merge to `main` is the release, and whether the
     suites ran depends on memory. `run-evals.sh` writes a stamp when a suite passes
     (the plugin's tree hash, in a gitignored file the step picks: today the script's
     results go to a new temporary directory each run, so there's nowhere yet); the pre-push
@@ -528,12 +528,12 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     four minutes and failed on a real fault, a closed-pipe race in the tests' own
     repo copy that never showed locally. It stays not required: a job that can go
     without a runner can't gate a merge.)*
-  - **The pre-push hook follow-up** from the list under section 7: it moves here,
+  - **The pre-push hook follow-up** *(done)* from the list under section 7: it moves here,
     all six items.
   - **Eval fixtures against the template.** The fixture profiles are hand-written
     copies; a check that every heading and label one uses exists in `template.md`
     stops them drifting from the contract the skills read. *(Done, in `check.sh`.)*
-  - **A decisions file's end.** `.harvest-state/<repo id>.decisions` stays after its
+  - **A decisions file's end.** *(Done.)* `.harvest-state/<repo id>.decisions` stays after its
     patch is applied, and the next `harvest-cleanup.sh` run warns about each
     decision it can no longer match and exits 1. Say when the file goes (the
     harvest skill, after the patch is applied), or have the cleanup recognise a
@@ -549,30 +549,40 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     suite, the root `evals/` and every skill's description line. One helper
     (`scripts/lib/eval-stamp.sh`) computes it for both sides, from the working tree
     for the run and from the commit for the hook. No stamp is written for a
-    narrowed run, fewer than three runs per case, a partial result, a copy of a
-    plugin, or a suite edited while the run was going (the id is taken before and
-    after). The hook warns only for a suite the pushed commits changed: one whose
-    content differs from every published commit they sit on, so merging `main`
-    into a branch asks for nothing. The profile's **CLI pin** line says to run
+    narrowed run, fewer than three runs per case, another model than the default,
+    a partial result, a copy of a plugin, or a suite edited while the run was going
+    (the id is taken before and after). The hook warns for a suite the branch
+    changed: one whose content differs from where the branch left the remote's
+    default branch, so merging `main` into a branch asks for nothing, and the
+    warning repeats on every push until a run is on record (review: compared with
+    what the push sits on, it went quiet after the first push). The profile's **CLI pin** line says to run
     every suite on a CLI bump, which the hook can't see (no plugin file changes).
-  - *The hook follow-up, all six.* A remote with no tracking refs is treated like
-    an unknown URL (skip what any remote has, and say so). **Decided:** a commit
+  - *The hook follow-up, all six.* **The first item was decided the other way:** a
+    first push to a named remote with no tracking refs still scans from the root,
+    and now says why and what to do (`git fetch <remote>` if it already has the
+    history). Review showed the fallback the item asked for would publish, to a
+    new empty remote, history only a private remote had been holding; the URL
+    fallback stays as it was decided earlier. **Decided:** a commit
     only another remote has stays new, since a private mirror may hold what a
     public remote must not; for a fork, `git config --add kit.publishedRemotes
     <remote>` counts the upstream's commits as published, and the hook says so on
     each push. A URL is matched to its remote after git's `insteadOf` rewrite
     (`git remote get-url`; checked by experiment: git hands the hook the rewritten
     URL, and a typed alias as the name, where its docs say the two are the same). The by-URL case now pushes a new commit, and a commit only the mirror
-    has, so it can fail. `check.sh`'s path pattern wants a drive letter that isn't
-    the end of a word, and a separator after `Users`. The checklist names the
+    has, so it can fail. `check.sh`'s path pattern wants a separator after `Users`
+    (not a drive letter that starts a word: JSON-escaped text puts one after "\n"). The checklist names the
     three variables; CLAUDE.md states the fallback, the decision, and the warning.
   - *A decisions file's end.* Both: the cleanup recognises applied decisions whose
     words are gone (several covered lines of one date and one PR shrink to their
     summaries: it counts them, and reports only when there are more decisions
-    than such lines), and says a file is spent when every decision in it is
-    applied; the harvest skill says to delete it then. The script doesn't delete
-    it. Run against the real sources: three leftover files, exit 1 before, exit 0
-    after, two of them called spent.
+    than such lines; no line counts for two decisions), treats a decision keyed
+    by ID whose line already has the status as applied, not applied again, and
+    says a file is spent when every decision in it is applied; the harvest skill
+    says to delete it then. The script doesn't delete it. Run against the real
+    sources: three leftover files with 38 warnings between them before; after,
+    two are called spent and the third has three warnings, for lines an earlier
+    patch renumbered (two lines had shared each ID), which nothing links to
+    their decisions any more: settled by hand in the pilot (step 5.6).
 - [ ] **5.3 What a consuming repo would hit.** Plugin changes, each with its bump:
   - **A profile check that ships.** `project-profile` tells a repo to compare its
     profile with the template by hand, and the mechanical comparison lives only in
@@ -631,12 +641,14 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     its remote was read as the default branch, so a duplicate ID the remote had
     already fixed was reported; and a duplicate that one patch had renumbered,
     covered, and shortened was listed as new.
-  - *For step 5.2's remaining PR:* a decisions file stays in `.harvest-state/`
+  - *For step 5.2's remaining PR (done there):* a decisions file stays in `.harvest-state/`
     after its patch is applied, and the next cleanup run then warns about every
     decision it can no longer match (a covered line has shrunk past its words) and
     exits 1. A decisions file needs an end to its life: the harvest skill says
     when it's removed, or the cleanup recognises a spent one.
-  - *For the pilot itself:* candidate lines whose second paragraph isn't indented
+  - *For the pilot itself:* three decisions for lines an earlier patch renumbered
+    can't be matched (step 5.2's result): check those lines by hand, then delete
+    the decisions file. Candidate lines whose second paragraph isn't indented
     are read as malformed; the scan's flags are otherwise as expected (one true
     duplicate local skill, and conventions skills to list as project-only).
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover:
@@ -660,8 +672,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     pushed by hand (CLAUDE.md says nothing stops one today; check that it can
     still let the `Release tags` job through).
   - The rollout to the repos the pilot (5.6) didn't cover, with the user's go-ahead for each: `scripts/sync-installs.sh`,
-    then `scripts/harvest-cleanup.sh` and each repo's patch, then the new source
-    repo. This is the "waiting outside this plan" item, made the plan's last act.
+    then `scripts/harvest-cleanup.sh` and each repo's patch, the cleanup again once
+    each patch is merged (to delete the decisions files it calls spent), then the
+    new source repo. This is the "waiting outside this plan" item, made the plan's last act.
 
 ## 6. Decisions
 
@@ -683,6 +696,10 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
 - **D9 (2026-12-07, user):** real use comes before the backlog, not at the end: a
   pilot in one consuming repo (step 5.6) goes before Phase 3, so a fault in what's
   built is found while it's cheap to fix. The other repos still wait for 5.5.
+- **D10 (2026-12-07, step 5.2):** for the pre-push scan, a commit counts as published
+  only on the remote it is pushed to. A commit only another remote has is scanned,
+  and a first push to a named remote is scanned from the root; `kit.publishedRemotes`
+  is the stated exception. The eval warning is a reminder that never refuses a push.
 
 ## 7. Order
 

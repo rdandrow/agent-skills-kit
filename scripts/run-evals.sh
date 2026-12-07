@@ -2,8 +2,9 @@
 # Run a suite of regression evals with `claude plugin eval` and say which cases failed:
 # one plugin's (plugins/<plugin>/evals/), or the cross-plugin suite (evals/ at the
 # repo root), whose cases load several plugins at once. Run a plugin's suite before
-# releasing it, and the cross-plugin suite before releasing a change to a skill's
-# description (what decides which skill loads).
+# releasing it, the cross-plugin suite before releasing a change to a skill's
+# description (what decides which skill loads), and every suite when the pinned CLI
+# is bumped (it runs the evals and loads the skills).
 #
 # Usage:
 #   scripts/run-evals.sh [<plugin> | cross-plugin | <dir>] [-- <extra claude plugin eval flags>]
@@ -60,7 +61,9 @@
 # A stamp: when every case passes, the run records the id of the content it covered
 # (scripts/lib/eval-stamp.sh says what that is), and the pre-push hook then stays
 # quiet about that suite for that content. No stamp is written, and the run says why,
-# for a narrowed run (any flag after --), fewer than three runs per case, a partial
+# for a narrowed run (any flag after --), fewer than three runs per case, a model
+# other than the default (KIT_EVAL_MODEL: a cheaper tier passing isn't the release
+# run), a partial
 # result, a target that isn't this checkout's own suite (a scratch copy made to
 # prove a case can fail must not vouch for the real plugin), or a suite whose files
 # changed while the run was going (the id is taken before the run and again after).
@@ -183,6 +186,7 @@ stamp() {
 	local id stamps
 	[ "$extra_flags" -eq 0 ] || { echo "a narrowed run (flags after --)"; return 1; }
 	[ "${KIT_EVAL_RUNS:-3}" -ge 3 ] 2>/dev/null || { echo "fewer than three runs per case"; return 1; }
+	[ "${KIT_EVAL_MODEL:-sonnet}" = sonnet ] || { echo "not the default model (sonnet)"; return 1; }
 	[ "$(jq -r '.partial // false' "$out/result.json")" = false ] || { echo "a partial result"; return 1; }
 	[ "$id_rc" -eq 0 ] || { echo "$id_before"; return 1; }
 	id=$(own_content_id) || { echo "$id"; return 1; }

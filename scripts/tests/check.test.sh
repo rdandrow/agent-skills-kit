@@ -199,7 +199,7 @@ bs="\\"   # one backslash
 echo "see C:${bs}Us""ers${bs}bob${bs}AppData" >>README.md; planted "a Windows machine path"    1 "absolute machine paths found"
 echo "see D:/Us""ers/bob" >>README.md;             planted "…with a forward slash and another drive" 1 "absolute machine paths found"
 echo "see c:${bs}us""ers${bs}bob" >>README.md;      planted "…in lower case"                    1 "absolute machine paths found"
-echo "see file:///C:${bs}Us""ers${bs}bob" >>README.md; planted "…after a slash, as in a file URL" 1 "absolute machine paths found"
+echo "a log: x${bs}nC:${bs}${bs}Us""ers${bs}${bs}bob" >>README.md; planted "…after an escaped newline, backslashes doubled" 1 "absolute machine paths found"
 # A URL whose host starts with "users." isn't a drive and a home directory.
 echo "see https://us""ers.example.com/docs and D:/Us""ersGuide.pdf" >>README.md
 tn "a URL whose host starts with users. isn't a machine path" 0 "absolute machine paths found" check; restore

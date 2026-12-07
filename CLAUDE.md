@@ -43,6 +43,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `scripts/description-budgets.tsv`: the most each plugin's skill and agent
   descriptions may total, in bytes. `check.sh` fails a plugin that's over (rule 5, below).
 - `scripts/check.sh`: run it before every commit.
+- `scripts/lib/`: helpers two or more scripts source, one copy of each (`repo.sh`
+  for the scripts that read source repos; `eval-stamp.sh` for `run-evals.sh` and
+  the pre-push hook). Their cases are in the test files of the scripts that use them.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
@@ -154,18 +157,22 @@ file while five others stated it. So, before the first edit:
 commit not on that remote's tracking refs (messages, authors and committers, file
 names, and added lines) for `.forbidden-terms`, then runs `scripts/check.sh` on the
 pushed commit, and refuses the push on any failure. Never bypass it with `git push --no-verify`: fix the commit
-instead. Three things it does that aren't a refusal:
+instead. What it does when the remote's tracking refs can't tell it what's new, and
+one thing that isn't a refusal:
 
-- **A push with no tracking refs to go by** (to a URL no remote is configured with,
-  or to a remote just added) skips the commits any remote already has, and says so.
-  Scanning from the root commit would refuse every push over a term an old commit
-  added and a later one removed.
+- **A push to a URL no remote is configured with** skips the commits any remote
+  already has, and says so. Scanning from the root commit would refuse every push
+  over a term an old commit added and a later one removed.
+- **A first push to a named remote just added** is scanned from the root: all of it
+  is new there. The hook says so; if that remote already has the history,
+  `git fetch <remote>` first.
 - **A commit only another remote has is scanned as new.** In a fork setup, commits
   pulled from the upstream are scanned on their way to the fork. To count a remote's
   commits as published, name it: `git config --add kit.publishedRemotes <remote>`
-  (the hook says so on every push).
-- **It warns when a push changes an eval suite's content and no passing run is on
-  record** (**Releasing**), with the command to run. The push goes ahead.
+  (each push then says it skipped them).
+- **It warns when the pushed branch has changed an eval suite's content and no
+  passing run is on record** (**Releasing**), with the command to run, on every push
+  until the run is made. The push goes ahead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
    the local `.forbidden-terms`), so local runs and the pre-push hook are the only
@@ -341,8 +348,8 @@ manually on `main`.
 
 Before merging, closing, or deliberately leaving open any Dependabot PR, follow
 `kit-ci:dependency-upgrades` and post its triage on the PR. This repo's specifics,
-such as how to diff the pinned CLI's output, are in the profile's **Dependencies**
-section.
+such as how to diff the pinned CLI's output and which evals a CLI bump needs, are in
+the profile's **Dependencies** section.
 
 ## Using the kit on itself
 
@@ -393,8 +400,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   run leaves a stamp (the id of the content it covered, in the clone's git
   directory; `scripts/lib/eval-stamp.sh` says what counts), and the pre-push hook
   warns about a pushed suite that changed and has none. No stamp comes from a run
-  narrowed with flags after `--`, one with fewer than three runs per case, a run
-  against a copy, or one whose suite was edited while it ran. The warning is a reminder, not proof: the output still goes in the
+  narrowed with flags after `--`, one with fewer than three runs per case, one on
+  another model than the default, a partial result, a run against a copy, or one
+  whose suite was edited while it ran. A bump of the pinned CLI needs every suite
+  run too, and the hook can't see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
   a case: from twenty cents for `kit-agents` to about two dollars for `kit-dev`, and
@@ -482,7 +491,7 @@ worktree reads the main clone's). The session's copy names no source repo. After
 `scripts/harvest-cleanup.sh` turns the
 decisions the harvest wrote (`.harvest-state/<repo id>.decisions`) into a patch per
 repo for the user to apply; it never changes the repos' files. Once a repo has
-applied its patch, a later run finds each decision already applied and says the
+merged its patch, a later run finds each decision already applied and says the
 decisions file is spent: delete it then (the harvest skill, section 6). The same patch moves
 candidates still in a profile into the repo's candidates file, and a repo with no
 decisions gets a patch for that move alone. Update a repo's `kit-dev` to 1.0.0 or

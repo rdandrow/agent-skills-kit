@@ -194,10 +194,11 @@ publishable=()
 while IFS= read -r -d '' f; do
 	if [ -f "$f" ]; then publishable+=("$f"); else err "can't read listed file: $f"; fi
 done < <(git ls-files -z -co --exclude-standard)
-# Windows: a drive letter that isn't the end of a word (so not the "s:" of a URL whose
-# host starts with "users."), then one or more / or \ (one backslash as written, or two
-# where a file escapes it), then Users in either case and another separator.
-if grep -nE '/Users/|/home/[a-z]|(^|[^A-Za-z])[A-Za-z]:[/\\]+[Uu]sers[/\\]' "${publishable[@]}" | grep -v '^scripts/check.sh:'; then
+# Windows: any drive letter, then one or more / or \ (one backslash as written, or two
+# where a file escapes it), then Users in either case and another separator: without
+# that last one, "https://users.example.com" reads as drive "s:" and a home directory.
+# (The letter before the drive can't be ruled out: JSON-escaped text has "\nC:\\Users".)
+if grep -nE '/Users/|/home/[a-z]|[A-Za-z]:[/\\]+[Uu]sers[/\\]' "${publishable[@]}" | grep -v '^scripts/check.sh:'; then
 	err "absolute machine paths found (above)"
 fi
 # Project-specific strings (consuming repo names, product names) must never appear in

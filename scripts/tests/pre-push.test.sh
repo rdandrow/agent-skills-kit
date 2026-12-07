@@ -35,7 +35,9 @@ git remote add origin "$remote"
 
 t "install-hooks.sh sets core.hooksPath for the clone" 0 'hooks installed' scripts/install-hooks.sh
 t "…to a directory in the shared git dir"              0 '/kit-hooks$'     git config core.hooksPath
-t "the first push of a clean commit passes"            0 'pre-push: 1 commit\(s\) scanned, check\.sh passed on 1 tip' git push origin main
+first_push() { git push origin main >"$T/first.log" 2>&1; local rc=$?; cat "$T/first.log"; return $rc; }
+t "the first push of a clean commit passes"            0 'pre-push: 1 commit\(s\) scanned, check\.sh passed on 1 tip' first_push
+t "…and says the whole history was scanned as new"    0 'no tracking refs for origin yet, so every commit sent to it is scanned as new' cat "$T/first.log"
 
 # commit <message> <file> <content>: one commit on the current branch.
 commit() { printf '%s\n' "$3" >"$2"; g add -A; g commit -qm "$1"; }
@@ -122,10 +124,13 @@ git config --unset-all kit.publishedRemotes
 undo
 git init -q --bare "$T/elsewhere.git"
 t "a push to a URL no remote has skips what any remote has, and says so" 0 'no remote is configured for .*elsewhere\.git' git push "$T/elsewhere.git" HEAD:refs/heads/main
-# A remote just added, with no tracking refs: "what it has" is nothing, and the scan
-# would start at the root and meet the term added and removed above.
+# A named remote just added, with no tracking refs: everything is new to it, the term
+# added and removed above included, and no other remote's refs stand in for its own.
 git remote add fresh "$T/elsewhere.git"
-t "a first push to a remote with no tracking refs skips what any remote has, and says so" 0 'no tracking refs for fresh yet; skipping commits any remote already has' git push fresh HEAD:refs/heads/other
+t  "a first push to a named remote with no tracking refs is scanned from the root" 1 'commit [0-9a-f]{12}:.*acme-shop' git push fresh HEAD:refs/heads/other
+t  "…and the hook says why, and what to do if the remote has the history" 1 'no tracking refs for fresh yet, so every commit sent to it is scanned as new\. If it already has this history, run: git fetch fresh' git push fresh HEAD:refs/heads/other
+git fetch -q fresh
+t  "…after a fetch, only what that remote lacks is scanned" 0 'pre-push: 0 commit\(s\) scanned' git push fresh HEAD:refs/heads/other
 git remote remove fresh
 
 # --- refs -----------------------------------------------------------------------------------
@@ -170,7 +175,7 @@ echo "A request." >plugins/p1/evals/one/prompt.md
 echo "no suite here" >plugins/bare/skills/b/SKILL.md
 echo "A request." >evals/pair/prompt.md
 g add -A; g commit -qm "a plugin with a suite, and a cross-plugin suite"; push_main
-t  "a pushed suite with no run on record: a warning naming each" 0 "$warned for what this push changes in: p1 cross-plugin\$" pushed
+t  "a pushed suite with no run on record: a warning naming each" 0 "$warned for what this branch changes in: p1 cross-plugin\$" pushed
 t  "…with the command for each"                   0 '^    scripts/run-evals\.sh cross-plugin$' pushed
 t  "…and the push goes ahead"                     0 '^push exit 0$'     pushed
 tn "…a plugin with no suite isn't named"          0 'bare'              pushed
@@ -179,7 +184,7 @@ printf '## 1.0.1\n\n- Second.\n' >plugins/p1/CHANGELOG.md
 g add -A; g commit -qm "only the version and the changelog"; push_main
 tn "a change to only the changelog and plugin.json isn't warned about" 0 "$warned" pushed
 commit "a skill's body" plugins/p1/skills/s/extra.md "more"; push_main
-t  "a change inside the plugin warns for that plugin only" 0 "$warned for what this push changes in: p1\$" pushed
+t  "a change inside the plugin warns for that plugin only" 0 "$warned for what this branch changes in: p1\$" pushed
 # A stamp for the content about to be pushed, as run-evals.sh writes it.
 # shellcheck source=scripts/lib/eval-stamp.sh
 . scripts/lib/eval-stamp.sh
@@ -191,7 +196,23 @@ tn "a suite with a passing run on record for that content isn't warned about" 0 
 t  "…and the push still reports its scan"         0 'pre-push: 1 commit\(s\) scanned' pushed
 printf -- '---\nname: s\ndescription: Does another thing. Use when asked.\n---\n\nBody.\n' >plugins/p1/skills/s/SKILL.md
 g add -A; g commit -qm "a description"; push_main
-t  "a changed description warns for the cross-plugin suite too" 0 "$warned for what this push changes in: p1 cross-plugin\$" pushed
+t  "a changed description warns for the cross-plugin suite too" 0 "$warned for what this branch changes in: p1 cross-plugin\$" pushed
+# A feature branch: the reminder stays until a run is on record, on every push, not
+# only on the push that brought the change.
+git switch -q -c feature
+commit "a feature's skill change" plugins/p1/skills/s/extra.md "feature"
+git push origin feature >"$T/push.log" 2>&1
+t  "a branch that changes a suite is warned about" 0 "$warned for what this branch changes in: p1\$" pushed
+commit "docs only" docs.md "notes"
+git push origin feature >"$T/push.log" 2>&1
+t  "…and again on a later push that doesn't touch it, while no run is on record" 0 "$warned for what this branch changes in: p1\$" pushed
+git push origin HEAD:refs/heads/feature-again >"$T/push.log" 2>&1
+tn "…but not for a push that sends no commit (a second name for the same tip)" 0 "$warned" pushed
+printf '%s 2026-01-01 model=sonnet runs=3 claude=9.9.9\n' "$(eval_content_id HEAD p1)" >>"$KIT_EVAL_STAMPS/p1"
+commit "more docs" docs.md "more notes"
+git push origin feature >"$T/push.log" 2>&1
+tn "…until the run is made"                       0 "$warned" pushed
+git switch -q main; git branch -q -D feature
 git switch -q -c same-commit
 git push origin same-commit >"$T/push.log" 2>&1
 tn "a new branch at a commit the remote has isn't warned about again" 0 "$warned" pushed

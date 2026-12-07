@@ -204,6 +204,8 @@ before=$(stamps_now)
 t  "a narrowed run isn't stamped, and says why"    0 'no stamp written: a narrowed run \(flags after --\)\. The pre-push hook will still ask' grun kit-dev -- --case 'one'
 few() { KIT_EVAL_RUNS=1 grun kit-dev; }
 t  "…nor one with fewer than three runs per case"  0 'no stamp written: fewer than three runs per case' few
+cheap() { KIT_EVAL_MODEL=haiku grun kit-dev; }
+t  "…nor one on another model than the default"    0 'no stamp written: not the default model \(sonnet\)' cheap
 jq '.partial = true' "$T/pass.json" >"$T/partial.json"
 partial() { STUB_RESULT=$T/partial.json grun kit-dev; }
 t  "…nor a partial result"                         0 'no stamp written: a partial result' partial
@@ -212,8 +214,20 @@ t  "…nor a suite outside any git checkout"         0 "no stamp written: $kitro
 during() { STUB_EDITS=$gk/plugins/kit-dev/skills/a/SKILL.md grun kit-dev; }
 t  "…nor a suite whose files changed during the run" 0 "no stamp written: the suite.s files changed during the run" during
 git -C "$gk" checkout -q -- plugins
+echo "a file, not a directory" >"$T/not-a-dir"
+blocked() { KIT_EVAL_STAMPS=$T/not-a-dir/stamps grun kit-dev; }
+t  "…and a stamp that can't be written is said"   0 "no stamp written: couldn.t write it" blocked
 failing() { STUB_RESULT=$T/fail.json STUB_RC=1 grun kit-dev; }
 tn "…nor a failing run"                            1 'stamped'            failing
 t  "…none of those wrote one"                      0 "^$before\$"         stamps_now
+
+# Without KIT_EVAL_STAMPS, stamps live in the clone's shared git dir: a run from a
+# linked worktree leaves one the main checkout (and its pre-push hook) reads.
+git -C "$gk" worktree add -q "$T/gk-linked" -b linked
+linked_run() { env -u KIT_EVAL_STAMPS "$T/gk-linked/scripts/run-evals.sh" kit-dev; }
+t  "a run from a linked worktree is stamped"       0 '^✔ run-evals: stamped kit-dev \(' linked_run
+shared() { (cd "$gk" && unset KIT_EVAL_STAMPS && d=$(eval_stamp_dir) && echo "$d" && tail -1 "$d/kit-dev" | cut -d' ' -f1); }
+t  "…in the shared git dir, where the main checkout looks" 0 "/gkit/\\.git/kit-eval-stamps\$" shared
+t  "…with the id of the content both hold"         0 "^$(head_id kit-dev)\$" shared
 
 done_testing

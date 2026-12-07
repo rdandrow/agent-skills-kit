@@ -52,7 +52,7 @@ plugin's `CHANGELOG.md`, `.claude/hooks/`,
 and `kit-candidates-template.md` next to it,
 `docs/plans/`, the eval cases (`evals/` and `plugins/*/evals/`: prompts and graders
 state behavior too), `.github/`, `.gitignore`, and the comments at the top of
-`scripts/*.sh` and the messages they print (they document behavior too). Use every term from step 1; one term is not a search.
+`scripts/*.sh`, `scripts/lib/*.sh`, and `scripts/hooks/*`, and the messages they print (they document behavior too). Use every term from step 1; one term is not a search.
 
 For each place you find, read enough around it to know what it actually says, then
 classify it:

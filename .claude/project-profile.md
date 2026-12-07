@@ -44,7 +44,8 @@ validation.
   version that changes only its `CHANGELOG.md` and `plugin.json`), and
   `scripts/run-evals.sh cross-plugin` before releasing a change to any skill's
   description (real model runs, about twenty cents a case, about five dollars for
-  every suite; not part of the baseline or CI). A full passing run leaves a stamp,
+  every suite; not part of the baseline or CI), and every suite when the pinned CLI
+  is bumped (**Dependencies**). A full passing run leaves a stamp,
   and the pre-push hook warns about a pushed suite that changed and has none.
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,

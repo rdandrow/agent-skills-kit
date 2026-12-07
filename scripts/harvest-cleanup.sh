@@ -156,7 +156,7 @@ while read -r src _; do
 
 	python3 - "$d/a/$PROFILE_PATH" "$old_cand" "$d/profile-rows.tsv" "$d/file-rows.tsv" "$decisions" \
 		"$template" "$cand_template" "$pr" "$d/b/$PROFILE_PATH" "$d/b/$CANDIDATES_PATH" "$has_dec" <<'PY'
-import re, sys, traceback
+import re, shlex, sys, traceback
 
 def crashed(kind, value, tb):
     # An unexpected error is "couldn't build" (exit 2), never "a decision failed" (1).
@@ -245,7 +245,7 @@ for n, line in enumerate(open(dec_path).read().split("\n"), 1):
     if len(found) == 0:
         # Applied by an earlier patch: the older line now has an ID, or the covered line
         # was shrunk past the words. Same date (or ID) and the decided status: done.
-        done = [r for r in rows if r["kind"] == "KC" and r["status"] == st
+        done = [r for r in rows if r["kind"] == "KC" and r["status"] == st and not r.get("claimed")
                 and (r["id"] == key or r["date"] == key)]
         if len(done) > 1 and w:
             done = [r for r in done if has_words(r)] or done
@@ -266,6 +266,13 @@ for n, line in enumerate(open(dec_path).read().split("\n"), 1):
     if r["decided"]:
         report(f"{label}: that line already has a decision ({r['decided'][0]}); not applied")
         continue
+    if r["kind"] == "KC" and r["status"] == st and not r.get("claimed"):
+        # Found by its ID, with the decided status: an earlier patch applied it. It
+        # isn't shrunk or rewritten a second time.
+        say(f"{label}: already applied ({r['id']} [{st}])")
+        r["claimed"] = True
+        n_already += 1
+        continue
     r["decided"] = (st, summary)
     n_new += 1
 
@@ -283,7 +290,7 @@ for (key, st), labels in unplaced.items():
         for label in labels:
             report(f"{label}: no such line on the base branch (changed or removed since the harvest?); not applied")
 if has_dec and n_already and not n_new and not warn:
-    say(f"every decision in this file is already applied: it is spent. Delete it: rm {dec_path}")
+    say(f"every decision in this file is already applied: it is spent. Delete it: rm {shlex.quote(dec_path)}")
 
 # IDs: the next free number, for duplicates (later-dated, then later: the file's lines
 # before the profile's) and older-format lines (in that same order).

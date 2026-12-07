@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Eval stamps: the record that a suite passed on some content. scripts/run-evals.sh
-# writes one after a full passing run; scripts/hooks/pre-push warns when a push changes
-# a suite's content and no stamp matches. Source it; don't run it. Both sides get the
+# writes one after a full passing run; scripts/hooks/pre-push warns when a pushed
+# branch has changed a suite's content and no stamp matches. Source it; don't run it. Both sides get the
 # content's id from eval_content_id, so they can't disagree about what a run covered.
 # shellcheck shell=bash
 
@@ -40,7 +40,7 @@ eval_content_id() {
 		git cat-file -e "$tree:evals" 2>/dev/null || return 1
 		{
 			git ls-tree -r "$tree:evals"
-			git -c grep.lineNumber=false -c grep.column=false grep --no-color -h '^description:' "$tree" -- ':(glob)plugins/*/skills/*/SKILL.md' || true
+			git -c grep.lineNumber=false -c grep.column=false grep --no-color -G -h '^description:' "$tree" -- ':(glob)plugins/*/skills/*/SKILL.md' || true
 		} | git hash-object --stdin
 	else
 		git cat-file -e "$tree:plugins/$suite" 2>/dev/null || return 1

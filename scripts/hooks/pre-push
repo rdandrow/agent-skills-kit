@@ -16,20 +16,26 @@
 #     A push to a URL uses the remote configured with that URL: its url or pushurl,
 #     after git's insteadOf and pushInsteadOf rewrites, which is the form git hands
 #     the hook (`git remote get-url` gives the same). For a URL no remote
-#     has, and for a remote with no tracking refs yet (just added), it skips commits
-#     ANY remote has, and says so: scanning from the root would refuse every push
-#     over a term an old commit added and a later one removed.
+#     has, it skips commits ANY remote has, and says so: scanning from the root would
+#     refuse every push over a term an old commit added and a later one removed.
+#     A NAMED remote with no tracking refs yet (just added, or the clone's first
+#     push) gets no such fallback: everything sent to it is new there, an old commit
+#     that added a term included, so the scan starts at the root and the hook says
+#     why. If that remote already
+#     has the history, `git fetch <remote>` first gives the hook its refs.
 #     A commit only ANOTHER remote has is new here and is scanned: a private mirror
 #     may hold what this remote must not. In a fork setup that means commits pulled
 #     from the upstream are scanned on their way to the fork. To count a remote's
-#     commits as published everywhere, name it (the hook says so on each push):
+#     commits as published everywhere, name it (each push then says it skipped them):
 #       git config --add kit.publishedRemotes upstream
 # Then it runs scripts/check.sh on each pushed tip, in a temporary checkout of exactly
 # that commit, so uncommitted or untracked files can't change the result.
-# Last, a warning that never refuses the push: each eval suite whose content these
-# commits change (scripts/lib/eval-stamp.sh says what counts) and that has no passing
-# run on record, with the command to run. A merge to main is the release, and every
-# run is billed, so the hook reminds and the maintainer decides.
+# Last, a warning that never refuses the push: each eval suite whose content the
+# pushed branch has changed since it left the remote's default branch
+# (scripts/lib/eval-stamp.sh says what counts) and that has no passing run on record,
+# with the command to run. It repeats on every push of the branch until the run is
+# made. A merge to main is the release, and every run is billed, so the hook reminds
+# and the maintainer decides.
 #
 # Never bypass it with `git push --no-verify`. If it blocks a push, fix the commit
 # (amend or rebase before pushing), don't skip the check.
@@ -68,13 +74,12 @@ else
 		echo "ℹ pre-push: no remote is configured for $url; skipping commits any remote already has" >&2
 	fi
 fi
-# A remote with no tracking refs yet (just added, never fetched): "what it has" would be
-# nothing, and the scan would start at the root commit.
+# A named remote with no tracking refs yet (just added, never fetched): nothing is known
+# to be on it, so every commit is scanned, from the root. Not the URL fallback above:
+# to a new, empty remote the whole history really is new, and other remotes (a private
+# mirror) may hold what this one must not.
 if [ "${published[0]}" != --remotes ] && [ -z "$(git for-each-ref --count=1 "refs/remotes/$remote/")" ]; then
-	published=(--remotes)
-	if [ -n "$(git for-each-ref --count=1 refs/remotes/)" ]; then
-		echo "ℹ pre-push: no tracking refs for $remote yet; skipping commits any remote already has" >&2
-	fi
+	echo "ℹ pre-push: no tracking refs for $remote yet, so every commit sent to it is scanned as new. If it already has this history, run: git fetch $remote" >&2
 fi
 # Remotes whose commits count as published wherever they are pushed (a fork's upstream).
 while IFS= read -r also; do
@@ -130,9 +135,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 	for c in $listed; do
 		case $c in -*) bounds="$bounds ${c#-}" ;; *) commits="$commits $c" ;; esac
 	done
-	# A suite these commits changed: its content at the tip differs from its content at
-	# every commit they sit on (with a merge of published work, it equals one of them).
+	# A suite this branch changed: its content at the tip differs from its content where
+	# the branch left the remote's default branch. Not "differs from what this push sits
+	# on": after a first push that is the branch's own earlier tip, and the reminder
+	# would go quiet with no run made. With no default branch to compare with, the
+	# commits the push sits on are used.
 	if [ -n "$commits" ] && [ -n "$stamps" ]; then
+		base=$(git symbolic-ref -q "refs/remotes/$remote/HEAD" 2>/dev/null) || base=""
+		for b in "$base" "refs/remotes/$remote/main" "refs/remotes/$remote/master"; do
+			if [ -z "$b" ] || ! git rev-parse -q --verify "$b^{commit}" >/dev/null 2>&1; then continue; fi
+			if b=$(git merge-base "$local_sha^{commit}" "$b" 2>/dev/null); then bounds=$b; break; fi
+		done
 		for suite in $(eval_suites "$local_sha^{commit}"); do
 			id=$(eval_content_id "$local_sha^{commit}" "$suite") || continue
 			case "$evals_seen" in *" $suite:$id "*) continue ;; esac
@@ -187,7 +200,7 @@ for tip in ${tips[@]+"${tips[@]}"}; do
 done
 echo "✔ pre-push: $(($(wc -w <<<"$commits_seen"))) commit(s) scanned, check.sh passed on $(($(wc -w <<<"$checked"))) tip(s)"
 if [ -n "$unstamped" ]; then
-	echo "⚠ pre-push: no passing eval run on record for what this push changes in:$unstamped" >&2
+	echo "⚠ pre-push: no passing eval run on record for what this branch changes in:$unstamped" >&2
 	echo "  The push goes ahead. Before the merge that releases it (each run is billed):" >&2
 	for suite in $unstamped; do echo "    scripts/run-evals.sh $suite" >&2; done
 fi

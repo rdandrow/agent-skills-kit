@@ -403,8 +403,19 @@ t  "one more decision than there are such lines: reported, exit 1" 1 "decision l
 tn "…and the file isn't called spent, though one decision in it is applied" 1 'is spent' "$clean"
 # A line one decision still finds by its words isn't counted again for another.
 ddecide "2026-11-01|covered kit#9|First summary|" "2026-11-01|covered kit#9|the port was taken|" "2026-11-01|covered kit#9|a stale build|"
-t  "a line a decision found by its words isn't counted twice" 1 "decision line 3 \\(2026-11-01 'the port was taken'\\): no such line on the base branch" "$clean"
+t  "a line a decision found by its words isn't counted twice" 1 "decision line 4 \\(2026-11-01 'a stale build'\\): no such line on the base branch" "$clean"
 t  "…while that decision is still found"            1 "decision line 2 \\(2026-11-01 'First summary'\\): already applied \\(KC-1 " "$clean"
+# One line can't be two decisions' proof.
+ddecide "2026-11-01|deferred|a kept lesson|" "2026-11-01|deferred|a lesson that changed before the patch|"
+t  "two decisions and one such line: the second isn't called applied" 1 "decision line 3 \\(2026-11-01 'a lesson that changed before the patch'\\): no such line on the base branch" "$clean"
+tn "…and the file isn't called spent"               1 'is spent'           "$clean"
+# Decisions keyed by ID still find their lines after the patch: applied, not applied again.
+ddecide "KC-1|covered kit#9||A summary the line no longer needs." "KC-3|deferred|a kept lesson|"
+t  "a decision keyed by ID whose line has that status is already applied" 0 "decision line 2 \\(KC-1\\): already applied \\(KC-1 \\[covered kit#9\\]\\)" "$clean"
+t  "…the line isn't rewritten"                      0 'nothing to change'  "$clean"
+t  "…and a file of such decisions is spent"         0 'every decision in this file is already applied: it is spent' "$clean"
+ddecide "KC-1|covered kit#9||" "2026-11-01|covered kit#9|the port was taken|" "2026-11-01|covered kit#9|a stale build|"
+t  "a line a decision found by its ID isn't counted for another" 1 "decision line 4 \\(2026-11-01 'a stale build'\\): no such line on the base branch" "$clean"
 ddecide "2026-11-01|covered kit#9|the port was taken|" "KC-4|declined|still open|"
 t  "a file with a decision still to apply isn't spent" 0 'KC-4 → KC-4 \[declined\]' "$clean"
 tn "…and isn't said to be"                          0 'is spent'           "$clean"
