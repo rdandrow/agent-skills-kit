@@ -31,10 +31,13 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
-- `.claude/agents/`, `.claude/skills/`: this repo's own review aids and the `harvest`
-  skill, not published. `check.sh` holds these agents to the same read-only rule.
+- `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-script-review`,
+  `kit-plan-review`, the consistency checker) and the `harvest` skill with its
+  `promotion-gate.md`, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
-  work** says which one is active, if any. Like everything here, plans are public: no consuming-repo
+  work** says which one is active, if any. Load the repo's `kit-plan-review` skill before
+  writing a plan or changing its steps: it lists what reviews of the plans kept
+  finding. Like everything here, plans are public: no consuming-repo
   names. A plan's Progress log names the PR that completed each step: write `kit#?`
   in a new row until the PR is open, then its number in a follow-up commit on the
   branch. `check.sh` warns about the placeholder locally and fails on it on GitHub
@@ -73,13 +76,14 @@ Code drops descriptions, least-used first, once the listing passes its budget (1
 the context window). A new section costs nothing there.
 
 **One repo's evidence is enough for a new skill**, if it passes the promotion gate
-in `docs/plans/skill-promotion.md`, section 4. Until that plan's steps 1.2, 2.2, and
-2.3 land (the gate in the `harvest` skill, the duplicate scan, and the cross-plugin
-eval suite), no skill is promoted through the gate: a harvest proposes a
-skill-shaped candidate to the user and records it in `.harvest-ideas`, and doesn't
-hold it back only because a second repo hasn't asked. The candidates file's
-template still describes `deferred` as waiting for another repo; step 1.3 changes
-that.
+(`.claude/skills/harvest/promotion-gate.md`; the plan behind it is
+`docs/plans/skill-promotion.md`). Until that plan's steps 2.2 and 2.3 land (the
+duplicate scan and the cross-plugin eval suite), no skill is promoted through the
+gate: a harvest takes a skill-shaped candidate as far as a proposal to the user,
+records it in `.harvest-ideas` with what it waits on and a review date, and doesn't
+hold it back only because a second repo hasn't asked. A candidate line's `deferred`
+status means the same thing in a consuming repo: waiting on a condition the harvest
+named.
 
 ## Rules for kit skills
 
@@ -290,9 +294,12 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     asks for or returns.
   - **minor:** a new skill or agent, a new profile template line, a new script, or a
     change to a shipped script's flags, exit codes, or output that callers may read
-    (a new flag, a new status, a new exit code).
+    (a new flag, a new status, a new exit code). Also a new form for a Kit candidate
+    line, or new wording for what a candidate status means, when existing lines and
+    the scripts that read them are unaffected.
   - **major:** a renamed or removed skill, agent, or profile heading or line, a removed
-    script or flag, or a change in what an existing flag, status, or exit code means.
+    script or flag, or a change in what a script's existing flag, status, or exit code
+    means.
   - **A stack of PRs** bumps once per PR, from the version on its base: the second PR
     of a stack starts from the first one's number. When a design changes in review,
     re-check the level: a change that was minor can become a patch.
@@ -351,9 +358,9 @@ consuming repos back into the kit. It relies on gitignored local files:
 - `.harvest-sources`: which repos to scan, and when each was last harvested
 - `.forbidden-terms`: names that must never be published (read by
   `scripts/scan-terms.sh`; `#` starts a comment)
-- `.harvest-ideas`: kit changes waiting on a decision or on more evidence (each with a
-  review date, a repo-count bar, or both), which the scan
-  checks every time. Deferred ideas live here, not in personal memory.
+- `.harvest-ideas`: kit changes waiting on a decision or on more evidence (each with
+  what it waits on and a review date; some older ones have only a repo-count bar),
+  which the scan checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
   scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
   patch (made from them, or for a move out of the profile alone); and `ideas.status`, the ideas that met their bar at the last

@@ -63,7 +63,9 @@ Look back over the session for:
 Skip anything already written down, anything you'd figure out in seconds next time,
 and anything that only mattered to this session.
 
-Record each lesson in **exactly one** place:
+Record each lesson in **exactly one** place (one exception: a procedure that would
+work in other repos stays in its local skill *and* gets a Kit candidate line that
+points to it, as the entry rules below say):
 
 | The lesson is… | Write it to |
 |---|---|
@@ -85,15 +87,20 @@ How to write each entry:
   skill's **The Kit candidates file** first. It creates the file from its template
   and moves the old section's lines over, so the numbering carries on. Moving the
   section changes the profile: ask the user before doing it, as that section says.
-  Each one gets an ID, a status, a date, and the kit skill it would change (or
-  "new"):
+  Each one gets an ID, a status, a date, and a target, the kit skill it would
+  change:
   `- KC-12 [open] 2026-11-28 (kit-testing:playwright-debug): <lesson>. Evidence: <commit/PR>`.
+  For a procedure or guidance no kit skill holds, the target names the skill it
+  could become, `(new: <plugin>:<name>)`, with the plugin whose skills are closest;
+  if it lives in a local skill here, say where in the lesson
+  (`.claude/skills/<name>/`).
   The ID is one more than the highest `KC-` in the file (`KC-1` for the first),
   even if it still has lines in the older format without IDs; never reuse
   one. A new line is always `[open]`, and replaces the file's "none yet". Keep the
   evidence specific here, because the
   harvest step removes project names when it brings the lesson into the kit. The
-  other statuses (`covered kit#<PR>`, `deferred`, `declined`) are set from a harvest's
+  other statuses (`covered kit#<PR>`, `deferred`: the kit is waiting on something
+  the harvest named, `declined`) are set from a harvest's
   report (`project-profile`'s **Apply a harvest report**). The comment at the top of
   the file defines the format: leave it as it is (a harvest's report brings it up
   to date).

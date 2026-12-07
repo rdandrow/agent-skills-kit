@@ -8,20 +8,27 @@ They live here, not in the project profile, so the skills that read the profile
 don't read this list too.
 
 Format, one line each:
-  - KC-<n> [<status>] YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
+  - KC-<n> [<status>] YYYY-MM-DD (<target>): <lesson>. Evidence: <commit/PR/what happened>
+
+<target> is the kit skill the lesson would change (kit-dev:run-locally). For a
+procedure or guidance no kit skill holds, it is "new: <plugin>:<name>", the skill it
+could become, and the lesson names the local skill it lives in here, if there is one
+(.claude/skills/<name>/).
 
 <n> counts up in this file: the next ID is one more than the highest here. Two
 branches can pick the same number at once; the harvest renumbers the later line.
 Status is one of:
   open               waiting for a harvest
   covered kit#<PR>   the kit took it in that PR
-  deferred           the kit is waiting for evidence from another repo
+  deferred           the kit is waiting on a condition the harvest named (a
+                     decision, a prototype, usage data). The harvest's report
+                     says which, and the kit keeps the date it looks again
   declined           the kit won't take it; it stays a note for this repo
 A covered line shrinks to
   - KC-<n> [covered kit#<PR>] YYYY-MM-DD (<target>): <one-line summary>
 with no Evidence part: the kit now holds the lesson. Deferred and declined lines keep
-their evidence (a later harvest weighs it, and a declined line stays this repo's
-note). Never delete a line, so its ID isn't reused. Lines in the older
+their evidence (a later harvest weighs it again, and a declined line stays this
+repo's note). Never delete a line, so its ID isn't reused. Lines in the older
 format (no ID) are still read; they get IDs when a harvest's report is applied.
 -->
 

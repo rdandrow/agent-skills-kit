@@ -3,8 +3,8 @@ name: project-profile
 description: Create, fill in, or update this repo's .claude/project-profile.md, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Also checks that the kit plugins are installed and current for this repo. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, when kit skills are missing ("Unknown skill") or may be out of date, after the project's commands, ports, or conventions change, or to apply a kit harvest's report to the Kit candidates ("apply the harvest report", "mark the kit candidates covered").
 ---
 
-Every kit skill holds a workflow; `.claude/project-profile.md` holds the facts that
-workflow needs for this repo. Skills read it instead of guessing, so a wrong profile
+A kit skill holds a workflow, or guidance for a kind of work;
+`.claude/project-profile.md` holds the facts it needs for this repo. Skills read it instead of guessing, so a wrong profile
 means wrong commands everywhere. Fill it in from evidence, not assumptions.
 
 ## Create
@@ -101,10 +101,13 @@ a harvest report** change a line's status.
 
 After a kit harvest PR merges, the user may bring its report: a status for each Kit
 candidates line it decided (`covered kit#<PR>`, `deferred`, or `declined`), listing
-lines in the older format by date and first words. Apply it only with the user's
+lines in the older format by date and first words. The report also says what each
+deferred line waits on and why each declined one was declined: that goes to the
+user, not into the line. Apply it only with the user's
 go-ahead, on a branch.
 
-**If it comes as a patch the kit made for this repo:** it changes
+**If it comes as a patch the kit made for this repo:** it carries the statuses only
+(ask the user for the report if a reason is needed). It changes
 `.claude/kit-candidates.md` (creating it if needed), and the profile too when that
 still has a `## Kit candidates` section to move out or lacks template lines. Its
 first line names the commit it was made against. If the default branch has moved

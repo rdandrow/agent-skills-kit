@@ -75,6 +75,12 @@ t  "a '## ' line inside the comment doesn't end the section" 0 $'^KC\tKC-1\t'   
 t  "a target may hold parentheses"                  0 $'^KC\tKC-1\topen\t2026-12-01\tkit-dev:x \\(sub\\)\tlesson one\\.$' edge
 t  "an indented bullet is its own entry"            0 $'^KC\tKC-2\topen\t2026-12-01\ty\tindented\\.$' edge
 t  "a '*' bullet is read too"                       0 $'^OLD\t-\t-\t2026-11-01\tz\tstar bullet\\.$' edge
+# A candidate for a skill the kit doesn't have names it in the target.
+newt() { printf '%s\n' '# Kit candidates' '' '- KC-1 [open] 2026-12-06 (new: kit-testing:authz-matrix): a matrix of role by procedure. Local skill: .claude/skills/authz-matrix/. Evidence: PR #4.' '- 2026-12-05 (new: kit-dev:debug-routine): an older-format line: with a colon in its lesson.' '- KC-2 [open] 2026-12-06 (new, kit-dev or kit-testing): a loosely named target.' | "$cand" parse --file; }
+t  "a 'new: <plugin>:<name>' target is read whole"  0 $'^KC\tKC-1\topen\t2026-12-06\tnew: kit-testing:authz-matrix\ta matrix of role by procedure\\. Local skill: \\.claude/skills/authz-matrix/\\. Evidence: PR #4\\.$' newt
+t  "…in an older-format line too, colons in the lesson and all" 0 $'^OLD\t-\t-\t2026-12-05\tnew: kit-dev:debug-routine\tan older-format line: with a colon in its lesson\\.$' newt
+t  "…and a loosely named target isn't malformed"    0 $'^KC\tKC-2\topen\t2026-12-06\tnew, kit-dev or kit-testing\ta loosely named target\\.$' newt
+tn "…none of the three is"                          0 $'^BAD'                             newt
 t  "no section: no rows"                            0 '^$'                                sh -c "printf '## Stack\n\nx\n' | '$cand' parse"
 # --file: the whole input is candidates (.claude/kit-candidates.md).
 cat >"$T/candidates.md" <<'EOF'
@@ -176,6 +182,14 @@ reused() {
 	printf '%s\n' '## Kit candidates' '' '- KC-3 [open] 2026-12-09 (b): a different lesson, same number.' | "$cand" parse >"$T/r-new.tsv"
 	"$cand" diff "$T/r-old.tsv" "$T/r-new.tsv"
 }
+retargeted() {
+	printf '%s\n' '## Kit candidates' '' '- KC-7 [open] 2026-12-01 (new): a debugging routine. Evidence: PR #4.' '- KC-8 [covered kit#5] 2026-12-01 (new): a covered one.' | "$cand" parse >"$T/t-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-7 [open] 2026-12-01 (new: kit-dev:debug-routine): a debugging routine. Evidence: PR #4.' '- KC-8 [covered kit#5] 2026-12-01 (kit-dev:work-step): a covered one.' | "$cand" parse >"$T/t-new.tsv"
+	"$cand" diff "$T/t-old.tsv" "$T/t-new.tsv"
+}
+t  "an open line whose target alone changed is CHANGED" 0 $'^CHANGED\tKC-7\topen\t2026-12-01\tnew: kit-dev:debug-routine\t' retargeted
+tn "…not a reused ID"                                0 'DUP'                              retargeted
+tn "…and a decided line that was retargeted isn't reported" 0 'KC-8'                     retargeted
 t  "an ID reused by a different line is DUP"        0 $'^DUP\tKC-3\topen\t2026-12-09\tb\treuses an ID' reused
 tn "an unchanged duplicate isn't CHANGED"           0 'CHANGED'                           dup_old
 t  "…but is still a DUP"                            0 $'^DUP\tKC-7'                        dup_old
@@ -301,6 +315,16 @@ tn "review dates aren't cached: kit-status.sh reads the file" 0 '2026-12-19'    
 t  "the scan says when the date is overridden"       0 'compared with HARVEST_TODAY=2026-12-01' on 2026-12-01
 tn "…and says nothing when it isn't"                 0 'HARVEST_TODAY'                     run
 t  "a HARVEST_TODAY that isn't a date stops the scan" 2 "HARVEST_TODAY must be a date like 2026-12-19, not 'tomorrow'" on tomorrow
+# A short note after " #" on repos:, bar:, or review-by: isn't part of the value.
+cp "$HARVEST_IDEAS" "$T/ideas.keep"
+printf '[noted]\nchange: an idea with notes on its lines\nrepos: alpha # a request in a session, 2026-12-01\nbar: 3 # three repos\nreview-by: 2026-12-10 # the user said yes\nmatch: zz#qq\n' >"$HARVEST_IDEAS"
+tn "a note after # on repos: isn't counted as repos" 0 '\[noted\] meets'                  on 2026-12-01
+t  "…nor part of the review date"                    0 '\[noted\] is due for review \(review-by 2026-12-10\)' on 2026-12-10
+tn "…so the date isn't flagged"                      0 '\[noted\] review-by: must be'     on 2026-12-10
+tn "…nor the bar"                                    0 '\[noted\] bar: must be'           on 2026-12-10
+printf '[noted]\nchange: x\nrepos: alpha # one, two, three\nbar: 1 # one is enough\n' >"$HARVEST_IDEAS"
+t  "…and the bar before the note still counts"       0 '\[noted\] meets its bar: 1 of 1 repos: alpha$' run
+cp "$T/ideas.keep" "$HARVEST_IDEAS"
 printf '\n[baddate]\nchange: x\nreview-by: 2026-13-01\n' >>"$HARVEST_IDEAS"
 t  "a review date that isn't a date is flagged"      0 "\\[baddate\\] review-by: must be a date like 2026-12-19, not '2026-13-01'" run
 printf '\n[baddate-bar]\nchange: x\nbar: 1\nrepos: alpha\nreview-by: 12/19/2026\n' >>"$HARVEST_IDEAS"
@@ -446,9 +470,21 @@ to_file gamma '- KC-2 [open] 2026-12-03 (kit-ci:watch-pr-ci): written in the new
 	'- KC-5 [open] 2026-12-06 (new): added after the move.'
 t  "a repo with only the file: a new line is listed, with no profile change" 0 'NEW +KC-5 \[open\] 2026-12-06 \(new\): added after the move' grun
 tn "…and the profile isn't among the changed files" 0 'project-profile'                   grun
+# A line proposing a new skill: listed with its target, and an idea can match on the
+# skill's name, which is in the target, not the lesson.
+grun --mark-harvested >/dev/null
+to_file gamma '- KC-2 [open] 2026-12-03 (kit-ci:watch-pr-ci): written in the new file.' \
+	'- KC-3 [open] 2026-12-04 (new): the file took a number the profile has.' \
+	'- KC-1 [open] 2026-12-01 (kit-dev:run-locally): written in the profile. Evidence: PR #1.' \
+	'- KC-4 [open] 2026-11-30 (new): a zebra crossing, older format.' \
+	'- KC-5 [open] 2026-12-06 (new): added after the move.' \
+	'- KC-6 [open] 2026-12-06 (new: kit-testing:authz-matrix): role by procedure. Local skill: .claude/skills/authz-matrix/.'
+t  "a line proposing a new skill is listed with the skill it names" 0 'NEW +KC-6 \[open\] 2026-12-06 \(new: kit-testing:authz-matrix\): role by procedure\.' grun
+printf '[by-name]\nchange: x\nbar: 1\nrepos:\nmatch: ^new: kit-testing:authz-matrix \n' >"$T/gamma-ideas"
+t  "…and an idea's pattern can match the name in its target" 0 '\[by-name\] meets its bar: 1 of 1 repos: gamma\(new\)' grun
 # --since reads both files at the last commit before the date.
 since() { grun --since 2000-01-01; }
-t  "--since: everything in the file is new against an empty baseline" 0 'Kit candidates to read \(5\):' since
+t  "--since: everything in the file is new against an empty baseline" 0 'Kit candidates to read \(6\):' since
 
 # --- arguments and setup -----------------------------------------------------------------------
 t  "an unknown argument"                            2 'usage'                             run --nope

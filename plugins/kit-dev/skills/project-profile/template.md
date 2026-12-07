@@ -3,7 +3,7 @@
 <!--
 Read by agent-skills-kit skills and agents (every kit plugin).
 Facts about THIS repo only: commands, ports, paths, conventions. The workflows
-live in the kit. Keep the headings; write "n/a" for anything that doesn't apply
+and guidance live in the kit's skills. Keep the headings; write "n/a" for anything that doesn't apply
 rather than deleting the section, so skills can tell "not applicable" from
 "not filled in yet".
 -->

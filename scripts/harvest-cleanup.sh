@@ -10,7 +10,8 @@
 # Input: .harvest-state/<repo id>.decisions, written by the harvest skill (section 6),
 # one decision per line, TAB-separated (lines starting with # are comments):
 #   <KC-n, or the YYYY-MM-DD of an older line> <TAB> <status> <TAB> <words> <TAB> <summary>
-#   - status: covered kit#<n> (or just "covered", with --pr), deferred, or declined
+#   - status: covered kit#<n> (or just "covered", with --pr), deferred (the kit is
+#     waiting on a condition the harvest named), or declined
 #   - words: a phrase from the line's target or lesson, to find an older line (required
 #     with a date) and to check a KC line is still the one decided (optional with an ID)
 #   - summary: for a covered line, the one-line text it shrinks to (optional: the
