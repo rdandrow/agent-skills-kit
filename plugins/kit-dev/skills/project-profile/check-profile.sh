@@ -17,13 +17,19 @@
 #             (its comment says what goes there) and fill it in, or write n/a.
 #   move      the profile still has a "## Kit candidates" section, which now has its
 #             own file (the project-profile skill, "The Kit candidates file").
-#   comment   .claude/kit-candidates.md's format comment isn't the template's.
+#   comment   .claude/kit-candidates.md's format comment isn't this template's. The
+#             newer of the two is right: with kit-dev up to date here, that's the
+#             template's.
 #   extra     a heading or line the template doesn't have. Kit skills never read it:
 #             it's this repo's own, or a name the template has since changed. A note
 #             only: it doesn't change the exit code.
 #
 # A heading is a "## " line; a label is a "- **Label:**" line under one. Comment blocks
 # (lines starting with <!--) are skipped; a label's inline <!-- hint --> is not.
+#
+# The template is the one next to this script, so the answer is for that release of
+# kit-dev. After an update, run the catalog's copy (check-installs.sh prints the
+# command): a session that began before the update still holds the old release's files.
 #
 # It reads the files as they are in the working tree and changes nothing.
 # Exit: 0 nothing missing; 1 something to do (the output says what); 2 the check
@@ -41,18 +47,20 @@ headings_and_labels() {
 	awk '
 	/^[ \t]*<!--/ { if ($0 !~ /-->/) in_com = 1; next }
 	in_com { if ($0 ~ /-->/) in_com = 0; next }
-	/^## / { h = substr($0, 4); sub(/[ \t\r]+$/, "", h); print h; next }
+	/^## / { h = substr($0, 4); sub(/[ \t]+$/, "", h); print h; next }
 	h != "" && /^- \*\*[^*]+:\*\*/ { l = $0; sub(/^- \*\*/, "", l); sub(/:\*\*.*/, "", l); print h " → " l }
 	' "$1" | LC_ALL=C sort -u
 }
 # first_comment <file>: its first comment block (in a candidates file, the line format).
+# The same one-liner as scripts/lib/repo.sh in the kit's repo, which doesn't ship:
+# change the two together.
 first_comment() { awk '/^[ \t]*<!--/ { c = 1 } c { print } c && /-->/ { exit }' "$1"; }
 
 profile=""
 if [ "${1:-}" = "--list" ]; then
 	[ $# -eq 2 ] || usage
 	[ -f "$2" ] || { echo "check-profile: no such file: $2" >&2; exit 2; }
-	headings_and_labels "$2"
+	headings_and_labels "$2" || exit 2
 	exit 0
 fi
 [ $# -le 1 ] || usage
@@ -75,9 +83,10 @@ headings_and_labels "$profile" >"$work/profile.txt" || exit 2
 missing=$(LC_ALL=C comm -23 "$work/template.txt" "$work/profile.txt")
 extra=$(LC_ALL=C comm -13 "$work/template.txt" "$work/profile.txt")
 
-# The old section isn't an extra heading: it has a move to make.
+# The old section isn't an extra heading: it has a move to make. Read from the parsed
+# list, not the raw file: a heading inside a comment block isn't a section.
 move=0
-if grep -q '^## Kit candidates[[:space:]]*$' "$profile"; then
+if grep -qx 'Kit candidates' "$work/profile.txt"; then
 	move=1
 	extra=$(printf '%s\n' "$extra" | grep -v '^Kit candidates\( → .*\)\{0,1\}$' || true)
 fi
@@ -96,11 +105,11 @@ if [ -n "$missing" ]; then
 fi
 if [ $move -eq 1 ]; then
 	todo=1
-	echo "  move:    the \"## Kit candidates\" section, to $(basename "$candidates") next to the profile (the project-profile skill, \"The Kit candidates file\")"
+	echo "  move:    the \"## Kit candidates\" section, to $(basename "$candidates") next to the profile (the project-profile skill, \"The Kit candidates file\"). Only once this repo's kit-dev is 1.0.0 or later: an older wrap-up puts the section back"
 fi
 if [ $comment -eq 1 ]; then
 	todo=1
-	echo "  comment: $(basename "$candidates")'s format comment isn't the template's: replace it with the one in $cand_template"
+	echo "  comment: $(basename "$candidates")'s format comment isn't the one in $cand_template. If this repo's kit-dev is up to date, replace it with that one; if not, update first"
 fi
 if [ -n "$extra" ]; then
 	printf '%s\n' "$extra" | sed 's/^/  extra:   /'

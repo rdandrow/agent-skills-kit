@@ -223,7 +223,7 @@ while read -r src _; do
 		# Kit candidates left the profile for their own file. A profile that still has
 		# the section isn't carrying an extra heading: it has a move to make.
 		move=""
-		if grep -q '^## Kit candidates[[:space:]]*$' "$work/$id/profile.md"; then
+		if grep -qx 'Kit candidates' "$work/$id/profile.txt"; then
 			extra=$(printf '%s\n' "$extra" | grep -v '^Kit candidates\( → .*\)\{0,1\}$' || true)
 			move="the Kit candidates section, to $CANDIDATES_PATH (scripts/harvest-cleanup.sh writes the patch; apply it once the repo's kit-dev is 1.0.0 or later)"
 		fi

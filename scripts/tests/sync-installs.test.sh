@@ -220,6 +220,12 @@ mkdir -p "$T/kc/scripts/lib" "$T/kc/plugins/kit-dev/skills/project-profile"
 cp "$sync" "$T/kc/scripts/"; cp "$KIT/scripts/lib/repo.sh" "$T/kc/scripts/lib/"
 cp "$KIT/plugins/kit-dev/skills/project-profile/template.md" "$KIT/plugins/kit-dev/skills/project-profile/check-installs.sh" "$KIT/plugins/kit-dev/skills/project-profile/check-profile.sh" "$T/kc/plugins/kit-dev/skills/project-profile/"
 t  "no candidates template in the kit, exit 2"      2 'sync-installs: no .*/kit-candidates-template\.md' "$T/kc/scripts/sync-installs.sh" --dry-run
+# A kit whose shipped profile check is missing can't read any headings: stop, don't
+# report every profile as all extra.
+mkdir -p "$T/kh/scripts/lib" "$T/kh/plugins/kit-dev/skills/project-profile"
+cp "$sync" "$T/kh/scripts/"; cp "$KIT/scripts/lib/repo.sh" "$T/kh/scripts/lib/"
+cp "$KIT/plugins/kit-dev/skills/project-profile/template.md" "$KIT/plugins/kit-dev/skills/project-profile/kit-candidates-template.md" "$KIT/plugins/kit-dev/skills/project-profile/check-installs.sh" "$T/kh/plugins/kit-dev/skills/project-profile/"
+t  "no check-profile.sh in the kit: exit 2, before any repo is read" 2 "sync-installs: couldn.t read the template.s headings" "$T/kh/scripts/sync-installs.sh" --dry-run
 printf '%s\n' "$T/not-a-repo" >"$T/sources2"; mkdir -p "$T/not-a-repo"
 not_repo() { HARVEST_SOURCES=$T/sources2 "$sync" --dry-run; }
 t  "a source that isn't a git repo is reported, exit 1" 1 'not a git repo' not_repo

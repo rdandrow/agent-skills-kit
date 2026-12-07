@@ -21,6 +21,8 @@
 #     entries above the installed version say what changed and what this repo has to do
 #   - each local skill (.claude/skills/<name>/) that has the name of a skill in an
 #     enabled kit plugin: both load. A note; it doesn't change the exit code.
+#   - the command that checks the profile against the catalog's template
+#     (check-profile.sh, next to this script there), when kit-dev is enabled
 #
 # The refresh is the default because the cached catalog is usually what's stale: one
 # check without it reported "ok" for 18 installs across four repos while every one was
@@ -222,13 +224,18 @@ if twins:
     print("Local skills with the name of an enabled kit skill (both load):")
     for skill, name in twins:
         print(f"  .claude/skills/{skill}/   ({name}:{skill})")
-    print("  Move the repo facts each one holds into the profile, then delete it; if it holds")
-    print("  a workflow only this repo has, give it another name instead.")
+    print("  With the user's go-ahead: move the repo facts each one holds into the profile, then")
+    print("  delete it; if it holds a workflow only this repo has, give it another name instead.")
 if changelogs:
     print()
     print("What changed (read the entries above your installed version before updating):")
     for name, have, latest, log in changelogs:
         print(f"  {name} {have} → {latest}: {log}")
+profile_check = os.path.join(catalog_dir, "plugins", "kit-dev", "skills", "project-profile", "check-profile.sh")
+if "kit-dev" in enabled and os.path.isfile(profile_check):
+    print()
+    print("Then check the profile against this catalog's template (a release can add a line):")
+    print(f"  bash {profile_check}")
 
 def failed_refresh():
     if refresh_state == "failed":

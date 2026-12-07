@@ -175,12 +175,22 @@ mkdir -p "$repo/.claude/skills/run-locally" "$repo/.claude/skills/own-thing" "$r
 touch "$repo/.claude/skills/run-locally/SKILL.md" "$repo/.claude/skills/own-thing/SKILL.md"   # work-step: a directory with no skill in it
 twins() { twin_catalog; "$script" --offline "$@"; }
 t  "a local skill with an enabled kit skill's name is listed" 0 '^  \.claude/skills/run-locally/   \(kit-dev:run-locally\)$' twins
-t  "…with what to do about it"                        0 'Move the repo facts each one holds into the profile, then delete it' twins
+t  "…with what to do about it, and whose call it is" 0 "With the user.s go-ahead: move the repo facts each one holds into the profile, then\$" twins
 t  "…as a note: the exit code is still 0"             0 'ok \(cache\)'          twins
 tn "…a name shared with a plugin that isn't enabled isn't" 0 'own-thing'        twins
 tn "…nor a local directory with no SKILL.md"          0 'work-step'             twins
 tn "…and --tsv stays rows only"                       0 'Local skills'          twins --tsv
 rm -rf "$repo/.claude/skills"
 tn "no local skills: nothing is said"                 0 'Local skills'          twins
+
+# --- the profile check to run next -------------------------------------------------------------------
+with_profile_check() { reset_catalog; mkdir -p "$catalog/plugins/kit-dev/skills/project-profile"; touch "$catalog/plugins/kit-dev/skills/project-profile/check-profile.sh"; "$script" --offline "$@"; }
+t  "the report ends with the catalog's profile check" 0 "^  bash $catalog/plugins/kit-dev/skills/project-profile/check-profile\\.sh\$" with_profile_check
+tn "…not in --tsv"                                    0 'check-profile'         with_profile_check --tsv
+fresh
+tn "a catalog without that script: no command is given" 0 'check-profile'       check --offline
+echo '{"enabledPlugins": {"kit-dev@agent-skills-kit": false}}' >"$repo/.claude/settings.local.json"
+tn "kit-dev not enabled here: no profile check"       0 'check-profile'         with_profile_check
+rm -f "$repo/.claude/settings.local.json"
 
 done_testing

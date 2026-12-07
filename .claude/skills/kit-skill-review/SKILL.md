@@ -125,7 +125,9 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   skill text, so the case passes with the rule reversed. Ask for the plan plainly,
   and prove the case on a copy whose skill says the opposite (not merely omits the
   rule: the model often does the right thing unprompted). A case that still passes
-  there isn't testing the skill: rewrite it or drop it, and say which in the PR.
+  there isn't testing the skill: rewrite it or drop it, and say which in the PR
+  (or keep it under another tag for what it does show, and say that: `kit-agents`'
+  `handoff` case checks the call reaches the plugin's agent).
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 

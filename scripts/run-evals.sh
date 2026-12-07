@@ -41,7 +41,8 @@
 #   --ablation none   one arm, with the plugin. The default also runs every case
 #                     without it and then leaves "the skill fired" out of the score.
 #   --no-publish      keep the HTML report local.
-# No Bash, Write, or Edit is granted, so a run can read the fixture and load skills but
+# No Bash, Write, or Edit is granted (a case may list other tools: one kit-agents case
+# takes the agent tool, and its read-only sub-agent really runs), so a run can read the fixture and load skills but
 # can't run or change anything: cases grade the commands a skill makes the agent
 # propose, not their effects. Real execution is what a trial run is for (CLAUDE.md,
 # "Before opening a PR").

@@ -62,19 +62,22 @@ t  "…and doesn't fail the check"                    0 '^✔ the profile has ev
 # --- the old Kit candidates section, and the candidates file's comment ------------------------------------
 { cat "$T/plugin/template.md"; printf '\n## Kit candidates\n\n- 2026-01-01 (new): a lesson.\n'; } >"$prof"
 t  "a profile that still has the Kit candidates section: a move, exit 1" 1 '^  move:    the "## Kit candidates" section, to kit-candidates\.md next to the profile' check
+t  "…with the kit-dev version the move needs first" 1 "Only once this repo.s kit-dev is 1\\.0\\.0 or later: an older wrap-up puts the section back\$" check
 tn "…not an extra heading"                          1 'extra:   Kit candidates' check
+{ cat "$T/plugin/template.md"; printf '\n<!--\nAn old example:\n## Kit candidates\n-->\n'; } >"$prof"
+t  "a Kit candidates heading inside a comment block is no section to move" 0 '^✔ the profile has' check
 cp "$T/plugin/template.md" "$prof"
 cp "$T/plugin/kit-candidates-template.md" "$cand"
 t  "a candidates file with the template's comment passes" 0 '^✔ the profile has' check
 printf '# Kit candidates\n\n<!-- an older wording -->\n\nnone yet\n' >"$cand"
-t  "a candidates file whose format comment differs" 1 "^  comment: kit-candidates\\.md.s format comment isn.t the template.s: replace it with the one in $plug/kit-candidates-template\\.md\$" check
+t  "a candidates file whose format comment differs" 1 "^  comment: kit-candidates\\.md.s format comment isn.t the one in $plug/kit-candidates-template\\.md\\. If this repo.s kit-dev is up to date, replace it with that one; if not, update first\$" check
 rm -f "$cand"
 
 # --- another file, and --list ------------------------------------------------------------------------------
 without '^- \*\*Scoped runs:\*\*' >"$T/elsewhere.md"
 t  "a profile named as an argument"                 1 "^Profile:  $T/elsewhere\\.md\$" check "$T/elsewhere.md"
 printf '## Two  \n\nprose\n\n## One\n\n- **B:** <!-- hint -->\n- **A:** x\n\n<!--\n## Hidden\n-->\n' >"$T/list.md"
-listed() { "$script" --list "$T/list.md" | tr '\n' '|'; }
+listed() { local out; out=$("$script" --list "$T/list.md") || return; printf '%s\n' "$out" | tr '\n' '|'; }
 t  "--list: headings and labels, sorted, and nothing else" 0 '^One\|One → A\|One → B\|Two\|$' listed
 
 # --- when it can't run ----------------------------------------------------------------------------------------
@@ -86,6 +89,12 @@ t  "--list with no file"                            2 'usage: check-profile\.sh'
 t  "--list of a file that isn't there"              2 'no such file' check --list "$T/nope.md"
 t  "an unknown flag"                                2 'usage: check-profile\.sh' check --nope
 t  "two arguments"                                  2 'usage: check-profile\.sh' check a b
+mkdir -p "$T/empty"; cp "$src/check-profile.sh" "$T/empty/"; printf 'No headings here.\n' >"$T/empty/template.md"
+t  "a template with no headings: exit 2, not a pass" 2 'the template has no headings' "$T/empty/check-profile.sh" "$T/elsewhere.md"
+unreadable() { "$script" --list "$T/no-read.md"; }
+printf '## One\n' >"$T/no-read.md"; chmod 000 "$T/no-read.md"
+if [ ! -r "$T/no-read.md" ]; then t "--list of a file it can't read: exit 2" 2 '' unreadable; fi   # root reads anything
+chmod 644 "$T/no-read.md"
 mkdir -p "$T/bare"; cp "$src/check-profile.sh" "$T/bare/"
 t  "no template next to the script: exit 2"         2 'no template next to this script' "$T/bare/check-profile.sh" "$T/elsewhere.md"
 

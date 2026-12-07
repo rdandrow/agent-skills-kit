@@ -62,7 +62,9 @@ Skills and agents are namespaced by plugin (`kit-dev:run-locally`,
 2. Create the profile by asking Claude to "set up the project profile". The
    `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
    any existing local skills.
-3. Delete local skills the kit now covers. Keep the ones that are truly project-only,
+3. Delete local skills the kit now covers, once the repo facts they hold are in the
+   profile (`check-installs.sh`, below, lists each one that has a kit skill's name).
+   Keep the ones that are truly project-only,
    such as a conventions skill or a content-authoring skill, and point to them from the
    profile's **Conventions skill** line.
 
@@ -105,7 +107,9 @@ To install for yourself only (every repo), use
 Each plugin is versioned separately in its `plugin.json`. A change reaches a repo only
 when that plugin's version is bumped. Each plugin's `CHANGELOG.md`
 (`plugins/<plugin>/CHANGELOG.md`) says what changed in each version and what a repo
-that uses it has to do, if anything: read it before updating across a major version.
+that uses it has to do, if anything: read the entries above your installed version
+before updating. `check-installs.sh` (below) prints its path for each plugin that's
+behind.
 
 - **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin` →
   **Marketplaces**. Third-party marketplaces default to off, and it's a per-person
@@ -116,7 +120,8 @@ that uses it has to do, if anything: read it before updating across a major vers
 - **Or update by hand,** from the repo, in this order: refresh the catalog with
   `claude plugin marketplace update agent-skills-kit`, then move this repo's installs
   with `claude plugin update <plugin>@agent-skills-kit --scope project`. The catalog
-  refresh alone doesn't change what's installed.
+  refresh alone doesn't change what's installed. Then run the catalog's
+  `check-profile.sh` (below): a release can add a profile line.
 - **A new plugin** never arrives on its own. Each repo opts in by adding it to
   `enabledPlugins`.
 
@@ -140,7 +145,9 @@ can add a profile line.
 
 `check-installs.sh` reads `enabledPlugins` (user, project, and local settings), the installs recorded
 for this repo's path (or for you at user scope), and the catalog, then prints each
-plugin's status with the commands that fix it. It doesn't install anything. The only
+plugin's status with the commands that fix it, the changelog to read for each plugin
+that's behind, each local skill that has the name of an enabled kit skill, and the
+profile check to run next. It doesn't install anything. The only
 thing it changes is the cached catalog, which it refreshes first (skip that with
 `--offline`, and its `ok` then reads `ok (cache)`). Two traps it works around:
 

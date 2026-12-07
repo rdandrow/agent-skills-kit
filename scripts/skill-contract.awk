@@ -22,7 +22,8 @@
 #
 # The template's heading and label rules ("## Heading", "- **Label:**") are read the
 # same way by the shipped check-profile.sh (headings_and_labels, which
-# sync-installs.sh calls) and harvest-cleanup.sh (structure()): change all three together.
+# sync-installs.sh calls) and harvest-cleanup.sh (structure()): change all three
+# together, and check.sh's fixture check, which reads a fixture's profile its own way.
 
 # `cur` is the skill being checked. finish_skill runs when the NEXT file starts, so
 # FILENAME would already name the wrong file.

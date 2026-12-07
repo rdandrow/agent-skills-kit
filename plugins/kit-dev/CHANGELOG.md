@@ -6,8 +6,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 
 ## 1.3.0 (2026-12-07)
 
-- New: `check-profile.sh`, next to `check-installs.sh`. It compares this repo's `.claude/project-profile.md` with the profile template and lists each heading or line the profile lacks, so a line a release added is found in one run instead of when a skill stops to ask for it. `project-profile` runs it under **Update** and **Check installs**. Run it after updating: exit 1 lists what to add.
-- `check-installs.sh` prints two more things in its report (the `--tsv` rows and the exit codes are unchanged): for a plugin that is `BEHIND`, the path of its `CHANGELOG.md`; and each local skill in `.claude/skills/` that has the name of a skill in an enabled kit plugin, since both load. Delete such a skill once its repo facts are in the profile, or rename it if it holds a workflow only this repo has.
+- New: `check-profile.sh`, next to `check-installs.sh`. It compares this repo's `.claude/project-profile.md` with the profile template and lists each heading or line the profile lacks (and a Kit candidates section still to move out, or a candidates-file comment that isn't the template's), so a line a release added is found in one run instead of when a skill stops to ask for it. `project-profile` runs it under **Update** and **Check installs**. Run it after updating: exit 1 lists what to add.
+- `check-installs.sh` prints three more things in its report (the `--tsv` rows and the exit codes are unchanged): for a plugin that is `BEHIND`, the path of its `CHANGELOG.md`; the command that runs `check-profile.sh` from the refreshed catalog, which is the copy to use right after an update; and each local skill in `.claude/skills/` that has the name of a skill in an enabled kit plugin, since both load. With the user's go-ahead, delete such a skill once its repo facts are in the profile, or rename it if it holds a workflow only this repo has.
 - `project-profile`'s **Create** says the same about a local skill with a kit skill's name.
 
 ## 1.2.3 (2026-12-07)
