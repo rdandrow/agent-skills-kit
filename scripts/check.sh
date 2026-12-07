@@ -147,8 +147,8 @@ fi
 # skill has. A bare name is looked up in the citing file's own plugin. This checks that
 # the number exists, not that the step still says what the citation expects: after
 # renumbering, read each citation. It reads the files git would publish under plugins/
-# and .claude/, plus CLAUDE.md and the README: not docs/plans/ (history cites old
-# numbers) or the eval cases.
+# and .claude/, plus CLAUDE.md and the README: not docs/plans/ or a CHANGELOG.md (history
+# cites old numbers) or the eval cases.
 skill_steps=" "
 for s in plugins/*/skills/*/SKILL.md; do
 	[ -f "$s" ] || continue
@@ -179,7 +179,7 @@ while IFS=$'\t' read -r file cite; do
 	esac
 # (No apostrophe in a comment inside <( ): bash 3.2 reads it as an open quote.)
 done < <(
-	git ls-files -co --exclude-standard -- plugins .claude CLAUDE.md README.md 2>/dev/null | grep '\.md$' | sort | while IFS= read -r f; do
+	git ls-files -co --exclude-standard -- plugins .claude CLAUDE.md README.md 2>/dev/null | grep '\.md$' | grep -v '/CHANGELOG\.md$' | sort | while IFS= read -r f; do
 		[ -f "$f" ] || continue
 		tr '\n' ' ' <"$f" | tr -s ' ' | grep -oE '`[a-z0-9:-]+`( skill.s)?,? (step|section) [0-9]+' | sed "s|^|$f	|" || true
 	done
@@ -313,6 +313,71 @@ elif [ "$base_note" = "no origin/main" ] && [ -z "${GITHUB_ACTIONS:-}" ]; then
 	echo "⚠ version-bump check skipped: no origin/main (git fetch origin main)"
 else
 	err "version-bump check can't run: $base_note"
+fi
+
+# Changelogs. A version is all a consuming repo sees of a change, so each plugin keeps a
+# CHANGELOG.md, newest first, and its newest entry is for the version in plugin.json:
+# a bump without an entry, or an entry without the bump, fails here. An entry is a
+# "## <version>" heading (a date may follow) with at least one line under it.
+if command -v jq >/dev/null; then
+	for pj in plugins/*/.claude-plugin/plugin.json; do
+		[ -f "$pj" ] || continue
+		p=${pj#plugins/}; p=${p%%/*}
+		v=$(plugin_version "$pj")
+		semver_ok "$v" || continue   # the version check above reports a bad one
+		log=plugins/$p/CHANGELOG.md
+		if [ ! -f "$log" ]; then
+			err "plugins/$p has no CHANGELOG.md: add one, with a \"## $v\" entry saying what changed for a repo that uses the plugin"
+			continue
+		fi
+		top=$(sed -n 's/^## \([^ ]*\).*/\1/p' "$log" | head -1)
+		if [ "$top" != "$v" ]; then
+			err "$log: its newest entry is \"## ${top:-(none)}\" but plugin.json says $v: add a \"## $v\" entry at the top (what changed for a repo that uses the plugin, and what it has to do)"
+		elif ! awk -v v="$v" '
+			$1 == "##" && $2 == v { on = 1; next }
+			on && /^## / { exit }
+			on && NF { body = 1 }
+			END { exit !body }' "$log"; then
+			err "$log: the \"## $v\" entry is empty"
+		fi
+	done
+fi
+
+# Eval fixtures write a small profile for the case to run against. Each is a hand-made
+# copy, so every heading and "- **Label:**" one uses must exist in the template: a
+# fixture with a line the template dropped or renamed would test skills against a
+# profile no repo has. (Headings and labels are read as skill-contract.awk reads the
+# template; a fixture needn't have every line.)
+fixture_problems=$(
+	for fx in plugins/*/evals/*/fixture.sh evals/*/fixture.sh; do
+		[ -f "$fx" ] || continue
+		awk -v fx="$fx" -v tpl=plugins/kit-dev/skills/project-profile/template.md '
+			BEGIN {   # the template, read here: FNR == NR misreads an empty first file
+				while ((getline line < tpl) > 0) {
+					if (line ~ /^## /) { h = substr(line, 4); sub(/[ \t]+$/, "", h); heads[h] = 1 }
+					else if (h != "" && line ~ /^- \*\*[^*]+:\*\*/) { l = line; sub(/^- \*\*/, "", l); sub(/:\*\*.*/, "", l); labels[h " → " l] = 1 }
+				}
+				close(tpl)
+			}
+			# Only the here-document written to the profile: a fixture also writes roadmaps
+			# and workflow files, whose headings are their own.
+			!inp && /project-profile\.md[ \t]*<</ {
+				end = $0; sub(/.*<<-?[ \t]*/, "", end); gsub(/[\047"\\]/, "", end); sub(/[ \t].*/, "", end)
+				inp = 1; fh = ""; next
+			}
+			!inp { next }
+			$0 == end { inp = 0; next }
+			/^## / { fh = substr($0, 4); sub(/[ \t]+$/, "", fh); if (!(fh in heads)) print fx ": profile heading \"## " fh "\" isn\047t in template.md"; next }
+			fh != "" && /^- \*\*[^*]+:\*\*/ {
+				l = $0; sub(/^- \*\*/, "", l); sub(/:\*\*.*/, "", l)
+				if ((fh in heads) && !((fh " → " l) in labels)) print fx ": profile line \"" fh " → " l "\" isn\047t in template.md"
+			}
+		' "$fx"
+	done
+)
+if [ -n "$fixture_problems" ]; then
+	printf '%s\n' "$fixture_problems" | sed 's/^/✘ /'
+	fail=1
 fi
 
 # Plugin manifests must agree with the marketplace, both ways: every plugin here is

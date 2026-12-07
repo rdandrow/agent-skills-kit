@@ -10,6 +10,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `.claude-plugin/marketplace.json`: the catalog. Every plugin under `plugins/` is
   listed here.
 - `plugins/<plugin>/.claude-plugin/plugin.json`: name, version, description.
+- `plugins/<plugin>/CHANGELOG.md`: what changed in each version for a repo that uses
+  the plugin, newest first. Its newest entry is always for the version in
+  `plugin.json` (`check.sh` fails otherwise).
 - `plugins/<plugin>/skills/<skill>/SKILL.md`, plus any supporting files next to it.
 - `plugins/<plugin>/agents/<agent>.md`: sub-agent definitions (`kit-agents`). They're
   **read-only** (an explicit `tools` list with no Write, Edit, or Bash: Bash can't be
@@ -241,7 +244,14 @@ instead.
    Don't hand-type `grep -f .forbidden-terms`: it misses terms on lines with inline
    comments. It's a safety net for **accidental** leaks, not a security boundary: it
    reads shell text, so an obfuscated command could get past it, and this scan step
-   stays the primary control. Read-only `gh` commands (`pr view`, `run list`, an `api`
+   stays the primary control. The same hook refuses a `gh pr create` for this repo,
+   or a `gh pr edit` that replaces the body, whose body lacks one of four parts of
+   the test plan (step 6): the "Checked against the tool" list, the "Trial run" line,
+   the `/code-review` level, and the other-skills search. It looks for those
+   phrases, with the level (`low` to `ultra`) on the line that names `/code-review`
+   or the next one; a part that doesn't apply still gets its line saying so. For a PR
+   whose body was never a test plan (Dependabot's, one opened by hand), put CI
+   results in a comment, not the body: an edit of that body is refused too. Read-only `gh` commands (`pr view`, `run list`, an `api`
    GET, ...) pass.
    Any other `gh` call gets its whole command and body files scanned, unless the
    command has exactly one `gh` call and it names another repo with a literal,
@@ -274,11 +284,14 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
   project-name check, which needs the local `.forbidden-terms`)
 - the description budgets: each plugin's skill and agent descriptions against its
   total in `scripts/description-budgets.tsv`
+- version bumps (a plugin that changed since the base has a higher version) and
+  changelogs (each plugin's newest `CHANGELOG.md` entry is for its version)
+- eval fixtures: every heading and label a fixture's profile uses is in `template.md`
 - the profile contract (`scripts/skill-contract.awk`): profile references, openings,
   and cross-plugin skill names
 - step citations: "`<skill>` step N" (or "section N") must name a `## N.` heading
   that skill has, in the Markdown files under `plugins/` and `.claude/`, this file,
-  and the README. Not checked: `docs/plans/`, the eval cases, "its step N", and
+  and the README. Not checked: `docs/plans/`, a `CHANGELOG.md`, the eval cases, "its step N", and
   whether the number still means the same step
 - `actionlint` on this repo's own workflows (CI installs it pinned by version and
   checksum; locally, `brew install actionlint` or its releases page)
@@ -299,6 +312,11 @@ comments, a read-only token, a timeout, Node from `.nvmrc`, and npm caching.
 Dependabot bumps the action pins and the CLI pin monthly. It doesn't bump the
 `actionlint` pin in the workflow: change its version and checksum together, by hand. `Kit checks` is the
 required-check name, so rename it only together with the `main` ruleset.
+
+A second job, **`Script tests (macOS)`**, runs `scripts/tests/run.sh` on
+`macos-latest`, where the shipped scripts are mostly used (bash 3.2, BSD tools). It
+isn't a required check. It installs ShellCheck and `actionlint` with Homebrew,
+unpinned: it tests, it doesn't release.
 
 `Release tags` is the only job with write access (`contents: write`), in three steps:
 `scripts/release-tags.sh --list` finds plugin versions not yet tagged on the remote
@@ -327,7 +345,13 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
 
 ## Releasing
 
-- Bump `version` in the plugin's `plugin.json` for any change to that plugin. Choose
+- Bump `version` in the plugin's `plugin.json` for any change to that plugin, **and
+  add the version's entry at the top of the plugin's `CHANGELOG.md`**: a
+  `## <version> (<date>)` heading, then what changed for a repo that uses the plugin
+  and what it has to do, if anything ("Nothing to do." when that's so). Write it for
+  that reader: no plan step numbers, no kit internals. A breaking change says
+  **Breaking** and gives the steps. `check.sh` fails a bump with no entry and an
+  entry with no bump. Choose
   the level by what a consuming repo relies on (this list is the one place these rules
   live; other skills point here):
   - **patch:** wording, lessons, and fixes that don't change what a skill or script
@@ -352,7 +376,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
 - **Before releasing a plugin** (each has an eval suite), run
-  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. It isn't in
+  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. The one
+  exception is a version that changes only the plugin's `CHANGELOG.md` and
+  `plugin.json`: nothing an agent reads changed, so say that instead. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
   a case: from twenty cents for `kit-agents` to about two dollars for `kit-dev`, and
   about five dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
@@ -390,7 +416,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   Never tag or push release tags by hand: nothing can stop a hand-pushed tag, and one
   made before the final commit points consumers at unreviewed content.
 - A change without a version bump reaches no one. With the bump, auto-update may
-  deliver it, but don't count on it: tell consumers to run
+  deliver it, but don't count on it: tell consumers to read
+  the plugin's `CHANGELOG.md` and run
   `kit-dev:project-profile`'s `check-installs.sh`, which refreshes the catalog first,
   says whether each repo is behind, and prints the `claude plugin update --scope
   project` commands. See the README's "Check that a repo is

@@ -52,7 +52,7 @@ on the default branch, and it lists uncommitted edits and stashes, which it does
 scan.
 
 When a repo's candidates changed, the scan also lists its **Kit candidates to read**
-(`scripts/kit-candidates.sh`), from every branch with new commits to them, each compared
+(`scripts/kit-candidates.sh`), from every branch with new commits to them (not one the default branch already contains), each compared
 with every version the last harvest saw. Candidates live in `.claude/kit-candidates.md`.
 They used to be a section of the profile, and the scan still reads one that's there:
 the two count as one list, and the source is flagged ("still in the profile") until
@@ -60,7 +60,7 @@ its default branch has moved them (the cleanup's patch does it, section 6). The 
 deferred lines with new evidence), `DUP-ID` (an ID used twice, in one version, reused
 for a different line, or new on two branches), and `MALFORMED` lines, marked `[only on: <branch>]` when they aren't on the
 default branch. A harvest's report being applied (a covered line shortened, a status
-set, an older line given its ID, a line moved from the profile to the file) isn't
+set, an older line given its ID, a duplicate renumbered, a line moved from the profile to the file) isn't
 listed. The list is a starting point,
 not the whole input: lessons also arrive in profile sections and local skills,
 which only the file diff shows.
@@ -171,7 +171,7 @@ harvest has decided (`●`). Decide each before the harvest ends (`promotion-gat
 - Follow `CLAUDE.md`'s rules for kit skills: profile-first, namespaced
   cross-references, under ~250 lines.
 - Bump `version` in each changed plugin's `plugin.json`, at the level `CLAUDE.md`'s
-  **Releasing** sets (most lessons are a patch; a new template line is minor).
+  **Releasing** sets (most lessons are a patch; a new template line is minor), with its `CHANGELOG.md` entry.
 
 ## 5. Check, commit, PR
 

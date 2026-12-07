@@ -103,7 +103,9 @@ To install for yourself only (every repo), use
 ## Updating
 
 Each plugin is versioned separately in its `plugin.json`. A change reaches a repo only
-when that plugin's version is bumped.
+when that plugin's version is bumped. Each plugin's `CHANGELOG.md`
+(`plugins/<plugin>/CHANGELOG.md`) says what changed in each version and what a repo
+that uses it has to do, if anything: read it before updating across a major version.
 
 - **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin` →
   **Marketplaces**. Third-party marketplaces default to off, and it's a per-person
@@ -152,7 +154,7 @@ scripts/check.sh           # before every commit: what CI runs, plus the private
 
 `check.sh` uses jq, ShellCheck, actionlint, and the Claude Code CLI (`npm ci` installs
 the version pinned in `package.json`). Locally, a missing tool only warns and skips its
-checks (without jq, that's the version-bump check and the script tests), but CI requires
+checks (without jq, that's the version-bump and changelog checks and the script tests), but CI requires
 all of them, so install them. The private-name scan reads a gitignored `.forbidden-terms`
 file at the root of the main clone (linked worktrees share it;
 `scripts/scan-terms.sh --terms-path` prints where), one name per line, and fails

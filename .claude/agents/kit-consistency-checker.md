@@ -45,7 +45,8 @@ nouns, and their synonyms ("stop", "kill", "free the port"; "PR body", "--body-f
 
 ## 2. Search everywhere else
 
-Search, at least: `plugins/*/skills/*/SKILL.md` and the files next to them,
+Search, at least: `plugins/*/skills/*/SKILL.md` and the files next to them, each
+plugin's `CHANGELOG.md`, `.claude/hooks/`,
 `plugins/*/agents/*.md`, `.claude/skills/`, `.claude/agents/`, `CLAUDE.md`,
 `README.md`, `.claude/project-profile.md`, `plugins/kit-dev/skills/project-profile/template.md`
 and `kit-candidates-template.md` next to it,

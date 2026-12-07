@@ -6,8 +6,9 @@
 #   scripts/tests/run.sh scan-terms      # only files whose name contains this
 #   KIT_ROOT=/scratch/copy scripts/tests/run.sh   # test another checkout's scripts
 #
-# scripts/check.sh runs this, so the pre-push hook and CI do too. The tests need bash,
-# git, and jq (python3 for check-installs, sync-installs, and harvest-cleanup, whose
+# scripts/check.sh runs this, so the pre-push hook and CI do too (and CI's macOS job
+# runs it directly). The tests need bash, git, and jq; under CI, ShellCheck and
+# actionlint too (python3 for check-installs, sync-installs, and harvest-cleanup, whose
 # cases are skipped locally without it), and their own scratch term lists: they never read the real
 # .forbidden-terms file.
 #

@@ -40,7 +40,8 @@ validation.
 - **E2E:** n/a
 - **Types / lint / format:** ShellCheck, and `actionlint` on the workflow, through `scripts/check.sh`
 - **Generated code:** n/a
-- **Evals:** `scripts/run-evals.sh <plugin>` before releasing that plugin, and
+- **Evals:** `scripts/run-evals.sh <plugin>` before releasing that plugin (not for a
+  version that changes only its `CHANGELOG.md` and `plugin.json`), and
   `scripts/run-evals.sh cross-plugin` before releasing a change to any skill's
   description (real model runs, about twenty cents a case, about five dollars for
   every suite; not part of the baseline or CI).
@@ -74,8 +75,8 @@ validation.
 - **PR body:** Summary, then a Test plan recording `scripts/check.sh`, a **Checked
   against the tool** list (each command, flag, or tool behavior the branch recommends,
   and the help text, doc page, or source that confirmed it), the **Trial run** summary
-  for a behavior change (or "n/a (wording only)"), the `/code-review` level
-  and every finding with its resolution, the other-skills search for each changed
+  for a behavior change (or "n/a (wording only)"), the `/code-review` level (written "/code-review high: …": the PR-text hook looks for it)
+  and every finding with its resolution, the "other-skills search" for each changed
   topic (both from CLAUDE.md "Before opening a PR"), for a script change
   the new `scripts/tests/` cases and what was broken to prove they can fail, and the
   `Kit checks` run. **Never name a consuming repo.** This repo is
@@ -96,7 +97,9 @@ validation.
 - **Workflows:** `.github/workflows/ci.yml` runs `Kit checks` on PRs, pushes to
   `main`, and manual dispatch: `npm ci` (the pinned CLI), a pinned `actionlint`, then `scripts/check.sh` with
   `CI` set (most of its time is the script tests). On `main` it then runs `Release tags`, which tags each new
-  plugin version (see `CLAUDE.md`).
+  plugin version (see `CLAUDE.md`). A second job, `Script tests (macOS)`, runs
+  `scripts/tests/run.sh` on `macos-latest` (ShellCheck and `actionlint` from
+  Homebrew: the `check.sh` cases need them under `CI`). Not required.
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
   the ruleset.
 - **Artifacts:** n/a (nothing uploaded)

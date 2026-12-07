@@ -10,7 +10,8 @@ applies in full.
 
 ## 1. Portability: macOS and GitHub's Ubuntu runner
 
-CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and bash 3.2.
+The required check runs on Linux with GNU tools; most local runs are macOS with BSD
+tools and bash 3.2 (a second CI job runs the script tests there, but isn't required).
 
 - **bash 3.2:** no associative arrays (`declare -A`), no `${var,,}`, no `mapfile`, no
   `|&`, no negative array indexes. `local -a x=()` and `read -r -a` are fine.
@@ -31,6 +32,10 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   use another tool.
 - **A word in an awk program's single quotes** ends the program at its apostrophe
   ("isn't"). Shellcheck reports it as a syntax error far from the cause.
+- **`tar -cf - | tar -xf -`:** the reader stops at the end-of-archive mark and the
+  writer can die of a closed pipe while sending its padding ("tar: Write error"; it
+  failed `prove.sh` under `pipefail` on the macOS runner, never locally). Drain the
+  rest: `| (tar -xf - -C "$d"; rc=$?; cat >/dev/null; exit $rc)`.
 - **Name clashes inside one script:** a new `state` variable in an embedded Python or
   awk program can shadow an existing one. Search the whole script for the name first.
 

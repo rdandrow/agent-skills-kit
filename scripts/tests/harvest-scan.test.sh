@@ -161,6 +161,18 @@ renumbered() {
 	"$cand" diff "$T/n-old.tsv" "$T/n-new.tsv"
 }
 tn "a renumbered duplicate isn't NEW"               0 'KC-4'                              renumbered
+renumbered_covered() {
+	printf '%s\n' '## Kit candidates' '' '- KC-1 [open] 2026-12-04 (kit-dev:work-step): read the installed source first. Evidence: PR #1.' '- KC-1 [covered kit#30] 2026-12-01 (kit-ci:watch-pr-ci): an earlier line.' | "$cand" parse >"$T/rc-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-10 [covered kit#38] 2026-12-04 (kit-dev:work-step): read the installed source.' '- KC-1 [covered kit#30] 2026-12-01 (kit-ci:watch-pr-ci): an earlier line.' | "$cand" parse >"$T/rc-new.tsv"
+	"$cand" diff "$T/rc-old.tsv" "$T/rc-new.tsv"
+}
+tn "a duplicate renumbered, covered, and shortened in one patch isn't NEW" 0 'KC-10'      renumbered_covered
+second_decided() {
+	printf '%s\n' '## Kit candidates' '' '- KC-1 [open] 2026-12-04 (kit-dev:work-step): the first lesson.' | "$cand" parse >"$T/sd-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-1 [open] 2026-12-04 (kit-dev:work-step): the first lesson.' '- KC-2 [deferred] 2026-12-04 (kit-dev:work-step): a different lesson, same day and target.' | "$cand" parse >"$T/sd-new.tsv"
+	"$cand" diff "$T/sd-old.tsv" "$T/sd-new.tsv"
+}
+t  "…but a decided line beside one that kept its ID is" 0 '^NEW.KC-2.deferred'            second_decided
 evidence() {
 	printf '%s\n' '## Kit candidates' '' '- KC-5 [deferred] 2026-11-20 (new): a skill. Evidence: PR #1.' | "$cand" parse >"$T/e-old.tsv"
 	printf '%s\n' '## Kit candidates' '' '- KC-5 [deferred] 2026-11-20 (new): a skill. Evidence: PR #1, and PR #7 hit it too.' | "$cand" parse >"$T/e-new.tsv"
@@ -532,6 +544,28 @@ g "$T/delta" rm -rq .claude/skills/taken-skill && g "$T/delta" commit -qm "the k
 tn "…nor a taken skill, once it's gone"             0 'the kit took it'                   drun
 t  "…its line in the list is then noted as stale"   0 "lists taken-skill, which origin/main no longer has" drun
 tn "a source with no local skills prints no flags"  0 'local skill'                       grun
+
+# --- a local default branch that is behind its remote ---------------------------------------------
+# epsilon's local main still has two lines with one ID; a clone fixed that on the remote.
+# Found on a real repo: the scan read the stale local branch as the default branch.
+new_source epsilon
+printf '%s\n' "$T/epsilon" >"$T/epsilon-sources"
+erun() { HARVEST_SOURCES=$T/epsilon-sources HARVEST_STATE_DIR=$T/state5 HARVEST_IDEAS=$T/none-ideas run "$@"; }
+erun >/dev/null; erun --mark-harvested >/dev/null
+candidates epsilon '- KC-1 [open] 2026-12-01 (new): the first line.' '- KC-1 [open] 2026-12-02 (new): the same ID again.'
+git clone -q "$T/epsilon.git" "$T/epsilon-clone" && g "$T/epsilon-clone" switch -q main
+candidates epsilon-clone '- KC-1 [open] 2026-12-01 (new): the first line.' '- KC-2 [open] 2026-12-02 (new): renumbered on the remote.'
+g "$T/epsilon" fetch -q origin
+behind() { g "$T/epsilon" rev-list --count main..origin/main; }
+t  "(the fixture: local main is one commit behind its remote)" 0 '^1$'                    behind
+tn "a stale local default branch's duplicate ID isn't reported" 0 'DUP-ID'                erun
+t  "…the remote default branch's lines are"         0 'NEW +KC-2 \[open\] 2026-12-02 \(new\): renumbered on the remote\.$' erun
+tn "…and none of them is marked as unmerged"        0 'only on'                           erun
+# A branch with commits of its own is still read.
+g "$T/epsilon" switch -q -c feat-own origin/main 2>/dev/null
+candidates epsilon '- KC-1 [open] 2026-12-01 (new): the first line.' '- KC-2 [open] 2026-12-02 (new): renumbered on the remote.' '- KC-3 [open] 2026-12-03 (new): only on its branch.'
+g "$T/epsilon" push -q origin feat-own 2>/dev/null; g "$T/epsilon" switch -q main
+t  "a branch ahead of the default one is still read" 0 'NEW +KC-3 \[open\] .*only on its branch\. +\[only on: feat-own\]' erun
 
 # --- arguments and setup -----------------------------------------------------------------------
 t  "an unknown argument"                            2 'usage'                             run --nope

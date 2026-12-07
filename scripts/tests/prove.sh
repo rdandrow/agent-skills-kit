@@ -65,7 +65,10 @@ mutate=$root/plugins/kit-testing/skills/review-tests/mutate.sh
 copy=$(mktemp -d "${TMPDIR:-/tmp}/kit-prove.XXXXXX") || exit 2
 work=$(mktemp -d "${TMPDIR:-/tmp}/kit-prove-logs.XXXXXX") || exit 2
 [ $keep -eq 1 ] || trap 'rm -rf "$copy"' EXIT
-(cd "$root" && git ls-files -co --exclude-standard -z | tar --null -T - -cf -) | tar -xf - -C "$copy" \
+# The reading tar stops at the end-of-archive mark; `cat` takes the padding the writing
+# one still sends, which otherwise dies of a closed pipe now and then (seen on a macOS
+# runner: "tar: Write error", with the copy complete).
+(cd "$root" && git ls-files -co --exclude-standard -z | tar --null -T - -cf -) | (tar -xf - -C "$copy"; rc=$?; cat >/dev/null; exit $rc) \
 	|| { echo "✘ prove: couldn't copy the repo" >&2; exit 2; }
 echo "Copy: $copy$([ $keep -eq 1 ] && echo ' (kept)')" >&2
 

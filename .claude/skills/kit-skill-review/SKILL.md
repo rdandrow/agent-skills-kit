@@ -27,7 +27,9 @@ full; this is what makes its review step find less.
   full copies drift: the base-ref rule's second copy lost "if it's been pushed"
   within one PR.
 - **The lists that repeat:** the tools `check.sh` needs (README, the profile's
-  **Test** and **CI** lines, CLAUDE.md's **CI**), which plugins have eval suites and
+  **Test** and **CI** lines, CLAUDE.md's **CI**), what `check.sh` checks (CLAUDE.md's
+  **CI** list), what a PR's test plan records (CLAUDE.md step 6, the profile's **PR
+  body** line, and the hook that enforces four parts), which plugins have eval suites and
   what a run costs, who writes the candidates file, what the session-start status
   reports. A change to any of these has at least three places.
 
@@ -108,7 +110,8 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **Another plugin's skill** is named with its plugin and "if it's enabled".
 - **Version level:** decide it against CLAUDE.md's **Releasing** list, and bump every
   plugin whose files changed, including the one you touched only to keep it in
-  agreement.
+  agreement. Each bump gets its entry at the top of that plugin's `CHANGELOG.md`,
+  written for a repo that uses the plugin (`check.sh` fails without it).
 - **Evals:** a change to what a skill makes an agent do needs its plugin's suite
   run; a change to any `description` needs the cross-plugin suite too. Every skill
   has a trigger case in its plugin's suite (`<skill>-trigger`; `work-step-next-item`
