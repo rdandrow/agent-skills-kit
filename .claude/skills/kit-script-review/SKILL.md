@@ -32,6 +32,10 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   use another tool.
 - **A word in an awk program's single quotes** ends the program at its apostrophe
   ("isn't"). Shellcheck reports it as a syntax error far from the cause.
+- **`tar -cf - | tar -xf -`:** the reader stops at the end-of-archive mark and the
+  writer can die of a closed pipe while sending its padding ("tar: Write error"; it
+  failed `prove.sh` under `pipefail` on the macOS runner, never locally). Drain the
+  rest: `| (tar -xf - -C "$d"; rc=$?; cat >/dev/null; exit $rc)`.
 - **Name clashes inside one script:** a new `state` variable in an embedded Python or
   awk program can shadow an existing one. Search the whole script for the name first.
 

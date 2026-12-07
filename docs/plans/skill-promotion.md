@@ -523,8 +523,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     is. Add a `macos-latest` job that runs `scripts/tests/run.sh`; check its
     runtime and what it costs before making it required (unverified here).
     *(Done: `Script tests (macOS)`, not required. Its first runs are on this
-    step's PR; whether to require it is decided in the rest of this step, from
-    their runtime.)*
+    step's PR: the first waited 15 minutes for a runner and was cancelled by
+    GitHub ("capacity constraints" on macOS arm64 runners); the second ran in under
+    four minutes and failed on a real fault, a closed-pipe race in the tests' own
+    repo copy that never showed locally. It stays not required: a job that can go
+    without a runner can't gate a merge.)*
   - **The pre-push hook follow-up** from the list under section 7: it moves here,
     all six items.
   - **Eval fixtures against the template.** The fixture profiles are hand-written

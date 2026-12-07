@@ -17,7 +17,7 @@ mkdir -p "$copy"
 # List the files with the user's own git config (lib.sh hides it for everything else):
 # the real check.sh honors their global excludes file, so the copy must too.
 (cd "$KIT" && env -u GIT_CONFIG_GLOBAL -u GIT_CONFIG_NOSYSTEM git ls-files -co --exclude-standard -z | tar --null -T - -cf -) \
-	| tar -xf - -C "$copy" || exit 2
+	| (tar -xf - -C "$copy"; rc=$?; cat >/dev/null; exit $rc) || exit 2   # cat: see prove.sh
 git init -q -b main "$copy" && cd "$copy" || exit 2
 # A real plan row may be waiting for its PR number (kit#? in the PR column), which
 # check.sh fails on GitHub Actions. The copy starts without any, so the cases don't
