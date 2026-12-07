@@ -189,7 +189,7 @@ sharing that file, can delete it while the dev server keeps running.
 - The best defense is a harness guard. Have the check config refuse to run against the
   dev URL unless the dev server's marker exists and the server it names answers, with
   an explicit opt-in variable for intentional build checks. Note the guard in the
-  profile's **Browser → Tool quirks**.
+  profile's **Browser → Stale-build guard**.
 - If a check fails in a way your edit should have fixed, confirm the page HTML
   contains the dev client (for Vite, `@vite/client`) before debugging anything else.
 

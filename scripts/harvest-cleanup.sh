@@ -372,7 +372,7 @@ if bad:
     say(f"⚠ {bad} malformed line(s) in Kit candidates left as they are (scripts/kit-candidates.sh parse --file shows them)")
 
 # Headings and labels, outside comment blocks (the rules scripts/skill-contract.awk and
-# sync-installs.sh's headings_and_labels use; change all three together).
+# the shipped check-profile.sh's headings_and_labels use; change all three together).
 def structure(lines):
     heads, labels, in_com, h = [], {}, False, None
     for i, l in enumerate(lines, 1):

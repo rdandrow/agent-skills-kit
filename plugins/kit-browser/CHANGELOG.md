@@ -4,6 +4,10 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
 
+## 0.1.11 (2026-12-07)
+
+- `browser-check` says to note a stale-build guard on the profile's **Browser → Stale-build guard** line, which exists for it, not under **Tool quirks**. If this repo's profile has the note under **Tool quirks**, move it. Otherwise nothing to do.
+
 ## 0.1.10 (2026-12-07)
 
 - Added this changelog. Nothing to do.

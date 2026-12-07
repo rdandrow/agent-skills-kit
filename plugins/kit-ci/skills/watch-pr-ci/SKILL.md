@@ -67,6 +67,9 @@ gh run view "$RUN" --log-failed | tail -80
 gh run download "$RUN" -n <artifact> -D "$SCRATCH/<artifact>-$RUN"
 ```
 
+`$SCRATCH` is this session's scratchpad directory,
+or a `mktemp -d` if there isn't one; never let it expand to an empty string.
+
 | Kind | Signs | Action |
 |---|---|---|
 | **Real failure** | Reproduces locally with `CI=1 <command>`. The assertion names app behavior | Fix the cause with the matching skill (`kit-testing:playwright-debug` if it's enabled, `lighthouse-ci`, `ci-github-actions`). Commit, run the local baseline, push, go back to step 1 |

@@ -134,7 +134,11 @@ claude plugin marketplace update agent-skills-kit
 bash "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/marketplaces/agent-skills-kit/plugins/kit-dev/skills/project-profile/check-installs.sh"
 ```
 
-It reads `enabledPlugins` (user, project, and local settings), the installs recorded
+Next to it is `check-profile.sh`, which lists each heading or line the profile
+template has and this repo's profile lacks: run it after an update, since a release
+can add a profile line.
+
+`check-installs.sh` reads `enabledPlugins` (user, project, and local settings), the installs recorded
 for this repo's path (or for you at user scope), and the catalog, then prints each
 plugin's status with the commands that fix it. It doesn't install anything. The only
 thing it changes is the cached catalog, which it refreshes first (skip that with

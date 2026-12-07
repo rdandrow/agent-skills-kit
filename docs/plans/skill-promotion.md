@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 5.3.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 5.6, the pilot (the user works from the pilot repo; each change there needs their go-ahead).** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -583,7 +583,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     two are called spent and the third has three warnings, for lines an earlier
     patch renumbered (two lines had shared each ID), which nothing links to
     their decisions any more: settled by hand in the pilot (step 5.6).
-- [ ] **5.3 What a consuming repo would hit.** Plugin changes, each with its bump:
+- [x] **5.3 What a consuming repo would hit.** Plugin changes, each with its bump:
   - **A profile check that ships.** `project-profile` tells a repo to compare its
     profile with the template by hand, and the mechanical comparison lives only in
     the maintainer's `sync-installs.sh`. Phase 3 adds a profile line with every
@@ -615,6 +615,32 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     URL: check which the script can know). A shipped script's output, so a
     `kit-dev` minor bump, shared with the profile check's; cases in
     `check-installs.test.sh`.
+
+  **Result:** `kit-dev` 1.3.0 (minor: a new script, and more in a shipped script's
+  report), `kit-agents` 0.1.6, `kit-ci` 0.3.3, `kit-browser` 0.1.11 (patches).
+  - `check-profile.sh` reads the working tree's profile against the template next
+    to it, so a repo is checked against the release it has installed. `missing`,
+    the old Kit candidates section (`move`), and a candidates-file comment that
+    isn't the template's exit 1; `extra` headings and lines are listed and don't,
+    since a repo may keep notes of its own there. The heading and label rules are
+    in that script, and `sync-installs.sh` calls its `--list` for them.
+    `harvest-cleanup.sh` (Python) and `skill-contract.awk` still hold their own
+    copies, as their comments say.
+  - **Agent names:** an eval run can grant the agent tool (`allowed_tools: [...,
+    Agent]`; the CLI gates only Bash, Write, Edit, WebFetch, and MCP tools). The case
+    `delegate-names-the-agent` requires a call whose `subagent_type` is
+    `kit-agents:codebase-auditor`. It passed 3 of 3, and also 3 of 3 on a copy
+    whose skill said to use bare names: the model takes the name from the agent
+    listing, not from the skill's sentence. So it isn't a guardrail case. It's
+    kept, tagged `handoff`, for what it does show: the plugin's agent is there
+    under that name and a delegated call reaches it.
+  - **Duplicates:** `check-installs.sh` lists each local skill with the name of a
+    skill in an enabled plugin (it knows the catalog and what's enabled; the skill
+    alone can't see other plugins' skill names), and **Create** and **Check
+    installs** say what to do with one.
+  - **The changelog pointer:** the path of the catalog's copy, which the script
+    can check exists; printed only for a plugin that is `BEHIND`.
+  - The two small faults are fixed as written.
 - [ ] **5.6 A pilot in one consuming repo, before the backlog** (added 2026-12-07,
   D9; numbered after 5.5 but done before Phase 3: section 7). Everything Phases 1,
   2, and 5 built changes how an existing repo works, and none of it has run in one:
@@ -624,7 +650,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   1. Update its installs (`scripts/sync-installs.sh`, dry run first; it takes no
      repo, so point `HARVEST_SOURCES` at a file with that one line, as for step 4's
      scan), then apply its cleanup patch on a branch: the move out of the profile, on a real profile with
-     real candidate lines.
+     real candidate lines. Then that repo's `check-profile.sh` and the full
+     `check-installs.sh` report (step 5.3): what they say about a real profile and
+     real local skills.
   2. One real work item with `kit-dev:work-step`, then `wrap-up`: does capture
      record something useful or noise, and what does it cost?
   3. The user's `/context` and `/skill-doctor` there: with every plugin and the
@@ -721,8 +749,8 @@ it does because a later one needs it.
 | 10a | 2.4 Coverage gaps: guardrail cases (two held up), step references, `publish-shots.sh` | done | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
 | 10b | 5.1 Changelogs, and the check that a bump has an entry | done | Before Phase 3, so every promoted skill ships with its entry |
 | 10c | 5.2 Checks for what depends on memory: the PR body, a macOS CI leg, and fixtures against the template (with row 10b: all `check.sh`, hook, and CI work); then evals before a release, the pre-push follow-up, and a decisions file's end, in a second PR | done | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
-| 10d | **5.3 What a consuming repo would hit**: a shipped profile check, agent names resolving, a new repo's duplicates, two small skill faults, the changelog pointer in `check-installs.sh` | **next** | The profile check has to exist before Phase 3 adds its first profile line |
-| 10e | 5.6 A pilot in one consuming repo: installs, the move, a real work item, the listing, a real harvest | | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
+| 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, a new repo's duplicates, two small skill faults, the changelog pointer in `check-installs.sh` | done | The profile check has to exist before Phase 3 adds its first profile line |
+| 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | **next** | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing | | Needs everything above; what it shows gets fixed before the next row |
@@ -764,3 +792,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-07 | 2.2 Duplicate scan, 2.4 Coverage, Phase 5 added | kit#52 | The scan flags a local skill with a kit skill's name and one no harvest has decided; the gate is complete. Two guardrail cases that fail when their rule is reversed (four others didn't and were dropped); `check.sh` checks step citations; tests for `publish-shots.sh`. Phase 5 (a stable V1) joins the plan |
 | 2026-12-07 | 5.1 Changelogs; 5.2 in part | kit#53 | A `CHANGELOG.md` in every plugin, and `check.sh` holds its newest entry to the plugin's version. The PR-text hook requires four parts of the test plan; `check.sh` checks eval fixtures against the profile template; a macOS job runs the script tests |
 | 2026-12-07 | 5.2, the rest | kit#54 | `run-evals.sh` stamps a full passing run and the pre-push hook warns about a pushed suite that changed and has none; the hook's six follow-up items (a `kit.publishedRemotes` setting for a fork's upstream among them); `harvest-cleanup.sh` recognises a spent decisions file |
+| 2026-12-07 | 5.3 What a consuming repo would hit | kit#? | `check-profile.sh` ships beside `check-installs.sh` and lists the profile lines a release added; `check-installs.sh` points to a behind plugin's changelog and lists local skills with a kit skill's name; an eval case for the hand-off to `kit-agents:codebase-auditor`; `$SCRATCH` defined in three `kit-ci` skills; `browser-check` names the profile's stale-build line (`kit-dev` 1.3.0) |

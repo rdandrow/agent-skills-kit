@@ -21,8 +21,8 @@
 # Fenced code blocks (``` or ~~~, indented or not) are skipped.
 #
 # The template's heading and label rules ("## Heading", "- **Label:**") are read the
-# same way by sync-installs.sh (headings_and_labels) and harvest-cleanup.sh
-# (structure()): change all three together.
+# same way by the shipped check-profile.sh (headings_and_labels, which
+# sync-installs.sh calls) and harvest-cleanup.sh (structure()): change all three together.
 
 # `cur` is the skill being checked. finish_skill runs when the NEXT file starts, so
 # FILENAME would already name the wrong file.

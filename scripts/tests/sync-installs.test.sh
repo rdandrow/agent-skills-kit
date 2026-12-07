@@ -218,7 +218,7 @@ t  "…and so is one with no comment"                 0 "\\.claude/kit-candidate
 # A kit with no candidates template can't compare anything: the run stops before it starts.
 mkdir -p "$T/kc/scripts/lib" "$T/kc/plugins/kit-dev/skills/project-profile"
 cp "$sync" "$T/kc/scripts/"; cp "$KIT/scripts/lib/repo.sh" "$T/kc/scripts/lib/"
-cp "$KIT/plugins/kit-dev/skills/project-profile/template.md" "$KIT/plugins/kit-dev/skills/project-profile/check-installs.sh" "$T/kc/plugins/kit-dev/skills/project-profile/"
+cp "$KIT/plugins/kit-dev/skills/project-profile/template.md" "$KIT/plugins/kit-dev/skills/project-profile/check-installs.sh" "$KIT/plugins/kit-dev/skills/project-profile/check-profile.sh" "$T/kc/plugins/kit-dev/skills/project-profile/"
 t  "no candidates template in the kit, exit 2"      2 'sync-installs: no .*/kit-candidates-template\.md' "$T/kc/scripts/sync-installs.sh" --dry-run
 printf '%s\n' "$T/not-a-repo" >"$T/sources2"; mkdir -p "$T/not-a-repo"
 not_repo() { HARVEST_SOURCES=$T/sources2 "$sync" --dry-run; }

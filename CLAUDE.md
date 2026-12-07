@@ -33,7 +33,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
   that must load it). A guardrail case (tagged `guardrail`) grades what a skill makes
   the agent propose against one of its rules; there's one only where the case fails
   on a copy whose skill says the opposite, which most rules don't allow: the model
-  keeps them unprompted. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
+  keeps them unprompted. One case is neither (`kit-agents`' `delegate-names-the-agent`,
+  tagged `handoff`): it grants the agent tool and checks the call reaches the
+  plugin's read-only agent by name. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
 - `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
   which of two neighbouring skills a request loads. A case names its plugins in
   `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the
@@ -446,8 +448,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   the plugin's `CHANGELOG.md` and run
   `kit-dev:project-profile`'s `check-installs.sh`, which refreshes the catalog first,
   says whether each repo is behind, and prints the `claude plugin update --scope
-  project` commands. See the README's "Check that a repo is
-  actually up to date".
+  project` commands and the path of each behind plugin's changelog, then its
+  `check-profile.sh`, which lists the profile lines a release added. See the
+  README's "Check that a repo is actually up to date".
 - **For the source repos in `.harvest-sources`**, `scripts/sync-installs.sh` does that
   for all of them at once: it refreshes the catalog, runs the update or install for
   each plugin that needs it from each repo's root, puts back a settings file the CLI
