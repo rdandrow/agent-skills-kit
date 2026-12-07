@@ -134,15 +134,16 @@ Commit locally, then run `/code-review` on the branch (Skill tool,
 config-only changes). Never use `max` or `ultra` unless the user asks, because they
 are the costly multi-agent levels.
 
-**`<base>` is the base branch as the remote has it, not your local copy.** Fetch
-first, then name its remote-tracking ref: `origin/main` for a base of `main` on a
-remote called `origin`, or whatever
-`git rev-parse --abbrev-ref <base branch>@{upstream}` prints (the remote isn't always
-`origin`). A local base that's behind the remote, under a branch cut from or rebased
-onto the newer one, makes `<local base>...HEAD` include everything merged in
-between: a review once read another PR's code this way. With no remote, use the
-local name. For stacked work, `<base>` is the parent branch, named the same way if
-it's been pushed.
+**Name `<base>` so the range holds only this branch's commits.** Fetch the remote
+the PR targets first. The candidates are the base branch's remote-tracking ref
+(`<remote>/<base branch>`; `git branch -r` lists them, and the remote isn't always
+`origin`) and its local branch; for stacked work, the parent branch's two. Use the
+one that leaves the fewest commits in `git rev-list --count <candidate>..HEAD`,
+and the remote-tracking ref on a tie. A local base that's behind the remote, under
+a branch cut from or rebased onto the newer one, puts everything merged in between
+into the range: a review once read another PR's code this way. A stacked parent
+with commits you haven't pushed is the opposite case, and the count picks the
+local one.
 
 - Fix confirmed findings in follow-up commits and re-run the baseline. A test a
   fix adds gets its mutation check (step 5) too.
@@ -152,24 +153,20 @@ it's been pushed.
 
 ## 7. Commit and PR
 
-**First, record what the item taught.** Do it before the PR, not at the end of the
-session: sessions often end without a wrap-up, and a lesson that isn't written down
-by then is lost. Look back over this item for
-what cost time, what the user corrected, and what you'd do differently, and record
-each one where `wrap-up` step 3 says it goes (load that skill for the table and the
-line format; do only its step 3):
+**First, record what the item taught.** Before the PR, not at the end of the
+session: sessions often end without a wrap-up, and a lesson not written down by
+then is lost. Look back over this item for what cost time and what the user
+corrected, and record each one where `wrap-up` step 3's table says it goes (load
+that skill; do only its step 3). Two rows feed the shared kit:
 
-- a quirk or fact about this repo: its profile line
-- a rule for this repo: `CLAUDE.md` or the conventions skill
 - **a lesson that would help any repo** (a trap in a common tool, a better step in
   a kit skill): a Kit candidate line in `.claude/kit-candidates.md`
-- **a procedure you worked out that would work in another repo with different
-  facts** (a debugging routine, a test matrix, a release checklist): a local skill
-  here, *and* a Kit candidate line that points to it, so the shared kit can
-  consider it
+- **a procedure that would work in another repo with different facts** (a debugging
+  routine, a test matrix): a local skill here *and* a candidate line pointing to it
 
-Commit these on the branch, so the PR shows them. If the item taught nothing worth
-keeping, say "Lessons: none" in the PR rather than inventing one.
+Commit the repo files among them with the item's work: this skill's commit rule
+applies here, not `wrap-up`'s "only with the user's go-ahead". List them under
+**Lessons recorded** in the PR, whichever body it uses, or write "none" there.
 
 Then:
 
@@ -212,7 +209,7 @@ Then:
   <tests whose expectations changed and why, or "none">
 
   ## Lessons recorded
-  <each lesson and where it went (profile, CLAUDE.md, Kit candidates), or "none">
+  <each lesson and where it went (profile, CLAUDE.md, a local skill, Kit candidates), or "none">
 
   ## Left for the user
   <placeholders and decisions, or "none">
@@ -228,8 +225,8 @@ Then:
   usually means the run hasn't registered yet, and `gh pr checks --watch` then returns
   at once: find the run by the pushed SHA (`kit-ci:watch-pr-ci` step 1). If none appears, the
   PR may conflict with its base: GitHub doesn't run `pull_request` workflows when it
-  can't build the merge commit. Check `gh pr view <n> --json mergeable`, merge the
-  base in, and push again.
+  can't build the merge commit. Check `gh pr view <n> --json mergeable`, fetch, merge
+  the base's remote-tracking ref in, and push again.
 - If the change affects commands, conventions, or file layout, update `CLAUDE.md`, the
   README, and `.claude/project-profile.md`. Don't rely on remembering which docs
   mention it: for each name the diff changes (a script, a workflow trigger, a config

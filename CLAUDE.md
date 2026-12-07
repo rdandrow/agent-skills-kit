@@ -313,7 +313,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   checked; its checkout fetches full history for this.
 - **Before releasing a plugin that has an eval suite** (`kit-dev`), run
   `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. It isn't in
-  CI: every run is a real model session billed to whoever runs it (under a dollar
+  CI: every run is a real model session billed to whoever runs it (about a dollar
   for `kit-dev`; `KIT_EVAL_MAX_USD` caps it). A case passes only if all of its runs
   do. A failing case means the change altered what the skill makes an agent do: fix
   the skill, or change the case on purpose and say so in the PR, never to get green.

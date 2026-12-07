@@ -117,7 +117,8 @@ How to write each entry:
 
 Edits to tracked files (profile, Kit candidates file, `CLAUDE.md`, skills) are changes like any other. Show
 the user the diff. Commit them only with the user's go-ahead: on the current branch if
-they relate to its work, otherwise on a small `chore/` branch.
+they relate to its work, otherwise on a small `chore/` branch. (When `work-step`
+sent you here before a PR, they belong to that item's commits: its rules apply.)
 
 ## 4. Handoff
 

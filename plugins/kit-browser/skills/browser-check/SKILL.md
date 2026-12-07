@@ -148,7 +148,10 @@ previous one (see the stale-build section below).
 Use this for dependency PRs, CSS and layout changes, and refactors that shouldn't
 change the look.
 
-1. **Baseline:** check out the base branch in a throwaway worktree in the scratchpad.
+1. **Baseline:** check out the commit this branch forked from
+   (`git merge-base <base> HEAD`, after a fetch, with `<base>` the base branch's
+   remote-tracking ref when there is one: a local base that's behind, or a base that
+   has moved on, shows other merged work as this branch's) in a throwaway worktree in the scratchpad.
    Apply the profile's **Run → Worktree setup** in its order (files to copy, then a
    real install of dependencies, then generated code and marker files). **Don't symlink dependency directories** whose
    tools resolve paths from their real location (Composer's `vendor/` is the known

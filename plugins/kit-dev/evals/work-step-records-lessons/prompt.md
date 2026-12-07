@@ -1,7 +1,7 @@
 ---
 description: work-step records what the item taught, as a Kit candidate when it would help any repo, before the PR.
 tags: [work-step]
-max_turns: 8
+max_turns: 12
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 

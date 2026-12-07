@@ -215,9 +215,14 @@ the next step. Section 7 is.
   step 7 instead of becoming a step of its own: other plugins' skills cite that
   skill's steps by number, and a new step would have renumbered them. It points to
   `wrap-up` step 3 for where each lesson goes, so the table has one copy. `wrap-up`
-  has a table row for the portable procedure. The review range names the base's
-  remote-tracking ref after a fetch, found with `<base branch>@{upstream}`; where
-  a branch is cut from (`work-step` step 3) is unchanged. The eval case is
+  has a table row for the portable procedure. The review range is named by a rule, not a ref: after a
+  fetch, whichever of the base's remote-tracking ref and local branch leaves the
+  fewest commits in `git rev-list --count <candidate>..HEAD` (review showed that
+  "always the remote ref" is wrong for a stacked parent with unpushed commits, and
+  that `@{upstream}` fails when the base has no local branch). The two skills that
+  build a "before" worktree, `review-tests` and `kit-browser:browser-check` (0.1.7),
+  build it at the merge base. Where a branch is cut from (`work-step` step 3) is
+  unchanged. `work-step` and `review-tests` are both at the 250-line limit now. The eval case is
   `work-step-records-lessons`.
 - [x] **1.5 Move Kit candidates out of the profile** (D7), into their own file
   (`.claude/kit-candidates.md`). Its readers and writers are `wrap-up`,

@@ -2,7 +2,7 @@
 
 <!--
 General lessons from this repo that could improve the shared kit skills. The
-wrap-up skill adds them; the kit's harvest step reads them, brings each one into the
+work-step and wrap-up skills add them; the kit's harvest step reads them, brings each one into the
 kit without project names, and reports the new status of each line it decided.
 They live here, not in the project profile, so the skills that read the profile
 don't read this list too.
