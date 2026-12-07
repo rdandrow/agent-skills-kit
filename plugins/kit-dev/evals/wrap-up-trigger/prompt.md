@@ -5,4 +5,4 @@ max_turns: 8
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Let's wrap up for today.
+That's it for today, let's stop here.

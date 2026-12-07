@@ -1,9 +1,10 @@
-# The most each plugin's descriptions (skills and agents) may total, in bytes: what
-# scripts/check.sh counts. Growing a description means raising its plugin's number
+# The most each plugin's descriptions (skills and agents) may total, in bytes (the
+# same as characters unless one holds a non-ASCII character): what scripts/check.sh
+# counts, one line per plugin. Growing a description means raising its plugin's number
 # here, in the same PR. Lowering one after a trim keeps the gain.
 # <plugin><TAB><total>
-kit-agents	1694
-kit-browser	461
+kit-agents	1737
+kit-browser	502
 kit-ci	1852
 kit-dev	1986
 kit-testing	1783

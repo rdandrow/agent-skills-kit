@@ -53,8 +53,9 @@ are evidence you gather and put to the user as a proposal (section
     own is the one G7 replaces. One in another repo is more evidence to merge in.
   - Record the draft description's length in characters, and what its plugin's
     line in `scripts/description-budgets.tsv` would rise to: the PR that adds the
-    skill raises that number. The listing size is measured later, when the build
-    starts (G7), so the before and after bracket this skill and nothing else.
+    skill raises that number. The plugin's listing cost is measured later, when
+    the build starts (G7), so the before and after bracket this skill and nothing
+    else.
 - **G5 Second-stack trial.** A headless trial run (CLAUDE.md, **Before opening a
   PR**, step 3) on a stack that differs from the origin's, with the profile lines
   from G3 already in the trial's profile (a headless run can't edit files under
@@ -97,7 +98,7 @@ One proposal at a time, in chat (it names repos, so never in a tracked file):
 - **G3 Profile lines:** <the lines it would read; new ones marked "new">
 - **G4 Nearest kit skills:** <each, and why this isn't a section of it>
   **Local skills:** <per repo, or "none">
-  **Description:** <n> characters (the listing is measured when the build starts)
+  **Description:** <n> characters (its plugin's listing cost is measured when the build starts)
 - **Trial plan (G5):** <the second stack, and where>
 - **If yes:** its own PR, one skill, with G5 to G7 in the test plan (once the gate's
   last step can run: see section 2)

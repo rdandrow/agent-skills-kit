@@ -5,4 +5,4 @@ max_turns: 8
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-We've just enabled the agent-skills-kit plugins in this repo. Set up the project profile.
+We've just enabled the agent-skills-kit plugins in this repo. Get the repo ready for them: the kit's skills will need to know our commands, ports, and base branch.

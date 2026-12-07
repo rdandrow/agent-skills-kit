@@ -35,7 +35,7 @@ tooling quirks) in its own `.claude/project-profile.md`.
   under the directory the run is given. `scripts/run-evals.sh cross-plugin` runs it.
   It ships to no one, so changing it needs no version bump.
 - `scripts/description-budgets.tsv`: the most each plugin's skill and agent
-  descriptions may total. `check.sh` fails a plugin that's over (rule 5, below).
+  descriptions may total, in bytes. `check.sh` fails a plugin that's over (rule 5, below).
 - `scripts/check.sh`: run it before every commit.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
@@ -120,7 +120,8 @@ named.
    concrete trigger phrases. Leave out the inventory of what the skill covers; the
    body holds that. Each plugin's descriptions have a total they may not pass
    (`scripts/description-budgets.tsv`, checked by `check.sh`): to grow one, shorten
-   another or raise the number in the same PR and say why. A change to a description
+   another or raise the number in the same PR and say why. Keep each on one line
+   (`check.sh` refuses a block scalar: it would be counted as nothing). A change to a description
    needs its trigger case run (**Releasing**). The hard limit is 1024 characters.
 6. Keep each SKILL.md under ~250 lines. Move long reference material into supporting
    files next to it. `scripts/check.sh` warns past 250.
