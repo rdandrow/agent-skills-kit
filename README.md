@@ -84,8 +84,9 @@ To install for yourself only (every repo), use
 
 ## How the kit learns
 
-1. Work happens in a project. At the end of a session, `kit-dev:wrap-up` records each
-   lesson in one place: the project's profile, its `CLAUDE.md`, personal memory, or
+1. Work happens in a project. Before each PR (`kit-dev:work-step`) and at the end of
+   a session (`kit-dev:wrap-up`), each
+   lesson is recorded in one place: the project's profile, its `CLAUDE.md`, personal memory, or
    the project's `.claude/kit-candidates.md` if the lesson would help any repo.
 2. In this repo, the `harvest` skill (in `.claude/skills/`) scans the project repos
    across all branches for changes to local skills, profiles, Kit candidates, and

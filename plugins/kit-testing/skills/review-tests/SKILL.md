@@ -28,9 +28,7 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
      each one `git ls-files --others --exclude-standard` lists that the commit adds
      with `git diff --no-index /dev/null <file>` (exit 1 means it found changes).
    - **A push:** `git diff @{upstream}..HEAD`, or `git diff <base>...HEAD` when the
-     branch has no upstream (`<base>` from the profile's **Branching → Base branch**,
-     or the parent of a stacked branch). Uncommitted changes aren't pushed: leave
-     them out.
+     branch has no upstream (section 0 says how to name `<base>`). Uncommitted changes aren't pushed: leave them out.
 
    Save the diff to a file in the scratchpad (the coverage agent reads it there).
    List the changed source files and the changed test files. If neither tests nor
@@ -53,8 +51,10 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
 ## 0. Scope
 
 - **Branch:** `git diff --stat <base>...HEAD -- <test dirs> <source dirs> <test config>`.
-  For a stacked branch, `<base>` is the parent branch. If no tests changed, say so and
-  stop.
+  Name `<base>` so the range holds only this branch's commits: fetch, then of the base branch's
+  remote-tracking ref and its local branch (a stacked branch: its parent's two), take the one with the fewest
+  commits in `git rev-list --count <candidate>..HEAD`, the remote ref on a tie (why: `kit-dev:work-step`
+  step 6, if it's enabled). If no tests changed, say so and stop.
 - **Audit:** the directories the user or plan names.
 
 Save the current test list: `vitest list`, `pest --list-tests`,
@@ -167,7 +167,7 @@ When a branch deletes or rewrites tests, list the base's tests from a temporary
 worktree so your working tree is never touched:
 
 ```sh
-git worktree add --detach "$SCRATCH/base" <base>
+git worktree add --detach "$SCRATCH/base" "$(git merge-base <base> HEAD)"   # where the branch forked, not the base's tip
 (cd "$SCRATCH/base" && <worktree setup: copy files> && <install from lockfiles> >/dev/null \
   && <worktree setup: generate> && <list-tests command> > "$SCRATCH/before.txt") || echo "BASE LISTING FAILED"
 git worktree remove --force "$SCRATCH/base"

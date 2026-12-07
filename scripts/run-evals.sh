@@ -9,7 +9,7 @@
 #   scripts/run-evals.sh /scratch/kit-dev-broken    # a copy, to prove a case can fail
 #
 # Every run is a real model session billed to the account the claude CLI is logged in
-# to (or ANTHROPIC_API_KEY): about 15 runs and well under a dollar for kit-dev on the
+# to (or ANTHROPIC_API_KEY): three runs of each case, about a dollar for kit-dev on the
 # default model. KIT_EVAL_MAX_USD (default 5) is a hard ceiling.
 #
 # What the flags below mean, from `claude plugin eval --help` and the "Test plugins

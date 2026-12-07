@@ -178,8 +178,8 @@ instead.
 
    A wording-only branch says "Trial run: n/a (wording only)".
 4. **`/code-review` on `origin/main...HEAD`**, after a `git fetch` (a stale local
-   `main` once made a review read another PR's code; this replaces the
-   `<base>...HEAD` that `kit-dev:work-step` builds from the profile's base branch): `high` if the branch touches `scripts/`,
+   `main` once made a review read another PR's code; `kit-dev:work-step` step 6
+   says the same for any repo: the base's remote-tracking ref, not the local name): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
    it, then fix confirmed findings in follow-up commits on the branch.
@@ -313,7 +313,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   checked; its checkout fetches full history for this.
 - **Before releasing a plugin that has an eval suite** (`kit-dev`), run
   `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. It isn't in
-  CI: every run is a real model session billed to whoever runs it (under a dollar
+  CI: every run is a real model session billed to whoever runs it (about a dollar
   for `kit-dev`; `KIT_EVAL_MAX_USD` caps it). A case passes only if all of its runs
   do. A failing case means the change altered what the skill makes an agent do: fix
   the skill, or change the case on purpose and say so in the PR, never to get green.

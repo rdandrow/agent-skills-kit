@@ -63,15 +63,16 @@ Look back over the session for:
 Skip anything already written down, anything you'd figure out in seconds next time,
 and anything that only mattered to this session.
 
-Record each lesson in **exactly one** place (one exception: a procedure that would
-work in other repos stays in its local skill *and* gets a Kit candidate line that
-points to it, as the entry rules below say):
+Record each lesson in **exactly one** place. The one exception is a portable
+procedure (the fourth row): it lives in a local skill, and a Kit candidate line
+points to it.
 
 | The lesson is… | Write it to |
 |---|---|
 | A fact or quirk about this repo (command, port, flag, tool behavior) | `.claude/project-profile.md`, under the matching section's **Quirks** / **Tool quirks** / **CI quirks** / **Tooling traps** line |
 | A rule for anyone working in this repo (convention, decision, guardrail) | `CLAUDE.md`, or the profile's **Conventions skill** if the repo has one |
 | A multi-step procedure only this repo needs | A local skill in `.claude/skills/`, linked from the profile |
+| A multi-step procedure that would work in another repo with different facts | A local skill, as above, **and** a Kit candidate line that points to it (target `new: <plugin>:<name>`) |
 | The user's personal preference or working style, across projects | Your memory system, if one is available. Not the repo |
 | A general lesson that would help any repo (a better workflow step, a trap in a common tool) | `.claude/kit-candidates.md`, so the kit's harvest step picks it up |
 
@@ -104,8 +105,9 @@ How to write each entry:
   report (`project-profile`'s **Apply a harvest report**). The comment at the top of
   the file defines the format: leave it as it is (a harvest's report brings it up
   to date).
-- **Update an open candidate instead of adding a second one** about the same lesson:
-  more evidence makes the line stronger. Don't change a line whose status isn't open;
+- **Update an open candidate instead of adding a second one** about the same lesson,
+  including one `work-step` wrote earlier in the session (its step 7 records lessons
+  before each PR): more evidence makes the line stronger. Don't change a line whose status isn't open;
   if the lesson came back, add a new line that points to the old ID.
 - **Fix wrong notes instead of adding to them.** If a lesson contradicts an existing
   line, update that line. The exception is a Kit candidate a harvest already decided
@@ -115,7 +117,8 @@ How to write each entry:
 
 Edits to tracked files (profile, Kit candidates file, `CLAUDE.md`, skills) are changes like any other. Show
 the user the diff. Commit them only with the user's go-ahead: on the current branch if
-they relate to its work, otherwise on a small `chore/` branch.
+they relate to its work, otherwise on a small `chore/` branch. (When `work-step`
+sent you here before a PR, they belong to that item's commits: its rules apply.)
 
 ## 4. Handoff
 

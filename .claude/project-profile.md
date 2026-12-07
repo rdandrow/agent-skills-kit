@@ -41,7 +41,7 @@ validation.
 - **Types / lint / format:** ShellCheck through `scripts/check.sh`
 - **Generated code:** n/a
 - **Evals:** `scripts/run-evals.sh kit-dev` before a kit-dev release (real model
-  runs, under a dollar; not part of the baseline or CI).
+  runs, about a dollar; not part of the baseline or CI).
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,
   and confirm `scripts/check.sh` fails with the right message.
@@ -77,7 +77,8 @@ validation.
   topic (both from CLAUDE.md "Before opening a PR"), for a script change
   the new `scripts/tests/` cases and what was broken to prove they can fail, and the
   `Kit checks` run. **Never name a consuming repo.** This repo is
-  public.
+  public. No "Lessons recorded" section: this is the kit, so a lesson goes into the
+  kit PR itself (a skill, a checklist, CLAUDE.md) or into `.harvest-ideas`.
 
 ## Browser
 

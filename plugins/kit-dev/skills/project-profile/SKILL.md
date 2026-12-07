@@ -46,8 +46,9 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
   or line since this profile was written, add it. If the profile has a
   `## Kit candidates` section, the template no longer does: move it out (**The Kit
   candidates file**, below).
-- Lessons from the end of a session go in through the `wrap-up` skill, which decides
-  whether each belongs here, in `CLAUDE.md`, or in the Kit candidates file.
+- Lessons go in through the `wrap-up` skill's step 3 (`work-step` runs it before
+  each PR, `wrap-up` at the end of a session), which decides whether each belongs
+  here, in `CLAUDE.md`, or in the Kit candidates file.
 - When a kit skill hits a quirk that cost time (a hang, a port clash, a flaky
   command), add one line under that section's **Quirks** / **Tool quirks** / **CI quirks** so the next
   session doesn't rediscover it.
