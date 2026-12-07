@@ -1,6 +1,6 @@
 ---
 name: dependency-upgrades
-description: Review and merge Dependabot PRs (security, grouped minor/patch, grouped major), clear audit findings (npm audit, composer audit, etc.), choose versions when adding a new dependency (registry, peers, engines, holds), and run planned major upgrades one package at a time from the official upgrade guide. Use when a Dependabot PR or alert needs handling, when asked to "update dependencies" or fix audit findings, when adding a package or GitHub Action, and when the plan schedules a major upgrade.
+description: Review and merge Dependabot PRs, clear audit findings (npm audit, composer audit), choose versions when adding a dependency, and run planned major upgrades one package at a time. Use when a Dependabot PR or alert needs handling, when asked to "update dependencies" or fix audit findings, when adding a package or GitHub Action, and when the plan schedules a major upgrade.
 ---
 
 Read **Dependencies**, **Test**, **Branching**, and **Run** (for **Worktree setup**) in `.claude/project-profile.md` for

@@ -1,6 +1,6 @@
 ---
 name: watch-pr-ci
-description: Watch a pull request's GitHub Actions checks after a push and act on the result. Wait without polling and confirm the run matches the pushed commit. On a pass, update the PR and report. On a failure, triage it (real failure, CI-only, flaky test, infrastructure, or invalid workflow), then fix and re-push within limits, or stop and report. Use right after pushing to a PR branch, when asked to "watch CI", "babysit the PR", or "fix CI until green", or when a check on an open PR fails.
+description: Watch a pull request's GitHub Actions checks after a push and act on the result: confirm the run matches the pushed commit, triage a failure, then fix and re-push within limits, or stop and report. Use right after pushing to a PR branch, when asked to "watch CI", "babysit the PR", or "fix CI until green", or when a check on an open PR fails.
 ---
 
 This is the loop around `ci-github-actions`, which explains what the jobs do and how to

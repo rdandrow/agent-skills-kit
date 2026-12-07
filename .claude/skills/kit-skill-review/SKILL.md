@@ -89,6 +89,15 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   skills sit at the limit (`work-step`, `review-tests`, the harvest skill): an
   addition to one of them goes in a supporting file next to it, not in a paragraph
   squeezed onto one long line.
+- **Description:** key use first, every "Use when" condition and quoted phrase
+  kept, no inventory of what the skill covers, on one line. When shortening one,
+  diff the old and new "Use when" clauses condition by condition: a trim that was
+  meant to cut inventory also cut two conditions (work that can run in parallel; a
+  tool returning "interrupted") that no trigger case asked for. (The budget is for
+  plugin skills, which every consuming repo pays for; this repo's own skills load
+  only here.) `check.sh` fails a plugin whose descriptions total more than its
+  line in `scripts/description-budgets.tsv`: shorten another, or raise the number
+  in the same PR and say why. Lower the number when a trim leaves room.
 - **Profile references:** a `profile's **X**` or `**Heading → Line**` must exist in
   the template and be named in the skill's opening (`check.sh` enforces it). A
   heading the template no longer has is written in backticks (`## Kit candidates`),
@@ -98,7 +107,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   plugin whose files changed, including the one you touched only to keep it in
   agreement.
 - **Evals:** a change to what a skill makes an agent do needs its plugin's suite
-  run; a change to any `description` needs the cross-plugin suite too. Write an
+  run; a change to any `description` needs the cross-plugin suite too. Every skill
+  has a trigger case in its plugin's suite (`<skill>-trigger`; `work-step-next-item`
+  for `work-step`): a new skill gets one. Its request describes the situation and
+  doesn't use the skill's name: "set up the project profile" passes with any
+  description at all. Write an
   eval prompt as a request ("do the next item"), not a question ("what's the next
   item?"): the model answers a question without loading a skill.
 - **The trial run comes after the last change to behavior**, or the PR says which

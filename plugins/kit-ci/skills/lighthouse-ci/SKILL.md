@@ -1,6 +1,6 @@
 ---
 name: lighthouse-ci
-description: Run, read, and change a repo's Lighthouse CI gate (lighthouserc). Covers score and audit budgets on the median of several runs, quick single-page runs, reading manifest and JSON reports, CI artifacts, score variance, and proving a budget can fail. Use when lhci fails locally or in CI, when a page or asset change might affect performance, accessibility, SEO, or best practices, or before touching a budget or assertion.
+description: Run, read, and change a repo's Lighthouse CI gate (lighthouserc): score and audit budgets, single-page runs, reading reports, score variance. Use when lhci fails locally or in CI, when a page or asset change might affect performance, accessibility, SEO, or best practices, or before touching a budget or assertion.
 ---
 
 Read **CI → Lighthouse / perf budgets** in `.claude/project-profile.md` for this repo's

@@ -1,6 +1,6 @@
 ---
 name: ci-github-actions
-description: Change, debug, or extend a repo's GitHub Actions CI. Covers workflow layout, job names as required-check names, SHA-pinned actions, least-privilege permissions, artifacts and job summaries, scheduled workflows, Dependabot config, reproducing CI locally, reading failed runs with gh, and setting up required-check rulesets. Use before editing anything in .github/, when a CI check fails or is flaky, when adding a test command that CI should run, or when setting up branch rules.
+description: Change, debug, or extend a repo's GitHub Actions CI: workflows, required-check names, SHA-pinned actions, permissions, artifacts, Dependabot config, branch rulesets, and reading failed runs with gh. Use before editing anything in .github/, when a CI check fails or is flaky, when adding a test command that CI should run, or when setting up branch rules.
 ---
 
 Read **CI** and **Test** in `.claude/project-profile.md` for this repo's workflow files, job and

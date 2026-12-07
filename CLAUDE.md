@@ -25,14 +25,17 @@ tooling quirks) in its own `.claude/project-profile.md`.
   `harvest-cleanup.sh` and `sync-installs.sh` compare a repo's comment with it, so
   change the comment and the parser together.
 - `plugins/<plugin>/evals/<case>/`: regression evals for that plugin's skills
-  (`prompt.md`, `graders/*.md`, and a `fixture.sh` named by `case.yaml`). Only
-  `kit-dev` has a suite so far. `scripts/run-evals.sh` runs it (see **Releasing**).
+  (`prompt.md`, `graders/*.md`, and a `fixture.sh` named by `case.yaml`). Every
+  plugin has a suite, with at least a trigger case for each skill: a plain request
+  that must load it. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
 - `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
   which of two neighbouring skills a request loads. A case names its plugins in
   `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the
   tag `cross-plugin` there, on one line (`tags: [cross-plugin, …]`). It lives at the repo root because a case can load only plugins
   under the directory the run is given. `scripts/run-evals.sh cross-plugin` runs it.
   It ships to no one, so changing it needs no version bump.
+- `scripts/description-budgets.tsv`: the most each plugin's skill and agent
+  descriptions may total, in bytes. `check.sh` fails a plugin that's over (rule 5, below).
 - `scripts/check.sh`: run it before every commit.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
@@ -112,8 +115,14 @@ named.
 4. **Keep the guardrails** that came from real incidents: no hard waits, never weaken a
    gate, never `git checkout -- <file>` to undo a mutation, only stop what you started,
    push only with approval, never use `max`/`ultra` review unless asked.
-5. **Descriptions decide when a skill triggers.** Write them as "what it does + Use
-   when …", with concrete trigger phrases. Keep them under 1024 characters.
+5. **Descriptions decide when a skill triggers, and every one is paid for in every
+   session.** Write them as "what it does + Use when …": the key use first, then the
+   concrete trigger phrases. Leave out the inventory of what the skill covers; the
+   body holds that. Each plugin's descriptions have a total they may not pass
+   (`scripts/description-budgets.tsv`, checked by `check.sh`): to grow one, shorten
+   another or raise the number in the same PR and say why. Keep each on one line
+   (`check.sh` refuses a block scalar: it would be counted as nothing). A change to a description
+   needs its trigger case run (**Releasing**). The hard limit is 1024 characters.
 6. Keep each SKILL.md under ~250 lines. Move long reference material into supporting
    files next to it. `scripts/check.sh` warns past 250.
 
@@ -261,6 +270,8 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
 
 - the skill and manifest lint, plus the publishable-file scan (minus the
   project-name check, which needs the local `.forbidden-terms`)
+- the description budgets: each plugin's skill and agent descriptions against its
+  total in `scripts/description-budgets.tsv`
 - the profile contract (`scripts/skill-contract.awk`): profile references, openings,
   and cross-plugin skill names
 - `actionlint` on this repo's own workflows (CI installs it pinned by version and
@@ -334,10 +345,11 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   on `main` itself that's `HEAD`. CI passes `KIT_BASE` (the merge commit's first parent
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
-- **Before releasing a plugin that has an eval suite** (`kit-dev`), run
+- **Before releasing a plugin** (each has an eval suite), run
   `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. It isn't in
-  CI: every run is a real model session billed to whoever runs it (about a dollar
-  for `kit-dev`; `KIT_EVAL_MAX_USD` caps it). A case passes only if all of its runs
+  CI: every run is a real model session billed to whoever runs it (about twenty cents
+  a case: from that for `kit-browser` to under two dollars for `kit-dev`, and about
+  four dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
   do. A failing case means the change altered what the skill makes an agent do: fix
   the skill, or change the case on purpose and say so in the PR, never to get green.
   - The runs get no Bash, Write, or Edit, so cases grade which skill loads, what it

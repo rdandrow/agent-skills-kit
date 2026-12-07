@@ -1,6 +1,6 @@
 ---
 name: review-tests
-description: Review a branch's tests (unit, integration, or e2e) the way /code-review reviews code. Quick mode, before a commit or push, reads the diff and reports findings without running mutations - changed behavior with no test, tests left focused or skipped, no real assertion, expectations edited to match new output, hard waits, brittle locators. Full mode, before a PR, also proves each new or changed test can fail (mutation), maps coverage through refactors and deletions, and checks flakiness. Use when asked to "review my tests", "check the tests before I commit" or "before I push", "quick test review", after /code-review on any branch that changes tests, before rewriting or deleting tests, and for test-suite audits.
+description: Review a branch's tests (unit, integration, or e2e) the way /code-review reviews code. Quick mode, before a commit or push, reads the diff for changed behavior with no test, tests left focused or skipped, missing assertions, and hard waits. Full mode, before a PR, also proves each new or changed test can fail (mutation), maps coverage through refactors and deletions, and checks flakiness. Use when asked to "review my tests", "check the tests before I commit" or "before I push", "quick test review", after /code-review on any branch that changes tests, before rewriting or deleting tests, and for test-suite audits.
 ---
 
 `/code-review` reads code for bugs and linters enforce style. This review answers what

@@ -8,7 +8,8 @@ fail=0
 err() { echo "✘ $*"; fail=1; }
 
 # Frontmatter shared by skills and agents: present, `name` matches, and a description
-# under the 1024-character limit. Sets $fm for the caller's extra checks.
+# under the 1024-character limit, written on one line. Sets $fm for the caller's extra
+# checks.
 check_frontmatter() { # <file> <expected name>
 	fm=""
 	head -1 "$1" | grep -qx -- '---' || { err "$1: missing frontmatter"; return 1; }
@@ -17,6 +18,15 @@ check_frontmatter() { # <file> <expected name>
 	desc=$(sed -n 's/^description: //p' <<<"$fm")
 	[ -n "$desc" ] || err "$1: missing description"
 	[ ${#desc} -le 1024 ] || err "$1: description is ${#desc} chars (max 1024)"
+	# One line each: the length limit above and the budget below read only the text
+	# after "description: ", so a block scalar (">-", "|") or a value continued on the
+	# next lines would be counted as almost nothing.
+	awk '
+		/^(description|when_to_use):/ { key = 1; next }
+		key && /^[ \t]+[^ \t]/ { bad = 1 }
+		{ key = 0 }
+		END { exit bad }' <<<"$fm" \
+		|| err "$1: description (and when_to_use) must each be on one line: a block scalar or a continued value isn't counted by the length limit or the budget"
 	return 0
 }
 
@@ -74,6 +84,50 @@ for agent in plugins/*/agents/*.md .claude/agents/*.md; do
 		grep -q 'project-profile' "$agent" || err "$agent: never mentions the project profile" ;;
 	esac
 done
+
+# Description budgets. Every skill's and agent's description is in every session of
+# every repo that enables its plugin, and Claude Code drops whole descriptions,
+# least-used first, once the listing passes its budget. So each plugin's descriptions
+# have a total they may not pass, in scripts/description-budgets.tsv: growing one means
+# raising the number in the same PR, where a reviewer sees it. The total is in bytes
+# (`wc -c`: the same on macOS and Linux whatever the locale, and the same as characters
+# unless a description holds a non-ASCII one), and includes a when_to_use line, which
+# the listing appends to the description.
+budgets=scripts/description-budgets.tsv
+if [ ! -f "$budgets" ]; then
+	err "no $budgets (one line per plugin: <plugin><TAB><its descriptions' total size>)"
+else
+	budget_line=""
+	for plugin_dir in plugins/*/; do
+		[ -d "$plugin_dir" ] || continue
+		p=$(basename "$plugin_dir")
+		total=0
+		for f in "$plugin_dir"skills/*/SKILL.md "$plugin_dir"agents/*.md; do
+			[ -f "$f" ] || continue
+			d=$(awk 'NR == 1 { next } /^---$/ { exit } /^(description|when_to_use): / { sub(/^[a-z_]+: /, ""); printf "%s", $0 }' "$f")
+			total=$((total + $(printf '%s' "$d" | wc -c)))
+		done
+		budget=$(awk -F '\t' -v p="$p" '$1 == p { print $2; exit }' "$budgets")
+		lines_for_p=$(awk -F '\t' -v p="$p" '$1 == p { n++ } END { print n + 0 }' "$budgets")
+		if [ "$lines_for_p" -gt 1 ]; then
+			err "$budgets: $lines_for_p lines for $p (a merge of two changes?): keep one"
+		elif [ -z "$budget" ]; then
+			err "$p: no line in $budgets (its descriptions total $total; add \"$p<TAB>$total\")"
+		elif ! [[ "$budget" =~ ^[0-9]+$ ]]; then
+			err "$budgets: the budget for $p must be a whole number, not '$budget'"
+		elif [ "$total" -gt "$budget" ]; then
+			err "$p: its descriptions total $total bytes, over the budget of $budget in $budgets. Shorten one, or raise the budget in this PR and say why (the listing is shared by every enabled plugin)"
+		else
+			[ "$total" -eq "$budget" ] || echo "ℹ $p: its descriptions total $total, under the budget of $budget: lower the budget to $total to keep the gain"
+			budget_line="$budget_line $p $total/$budget,"
+		fi
+	done
+	while IFS=$'\t' read -r name _ || [ -n "$name" ]; do
+		case "$name" in '' | '#'*) continue ;; esac
+		[ -d "plugins/$name" ] || err "$budgets: '$name' isn't a plugin under plugins/"
+	done <"$budgets"
+	[ -z "$budget_line" ] || echo "✔ description budgets:${budget_line%,}"
+fi
 
 # The profile contract (see scripts/skill-contract.awk): profile references resolve to
 # template.md, every section a skill uses is named in its opening, and cross-plugin

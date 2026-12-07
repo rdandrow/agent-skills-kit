@@ -1,6 +1,6 @@
 ---
 name: db-integration-tests
-description: Write and review integration tests that run against a real database (Postgres, MySQL, etc.) instead of mocks. Covers choosing the harness, one throwaway database per run, isolation without transaction rollback, factories, testing constraints by error code, proving constraint tests read the real schema by mutating the migration, tenant or organization scoping traps, concurrency tests, migration tests, and leak checks. Use when adding a table, migration, constraint, scoped query helper, or repository function, when setting up a test database, when DB tests are flaky or leave databases behind, and before trusting a test that claims the database enforces something.
+description: Write and review integration tests that run against a real database (Postgres, MySQL, etc.) instead of mocks: the harness, a throwaway database per run, isolation, factories, constraint tests that prove they read the real schema, scoping and concurrency traps, and leak checks. Use when adding a table, migration, constraint, scoped query helper, or repository function, when setting up a test database, when DB tests are flaky or leave databases behind, and before trusting a test that claims the database enforces something.
 ---
 
 Read the **Run** (**Services**: engine, version, test-resource prefix, leak check) and

@@ -1,6 +1,6 @@
 ---
 name: project-profile
-description: Create, fill in, or update this repo's .claude/project-profile.md, the file of project facts (commands, ports, base branch, plan source, test and browser tooling) that every agent-skills-kit skill reads. Also checks that the kit plugins are installed and current for this repo. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, when kit skills are missing ("Unknown skill") or may be out of date, after the project's commands, ports, or conventions change, or to apply a kit harvest's report to the Kit candidates ("apply the harvest report", "mark the kit candidates covered").
+description: Create, fill in, or update this repo's .claude/project-profile.md, the file of project facts every agent-skills-kit skill reads, and check that the kit plugins are installed and current. Use when a kit skill reports the profile is missing or has a gap, when setting up the kit in a new repo, when kit skills are missing ("Unknown skill") or may be out of date, after the project's commands, ports, or conventions change, or to apply a kit harvest's report ("apply the harvest report", "mark the kit candidates covered").
 ---
 
 A kit skill holds a workflow, or guidance for a kind of work;
