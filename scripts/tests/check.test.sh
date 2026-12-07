@@ -186,6 +186,21 @@ elif [ -n "${CI:-}" ]; then
 else
 	echo "  ⚠ the actionlint cases are skipped: actionlint isn't installed"
 fi
+# ShellCheck covers the eval fixtures (the CLI runs them with bash, as the user).
+sc=$(type -P shellcheck || true)
+if [ -n "$sc" ]; then
+	mkdir -p "$T/bin-sc"
+	for tool in "$T"/bin/*; do ln -s "$(readlink "$tool")" "$T/bin-sc/$(basename "$tool")"; done
+	ln -s "$sc" "$T/bin-sc/shellcheck"
+	fixture=$(find evals -name fixture.sh | head -1)
+	[ -n "$fixture" ] || _report FAIL "fixture: no evals/*/fixture.sh in the copy" "the cross-plugin suite has moved; update the case"
+	printf 'echo $unquoted\n' >>"$fixture"
+	planted "a ShellCheck problem in a cross-plugin eval fixture fails" 1 "evals/.*fixture\.sh" PATH="$T/bin-sc"
+elif [ -n "${CI:-}" ]; then
+	echo "  ✘ these cases need shellcheck"; exit 2
+else
+	echo "  ⚠ the ShellCheck case is skipped: shellcheck isn't installed"
+fi
 t "no jq, locally: the checks that need it are skipped" 0 "jq not found: skipping the version-bump check" check PATH="$T/bin-nojq"
 t "no jq, with CI set: an error"             1 "jq not found; CI must run this check" check CI=true PATH="$T/bin-nojq"
 

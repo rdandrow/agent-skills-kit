@@ -30,15 +30,15 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
   which of two neighbouring skills a request loads. A case names its plugins in
   `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the
-  tag `cross-plugin`. It lives at the repo root because a case can load only plugins
+  tag `cross-plugin` there, on one line (`tags: [cross-plugin, …]`). It lives at the repo root because a case can load only plugins
   under the directory the run is given. `scripts/run-evals.sh cross-plugin` runs it.
   It ships to no one, so changing it needs no version bump.
 - `scripts/check.sh`: run it before every commit.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
-- `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-script-review`,
-  `kit-plan-review`, the consistency checker) and the `harvest` skill with its
+- `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-skill-review`,
+  `kit-script-review`, `kit-plan-review`, the consistency checker) and the `harvest` skill with its
   `promotion-gate.md`, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
   work** says which one is active, if any. Load the repo's `kit-plan-review` skill before
@@ -121,6 +121,20 @@ named.
 
 Every skill here becomes instructions for every repo that enables the kit, so a bug
 here spreads. Each PR needs the following, in this order.
+
+**Before writing: map it.** The steps below find faults after the fact, and for
+three PRs running most of what they found was predictable: a rule changed in one
+file while five others stated it. So, before the first edit:
+
+- Load the checklist for what you're changing: the repo's `kit-skill-review` skill
+  for skill or agent text, `kit-script-review` for a script, `kit-plan-review` for a
+  plan.
+- For each rule, command, file name, or status the change touches, `git grep -n` it
+  across the whole repo and list every place that states it. The first commit
+  changes all of them.
+- For a change that crosses plugins, give those topics to the
+  `kit-consistency-checker` agent *now*, with no diff: it returns the map. Step 5
+  still runs it on the diff afterwards, where it should find little.
 
 **Once per clone:** run `scripts/install-hooks.sh`. Its pre-push hook scans every
 commit not on that remote's tracking refs (messages, authors and committers, file
@@ -331,7 +345,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     (**Before opening a PR**) covers real execution.
   - When a skill gains a rule that came from an incident, add a case for it, and
     prove the case can fail: copy the plugin to the scratchpad, break the rule there,
-    and run `scripts/run-evals.sh <that copy>`.
+    and run `scripts/run-evals.sh <that copy>`. For a cross-plugin case, the copy is
+    of the whole repo (the files git would publish), since the case loads its plugins
+    from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in
     the prompt only in cases that grade its commands. A prompt that says "show me
     the commands first" without naming the skill gets an answer from memory, with

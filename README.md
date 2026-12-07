@@ -150,10 +150,10 @@ scripts/install-hooks.sh   # once per clone: the pre-push hook
 scripts/check.sh           # before every commit: what CI runs, plus the private-name scan
 ```
 
-`check.sh` uses jq, ShellCheck, and the Claude Code CLI (`npm ci` installs the version
-pinned in `package.json`). Locally, a missing tool only warns and skips its checks
-(without jq, that's the version-bump check and the script tests), but CI requires all
-three, so install them. The private-name scan reads a gitignored `.forbidden-terms`
+`check.sh` uses jq, ShellCheck, actionlint, and the Claude Code CLI (`npm ci` installs
+the version pinned in `package.json`). Locally, a missing tool only warns and skips its
+checks (without jq, that's the version-bump check and the script tests), but CI requires
+all of them, so install them. The private-name scan reads a gitignored `.forbidden-terms`
 file at the root of the main clone (linked worktrees share it;
 `scripts/scan-terms.sh --terms-path` prints where), one name per line, and fails
 closed: create it with at least one name before running the checks.

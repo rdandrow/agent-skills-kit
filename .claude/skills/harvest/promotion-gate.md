@@ -96,7 +96,7 @@ One proposal at a time, in chat (it names repos, so never in a tracked file):
   **Description:** <n> characters (the listing is measured when the build starts)
 - **Trial plan (G5):** <the second stack, and where>
 - **If yes:** its own PR, one skill, with G5 to G7 in the test plan (once the gate's
-  last steps can run: see section 2)
+  last step can run: see section 2)
 ```
 
 The user answers yes, no, or not yet. Yes: build it in its own PR (one new skill per

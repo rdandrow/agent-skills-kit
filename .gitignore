@@ -5,4 +5,5 @@ test-results/
 .harvest-sources
 .harvest-state/
 plugins/*/evals/results/
+evals/results/
 .harvest-ideas

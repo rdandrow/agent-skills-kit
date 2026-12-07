@@ -23,7 +23,10 @@
 # and carries the tag cross-plugin. A run against a kit root also finds the suites
 # inside its plugins (observed on 2.1.332: it ran kit-dev's cases too), so this script
 # runs only the cases with that tag, and refuses to start if a case under the root's
-# evals/ lacks it: an untagged case would be skipped without a word.
+# evals/ (any directory there with a case.yaml or a prompt.md) lacks it: an untagged
+# case would be skipped without a word. The tag is read from one line of prompt.md's
+# frontmatter, "tags: [cross-plugin, …]", quoted or not. Narrow a cross-plugin run
+# with --case, never --tag: a second tag adds cases.
 #
 # Every run is a real model session billed to the account the claude CLI is logged in
 # to (or ANTHROPIC_API_KEY): three runs of each case, about a dollar for kit-dev on the
@@ -79,20 +82,34 @@ fi
 [ -d "$dir/evals" ] || { echo "✘ run-evals: $dir has no evals/ directory" >&2; exit 2; }
 tag_args=()
 if [ "$what" = "cross-plugin suite" ]; then
-	untagged=""
-	for prompt in "$dir"/evals/*/prompt.md; do
-		[ -f "$prompt" ] || continue
-		# The tags line of the frontmatter (the part before the second "---").
-		awk '/^---[ \t]*$/ { n++; next } n == 1 && /^tags:/ { print }' "$prompt" \
-			| grep -Eq '[][ ,]cross-plugin[], ]' || untagged="$untagged ${prompt#"$dir"/}"
+	# The CLI's --tag is repeatable and takes a case with ANY of the tags given (read in
+	# 2.1.332's filter), so a caller's --tag beside ours would widen the run to the
+	# plugins' own cases with that tag.
+	for arg in "$@"; do
+		case "$arg" in --tag | --tag=*) echo "✘ run-evals: no --tag with the cross-plugin suite (it would add cases, not narrow them): narrow with --case '<glob>'" >&2; exit 2 ;; esac
 	done
-	[ -z "$untagged" ] || { echo "✘ run-evals: no cross-plugin tag in:$untagged (this run takes only cases with it, so these would be skipped)" >&2; exit 2; }
+	# Every case under the root's evals/, at any depth: a directory with a case.yaml or
+	# a prompt.md. Each needs a prompt.md whose frontmatter has the tag on one line.
+	untagged=""
+	while IFS= read -r case_dir; do
+		[ -n "$case_dir" ] || continue
+		prompt=$case_dir/prompt.md
+		# The tags line of the frontmatter (the part before the second "---").
+		if [ ! -f "$prompt" ] || ! awk '/^---[ \t]*$/ { n++; next } n == 1 && /^tags:/ { print }' "$prompt" \
+			| grep -Eq "[][ ,\"']cross-plugin[], \"']"; then
+			untagged="$untagged ${case_dir#"$dir"/}"
+		fi
+	done < <(find "$dir/evals" \( -name results -o -name mocks \) -prune -o -type f \( -name case.yaml -o -name prompt.md \) -print 2>/dev/null \
+		| sed 's#/[^/]*$##' | sort -u)
+	[ -z "$untagged" ] || { echo "✘ run-evals: no cross-plugin tag in:$untagged. This run takes only cases with it, so these would be skipped: each case needs a prompt.md with \"tags: [cross-plugin, …]\" on one line of its frontmatter" >&2; exit 2; }
 	tag_args=(--tag cross-plugin)
 fi
 command -v jq >/dev/null || { echo "✘ run-evals: needs jq" >&2; exit 2; }
 if [ -n "${KIT_EVAL_CLAUDE:-}" ]; then
 	claude_bin=$(command -v "$KIT_EVAL_CLAUDE" || true)
 	[ -n "$claude_bin" ] || { echo "✘ run-evals: KIT_EVAL_CLAUDE isn't a command: $KIT_EVAL_CLAUDE" >&2; exit 2; }
+	# Said out loud: a stray export would otherwise run something else in the CLI's place.
+	echo "ℹ run-evals: running $claude_bin (KIT_EVAL_CLAUDE), not the pinned claude CLI" >&2
 else
 	claude_bin=$(command -v "$root/node_modules/.bin/claude" || command -v claude || true)
 	[ -n "$claude_bin" ] || { echo "✘ run-evals: needs the claude CLI (npm ci installs the pinned one)" >&2; exit 2; }

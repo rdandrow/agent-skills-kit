@@ -269,11 +269,15 @@ the next step. Section 7 is.
   kept, the longest ones shortened. Descriptions decide triggering and only
   `kit-dev` has a suite, so each skill whose description changes first gets a
   trigger case (in its plugin's suite, or the cross-plugin one from 2.3), run before
-  and after. **Every skill gets one, trimmed or not** (added 2026-12-06): 14 of the
-  16 skills have no eval case at all, and four of the five plugins have no suite,
-  so nothing would notice a skill that stopped loading. A plugin's first case
+  and after. **Every skill gets one, trimmed or not** (added 2026-12-06): 13 of the
+  16 skills have no eval case at all (`run-locally` and `work-step` have their
+  plugin's; `review-tests` has its cross-plugin case from 2.3, which counts as its
+  trigger case), and four of the five plugins have no suite, so nothing would
+  notice a skill that stopped loading. A plugin's first case
   creates its suite (`plugins/<plugin>/evals/`); write each prompt as a request, not
-  a question (2.3's result). Record the listing size before and after in the reference repo. A
+  a question (2.3's result). CLAUDE.md's **Releasing** now asks for
+  `scripts/run-evals.sh cross-plugin` before any description change ships, so this
+  step runs it for every plugin it touches. Record the listing size before and after in the reference repo. A
   patch bump per plugin touched.
   In the same PR, a check that holds the trim in place: `check.sh` prints each
   plugin's total description length in characters (skills and agents) and fails
@@ -420,7 +424,7 @@ it does because a later one needs it.
 | 5 | 1.2 Harvest skill: the sort and the gate | done | After its review, write the plan-review checklist the step names |
 | 6 | 1.3 The candidate format and what repeats it | done | With row 5, in one PR: the gate decides what `deferred` and a `new:` target mean, and the format states it |
 | 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | done | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
-| 8 | 2.3 A cross-plugin eval suite | done | 1.6 and the gate's trigger check (G6) need it |
+| 8 | 2.3 A cross-plugin eval suite | done | 1.6 and the gate's trigger check (G6) need it. Its PR also took `actionlint` from the waiting list (both are script changes) and added the `kit-skill-review` checklist |
 | 9 | **1.6 Trim the kit's descriptions, and the description budget check** | **next** | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
 | 10 | 2.2 Duplicate scan | | Reads the candidates where 1.5 put them; the gate's G7 needs it |
 | 10a | 2.4 Coverage gaps: a guardrail case per plugin, step references, `publish-shots.sh` | | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
