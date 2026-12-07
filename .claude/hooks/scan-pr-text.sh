@@ -22,8 +22,8 @@
 #      any argument that is an existing file (gist and release uploads).
 #   4. Last, for `gh pr create` and for a `gh pr edit` that replaces the body: the
 #      body must hold the four parts of this repo's test plan ("Checked against the
-#      tool", "Trial run", the /code-review level, the other-skills search), in any
-#      wording that names them.
+#      tool", "Trial run", a /code-review level on or just after a line that names
+#      code-review, "other-skills search"). `--help` is let through.
 # Unknown gh subcommands count as publishing. Exit 0 = allow, 2 = block (stderr is
 # what Claude sees). Settings also set "onFailure": "block" for crashes and timeouts.
 set -uo pipefail
@@ -191,12 +191,25 @@ done
 # through the --repo exemption.)
 for s in "${starts[@]}"; do
 	e=$(call_end "$s")
-	verb="${toks[$((s + 1))]:-} ${toks[$((s + 2))]:-}"
+	# The verb is the first word after `pr` that isn't a flag (`gh pr -R o/r create`).
+	[ "${toks[$((s + 1))]:-}" = pr ] || continue
+	verb="" asks_help=0
+	for ((i = s + 2; i < e; i++)); do
+		t=${toks[$i]}
+		case "$t" in
+			--help | -h) asks_help=1 ;;
+			-R | --repo) [ -n "$verb" ] || i=$((i + 1)) ;;
+			-*) ;;
+			*) [ -n "$verb" ] || verb="pr $t" ;;
+		esac
+	done
 	case "$verb" in "pr create" | "pr edit") ;; *) continue ;; esac
+	[ $asks_help -eq 0 ] || continue   # prints the help, opens nothing
 	body="" has_body=0
-	for ((i = s + 3; i < e; i++)); do
+	for ((i = s + 2; i < e; i++)); do
 		t=${toks[$i]} nxt=${toks[$((i + 1))]:-} f=""
 		case "$t" in
+			-b?*) body="$body"$'\n'"${t#-b}"; has_body=1 ;;
 			--body-file | -F) f=$nxt ;;
 			--body-file=*) f=${t#*=} ;;
 			-F?*) f=${t#-F} ;;
@@ -215,8 +228,12 @@ for s in "${starts[@]}"; do
 	missing=""
 	grep -qi 'checked against the tool' <<<"$body" || missing="$missing, a \"Checked against the tool\" list (or \"none\")"
 	grep -qi 'trial run' <<<"$body" || missing="$missing, a \"Trial run\" line (or \"n/a (wording only)\")"
-	grep -qiE 'code-review[^[:alnum:]]{0,12}(low|medium|high|xhigh)' <<<"$body" || missing="$missing, the /code-review level and its findings"
-	grep -qiE 'other[- ]skills search' <<<"$body" || missing="$missing, the other-skills search"
+	# The level: a whole word, on a line that names code-review or on the line after it.
+	awk '{ l = " " tolower($0) " " }
+		(l ~ /code-review/ || prev ~ /code-review/) && l ~ /[^a-z](low|medium|high|xhigh|max|ultra)[^a-z]/ { ok = 1 }
+		{ prev = l }
+		END { exit !ok }' <<<"$body" || missing="$missing, the /code-review level (\"/code-review high: …\") and its findings"
+	grep -qiE 'other[- ]skills search|search(ed)? (of )?the other skills' <<<"$body" || missing="$missing, the other-skills search"
 	[ -z "$missing" ] || block "the PR body lacks:${missing#,}. Each is part of this repo's test plan (CLAUDE.md, \"Before opening a PR\", step 6): add it, or say there why it doesn't apply."
 done
 exit 0

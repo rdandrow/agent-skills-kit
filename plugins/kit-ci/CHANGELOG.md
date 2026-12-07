@@ -1,14 +1,14 @@
 # Changelog: kit-ci
 
 What changed in each version for a repo that uses this plugin, newest first, and what
-that repo has to do, if anything. A version is released when it reaches `main`; its
+that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
 ## 0.3.2 (2026-12-07)
 
 - Added this changelog. Nothing to do.
 
-## 0.3.1 (2026-12-06)
+## 0.3.1 (2026-12-07)
 
 - Shorter descriptions for all five skills, with the same trigger phrases. Nothing to do.
 

@@ -10,7 +10,8 @@ applies in full.
 
 ## 1. Portability: macOS and GitHub's Ubuntu runner
 
-CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and bash 3.2.
+The required check runs on Linux with GNU tools; most local runs are macOS with BSD
+tools and bash 3.2 (a second CI job runs the script tests there, but isn't required).
 
 - **bash 3.2:** no associative arrays (`declare -A`), no `${var,,}`, no `mapfile`, no
   `|&`, no negative array indexes. `local -a x=()` and `read -r -a` are fine.

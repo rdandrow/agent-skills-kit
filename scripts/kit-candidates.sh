@@ -121,9 +121,9 @@ case "${1:-}" in
 		BEGIN {
 			while ((getline line < oldf) > 0) {
 				split(line, o, "\t")
-				# A line that had this date and target before, under any ID or none: a decided
-				# line that turns up with a new ID is that one renumbered, not a new lesson.
-				if (o[1] == "KC" || o[1] == "OLD") old_dated[o[4] "\t" o[5]] = 1
+				# The IDs that had each date and target. A decided line that turns up with a
+				# new ID is one of them renumbered only if that ID no longer has them.
+				if (o[1] == "KC") old_by[o[4] "\t" o[5]] = old_by[o[4] "\t" o[5]] o[2] " "
 				if (o[1] == "KC") { old_idd[o[2] "\t" o[4]] = 1; old_id[o[2]] = 1; old_ls[o[2] "\t" o[6]] = 1; old_open[o[2] "\t" o[6]] = (o[3] == "open"); old_dt[o[2] "\t" o[4] "\t" o[5]] = 1 }
 				else if (o[1] == "OLD") { old_line[o[4] "\t" o[5] "\t" o[6]] = 1; old_dated[o[4] "\t" o[5]] = 1 }
 				# The same lesson under any ID or none: a line that only got a (new) ID.
@@ -135,12 +135,16 @@ case "${1:-}" in
 		$1 == "OLD" { if (!(($4 "\t" $5 "\t" $6) in old_line)) print "NEW", $2, $3, $4, $5, $6; next }
 		$1 == "KC" {
 			seen[$2]++
+			new_dt[$2 "\t" $4 "\t" $5] = 1
 			if (!($2 in old_id)) {
 				# A report being applied, not a new lesson: the same text that was there
 				# before under no ID (an older line) or another one (a renumbered duplicate),
 				# or a decided line that got its ID and shrank (same date and target).
 				if (($4 "\t" $5 "\t" $6) in old_text) next
-				if ($3 == "open" || !(($4 "\t" $5) in old_dated)) print "NEW", $2, $3, $4, $5, $6
+				if ($3 == "open") print "NEW", $2, $3, $4, $5, $6
+				else if (($4 "\t" $5) in old_dated) next
+				else if (($4 "\t" $5) in old_by) { held[++nheld] = $0 }   # decided in END
+				else print "NEW", $2, $3, $4, $5, $6
 			} else if (!(($2 "\t" $4 "\t" $5) in old_dt)) {
 				if ((($2 "\t" $4) in old_idd) && (($2 "\t" $6) in old_ls)) {
 					# The same line (ID, date, lesson) with a new target: retargeted, which
@@ -159,7 +163,15 @@ case "${1:-}" in
 				print "CHANGED", $2, $3, $4, $5, $6
 			}
 		}
-		END { for (id in seen) if (seen[id] > 1) print "DUP", id, "-", "-", "-", seen[id] " lines use this ID" }
+		END {
+			for (n = 1; n <= nheld; n++) {
+				split(held[n], h, "\t"); gone = 0
+				m = split(old_by[h[4] "\t" h[5]], ids, " ")
+				for (q = 1; q <= m; q++) if (!((ids[q] "\t" h[4] "\t" h[5]) in new_dt)) gone = 1
+				if (!gone) print "NEW", h[2], h[3], h[4], h[5], h[6]
+			}
+			for (id in seen) if (seen[id] > 1) print "DUP", id, "-", "-", "-", seen[id] " lines use this ID"
+		}
 		' "$3"
 		;;
 	*) usage ;;

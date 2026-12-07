@@ -167,6 +167,12 @@ renumbered_covered() {
 	"$cand" diff "$T/rc-old.tsv" "$T/rc-new.tsv"
 }
 tn "a duplicate renumbered, covered, and shortened in one patch isn't NEW" 0 'KC-10'      renumbered_covered
+second_decided() {
+	printf '%s\n' '## Kit candidates' '' '- KC-1 [open] 2026-12-04 (kit-dev:work-step): the first lesson.' | "$cand" parse >"$T/sd-old.tsv"
+	printf '%s\n' '## Kit candidates' '' '- KC-1 [open] 2026-12-04 (kit-dev:work-step): the first lesson.' '- KC-2 [deferred] 2026-12-04 (kit-dev:work-step): a different lesson, same day and target.' | "$cand" parse >"$T/sd-new.tsv"
+	"$cand" diff "$T/sd-old.tsv" "$T/sd-new.tsv"
+}
+t  "…but a decided line beside one that kept its ID is" 0 '^NEW.KC-2.deferred'            second_decided
 evidence() {
 	printf '%s\n' '## Kit candidates' '' '- KC-5 [deferred] 2026-11-20 (new): a skill. Evidence: PR #1.' | "$cand" parse >"$T/e-old.tsv"
 	printf '%s\n' '## Kit candidates' '' '- KC-5 [deferred] 2026-11-20 (new): a skill. Evidence: PR #1, and PR #7 hit it too.' | "$cand" parse >"$T/e-new.tsv"

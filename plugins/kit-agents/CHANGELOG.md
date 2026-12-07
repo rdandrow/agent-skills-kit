@@ -1,14 +1,14 @@
 # Changelog: kit-agents
 
 What changed in each version for a repo that uses this plugin, newest first, and what
-that repo has to do, if anything. A version is released when it reaches `main`; its
+that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the git history.
 
 ## 0.1.5 (2026-12-07)
 
 - Added this changelog. Nothing to do.
 
-## 0.1.4 (2026-12-06)
+## 0.1.4 (2026-12-07)
 
 - A shorter description for `delegate`, with the same trigger phrases. Nothing to do.
 

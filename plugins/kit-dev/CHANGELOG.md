@@ -1,30 +1,30 @@
 # Changelog: kit-dev
 
 What changed in each version for a repo that uses this plugin, newest first, and what
-that repo has to do, if anything. A version is released when it reaches `main`; its
+that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
 ## 1.2.3 (2026-12-07)
 
-- Added this changelog. Nothing to do.
+- Added this changelog, and `project-profile` says to read a plugin's changelog before updating it. Nothing to do.
 
 ## 1.2.2 (2026-12-07)
 
 - When a harvest report marks a Kit candidate covered, the shortened line keeps "Local skill: `.claude/skills/<name>/`." if it named one (`project-profile`, **Apply a harvest report**, and the candidates file's comment). The kit now holds that skill: delete the local one once this repo has the release.
 - Eval cases only otherwise. Nothing else to do.
 
-## 1.2.1 (2026-12-06)
+## 1.2.1 (2026-12-07)
 
 - Shorter descriptions for `project-profile`, `wrap-up`, and `add-package`, with the same trigger phrases. Nothing to do.
 
-## 1.2.0 (2026-12-06)
+## 1.2.0 (2026-12-07)
 
 - `work-step` records what an item taught before the PR (the start of its step 7): a quirk goes to the profile, a rule to `CLAUDE.md`, and a lesson that would help any repo to `.claude/kit-candidates.md`. A procedure that would work in another repo becomes a local skill plus a candidate line that points to it. PR bodies gain a **Lessons recorded** section.
 - `work-step` names the review range by a rule: after a fetch, whichever of the base branch's remote-tracking ref and its local branch leaves the fewest commits before `HEAD`. A local base that was behind the remote used to put other merged work into the review.
 - `wrap-up` names the one case where a lesson lives in two places (a portable procedure), and updates a candidate line `work-step` already wrote.
 - Nothing to do.
 
-## 1.1.0 (2026-12-06)
+## 1.1.0 (2026-12-07)
 
 - A Kit candidate's `deferred` status now means "the kit is waiting on a condition the harvest named", not "waiting for another repo".
 - A candidate for a skill the kit doesn't have targets `new: <plugin>:<name>` and names its local skill by path.

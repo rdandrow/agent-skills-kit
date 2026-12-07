@@ -147,8 +147,8 @@ fi
 # skill has. A bare name is looked up in the citing file's own plugin. This checks that
 # the number exists, not that the step still says what the citation expects: after
 # renumbering, read each citation. It reads the files git would publish under plugins/
-# and .claude/, plus CLAUDE.md and the README: not docs/plans/ (history cites old
-# numbers) or the eval cases.
+# and .claude/, plus CLAUDE.md and the README: not docs/plans/ or a CHANGELOG.md (history
+# cites old numbers) or the eval cases.
 skill_steps=" "
 for s in plugins/*/skills/*/SKILL.md; do
 	[ -f "$s" ] || continue
@@ -179,7 +179,7 @@ while IFS=$'\t' read -r file cite; do
 	esac
 # (No apostrophe in a comment inside <( ): bash 3.2 reads it as an open quote.)
 done < <(
-	git ls-files -co --exclude-standard -- plugins .claude CLAUDE.md README.md 2>/dev/null | grep '\.md$' | sort | while IFS= read -r f; do
+	git ls-files -co --exclude-standard -- plugins .claude CLAUDE.md README.md 2>/dev/null | grep '\.md$' | grep -v '/CHANGELOG\.md$' | sort | while IFS= read -r f; do
 		[ -f "$f" ] || continue
 		tr '\n' ' ' <"$f" | tr -s ' ' | grep -oE '`[a-z0-9:-]+`( skill.s)?,? (step|section) [0-9]+' | sed "s|^|$f	|" || true
 	done
@@ -359,6 +359,14 @@ fixture_problems=$(
 				}
 				close(tpl)
 			}
+			# Only the here-document written to the profile: a fixture also writes roadmaps
+			# and workflow files, whose headings are their own.
+			!inp && /project-profile\.md[ \t]*<</ {
+				end = $0; sub(/.*<<-?[ \t]*/, "", end); gsub(/[\047"\\]/, "", end); sub(/[ \t].*/, "", end)
+				inp = 1; fh = ""; next
+			}
+			!inp { next }
+			$0 == end { inp = 0; next }
 			/^## / { fh = substr($0, 4); sub(/[ \t]+$/, "", fh); if (!(fh in heads)) print fx ": profile heading \"## " fh "\" isn\047t in template.md"; next }
 			fh != "" && /^- \*\*[^*]+:\*\*/ {
 				l = $0; sub(/^- \*\*/, "", l); sub(/:\*\*.*/, "", l)

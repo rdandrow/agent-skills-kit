@@ -42,6 +42,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 
 - Change only the lines that are now wrong or missing; keep the headings.
 - After a kit release, or when kit skills are missing, run **Check installs** (below).
+  Before updating a plugin, read what changed: its `CHANGELOG.md`, in the kit's
+  repo under `plugins/<plugin>/`, says what each version asks of this repo.
 - Compare the profile's headings with `template.md`. If the template gained a heading
   or line since this profile was written, add it. If the profile has a
   `## Kit candidates` section, the template no longer does: move it out (**The Kit

@@ -247,8 +247,11 @@ instead.
    stays the primary control. The same hook refuses a `gh pr create` for this repo,
    or a `gh pr edit` that replaces the body, whose body lacks one of four parts of
    the test plan (step 6): the "Checked against the tool" list, the "Trial run" line,
-   the `/code-review` level, and the other-skills search. Any wording that names them
-   passes; a part that doesn't apply still gets its line saying so. Read-only `gh` commands (`pr view`, `run list`, an `api`
+   the `/code-review` level, and the other-skills search. It looks for those
+   phrases, with the level (`low` to `ultra`) on the line that names `/code-review`
+   or the next one; a part that doesn't apply still gets its line saying so. For a PR
+   whose body was never a test plan (Dependabot's, one opened by hand), put CI
+   results in a comment, not the body: an edit of that body is refused too. Read-only `gh` commands (`pr view`, `run list`, an `api`
    GET, ...) pass.
    Any other `gh` call gets its whole command and body files scanned, unless the
    command has exactly one `gh` call and it names another repo with a literal,
@@ -288,7 +291,7 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
   and cross-plugin skill names
 - step citations: "`<skill>` step N" (or "section N") must name a `## N.` heading
   that skill has, in the Markdown files under `plugins/` and `.claude/`, this file,
-  and the README. Not checked: `docs/plans/`, the eval cases, "its step N", and
+  and the README. Not checked: `docs/plans/`, a `CHANGELOG.md`, the eval cases, "its step N", and
   whether the number still means the same step
 - `actionlint` on this repo's own workflows (CI installs it pinned by version and
   checksum; locally, `brew install actionlint` or its releases page)
@@ -413,7 +416,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   Never tag or push release tags by hand: nothing can stop a hand-pushed tag, and one
   made before the final commit points consumers at unreviewed content.
 - A change without a version bump reaches no one. With the bump, auto-update may
-  deliver it, but don't count on it: tell consumers to run
+  deliver it, but don't count on it: tell consumers to read
+  the plugin's `CHANGELOG.md` and run
   `kit-dev:project-profile`'s `check-installs.sh`, which refreshes the catalog first,
   says whether each repo is behind, and prints the `claude plugin update --scope
   project` commands. See the README's "Check that a repo is

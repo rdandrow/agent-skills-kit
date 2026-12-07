@@ -115,10 +115,30 @@ printf 'Just a summary, no test plan.\n' >"$T/bare.md"
 printf 'Summary.\n\n- Checked against the tool: none\n- Trial run: n/a (wording only)\n- Other-skills search: done\n' >"$T/no-review.md"
 printf 'Summary.\n\n- Checked against the tool: none\n- /code-review (high): 2 findings, fixed\n- Other skills search: done\n' >"$T/no-trial.md"
 printf 'Summary.\n\n**Checked against the tool**\nnone\n\n**Trial run:** n/a (wording only)\n\n`/code-review` high on the branch: none.\n\nOther-skills search: done.\n' >"$T/other-wording.md"
-block "a PR body with no test plan"                "the PR body lacks: a \"Checked against the tool\" list \(or \"none\"\), a \"Trial run\" line .*, the /code-review level and its findings, the other-skills search\." "gh pr create --title Clean --body-file $T/bare.md"
-block "…names only the part that's missing"        "the PR body lacks: the /code-review level and its findings\. Each is part" "gh pr create --title Clean --body-file $T/no-review.md"
+block "a PR body with no test plan"                "the PR body lacks: a \"Checked against the tool\" list \(or \"none\"\), a \"Trial run\" line .*, the /code-review level .* and its findings, the other-skills search\." "gh pr create --title Clean --body-file $T/bare.md"
+block "…names only the part that's missing"        "the PR body lacks: the /code-review level \(.*\) and its findings\. Each is part" "gh pr create --title Clean --body-file $T/no-review.md"
 printf 'Summary.\n\n- Checked against the tool: none\n- Trial run: n/a (wording only)\n- Ran /code-review and fixed what it found.\n- Other-skills search: done\n' >"$T/no-level.md"
-block "…a review with no level named"              "the PR body lacks: the /code-review level and its findings\." "gh pr create --title Clean --body-file $T/no-level.md"
+block "…a review with no level named"              "the PR body lacks: the /code-review level \(.*\) and its findings\." "gh pr create --title Clean --body-file $T/no-level.md"
+four() { printf 'Summary.\n\n- Checked against the tool: none\n- Trial run: n/a (wording only)\n- %b\n- Other-skills search: done\n' "$1" >"$T/$2.md"; }
+four '**`/code-review`**, twice on `origin/main...HEAD`: `medium` on the first commit, then `high`.' lvl-prose
+four '/code-review level: high' lvl-label
+four 'Review level: high (/code-review)' lvl-before
+four '/code-review on the branch,\n  at high: none' lvl-wrapped
+four '/code-review max (asked for): none' lvl-max
+four 'Ran /code-review; highlights below.' lvl-highlights
+allow "the level in a sentence"                    "gh pr create --title Clean --body-file $T/lvl-prose.md"
+allow "…after a label"                             "gh pr create --title Clean --body-file $T/lvl-label.md"
+allow "…before the command's name"                 "gh pr create --title Clean --body-file $T/lvl-before.md"
+allow "…wrapped onto the next line"                "gh pr create --title Clean --body-file $T/lvl-wrapped.md"
+allow "…max, when the user asked for it"           "gh pr create --title Clean --body-file $T/lvl-max.md"
+block "a word that only starts with a level"       "the PR body lacks: the /code-review level" "gh pr create --title Clean --body-file $T/lvl-highlights.md"
+four 'Ran /code-review and fixed it.\n\nSomething else.\n\n- Risk: high' lvl-far
+block "a level far from the review's line"         "the PR body lacks: the /code-review level" "gh pr create --title Clean --body-file $T/lvl-far.md"
+printf 'Summary.\n\n- Checked against the tool: none\n- Trial run: n/a\n- /code-review medium: none\n- Searched the other skills for the topic: nothing.\n' >"$T/searched.md"
+allow "the search in step 5's own words"           "gh pr create --title Clean --body-file $T/searched.md"
+allow "asking for the command's help"              "gh pr create --help"
+block "-b with its text attached, on an edit"      "the PR body lacks:"   "gh pr edit 7 -bJust"
+block "a flag between pr and create"               "the PR body lacks:"   "gh pr -R example-owner/example-kit create --title Clean --body 'Just a summary.'"
 block "…a missing trial-run line"                  "the PR body lacks: a \"Trial run\" line" "gh pr create --title Clean --body-file $T/no-trial.md"
 allow "the parts in other wording and markup"      "gh pr create --title Clean --body-file $T/other-wording.md"
 block "a PR created with no body at all"           "needs its test plan: write the body to a file and pass --body-file" "gh pr create --title Clean --fill"

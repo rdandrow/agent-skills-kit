@@ -308,4 +308,12 @@ t "check.sh runs the script tests, and fails with them" 1 "script tests failed" 
 t "KIT_SKIP_SCRIPT_TESTS leaves them out"               0 'kit checks passed'   check
 restore
 
+# --- review: the fixture check reads only the profile, and changelogs are history ------------------
+fx=$(find evals -name fixture.sh | sort | head -1)   # the root suite: no version to bump
+printf '%s\n' "cat >docs-plan.md <<'PLAN'" '## Phase 2' '- **Owner:** nobody' 'PLAN' >>"$fx"
+planted "a fixture's other Markdown files aren't the profile" 0 'kit checks passed'
+bump kit-dev 9.9.9
+printf '%s\n' '- `work-step` step 99 used to do this.' >>plugins/kit-dev/CHANGELOG.md
+planted "a changelog may cite a step that's gone"       0 'kit checks passed'
+
 done_testing

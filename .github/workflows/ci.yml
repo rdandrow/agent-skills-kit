@@ -78,8 +78,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # jq, python3, and git come with the image. These two don't; with CI set, the
-      # cases that need them fail without them instead of being skipped.
+      # check.test.sh has cases that run the real ShellCheck and actionlint; with CI
+      # set (GitHub sets it) it fails without them instead of skipping those cases.
       - name: Install ShellCheck and actionlint
         run: brew install shellcheck actionlint
 
