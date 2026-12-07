@@ -171,7 +171,7 @@ harvest has decided (`●`). Decide each before the harvest ends (`promotion-gat
 - Follow `CLAUDE.md`'s rules for kit skills: profile-first, namespaced
   cross-references, under ~250 lines.
 - Bump `version` in each changed plugin's `plugin.json`, at the level `CLAUDE.md`'s
-  **Releasing** sets (most lessons are a patch; a new template line is minor).
+  **Releasing** sets (most lessons are a patch; a new template line is minor), with its `CHANGELOG.md` entry.
 
 ## 5. Check, commit, PR
 

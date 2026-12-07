@@ -20,6 +20,10 @@
 #      command touches before gh, unreadable files); then scan the whole command and
 #      every file a gh call reads: body/notes/input flags, -F/--field key=@file, and
 #      any argument that is an existing file (gist and release uploads).
+#   4. Last, for `gh pr create` and for a `gh pr edit` that replaces the body: the
+#      body must hold the four parts of this repo's test plan ("Checked against the
+#      tool", "Trial run", the /code-review level, the other-skills search), in any
+#      wording that names them.
 # Unknown gh subcommands count as publishing. Exit 0 = allow, 2 = block (stderr is
 # what Claude sees). Settings also set "onFailure": "block" for crashes and timeouts.
 set -uo pipefail
@@ -178,5 +182,41 @@ for s in "${starts[@]}"; do
 				[ -f "$p" ] && scan_file "$t" "$s" ;;
 		esac
 	done
+done
+
+# A pull request for this repo carries its test plan (CLAUDE.md, "Before opening a PR",
+# step 6). The reviewer and the next session rely on it, and nothing else checks that
+# it's there: refuse a `gh pr create`, or a `gh pr edit` that replaces the body, whose
+# body lacks one of the four parts every PR here records. (Other repos' PRs left above,
+# through the --repo exemption.)
+for s in "${starts[@]}"; do
+	e=$(call_end "$s")
+	verb="${toks[$((s + 1))]:-} ${toks[$((s + 2))]:-}"
+	case "$verb" in "pr create" | "pr edit") ;; *) continue ;; esac
+	body="" has_body=0
+	for ((i = s + 3; i < e; i++)); do
+		t=${toks[$i]} nxt=${toks[$((i + 1))]:-} f=""
+		case "$t" in
+			--body-file | -F) f=$nxt ;;
+			--body-file=*) f=${t#*=} ;;
+			-F?*) f=${t#-F} ;;
+			--body | -b) body="$body"$'\n'"$nxt"; has_body=1 ;;
+			--body=*) body="$body"$'\n'"${t#*=}"; has_body=1 ;;
+		esac
+		[ -n "$f" ] || continue
+		f=${f/#\~/$HOME}; case "$f" in /*) ;; *) f=$cwd/$f ;; esac
+		body="$body"$'\n'"$(cat "$f" 2>/dev/null)" || block "can't read $f (the PR body)"
+		has_body=1
+	done
+	if [ $has_body -eq 0 ]; then
+		[ "$verb" = "pr edit" ] && continue   # a title, label, or base change: the body stays
+		block "a pull request for this repo needs its test plan: write the body to a file and pass --body-file (CLAUDE.md, \"Before opening a PR\", step 6)"
+	fi
+	missing=""
+	grep -qi 'checked against the tool' <<<"$body" || missing="$missing, a \"Checked against the tool\" list (or \"none\")"
+	grep -qi 'trial run' <<<"$body" || missing="$missing, a \"Trial run\" line (or \"n/a (wording only)\")"
+	grep -qiE 'code-review[^[:alnum:]]{0,12}(low|medium|high|xhigh)' <<<"$body" || missing="$missing, the /code-review level and its findings"
+	grep -qiE 'other[- ]skills search' <<<"$body" || missing="$missing, the other-skills search"
+	[ -z "$missing" ] || block "the PR body lacks:${missing#,}. Each is part of this repo's test plan (CLAUDE.md, \"Before opening a PR\", step 6): add it, or say there why it doesn't apply."
 done
 exit 0

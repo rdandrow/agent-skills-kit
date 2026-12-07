@@ -315,6 +315,63 @@ else
 	err "version-bump check can't run: $base_note"
 fi
 
+# Changelogs. A version is all a consuming repo sees of a change, so each plugin keeps a
+# CHANGELOG.md, newest first, and its newest entry is for the version in plugin.json:
+# a bump without an entry, or an entry without the bump, fails here. An entry is a
+# "## <version>" heading (a date may follow) with at least one line under it.
+if command -v jq >/dev/null; then
+	for pj in plugins/*/.claude-plugin/plugin.json; do
+		[ -f "$pj" ] || continue
+		p=${pj#plugins/}; p=${p%%/*}
+		v=$(plugin_version "$pj")
+		semver_ok "$v" || continue   # the version check above reports a bad one
+		log=plugins/$p/CHANGELOG.md
+		if [ ! -f "$log" ]; then
+			err "plugins/$p has no CHANGELOG.md: add one, with a \"## $v\" entry saying what changed for a repo that uses the plugin"
+			continue
+		fi
+		top=$(sed -n 's/^## \([^ ]*\).*/\1/p' "$log" | head -1)
+		if [ "$top" != "$v" ]; then
+			err "$log: its newest entry is \"## ${top:-(none)}\" but plugin.json says $v: add a \"## $v\" entry at the top (what changed for a repo that uses the plugin, and what it has to do)"
+		elif ! awk -v v="$v" '
+			$1 == "##" && $2 == v { on = 1; next }
+			on && /^## / { exit }
+			on && NF { body = 1 }
+			END { exit !body }' "$log"; then
+			err "$log: the \"## $v\" entry is empty"
+		fi
+	done
+fi
+
+# Eval fixtures write a small profile for the case to run against. Each is a hand-made
+# copy, so every heading and "- **Label:**" one uses must exist in the template: a
+# fixture with a line the template dropped or renamed would test skills against a
+# profile no repo has. (Headings and labels are read as skill-contract.awk reads the
+# template; a fixture needn't have every line.)
+fixture_problems=$(
+	for fx in plugins/*/evals/*/fixture.sh evals/*/fixture.sh; do
+		[ -f "$fx" ] || continue
+		awk -v fx="$fx" -v tpl=plugins/kit-dev/skills/project-profile/template.md '
+			BEGIN {   # the template, read here: FNR == NR misreads an empty first file
+				while ((getline line < tpl) > 0) {
+					if (line ~ /^## /) { h = substr(line, 4); sub(/[ \t]+$/, "", h); heads[h] = 1 }
+					else if (h != "" && line ~ /^- \*\*[^*]+:\*\*/) { l = line; sub(/^- \*\*/, "", l); sub(/:\*\*.*/, "", l); labels[h " → " l] = 1 }
+				}
+				close(tpl)
+			}
+			/^## / { fh = substr($0, 4); sub(/[ \t]+$/, "", fh); if (!(fh in heads)) print fx ": profile heading \"## " fh "\" isn\047t in template.md"; next }
+			fh != "" && /^- \*\*[^*]+:\*\*/ {
+				l = $0; sub(/^- \*\*/, "", l); sub(/:\*\*.*/, "", l)
+				if ((fh in heads) && !((fh " → " l) in labels)) print fx ": profile line \"" fh " → " l "\" isn\047t in template.md"
+			}
+		' "$fx"
+	done
+)
+if [ -n "$fixture_problems" ]; then
+	printf '%s\n' "$fixture_problems" | sed 's/^/✘ /'
+	fail=1
+fi
+
 # Plugin manifests must agree with the marketplace, both ways: every plugin here is
 # listed once, under its own name and path, and every local entry in the list is a
 # plugin here. Parsed with jq, so reformatting a manifest can't hide a mismatch.

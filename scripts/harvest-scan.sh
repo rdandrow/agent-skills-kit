@@ -135,7 +135,8 @@ show_parsed() {
 # look new, and a line moved from the profile to the file is the same line. Rows found
 # on several branches are listed once, with the branches named.
 candidates_report() {
-	local ref name tip seen_tips=" " b
+	local ref name tip seen_tips=" " b default_tip=""
+	[ -z "$default" ] || default_tip=$(git -C "$src" rev-parse -q --verify "$default^{commit}" 2>/dev/null || true)
 	local -a homes=("$CANDIDATES_PATH" "$PROFILE_PATH")
 	: >"$work/rows.tsv"
 	: >"$work/old.tsv"
@@ -153,6 +154,14 @@ candidates_report() {
 		tip=$(git -C "$src" rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || continue
 		case "$seen_tips" in *" $tip "*) continue ;; esac
 		seen_tips="$seen_tips$tip "
+		# A branch the default branch already contains has nothing of its own: its file is
+		# an older version of the default one. A local default branch that is behind its
+		# remote is the common case, and its stale lines (a duplicate ID since fixed) were
+		# once reported as the default branch's.
+		if [ -n "$default_tip" ] && [ "$tip" != "$default_tip" ] \
+			&& git -C "$src" merge-base --is-ancestor "$tip" "$default_tip" 2>/dev/null; then
+			continue
+		fi
 		# Only branches with new commits to either file.
 		[ -n "$(git -C "$src" rev-list -1 "$ref" ${range[@]+"${range[@]}"} -- "${homes[@]}" 2>/dev/null)" ] || continue
 		name=${ref#refs/heads/}; name=${name#refs/remotes/}

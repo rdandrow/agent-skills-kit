@@ -1,0 +1,21 @@
+# Changelog: kit-browser
+
+What changed in each version for a repo that uses this plugin, newest first, and what
+that repo has to do, if anything. A version is released when it reaches `main`; its
+tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
+
+## 0.1.10 (2026-12-07)
+
+- Added this changelog. Nothing to do.
+
+## 0.1.9 (2026-12-07)
+
+- An eval case only. Nothing to do.
+
+## 0.1.8 (2026-12-06)
+
+- A shorter description for `browser-check`, with the same trigger phrases. Nothing to do.
+
+## 0.1.7 (2026-12-06)
+
+- `browser-check` builds its "before" screenshots at the commit the branch forked from, not the base branch's tip, so UI merged since the fork no longer shows up as this branch's change. Nothing to do.

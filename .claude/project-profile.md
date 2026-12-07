@@ -97,6 +97,8 @@ validation.
   `main`, and manual dispatch: `npm ci` (the pinned CLI), a pinned `actionlint`, then `scripts/check.sh` with
   `CI` set (most of its time is the script tests). On `main` it then runs `Release tags`, which tags each new
   plugin version (see `CLAUDE.md`).
+- **Other jobs:** `Script tests (macOS)` runs `scripts/tests/run.sh` on
+  `macos-latest` (ShellCheck and `actionlint` from Homebrew). Not required.
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
   the ruleset.
 - **Artifacts:** n/a (nothing uploaded)

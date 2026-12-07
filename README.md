@@ -103,7 +103,9 @@ To install for yourself only (every repo), use
 ## Updating
 
 Each plugin is versioned separately in its `plugin.json`. A change reaches a repo only
-when that plugin's version is bumped.
+when that plugin's version is bumped. Each plugin's `CHANGELOG.md`
+(`plugins/<plugin>/CHANGELOG.md`) says what changed in each version and what a repo
+that uses it has to do, if anything: read it before updating across a major version.
 
 - **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin` →
   **Marketplaces**. Third-party marketplaces default to off, and it's a per-person

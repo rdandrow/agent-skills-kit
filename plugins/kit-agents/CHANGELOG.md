@@ -1,0 +1,17 @@
+# Changelog: kit-agents
+
+What changed in each version for a repo that uses this plugin, newest first, and what
+that repo has to do, if anything. A version is released when it reaches `main`; its
+tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the git history.
+
+## 0.1.5 (2026-12-07)
+
+- Added this changelog. Nothing to do.
+
+## 0.1.4 (2026-12-06)
+
+- A shorter description for `delegate`, with the same trigger phrases. Nothing to do.
+
+## 0.1.3 (2026-12-06)
+
+- `delegate` records a lesson about a sub-agent in `.claude/kit-candidates.md` (through `kit-dev:wrap-up`), where Kit candidates live since `kit-dev` 1.0.0. Nothing to do beyond that plugin's own move.

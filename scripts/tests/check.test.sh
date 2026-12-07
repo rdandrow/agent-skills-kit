@@ -57,8 +57,13 @@ edit() { # <file> <sed expression>. A case built on an edit that changed nothing
 	if cmp -s "$T/edit.tmp" "$1"; then _report FAIL "fixture: sed '$2' changed nothing in $1" "the file these cases edit has changed; update the case"; fi
 	cat "$T/edit.tmp" >"$1"
 }
-bump() { # <plugin> <new version>
+set_version() { # <plugin> <new version>: plugin.json only
 	jq --arg v "$2" '.version = $v' "plugins/$1/.claude-plugin/plugin.json" >"$T/pj.tmp" && cat "$T/pj.tmp" >"plugins/$1/.claude-plugin/plugin.json"
+}
+bump() { # <plugin> <new version>: the version, and its changelog entry at the top
+	set_version "$1" "$2"
+	awk -v v="$2" '!done && /^## / { print "## " v " (2026-01-01)"; print ""; print "- A change made by a test."; print ""; done = 1 } { print }' \
+		"plugins/$1/CHANGELOG.md" >"$T/cl.tmp" && cat "$T/cl.tmp" >"plugins/$1/CHANGELOG.md"
 }
 version() { jq -r .version "plugins/$1/.claude-plugin/plugin.json"; }
 skill=plugins/kit-ci/skills/lighthouse-ci/SKILL.md
@@ -73,6 +78,40 @@ edit "$skill" 's/^name: lighthouse-ci$/name: lighthouse/'; planted "a skill name
 edit "$skill" '/^description: /d';                 planted "a skill without a description"      1 "lighthouse-ci/SKILL.md: missing description"
 long=$(printf 'word %.0s' $(seq 260))
 edit "$skill" "s/^description: .*/description: $long/"; planted "a description over 1024 characters" 1 "description is [0-9]+ chars \(max 1024\)"
+# Changelogs: a plugin's newest entry is for the version in its plugin.json.
+log=plugins/kit-ci/CHANGELOG.md
+echo "a new sentence" >>"$skill"; set_version kit-ci 9.9.9
+planted "a version bump with no changelog entry"   1 "plugins/kit-ci/CHANGELOG.md: its newest entry is \"## [0-9.]+\" but plugin.json says 9\.9\.9: add a \"## 9\.9\.9\" entry at the top"
+edit "$log" '1,/^## /s/^## .*/## 9.9.9\
+\
+- Written before the version was bumped.\
+\
+&/'
+planted "a changelog entry with no version bump"   1 "plugins/kit-ci/CHANGELOG.md: its newest entry is \"## 9\.9\.9\" but plugin.json says [0-9.]+:"
+echo "a new sentence" >>"$skill"; set_version kit-ci 9.9.9
+edit "$log" '1,/^## /s/^## .*/## 9.9.9\
+\
+&/'
+planted "an entry with nothing under it"           1 "plugins/kit-ci/CHANGELOG.md: the \"## 9\.9\.9\" entry is empty"
+echo "a new sentence" >>"$skill"; bump kit-ci 9.9.9
+planted "a bump with its entry, date and all, passes" 0 'kit checks passed'
+echo "a new sentence" >>"$skill"; bump kit-ci 9.9.9
+edit "$log" 's/^## 9\.9\.9 (2026-01-01)$/## 9.9.90 (2026-01-01)/'
+planted "a version that only begins with the right digits isn't the entry" 1 "its newest entry is \"## 9\.9\.90\" but plugin.json says 9\.9\.9:"
+git rm -q "$log"; set_version kit-ci 9.9.9
+planted "a plugin with no changelog"               1 "plugins/kit-ci has no CHANGELOG.md: add one, with a \"## 9\.9\.9\" entry"
+
+# Eval fixtures: a fixture profile's headings and labels must be the template's.
+fixture=$(find evals -name fixture.sh | sort | head -1)
+[ -n "$fixture" ] || _report FAIL "fixture: no evals/*/fixture.sh in the copy" "the cross-plugin suite has moved; update the cases"
+edit "$fixture" 's/^- \*\*Baseline (all gates):\*\*/- **Baseline command:**/'
+planted "a fixture profile line the template doesn't have" 1 "$fixture: profile line \"Test → Baseline command\" isn.t in template\.md"
+edit "$fixture" 's/^## Branching$/## Branches/'
+planted "a fixture profile heading the template doesn't have" 1 "$fixture: profile heading \"## Branches\" isn.t in template\.md"
+edit plugins/kit-dev/skills/project-profile/template.md 's/^- \*\*Merge method:\*\*/- **Merge style:**/'
+bump kit-dev 9.9.9
+planted "a template line renamed under the fixtures that use it" 1 "fixture\.sh: profile line \"Branching → Merge method\" isn.t in template\.md"
+
 # Step citations: "`<skill>` step N" must name a "## N." heading that skill has.
 ws=plugins/kit-dev/skills/work-step/SKILL.md
 edit "$ws" 's/^## 7\. Commit and PR$/## 8. Commit and PR/'
@@ -206,7 +245,8 @@ git remote rename elsewhere origin
 
 # --- manifests and the marketplace ----------------------------------------------------------------
 mj() { jq "$1" "$market" >"$T/m.tmp" && cat "$T/m.tmp" >"$market"; }
-jq -c '.version = "9.9.9"' plugins/kit-ci/.claude-plugin/plugin.json >"$T/c.tmp" && cat "$T/c.tmp" >plugins/kit-ci/.claude-plugin/plugin.json
+bump kit-ci 9.9.9   # the changelog entry too, then the manifest again on one line
+jq -c . plugins/kit-ci/.claude-plugin/plugin.json >"$T/c.tmp" && cat "$T/c.tmp" >plugins/kit-ci/.claude-plugin/plugin.json
 planted "a reformatted manifest still passes"           0 'kit checks passed'
 jq '.name = "kit-cix"' plugins/kit-ci/.claude-plugin/plugin.json >"$T/c.tmp" && cat "$T/c.tmp" >plugins/kit-ci/.claude-plugin/plugin.json
 planted "a manifest named differently from its directory" 1 "plugin.json: name must be 'kit-ci' \(found 'kit-cix'\)"

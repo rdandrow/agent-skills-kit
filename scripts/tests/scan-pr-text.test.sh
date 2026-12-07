@@ -14,9 +14,13 @@ printf 'acme-shop  # a made-up consuming repo\n' >"$T/terms"
 export FORBIDDEN_TERMS_FILE=$T/terms CLAUDE_PROJECT_DIR=$kit HOME=$T/userhome
 mkdir -p "$T/userhome" "$T/cwd/sub"
 
-printf 'A clean body.\n' >"$T/clean.md"
+# A body with the four parts of this repo's test plan, and no forbidden term.
+plan='## Test plan\n- Checked against the tool: none\n- Trial run: n/a (wording only)\n- /code-review medium: no findings\n- Other-skills search: nothing else states it\n'
+# shellcheck disable=SC2059  # the format is the fixture
+printf "A clean body.\n\n$plan" >"$T/clean.md"
 printf 'This fixes acme-shop.\n' >"$T/leak.md"
-printf 'A clean relative body.\n' >"$T/cwd/rel.md"
+# shellcheck disable=SC2059
+printf "A clean relative body.\n\n$plan" >"$T/cwd/rel.md"
 printf 'relative leak: acme-shop\n' >"$T/cwd/rel-leak.md"
 printf 'home leak: acme-shop\n' >"$T/userhome/note.md"
 
@@ -105,5 +109,27 @@ mkdir -p "$T/empty-kit"
 no_scan() { CLAUDE_PROJECT_DIR=$T/empty-kit run "$1"; }
 t "block: the scan script is missing" 2 "can't find" no_scan "gh pr create --title Clean"
 t "allow: a read-only command needs none of that" 0 '' no_scan "gh pr view 3"
+
+# --- a PR for this repo carries its test plan ----------------------------------------------------
+printf 'Just a summary, no test plan.\n' >"$T/bare.md"
+printf 'Summary.\n\n- Checked against the tool: none\n- Trial run: n/a (wording only)\n- Other-skills search: done\n' >"$T/no-review.md"
+printf 'Summary.\n\n- Checked against the tool: none\n- /code-review (high): 2 findings, fixed\n- Other skills search: done\n' >"$T/no-trial.md"
+printf 'Summary.\n\n**Checked against the tool**\nnone\n\n**Trial run:** n/a (wording only)\n\n`/code-review` high on the branch: none.\n\nOther-skills search: done.\n' >"$T/other-wording.md"
+block "a PR body with no test plan"                "the PR body lacks: a \"Checked against the tool\" list \(or \"none\"\), a \"Trial run\" line .*, the /code-review level and its findings, the other-skills search\." "gh pr create --title Clean --body-file $T/bare.md"
+block "…names only the part that's missing"        "the PR body lacks: the /code-review level and its findings\. Each is part" "gh pr create --title Clean --body-file $T/no-review.md"
+printf 'Summary.\n\n- Checked against the tool: none\n- Trial run: n/a (wording only)\n- Ran /code-review and fixed what it found.\n- Other-skills search: done\n' >"$T/no-level.md"
+block "…a review with no level named"              "the PR body lacks: the /code-review level and its findings\." "gh pr create --title Clean --body-file $T/no-level.md"
+block "…a missing trial-run line"                  "the PR body lacks: a \"Trial run\" line" "gh pr create --title Clean --body-file $T/no-trial.md"
+allow "the parts in other wording and markup"      "gh pr create --title Clean --body-file $T/other-wording.md"
+block "a PR created with no body at all"           "needs its test plan: write the body to a file and pass --body-file" "gh pr create --title Clean --fill"
+block "an inline --body is checked too"            "the PR body lacks:"   "gh pr create --title Clean --body 'Just a summary.'"
+allow "an inline body that has the parts"          "gh pr create --title Clean --body 'Checked against the tool: none. Trial run: n/a. /code-review medium: none. Other-skills search: done.'"
+block "gh pr edit that replaces the body is held to the same" "the PR body lacks:" "gh pr edit 7 --body-file $T/bare.md"
+allow "gh pr edit that leaves the body alone"      "gh pr edit 7 --title 'A better title'"
+allow "-F as the body file's short form"           "gh pr create --title Clean -F $T/clean.md"
+block "…checked like --body-file"                  "the PR body lacks:"   "gh pr create --title Clean -F $T/bare.md"
+allow "another repo's PR needs no test plan"       "gh pr create --repo other-owner/other-repo --title 'Fix' --body 'Just a summary.'"
+allow "a comment on a PR isn't a PR body"          "gh pr comment 7 --body-file $T/bare.md"
+block "a forbidden term is still reported first"   "leak\.md names a consuming repo" "gh pr create --title Clean --body-file $T/leak.md"
 
 done_testing

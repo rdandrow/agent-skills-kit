@@ -1,0 +1,17 @@
+# Changelog: kit-ci
+
+What changed in each version for a repo that uses this plugin, newest first, and what
+that repo has to do, if anything. A version is released when it reaches `main`; its
+tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
+
+## 0.3.2 (2026-12-07)
+
+- Added this changelog. Nothing to do.
+
+## 0.3.1 (2026-12-06)
+
+- Shorter descriptions for all five skills, with the same trigger phrases. Nothing to do.
+
+## 0.3.0 (2026-12-05)
+
+- New skill: `quality-gates`, for adopting or tightening a linter, type checker, or formatter without blocking the repo on old code or weakening the gate. Nothing to do.

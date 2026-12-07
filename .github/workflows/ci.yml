@@ -66,6 +66,26 @@ jobs:
         # .forbidden-terms file, so it runs only on the author's machine.
         run: scripts/check.sh
 
+  # The scripts' first target is macOS (bash 3.2, BSD tools), and until this job only
+  # the maintainer's own machine ran the tests there. Not a required check: it runs
+  # the script tests only, and a runner image change shouldn't block a merge.
+  macos-tests:
+    name: Script tests (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # jq, python3, and git come with the image. These two don't; with CI set, the
+      # cases that need them fail without them instead of being skipped.
+      - name: Install ShellCheck and actionlint
+        run: brew install shellcheck actionlint
+
+      - name: Script tests
+        run: scripts/tests/run.sh
+
   release-tags:
     # Tags each new plugin version (<plugin>--v<version>) after a push to main passes
     # Kit checks, so releases don't depend on someone running `claude plugin tag`.

@@ -42,8 +42,8 @@
 # Not reported, because they're a harvest's report being applied: a covered or
 # declined line whose text changed (it shrank), a line whose status moved from open to
 # a decided one, a line that got an ID (or a new one) with its text unchanged, and a
-# decided line that just got its ID in place of an older-format line with the same
-# date and target. Each output
+# decided line that just got its ID (or, renumbered as a duplicate, a new one) in place
+# of an earlier line with the same date and target. Each output
 # row is TAB-separated: <kind> <id or "-"> <status> <date> <target> <lesson>.
 #
 # Exit: 0 (rows may or may not be printed), 2 bad usage or unreadable input.
@@ -121,6 +121,9 @@ case "${1:-}" in
 		BEGIN {
 			while ((getline line < oldf) > 0) {
 				split(line, o, "\t")
+				# A line that had this date and target before, under any ID or none: a decided
+				# line that turns up with a new ID is that one renumbered, not a new lesson.
+				if (o[1] == "KC" || o[1] == "OLD") old_dated[o[4] "\t" o[5]] = 1
 				if (o[1] == "KC") { old_idd[o[2] "\t" o[4]] = 1; old_id[o[2]] = 1; old_ls[o[2] "\t" o[6]] = 1; old_open[o[2] "\t" o[6]] = (o[3] == "open"); old_dt[o[2] "\t" o[4] "\t" o[5]] = 1 }
 				else if (o[1] == "OLD") { old_line[o[4] "\t" o[5] "\t" o[6]] = 1; old_dated[o[4] "\t" o[5]] = 1 }
 				# The same lesson under any ID or none: a line that only got a (new) ID.
