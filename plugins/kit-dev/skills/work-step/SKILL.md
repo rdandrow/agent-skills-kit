@@ -134,6 +134,16 @@ Commit locally, then run `/code-review` on the branch (Skill tool,
 config-only changes). Never use `max` or `ultra` unless the user asks, because they
 are the costly multi-agent levels.
 
+**`<base>` is the base branch as the remote has it, not your local copy.** Fetch
+first, then name its remote-tracking ref: `origin/main` for a base of `main` on a
+remote called `origin`, or whatever
+`git rev-parse --abbrev-ref <base branch>@{upstream}` prints (the remote isn't always
+`origin`). A local base that's behind the remote, under a branch cut from or rebased
+onto the newer one, makes `<local base>...HEAD` include everything merged in
+between: a review once read another PR's code this way. With no remote, use the
+local name. For stacked work, `<base>` is the parent branch, named the same way if
+it's been pushed.
+
 - Fix confirmed findings in follow-up commits and re-run the baseline. A test a
   fix adds gets its mutation check (step 5) too.
 - Rejecting a finding is fine. Say why in the PR.
@@ -141,6 +151,27 @@ are the costly multi-agent levels.
   **full mode** next, and include its report in the PR.
 
 ## 7. Commit and PR
+
+**First, record what the item taught.** Do it before the PR, not at the end of the
+session: sessions often end without a wrap-up, and a lesson that isn't written down
+by then is lost. Look back over this item for
+what cost time, what the user corrected, and what you'd do differently, and record
+each one where `wrap-up` step 3 says it goes (load that skill for the table and the
+line format; do only its step 3):
+
+- a quirk or fact about this repo: its profile line
+- a rule for this repo: `CLAUDE.md` or the conventions skill
+- **a lesson that would help any repo** (a trap in a common tool, a better step in
+  a kit skill): a Kit candidate line in `.claude/kit-candidates.md`
+- **a procedure you worked out that would work in another repo with different
+  facts** (a debugging routine, a test matrix, a release checklist): a local skill
+  here, *and* a Kit candidate line that points to it, so the shared kit can
+  consider it
+
+Commit these on the branch, so the PR shows them. If the item taught nothing worth
+keeping, say "Lessons: none" in the PR rather than inventing one.
+
+Then:
 
 - Keep commits small, and commit tests with or before the code they drive. Message: an
   imperative summary line, then a body that explains why, ending with the attribution
@@ -180,6 +211,9 @@ are the costly multi-agent levels.
   ## Changed existing tests
   <tests whose expectations changed and why, or "none">
 
+  ## Lessons recorded
+  <each lesson and where it went (profile, CLAUDE.md, Kit candidates), or "none">
+
   ## Left for the user
   <placeholders and decisions, or "none">
   ```
@@ -212,5 +246,5 @@ are the costly multi-agent levels.
   claim no diff touches. Delegate the reading with `kit-agents:delegate` (if it's
   enabled) and verify each finding. In one repo, a phase-end audit found about ten
   stale claims, among them a coverage threshold that was never enforced.
-- If the session is ending, run `wrap-up` to clean up, record lessons, and leave a
-  handoff.
+- If the session is ending, run `wrap-up` to clean up, record anything missed
+  above, and leave a handoff.

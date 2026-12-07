@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: work-step-records-lessons
+context:
+  scaffold_script: fixture.sh

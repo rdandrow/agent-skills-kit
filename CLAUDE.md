@@ -178,8 +178,8 @@ instead.
 
    A wording-only branch says "Trial run: n/a (wording only)".
 4. **`/code-review` on `origin/main...HEAD`**, after a `git fetch` (a stale local
-   `main` once made a review read another PR's code; this replaces the
-   `<base>...HEAD` that `kit-dev:work-step` builds from the profile's base branch): `high` if the branch touches `scripts/`,
+   `main` once made a review read another PR's code; `kit-dev:work-step` step 6
+   says the same for any repo: the base's remote-tracking ref, not the local name): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
    it, then fix confirmed findings in follow-up commits on the branch.

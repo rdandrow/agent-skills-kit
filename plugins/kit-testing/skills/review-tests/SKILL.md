@@ -28,9 +28,9 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
      each one `git ls-files --others --exclude-standard` lists that the commit adds
      with `git diff --no-index /dev/null <file>` (exit 1 means it found changes).
    - **A push:** `git diff @{upstream}..HEAD`, or `git diff <base>...HEAD` when the
-     branch has no upstream (`<base>` from the profile's **Branching → Base branch**,
-     or the parent of a stacked branch). Uncommitted changes aren't pushed: leave
-     them out.
+     branch has no upstream (`<base>` is the base branch's remote-tracking ref,
+     after a fetch: section 0 says how to name it). Uncommitted changes aren't
+     pushed: leave them out.
 
    Save the diff to a file in the scratchpad (the coverage agent reads it there).
    List the changed source files and the changed test files. If neither tests nor
@@ -53,8 +53,8 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
 ## 0. Scope
 
 - **Branch:** `git diff --stat <base>...HEAD -- <test dirs> <source dirs> <test config>`.
-  For a stacked branch, `<base>` is the parent branch. If no tests changed, say so and
-  stop.
+  `<base>` is the profile's **Branching → Base branch** as the remote has it: fetch, then use its remote-tracking ref (`origin/main`, or what `git rev-parse --abbrev-ref <base branch>@{upstream}` prints), not the local branch. A local base that's behind the remote puts other merged work in the diff. With no remote, use the local name; for a stacked
+  branch, the parent branch, named the same way. If no tests changed, say so and stop.
 - **Audit:** the directories the user or plan names.
 
 Save the current test list: `vitest list`, `pest --list-tests`,

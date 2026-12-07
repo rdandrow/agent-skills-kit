@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 1.4.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 2.3.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -196,7 +196,7 @@ the next step. Section 7 is.
   loosely ("new, kit-dev or kit-testing"), and a line the parser calls malformed
   can't be decided by the cleanup. A new-skill line names its local skill by path
   (`.claude/skills/<name>/`), which is what step 2.2's scan will look for.
-- [ ] **1.4 Capture.** `work-step` gets a step before the PR: record any lesson, and
+- [x] **1.4 Capture.** `work-step` gets a step before the PR: record any lesson, and
   any procedure that would work in another repo with different facts, as a Kit
   candidate. `wrap-up` says to record each lesson in "exactly one place": reword
   that rule with one named exception, a portable procedure, which is a local skill
@@ -210,6 +210,15 @@ the next step. Section 7 is.
   merged work. Say to fetch and use the base's remote-tracking ref, with the wording
   checked against git's docs (the remote isn't always `origin`). A `kit-testing`
   patch bump too.
+  **Result:** `kit-dev` 1.2.0 (minor: `work-step` asks for something new, and its
+  PR body gains a section), `kit-testing` 0.4.1. The capture opens `work-step`'s
+  step 7 instead of becoming a step of its own: other plugins' skills cite that
+  skill's steps by number, and a new step would have renumbered them. It points to
+  `wrap-up` step 3 for where each lesson goes, so the table has one copy. `wrap-up`
+  has a table row for the portable procedure. The review range names the base's
+  remote-tracking ref after a fetch, found with `<base branch>@{upstream}`; where
+  a branch is cut from (`work-step` step 3) is unchanged. The eval case is
+  `work-step-records-lessons`.
 - [x] **1.5 Move Kit candidates out of the profile** (D7), into their own file
   (`.claude/kit-candidates.md`). Its readers and writers are `wrap-up`,
   `work-step`'s capture step, `project-profile`'s **Apply a harvest report**,
@@ -361,8 +370,8 @@ it does because a later one needs it.
 | 4 | 1.5 Move Kit candidates out of the profile | done | 1.2 to 1.4 all change text about where candidates live: do the move first, so they're written once, against the new file |
 | 5 | 1.2 Harvest skill: the sort and the gate | done | After its review, write the plan-review checklist the step names |
 | 6 | 1.3 The candidate format and what repeats it | done | With row 5, in one PR: the gate decides what `deferred` and a `new:` target mean, and the format states it |
-| 7 | **1.4 Capture in `work-step` and `wrap-up`, and the review range** | **next** | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
-| 8 | 2.3 A cross-plugin eval suite | | 1.6 and the gate's trigger check (G6) need it |
+| 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | done | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
+| 8 | **2.3 A cross-plugin eval suite** | **next** | 1.6 and the gate's trigger check (G6) need it |
 | 9 | 1.6 Trim the kit's descriptions, and the description budget check | | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
 | 10 | 2.2 Duplicate scan | | Reads the candidates where 1.5 put them; the gate's G7 needs it |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
@@ -410,3 +419,4 @@ between rows, it doesn't block them):
 | 2026-12-05 | 2.1 Ideas file, two aids | kit#46 | `review-by:` and `waiting-on:` in the scan and the session-start status; `bar:` and `match:` optional; reviews use `origin/main...HEAD`; the Progress log placeholder check |
 | 2026-12-05 | 1.5 Candidates file | kit#47 | Candidates live in `.claude/kit-candidates.md`; the profile template loses the heading (`kit-dev` 1.0.0). The scripts read both homes and flag a repo until its section is gone; the cleanup patch does the move |
 | 2026-12-06 | 1.2 Gate, 1.3 Format | kit#48 | `promotion-gate.md` in the harvest skill: the sort, G1 to G7, four decisions, the proposal. `deferred` means "waiting on a condition the harvest named"; a new-skill line's target is `new: <plugin>:<name>` (`kit-dev` 1.1.0). The `kit-plan-review` checklist |
+| 2026-12-06 | 1.4 Capture, the review range | kit#? | `work-step` records what an item taught before the PR, a Kit candidate included; `wrap-up` names the one two-place case; reviews use the base's remote-tracking ref (`kit-dev` 1.2.0, `kit-testing` 0.4.1) |
