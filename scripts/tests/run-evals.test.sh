@@ -7,9 +7,11 @@
 # the stub too. Targets are throwaway plugin and kit-root directories.
 # shellcheck source=scripts/tests/lib.sh
 . "$(dirname "$0")/lib.sh"
-mkdir -p "$T/kit/scripts" "$T/stubbin"
+mkdir -p "$T/kit/scripts/lib" "$T/stubbin"
 kitroot=$(cd "$T/kit" && pwd)   # as the script spells its own root
 cp "$KIT/scripts/run-evals.sh" "$kitroot/scripts/" || exit 2
+cp "$KIT/scripts/lib/eval-stamp.sh" "$kitroot/scripts/lib/" || exit 2
+export KIT_EVAL_STAMPS=$T/stamps   # never the real clone's stamps
 evals=$kitroot/scripts/run-evals.sh
 command -v jq >/dev/null || { if [ -n "${CI:-}" ]; then echo "  ✘ these cases need jq"; exit 2; fi; echo "  ⚠ skipped: these cases need jq"; exit 0; }
 
@@ -20,6 +22,7 @@ printf '%s\n' "$*" >"$STUB_ARGS"
 out=""
 while [ $# -gt 0 ]; do [ "$1" != --json ] || out=$2; shift; done
 [ -z "${STUB_RESULT:-}" ] || cp "$STUB_RESULT" "$out"
+[ -z "${STUB_EDITS:-}" ] || echo "edited during the run" >>"$STUB_EDITS"
 echo "stub: ran"
 exit "${STUB_RC:-0}"
 STUB
@@ -147,5 +150,84 @@ t  "…shown"                                            2 '^stub: ran$'        
 # An earlier run's result in the same output directory is never reported as this run's.
 export STUB_RESULT=$T/pass.json; run "$plugin" >/dev/null 2>&1; unset STUB_RESULT
 t  "an earlier run's result isn't reported again"      2 'no result was written' run "$plugin"
+
+# --- the stamp a passing run leaves ---------------------------------------------------------------
+# A second scratch kit root, this one a git checkout: a stamp is for a checkout's own
+# suites, named by content the pre-push hook can compute from a commit.
+gk=$T/gkit
+mkdir -p "$gk/scripts/lib" "$gk/plugins/kit-dev/.claude-plugin" "$gk/plugins/kit-dev/evals/one" "$gk/plugins/kit-dev/skills/a" "$gk/evals/pair"
+gk=$(cd "$gk" && pwd)
+cp "$KIT/scripts/run-evals.sh" "$gk/scripts/"; cp "$KIT/scripts/lib/eval-stamp.sh" "$gk/scripts/lib/"
+echo '{"name": "kit-dev", "version": "1.0.0"}' >"$gk/plugins/kit-dev/.claude-plugin/plugin.json"
+printf '## 1.0.0\n\n- First.\n' >"$gk/plugins/kit-dev/CHANGELOG.md"
+printf -- '---\nname: a\ndescription: Does a thing. Use when asked.\n---\n\nBody.\n' >"$gk/plugins/kit-dev/skills/a/SKILL.md"
+echo "A request." >"$gk/plugins/kit-dev/evals/one/prompt.md"
+tagged "cross-plugin" >"$gk/evals/pair/prompt.md"
+git init -q -b main "$gk" && git -C "$gk" add -A && git -C "$gk" commit -qm start || exit 2
+grun() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" "$@"; }
+# shellcheck source=scripts/lib/eval-stamp.sh
+. "$KIT/scripts/lib/eval-stamp.sh"
+stamp_id() { tail -1 "$KIT_EVAL_STAMPS/$1" | cut -d' ' -f1; }       # the newest stamp's id
+head_id() { (cd "$gk" && eval_content_id HEAD "$1"); }              # the committed content's id
+# stamp_is_head <suite>: "same" when the newest stamp is for what HEAD holds.
+stamp_is_head() { [ -n "$(stamp_id "$1")" ] && [ "$(stamp_id "$1")" = "$(head_id "$1")" ] && echo same || echo differs; }
+gcommit() { git -C "$gk" add -A && git -C "$gk" commit -qm "$1"; }
+export STUB_RESULT=$T/pass.json STUB_RC=0
+t  "a passing run of a checkout's own suite is stamped" 0 '^✔ run-evals: stamped kit-dev \([0-9a-f]{12}\): the pre-push hook won.t ask' grun kit-dev
+stamp_line() { tail -1 "$KIT_EVAL_STAMPS/kit-dev"; }
+t  "…one line: the id, the date, the model, the runs, the CLI" 0 '^[0-9a-f]{40} [0-9]{4}-[0-9]{2}-[0-9]{2} model=sonnet runs=3 claude=9\.9\.9$' stamp_line
+t  "…its id is the committed content's, as the hook computes it" 0 '^same$' stamp_is_head kit-dev
+# A run before the commit: the working tree's content, uncommitted and untracked files included.
+echo "More." >>"$gk/plugins/kit-dev/skills/a/SKILL.md"; echo "new" >"$gk/plugins/kit-dev/skills/a/extra.md"
+t  "an uncommitted change gets a stamp of its own" 0 '^differs$' sh -c "'$gk/scripts/run-evals.sh' kit-dev >/dev/null 2>&1; [ \"\$(tail -1 '$KIT_EVAL_STAMPS/kit-dev' | cut -d' ' -f1)\" = \"\$(cd '$gk' && git rev-parse HEAD >/dev/null && . scripts/lib/eval-stamp.sh && eval_content_id HEAD kit-dev)\" ] && echo same || echo differs"
+index_untouched() { git -C "$gk" status --short | sort | tr '\n' '|'; }
+t  "…without touching the real index"              0 '^ M plugins/kit-dev/skills/a/SKILL\.md\|\?\? plugins/kit-dev/skills/a/extra\.md\|$' index_untouched
+gcommit "the change the run covered"
+t  "…and once committed, the commit has that id"   0 '^same$' stamp_is_head kit-dev
+echo '{"name": "kit-dev", "version": "1.0.1"}' >"$gk/plugins/kit-dev/.claude-plugin/plugin.json"
+printf '## 1.0.1\n\n- Second.\n' >"$gk/plugins/kit-dev/CHANGELOG.md"; gcommit "the bump, after the run"
+t  "a later bump of plugin.json and the changelog keeps the stamp good" 0 '^same$' stamp_is_head kit-dev
+echo "An eval file." >"$gk/plugins/kit-dev/evals/one/extra.md"; gcommit "a case changed"
+t  "…a change to a case doesn't"                   0 '^differs$' stamp_is_head kit-dev
+t  "the cross-plugin suite is stamped under its own name" 0 '^✔ run-evals: stamped cross-plugin \(' grun cross-plugin
+t  "…for the committed content"                    0 '^same$' stamp_is_head cross-plugin
+echo "Body, reworded." >>"$gk/plugins/kit-dev/skills/a/SKILL.md"; gcommit "a skill's body"
+t  "…which a skill's body isn't part of"           0 '^same$' stamp_is_head cross-plugin
+printf -- '---\nname: a\ndescription: Does another thing. Use when asked.\n---\n\nBody.\n' >"$gk/plugins/kit-dev/skills/a/SKILL.md"; gcommit "a description"
+t  "…and a skill's description is"                 0 '^differs$' stamp_is_head cross-plugin
+grun cross-plugin >/dev/null 2>&1
+echo "Another request." >>"$gk/evals/pair/prompt.md"; gcommit "a cross-plugin case"
+t  "…and so are the cross-plugin cases themselves" 0 '^differs$' stamp_is_head cross-plugin
+# Runs that vouch for less than the whole suite, or for something else, leave no stamp.
+stamps_now() { cat "$KIT_EVAL_STAMPS"/* | wc -l | tr -d ' '; }
+before=$(stamps_now)
+t  "a narrowed run isn't stamped, and says why"    0 'no stamp written: a narrowed run \(flags after --\)\. The pre-push hook will still ask' grun kit-dev -- --case 'one'
+few() { KIT_EVAL_RUNS=1 grun kit-dev; }
+t  "…nor one with fewer than three runs per case"  0 'no stamp written: fewer than three runs per case' few
+cheap() { KIT_EVAL_MODEL=haiku grun kit-dev; }
+t  "…nor one on another model than the default"    0 'no stamp written: not the default model \(sonnet\)' cheap
+jq '.partial = true' "$T/pass.json" >"$T/partial.json"
+partial() { STUB_RESULT=$T/partial.json grun kit-dev; }
+t  "…nor a partial result"                         0 'no stamp written: a partial result' partial
+t  "…nor a copy of a plugin somewhere else"        0 "no stamp written: $plugin isn.t this checkout.s own suite" grun "$plugin"
+t  "…nor a suite outside any git checkout"         0 "no stamp written: $kitroot isn.t a git checkout" run kit-dev
+during() { STUB_EDITS=$gk/plugins/kit-dev/skills/a/SKILL.md grun kit-dev; }
+t  "…nor a suite whose files changed during the run" 0 "no stamp written: the suite.s files changed during the run" during
+git -C "$gk" checkout -q -- plugins
+echo "a file, not a directory" >"$T/not-a-dir"
+blocked() { KIT_EVAL_STAMPS=$T/not-a-dir/stamps grun kit-dev; }
+t  "…and a stamp that can't be written is said"   0 "no stamp written: couldn.t write it" blocked
+failing() { STUB_RESULT=$T/fail.json STUB_RC=1 grun kit-dev; }
+tn "…nor a failing run"                            1 'stamped'            failing
+t  "…none of those wrote one"                      0 "^$before\$"         stamps_now
+
+# Without KIT_EVAL_STAMPS, stamps live in the clone's shared git dir: a run from a
+# linked worktree leaves one the main checkout (and its pre-push hook) reads.
+git -C "$gk" worktree add -q "$T/gk-linked" -b linked
+linked_run() { env -u KIT_EVAL_STAMPS "$T/gk-linked/scripts/run-evals.sh" kit-dev; }
+t  "a run from a linked worktree is stamped"       0 '^✔ run-evals: stamped kit-dev \(' linked_run
+shared() { (cd "$gk" && unset KIT_EVAL_STAMPS && d=$(eval_stamp_dir) && echo "$d" && tail -1 "$d/kit-dev" | cut -d' ' -f1); }
+t  "…in the shared git dir, where the main checkout looks" 0 "/gkit/\\.git/kit-eval-stamps\$" shared
+t  "…with the id of the content both hold"         0 "^$(head_id kit-dev)\$" shared
 
 done_testing

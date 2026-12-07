@@ -199,6 +199,10 @@ bs="\\"   # one backslash
 echo "see C:${bs}Us""ers${bs}bob${bs}AppData" >>README.md; planted "a Windows machine path"    1 "absolute machine paths found"
 echo "see D:/Us""ers/bob" >>README.md;             planted "…with a forward slash and another drive" 1 "absolute machine paths found"
 echo "see c:${bs}us""ers${bs}bob" >>README.md;      planted "…in lower case"                    1 "absolute machine paths found"
+echo "a log: x${bs}nC:${bs}${bs}Us""ers${bs}${bs}bob" >>README.md; planted "…after an escaped newline, backslashes doubled" 1 "absolute machine paths found"
+# A URL whose host starts with "users." isn't a drive and a home directory.
+echo "see https://us""ers.example.com/docs and D:/Us""ersGuide.pdf" >>README.md
+tn "a URL whose host starts with users. isn't a machine path" 0 "absolute machine paths found" check; restore
 echo "as used by $term" >>README.md;           planted "a forbidden term in a file"         1 "project-specific terms found"
 echo "x" >"docs/$term.md";                         planted "a forbidden term in a file name"    1 "file name:.*$term"
 planted "no terms file, locally: an error"              1 "the project-name scan couldn't run" FORBIDDEN_TERMS_FILE="$T/nope"

@@ -59,6 +59,13 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **A message that names another script's fix must match that script's gate.** One
   script said "harvest-cleanup.sh writes the patch" for a case the cleanup skipped.
   Add a case in the named script's tests for the exact state the message describes.
+- **A fallback that widens what's trusted needs the case where that's wrong.** "No
+  tracking refs: skip what any remote has" would have sent a new, empty remote
+  history only a private one held. Ask what the fallback lets through, not only
+  what it stops refusing.
+- **A reminder keyed to "what this push adds" goes quiet after the first push.** The
+  eval warning compared with the commits a push sat on, which the second time is
+  the branch's own tip. Compare with where the branch left the base.
 - **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
   unless the directory holds something the user may need afterwards (backups, logs a
   report points to): then keep it, print its path, and say why in a comment.
@@ -67,18 +74,20 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 
 ## 3. State leaking in
 
-- **Environment:** a test run from a hook inherits `GIT_DIR`, `GIT_WORK_TREE`, and the
-  user's git config; an exported `KIT_ROOT`, `KIT_SKIP_SCRIPT_TESTS`, or `CI` changes
+- **Environment:** a test run from a hook inherits `GIT_DIR`, `GIT_WORK_TREE`,
+  `GIT_INDEX_FILE`, and the user's git config; an exported `KIT_ROOT`, `KIT_SKIP_SCRIPT_TESTS`, or `CI` changes
   what a script does. Clear what the script doesn't own, and print a line when a
   switch narrows or skips a check.
 - **A hook's `GIT_DIR` follows its children.** Git sets it for a hook run from a linked
   worktree, so a child that `cd`s into another checkout still reads the pushing
-  worktree's index. Clear it for that child only (`env -u GIT_DIR …`): the hook's own
-  git calls may need it. (The pre-push hook's `check.sh` run missed a file dropped from
+  worktree's index. Clear it for that child only, with the two that travel with it
+  (`env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE …`): the hook's own git calls
+  may need them. (The pre-push hook's `check.sh` run missed a file dropped from
   the index this way.)
 - **Files the script reads by default** (`.forbidden-terms`, `.harvest-sources`,
-  `~/.claude`): give tests a variable to move them (`FORBIDDEN_TERMS_FILE`,
-  `HARVEST_SOURCES`, `CLAUDE_CONFIG_DIR`), and add a case that the real one isn't
+  `.harvest-state/`, `~/.claude`, the eval stamps in the git dir): give tests a
+  variable to move them (`FORBIDDEN_TERMS_FILE`, `HARVEST_SOURCES`,
+  `HARVEST_STATE_DIR`, `CLAUDE_CONFIG_DIR`, `KIT_EVAL_STAMPS`), and add a case that the real one isn't
   touched.
 - **A script that runs something billed or outward-facing gets an override for the
   command itself** (`KIT_EVAL_CLAUDE`), and its tests set it to a stub that records
@@ -98,6 +107,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   (`HARVEST_TODAY`), checks its format, and says when it's in use. A case that relies
   on the real date passes today and fails later (one expected "due" for a date that
   was still five days off).
+- **The user's git config reaches `git grep` and `git diff` too** (`grep.patternType`,
+  `grep.lineNumber`, a diff prefix): when their output is hashed or parsed, pass the
+  flags that pin it (`-G`, `--no-color`, `-c grep.lineNumber=false`).
 - **Git ref names:** `%(refname:short)` prints a remote's HEAD symref as just `origin`.
   Use `%(refname)` and skip `refs/remotes/*/HEAD`.
 

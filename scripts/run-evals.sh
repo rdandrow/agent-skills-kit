@@ -2,8 +2,9 @@
 # Run a suite of regression evals with `claude plugin eval` and say which cases failed:
 # one plugin's (plugins/<plugin>/evals/), or the cross-plugin suite (evals/ at the
 # repo root), whose cases load several plugins at once. Run a plugin's suite before
-# releasing it, and the cross-plugin suite before releasing a change to a skill's
-# description (what decides which skill loads).
+# releasing it, the cross-plugin suite before releasing a change to a skill's
+# description (what decides which skill loads), and every suite when the pinned CLI
+# is bumped (it runs the evals and loads the skills).
 #
 # Usage:
 #   scripts/run-evals.sh [<plugin> | cross-plugin | <dir>] [-- <extra claude plugin eval flags>]
@@ -55,6 +56,17 @@
 #   KIT_EVAL_CLAUDE   the claude CLI to run (default: the one `npm ci` pinned, else
 #                     the one on PATH). The script's tests point it at a stub, so they
 #                     never start a billed run.
+#   KIT_EVAL_STAMPS   where stamps go (default: kit-eval-stamps in the shared git dir)
+#
+# A stamp: when every case passes, the run records the id of the content it covered
+# (scripts/lib/eval-stamp.sh says what that is), and the pre-push hook then stays
+# quiet about that suite for that content. No stamp is written, and the run says why,
+# for a narrowed run (any flag after --), fewer than three runs per case, a model
+# other than the default (KIT_EVAL_MODEL: a cheaper tier passing isn't the release
+# run), a partial
+# result, a target that isn't this checkout's own suite (a scratch copy made to
+# prove a case can fail must not vouch for the real plugin), or a suite whose files
+# changed while the run was going (the id is taken before the run and again after).
 #
 # Exit: 0 every case passed; 1 a case failed, couldn't load, or none matched; 2 the
 # suite couldn't run or didn't finish (no claude CLI, no jq, no suite, no result).
@@ -67,6 +79,9 @@ if [ $# -gt 0 ]; then
 	[ "$1" = "--" ] || { echo "usage: run-evals.sh [<plugin> | cross-plugin | <dir>] [-- <claude plugin eval flags>]" >&2; exit 2; }
 	shift
 fi
+extra_flags=$#
+# shellcheck source=scripts/lib/eval-stamp.sh
+. "$root/scripts/lib/eval-stamp.sh" || exit 2
 case "$target" in
 	cross-plugin) dir=$root ;;
 	*/*) dir=${target%/} ;;
@@ -122,6 +137,21 @@ else
 fi
 
 rm -f "$out/result.json" "$out/eval.log" || exit 2   # never report an earlier run's result
+# own_content_id: the content id of this suite as the working tree has it now, when the
+# target is this checkout's own suite; otherwise the reason there's none, and exit 1.
+own_content_id() {
+	local own here top tree
+	here=$(cd "$dir" && pwd -P) || return 1
+	top=$(git -C "$root" rev-parse --show-toplevel 2>/dev/null) || { echo "$root isn't a git checkout"; return 1; }
+	top=$(cd "$top" && pwd -P) || return 1
+	if [ "$what" = plugin ]; then suite=$(basename "$here"); own=$top/plugins/$suite; else suite=cross-plugin; own=$top; fi
+	[ "$here" = "$own" ] || { echo "$dir isn't this checkout's own suite"; return 1; }
+	if tree=$(eval_worktree_tree "$top") && (cd "$top" && eval_content_id "$tree" "$suite"); then return 0; fi
+	echo "couldn't read the suite's content"; return 1
+}
+suite=""
+id_before=$(own_content_id); id_rc=$?
+own_content_id >/dev/null   # again, outside the substitution: it sets $suite
 echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-5})" >&2
 "$claude_bin" plugin eval "$dir" \
 	--scaffold --trust-plugin --no-publish --ablation none \
@@ -151,8 +181,27 @@ if [ "$(jq -r '.aggregates.casesTotal // 0' "$out/result.json")" = 0 ]; then
 	exit 1
 fi
 
+# stamp: record that this suite passed on this content, or say why not.
+stamp() {
+	local id stamps
+	[ "$extra_flags" -eq 0 ] || { echo "a narrowed run (flags after --)"; return 1; }
+	[ "${KIT_EVAL_RUNS:-3}" -ge 3 ] 2>/dev/null || { echo "fewer than three runs per case"; return 1; }
+	[ "${KIT_EVAL_MODEL:-sonnet}" = sonnet ] || { echo "not the default model (sonnet)"; return 1; }
+	[ "$(jq -r '.partial // false' "$out/result.json")" = false ] || { echo "a partial result"; return 1; }
+	[ "$id_rc" -eq 0 ] || { echo "$id_before"; return 1; }
+	id=$(own_content_id) || { echo "$id"; return 1; }
+	[ "$id" = "$id_before" ] || { echo "the suite's files changed during the run"; return 1; }
+	if ! { stamps=$(cd "$root" && eval_stamp_dir) && mkdir -p "$stamps" \
+		&& printf '%s %s model=%s runs=%s claude=%s\n' "$id" "$(date +%Y-%m-%d)" "${KIT_EVAL_MODEL:-sonnet}" \
+			"${KIT_EVAL_RUNS:-3}" "$(jq -r '.claudeVersion // "?"' "$out/result.json")" >>"$stamps/$suite"; }; then
+		echo "couldn't write it"; return 1
+	fi
+	echo "✔ run-evals: stamped $suite (${id:0:12}): the pre-push hook won't ask for this run while that content is unchanged" >&2
+}
+
 case $rc in
-	0) exit 0 ;;
+	0) why=$(stamp) || echo "ℹ run-evals: no stamp written: ${why:-unknown reason}. The pre-push hook will still ask for a full run of this suite" >&2
+	   exit 0 ;;
 	1) exit 1 ;;
 	*) echo "✘ run-evals: the suite didn't finish (claude plugin eval exit $rc); see $out/eval.log" >&2; exit 2 ;;
 esac
