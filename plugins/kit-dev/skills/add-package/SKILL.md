@@ -1,6 +1,6 @@
 ---
 name: add-package
-description: Add a new package or app to a JavaScript/TypeScript monorepo (npm, pnpm, or Yarn workspaces, with or without Turborepo/Nx) so it lints, type-checks, and tests on its own and in CI. Covers source-first vs built exports and what plain Node can load, the scripts the task runner expects, extending shared configs, test-runner registration, declaring every tool in the package itself, lint-enforced boundaries, database-backed packages, and proving the package runs alone. Use before creating any new workspace package or app, and when a package's tools, exports, or boundaries change.
+description: Add a new package or app to a JavaScript/TypeScript monorepo (npm, pnpm, or Yarn workspaces, with or without Turborepo/Nx) so it lints, type-checks, and tests on its own and in CI. Use before creating any new workspace package or app, and when a package's tools, exports, or boundaries change.
 ---
 
 Read `.claude/project-profile.md` first: **Stack** (workspace tool and globs, task

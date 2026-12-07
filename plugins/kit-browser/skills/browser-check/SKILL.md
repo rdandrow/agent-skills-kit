@@ -1,6 +1,6 @@
 ---
 name: browser-check
-description: Look at the running app in a real browser to verify a user-visible change. Covers screenshots at desktop and phone width in light and dark mode, console and network errors, logged-in pages, scripted interactions (menus, dialogs, forms, keyboard focus order), before/after screenshot diffs against the base branch, and screenshots as PR evidence. Also covers what to do when browser MCP tools hang or return "interrupted". Use for any user-visible change, for dependency or build-tooling PRs that could affect the UI, and whenever "check it in the browser" or "does it look right" comes up.
+description: Look at the running app in a real browser to verify a user-visible change: screenshots at desktop and phone width in light and dark mode, console and network errors, scripted interactions, before/after diffs against the base branch, and screenshots as PR evidence. Use for any user-visible change, for dependency or build-tooling PRs that could affect the UI, when browser MCP tools hang, and whenever "check it in the browser" or "does it look right" comes up.
 ---
 
 Read the **Browser** and **Run** sections of `.claude/project-profile.md`. They cover the

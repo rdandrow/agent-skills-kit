@@ -1,6 +1,6 @@
 ---
 name: delegate
-description: Hand a focused, read-only task to a sub-agent (a codebase audit, mapping tests to requirements, researching official docs, any wide search whose conclusion matters more than the file dumps), brief it well, then verify what it reports before acting on any of it. Use when a question means reading across many files or pages, when you want an independent read that isn't anchored on your own, when independent work can run in parallel, or when asked to "audit", "research", "check the docs", "map the coverage", or "get a second opinion". Not for a lookup you could do in a couple of tool calls.
+description: Hand a focused, read-only task to a sub-agent (a codebase audit, mapping tests to requirements, researching official docs), brief it well, then verify what it reports before acting on any of it. Use when a question means reading across many files or pages, when you want an independent read, or when asked to "audit", "research", "check the docs", "map the coverage", or "get a second opinion". Not for a lookup you could do in a couple of tool calls.
 ---
 
 Read `.claude/project-profile.md` before briefing: the **Test** section (runners,

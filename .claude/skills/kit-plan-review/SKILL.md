@@ -17,7 +17,9 @@ and nothing else.
   directory it runs against, and only an experiment showed it.
 - **A command only the user can run is marked as theirs.** Interactive commands
   (`/context`, `/doctor`, `/skill-doctor`) can't be run by a session. Check for a
-  CLI form first: `claude plugin …` does from a shell what `/plugin` does.
+  CLI form first: `claude plugin …` does from a shell what `/plugin` does, and
+  `claude --plugin-dir <dir> plugin details <name>` gives a plugin's listing cost
+  without `/context`.
   Write "the user runs … and passes on …", and say what the step does with the
   answer. Anything in a consuming repo is the user's call too: say "with the user's
   go-ahead".

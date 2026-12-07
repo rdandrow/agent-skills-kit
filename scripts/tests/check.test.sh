@@ -73,6 +73,21 @@ edit "$skill" 's/^name: lighthouse-ci$/name: lighthouse/'; planted "a skill name
 edit "$skill" '/^description: /d';                 planted "a skill without a description"      1 "lighthouse-ci/SKILL.md: missing description"
 long=$(printf 'word %.0s' $(seq 260))
 edit "$skill" "s/^description: .*/description: $long/"; planted "a description over 1024 characters" 1 "description is [0-9]+ chars \(max 1024\)"
+# Description budgets: each plugin's descriptions (skills and agents) have a total they
+# may not pass without the number being raised in the same change.
+budgets=scripts/description-budgets.tsv
+t "the budgets as they are: every plugin at or under its own" 0 '✔ description budgets: kit-agents [0-9]+/[0-9]+, kit-browser ' check
+edit "$skill" 's/^description: \(.*\)$/description: \1 And one more sentence nobody budgeted for./'
+bump kit-ci 9.9.9;                                 planted "a longer skill description goes over its plugin's budget" 1 "kit-ci: its descriptions total [0-9]+ characters, over the budget of [0-9]+ in scripts/description-budgets\.tsv"
+edit "$agent" 's/^description: \(.*\)$/description: \1 And one more sentence nobody budgeted for./'
+bump kit-agents 9.9.9;                             planted "an agent's description counts toward its plugin's" 1 "kit-agents: its descriptions total [0-9]+ characters, over the budget"
+edit "$skill" 's/^description: \(.*\)$/description: \1 And one more sentence nobody budgeted for./'
+edit "$budgets" 's/^kit-ci	.*/kit-ci	99999/'
+bump kit-ci 9.9.9;                                 planted "raising the budget in the same change lets it through" 0 "kit-ci: its descriptions total [0-9]+, under the budget of 99999: lower the budget to [0-9]+"
+edit "$budgets" '/^kit-ci	/d';                        planted "a plugin with no budget line"       1 "kit-ci: no line in scripts/description-budgets\.tsv \(its descriptions total [0-9]+"
+edit "$budgets" 's/^kit-ci	.*/kit-ci	lots/';         planted "a budget that isn't a number"       1 "the budget for kit-ci must be a whole number, not 'lots'"
+printf 'kit-nope\t500\n' >>"$budgets";             planted "a budget for a plugin that doesn't exist" 1 "'kit-nope' isn't a plugin under plugins/"
+git rm -q "$budgets";                              planted "no budgets file"                    1 "no scripts/description-budgets\.tsv"
 for i in $(seq 260); do echo "filler line $i" >>"$skill"; done
 bump kit-ci 9.9.9;                                 planted "a skill over 250 lines only warns"  0 "lighthouse-ci/SKILL.md is [0-9]+ lines"
 edit "$agent" 's/^tools: .*/tools: Read, Bash/';   planted "an agent with a tool that can change things" 1 "tool 'Bash' isn't on the read-only allow-list"

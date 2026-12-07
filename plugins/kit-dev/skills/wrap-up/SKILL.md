@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: End a work session cleanly. Stop what you started, report the repo's state (uncommitted work, unpushed commits, open PRs, CI), record each lesson from the session in the one place it belongs (project profile, CLAUDE.md, a local skill, personal memory, or the repo's Kit candidates file for the shared kit), and write a short handoff for the next session. Use when the user says "wrap up", "let's stop here", "end of session", or "we're done for today", after a PR is opened or merged, and before ending any long session that started servers or learned something the hard way.
+description: End a work session cleanly: stop what you started, report the repo's state, record each lesson where it belongs (project profile, CLAUDE.md, a local skill, or the Kit candidates file for the shared kit), and write a short handoff. Use when the user says "wrap up", "let's stop here", "end of session", or "we're done for today", after a PR is opened or merged, and before ending any long session that started servers or learned something the hard way.
 ---
 
 A session isn't finished when the code is. It's finished when the machine is back the

@@ -75,6 +75,45 @@ for agent in plugins/*/agents/*.md .claude/agents/*.md; do
 	esac
 done
 
+# Description budgets. Every skill's and agent's description is in every session of
+# every repo that enables its plugin, and Claude Code cuts or drops descriptions once
+# the listing passes its budget. So each plugin's descriptions have a total they may
+# not pass, in scripts/description-budgets.tsv: growing one means raising the number in
+# the same PR, where a reviewer sees it. Counted in bytes (`wc -c`), which is the same
+# on macOS and Linux whatever the locale; for ASCII text that's characters.
+budgets=scripts/description-budgets.tsv
+if [ ! -f "$budgets" ]; then
+	err "no $budgets (one line per plugin: <plugin><TAB><its descriptions' total size>)"
+else
+	budget_line=""
+	for plugin_dir in plugins/*/; do
+		[ -d "$plugin_dir" ] || continue
+		p=$(basename "$plugin_dir")
+		total=0
+		for f in "$plugin_dir"skills/*/SKILL.md "$plugin_dir"agents/*.md; do
+			[ -f "$f" ] || continue
+			d=$(awk 'NR == 1 { next } /^---$/ { exit } /^description: / { sub(/^description: /, ""); print; exit }' "$f")
+			total=$((total + $(printf '%s' "$d" | wc -c)))
+		done
+		budget=$(awk -F '\t' -v p="$p" '$1 == p { print $2; exit }' "$budgets")
+		if [ -z "$budget" ]; then
+			err "$p: no line in $budgets (its descriptions total $total; add \"$p<TAB>$total\")"
+		elif ! [[ "$budget" =~ ^[0-9]+$ ]]; then
+			err "$budgets: the budget for $p must be a whole number, not '$budget'"
+		elif [ "$total" -gt "$budget" ]; then
+			err "$p: its descriptions total $total characters, over the budget of $budget in $budgets. Shorten one, or raise the budget in this PR and say why (the listing is shared by every enabled plugin)"
+		else
+			[ "$total" -eq "$budget" ] || echo "ℹ $p: its descriptions total $total, under the budget of $budget: lower the budget to $total to keep the gain"
+			budget_line="$budget_line $p $total/$budget,"
+		fi
+	done
+	while IFS=$'\t' read -r name _ || [ -n "$name" ]; do
+		case "$name" in '' | '#'*) continue ;; esac
+		[ -d "plugins/$name" ] || err "$budgets: '$name' isn't a plugin under plugins/"
+	done <"$budgets"
+	[ -z "$budget_line" ] || echo "✔ description budgets:${budget_line%,}"
+fi
+
 # The profile contract (see scripts/skill-contract.awk): profile references resolve to
 # template.md, every section a skill uses is named in its opening, and cross-plugin
 # skill references are namespaced and exist.

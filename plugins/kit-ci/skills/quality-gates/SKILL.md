@@ -1,6 +1,6 @@
 ---
 name: quality-gates
-description: Adopt or tighten a code checker (a linter's rule set, type-aware lint, a type checker's strict mode, PHPStan/Larastan or mypy levels, a formatter) without blocking the repo on old code or weakening the gate. Covers measuring first, proving a new rule bites with a scratch violation, baselines and bulk suppressions that may only shrink, auto-fixes that change behavior, inline suppressions with a reason, raising the level one step per PR, and getting the gate into CI. Use when asked to "add static analysis", "turn on strict mode", "enable type-aware lint", "add PHPStan" or "Larastan", "raise the level", "add a baseline", "suppress these errors", or when a checker's new version or a config change floods the repo with errors.
+description: Adopt or tighten a code checker (a linter's rules, type-aware lint, a type checker's strict mode, PHPStan/Larastan or mypy levels, a formatter) without blocking the repo on old code or weakening the gate. Use when asked to "add static analysis", "turn on strict mode", "enable type-aware lint", "add PHPStan" or "Larastan", "raise the level", "add a baseline", or "suppress these errors", and when a checker's new version or a config change floods the repo with errors.
 ---
 
 Read **Test** (the **Types / lint / format** line and **Baseline (all gates)**),

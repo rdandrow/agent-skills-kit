@@ -40,9 +40,10 @@ validation.
 - **E2E:** n/a
 - **Types / lint / format:** ShellCheck, and `actionlint` on the workflow, through `scripts/check.sh`
 - **Generated code:** n/a
-- **Evals:** `scripts/run-evals.sh cross-plugin` before releasing a change to any
-  skill's description (about fifty cents), and `scripts/run-evals.sh kit-dev` before a kit-dev release (real model
-  runs, about a dollar; not part of the baseline or CI).
+- **Evals:** `scripts/run-evals.sh <plugin>` before releasing that plugin, and
+  `scripts/run-evals.sh cross-plugin` before releasing a change to any skill's
+  description (real model runs, about twenty cents a case, about four dollars for
+  every suite; not part of the baseline or CI).
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,
   and confirm `scripts/check.sh` fails with the right message.

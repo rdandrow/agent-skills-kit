@@ -51,9 +51,10 @@ are evidence you gather and put to the user as a proposal (section
     nothing to the skill listing, which is already at its budget where it was measured.
   - List each source repo's local skill with the same name or purpose. The origin's
     own is the one G7 replaces. One in another repo is more evidence to merge in.
-  - Record the draft description's length in characters. The listing size is
-    measured later, when the build starts (G7), so the before and after bracket
-    this skill and nothing else.
+  - Record the draft description's length in characters, and what its plugin's
+    line in `scripts/description-budgets.tsv` would rise to: the PR that adds the
+    skill raises that number. The listing size is measured later, when the build
+    starts (G7), so the before and after bracket this skill and nothing else.
 - **G5 Second-stack trial.** A headless trial run (CLAUDE.md, **Before opening a
   PR**, step 3) on a stack that differs from the origin's, with the profile lines
   from G3 already in the trial's profile (a headless run can't edit files under
@@ -66,11 +67,14 @@ are evidence you gather and put to the user as a proposal (section
   root; `scripts/run-evals.sh cross-plugin`).
 - **G7 Replace the original, and measure.** The harvest's report names the local
   skill the kit version replaces, for the repo to delete once it has the release.
-  The PR records the listing size **before** and **after**: the user runs `/context`
-  in the reference repo (the one from step 0.2 of `docs/plans/skill-promotion.md`;
-  ask them which, its name isn't in this repo) when the build starts and again with
-  the new skill loaded, and passes on the Skills row each time. It's an interactive
-  command, so only they can; same repo, same model, both times.
+  The PR records the plugin's listing cost **before** and **after**:
+  `claude --plugin-dir plugins/<plugin> plugin details <plugin>`, run from this
+  repo when the build starts and again with the new skill written, prints its
+  "Always-on" tokens (the names and descriptions it adds to every session) and each
+  skill's share. It reads the working tree and needs no session. The whole
+  listing's size in a real repo is the user's `/context` there (interactive, so
+  only they can run it): ask for it when the question is whether descriptions are
+  being dropped, not for every skill.
 
 **Not built yet** (`docs/plans/skill-promotion.md`): the scan that flags a replaced
 local skill until it's gone (step 2.2).

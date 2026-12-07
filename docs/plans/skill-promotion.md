@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 1.6.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 2.2.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -265,7 +265,7 @@ the next step. Section 7 is.
   apart, and 1.3 changes the comment again). The eval fixtures had no candidates
   section, so they didn't change. **Left for 1.4:** `work-step` has no capture step
   yet; when it gets one, it needs the same pointer `wrap-up` has.
-- [ ] **1.6 Trim the kit's descriptions**, after 2.3. Key use first, trigger phrases
+- [x] **1.6 Trim the kit's descriptions**, after 2.3. Key use first, trigger phrases
   kept, the longest ones shortened. Descriptions decide triggering and only
   `kit-dev` has a suite, so each skill whose description changes first gets a
   trigger case (in its plugin's suite, or the cross-plugin one from 2.3), run before
@@ -287,6 +287,22 @@ the next step. Section 7 is.
   listing's token size still comes from the user's `/context`. Cases and
   `prove.sh`, as for any script change; say in CLAUDE.md's **CI** list and rule 5
   (descriptions) that the budget exists.
+  **Result:** twelve of the sixteen skill descriptions shortened (the four already
+  under 400 characters and the three agents' are unchanged): 9,569 characters to
+  7,776 across the kit, with every quoted trigger phrase kept and the "Covers …"
+  inventories cut. Thirteen new trigger cases, so every skill has one and every
+  plugin has a suite; all 21 cases (the kit's and the cross-plugin pair) passed
+  before the trim and after it. The budgets are `scripts/description-budgets.tsv`,
+  set to the trimmed totals. A patch bump for all five plugins.
+  **The listing was measured with the CLI, not in the reference repo:**
+  `claude --plugin-dir plugins/<p> plugin details <p>` prints each plugin's
+  "always-on" tokens (its names and descriptions, by the docs), from the working
+  tree, with no session and no install: about 3,320 tokens before and 2,750 after
+  for the five plugins. The reference repo's installs are behind until the plan is
+  done, so `/context` there would have measured an old release. The docs also
+  settled what the trim is for: past the budget Claude Code drops whole
+  descriptions, least-used first, and never cuts one short below 1,536 characters,
+  so what matters is the total, not any one description's length.
 
 ### Phase 2: The scripts
 
@@ -425,8 +441,8 @@ it does because a later one needs it.
 | 6 | 1.3 The candidate format and what repeats it | done | With row 5, in one PR: the gate decides what `deferred` and a `new:` target mean, and the format states it |
 | 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | done | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
 | 8 | 2.3 A cross-plugin eval suite | done | 1.6 and the gate's trigger check (G6) need it. Its PR also took `actionlint` from the waiting list (both are script changes) and added the `kit-skill-review` checklist |
-| 9 | **1.6 Trim the kit's descriptions, and the description budget check** | **next** | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
-| 10 | 2.2 Duplicate scan | | Reads the candidates where 1.5 put them; the gate's G7 needs it |
+| 9 | 1.6 Trim the kit's descriptions, and the description budget check | done | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
+| 10 | **2.2 Duplicate scan** | **next** | Reads the candidates where 1.5 put them; the gate's G7 needs it |
 | 10a | 2.4 Coverage gaps: a guardrail case per plugin, step references, `publish-shots.sh` | | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
 | 12 | 4.3 README | | Last, so it describes what was built |
@@ -466,3 +482,4 @@ between rows, it doesn't block them):
 | 2026-12-06 | 1.2 Gate, 1.3 Format | kit#48 | `promotion-gate.md` in the harvest skill: the sort, G1 to G7, four decisions, the proposal. `deferred` means "waiting on a condition the harvest named"; a new-skill line's target is `new: <plugin>:<name>` (`kit-dev` 1.1.0). The `kit-plan-review` checklist |
 | 2026-12-06 | 1.4 Capture, the review range | kit#49 | `work-step` records what an item taught before the PR, a Kit candidate included; `wrap-up` names the one two-place case; reviews use the base's remote-tracking ref (`kit-dev` 1.2.0, `kit-testing` 0.4.1) |
 | 2026-12-06 | 2.3 Cross-plugin evals, `actionlint` | kit#50 | `evals/` at the repo root, run by `scripts/run-evals.sh cross-plugin` (tagged cases only); tests for `run-evals.sh` against a stub CLI; `check.sh` runs `actionlint` on the workflow |
+| 2026-12-07 | 1.6 Description trim | kit#? | Twelve descriptions shortened (about 19% fewer characters, about 570 fewer always-on tokens); a trigger case for every skill and a suite in every plugin; `check.sh` holds each plugin's descriptions to a budget in `scripts/description-budgets.tsv` |
