@@ -1,6 +1,6 @@
 ---
 name: kit-script-review
-description: Checklist for writing or changing a shell or awk script in this repo (scripts/, scripts/hooks/, .claude/hooks/, .claude/skills/*/, and the scripts shipped inside plugin skills), built from what /code-review kept finding after the fact. Covers portability between macOS and Linux tools, failing closed, state leaking in from the environment, test fixtures that trip the checks they sit beside, and proving each test case can fail with scripts/tests/prove.sh. Use before writing a script, before /code-review on a branch that changes one, and when a review finds a shell bug, to add the trap here.
+description: Checklist for writing or changing a shell or awk script in this repo (scripts/, scripts/hooks/, .claude/hooks/, .claude/skills/*/, the scripts shipped inside plugin skills, and eval fixtures), built from what /code-review kept finding after the fact. Covers portability between macOS and Linux tools, failing closed, state leaking in from the environment, test fixtures that trip the checks they sit beside, and proving each test case can fail with scripts/tests/prove.sh. Use before writing a script, before /code-review on a branch that changes one, and when a review finds a shell bug, to add the trap here.
 ---
 
 Every `/code-review` of a script branch in this repo found real bugs, and most fell
@@ -70,6 +70,16 @@ CI runs on Linux with GNU tools; most local runs are macOS with BSD tools and ba
   `~/.claude`): give tests a variable to move them (`FORBIDDEN_TERMS_FILE`,
   `HARVEST_SOURCES`, `CLAUDE_CONFIG_DIR`), and add a case that the real one isn't
   touched.
+- **A script that runs something billed or outward-facing gets an override for the
+  command itself** (`KIT_EVAL_CLAUDE`), and its tests set it to a stub that records
+  its arguments. Then make the tests fail closed without it: run a scratch copy of
+  the script (no `node_modules` beside it) on a `PATH` whose first `claude` is the
+  stub, so a broken override, or a `prove.sh` break that skips it, still can't reach
+  the real one. (`run-evals.test.sh` at first relied on the export alone.)
+- **A filter flag you add may combine with the caller's in the tool's own way.**
+  `--tag` is repeatable and matches any of the tags, so `-- --tag x` beside the
+  script's own tag widened a run it was meant to narrow. Read how the tool combines
+  repeats before passing extra flags through, and refuse the ones that undo yours.
 - **The date is an input too.** A script that compares dates gets a test override
   (`HARVEST_TODAY`), checks its format, and says when it's in use. A case that relies
   on the real date passes today and fails later (one expected "due" for a date that

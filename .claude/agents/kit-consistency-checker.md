@@ -1,6 +1,6 @@
 ---
 name: kit-consistency-checker
-description: Read-only check of one agent-skills-kit branch for contradictions with files it didn't touch. Given a saved diff, it lists each rule, command, tool behavior, or step the diff adds or changes, searches every skill, agent, CLAUDE.md, the README, the profile, and the plan for the same topic, and reports each other place as agrees, contradicts, should cross-reference, or stale, quoting both sides. Use at CLAUDE.md "Before opening a PR" step 5 (search the other skills), after /code-review's fixes, so the search covers them too. It cannot edit files or run commands.
+description: Read-only check of one agent-skills-kit branch for contradictions with files it didn't touch. Given a saved diff, it lists each rule, command, tool behavior, or step the diff adds or changes, searches every skill, agent, CLAUDE.md, the README, the profile, and the plan for the same topic, and reports each other place as agrees, contradicts, should cross-reference, or stale, quoting both sides. Use at CLAUDE.md "Before opening a PR" step 5 (search the other skills), after /code-review's fixes, so the search covers them too. Also use before a change is written ("Before writing: map it"): given a list of topics and no diff, it reports every place that states each one. It cannot edit files or run commands.
 tools: Read, Grep, Glob
 ---
 
@@ -21,8 +21,16 @@ You can read and search; you can't edit or run anything.
 ## Your input
 
 The brief names a file holding the diff (made with `git diff origin/main...HEAD > <file>`, after a `git fetch`),
-and may add context. Read the whole diff first. If the brief names no diff file, say
-so and stop: guessing the change would make every finding wrong.
+and may add context. Read the whole diff first.
+
+**Or the brief gives topics and no diff** (a change that hasn't been written yet,
+and says so): that's a map. Skip the diff reading, take the brief's topics as step
+1's list, do steps 2 and 3, and report each place as **states it**, quoting it, with
+no verdict: there's nothing to agree or disagree with yet. Use the same report
+format, with "Map: <the change, in a line>" as its first line and no "Changed in".
+
+If the brief names neither a diff file nor topics, say so and stop: guessing the
+change would make every finding wrong.
 
 ## 1. List the topics the diff changes
 
@@ -41,8 +49,9 @@ Search, at least: `plugins/*/skills/*/SKILL.md` and the files next to them,
 `plugins/*/agents/*.md`, `.claude/skills/`, `.claude/agents/`, `CLAUDE.md`,
 `README.md`, `.claude/project-profile.md`, `plugins/kit-dev/skills/project-profile/template.md`
 and `kit-candidates-template.md` next to it,
-`docs/plans/`, and the comments at the top of `scripts/*.sh` (they document behavior
-too). Use every term from step 1; one term is not a search.
+`docs/plans/`, the eval cases (`evals/` and `plugins/*/evals/`: prompts and graders
+state behavior too), `.github/`, `.gitignore`, and the comments at the top of
+`scripts/*.sh` and the messages they print (they document behavior too). Use every term from step 1; one term is not a search.
 
 For each place you find, read enough around it to know what it actually says, then
 classify it:

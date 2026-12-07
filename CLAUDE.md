@@ -27,12 +27,18 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `plugins/<plugin>/evals/<case>/`: regression evals for that plugin's skills
   (`prompt.md`, `graders/*.md`, and a `fixture.sh` named by `case.yaml`). Only
   `kit-dev` has a suite so far. `scripts/run-evals.sh` runs it (see **Releasing**).
+- `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
+  which of two neighbouring skills a request loads. A case names its plugins in
+  `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the
+  tag `cross-plugin` there, on one line (`tags: [cross-plugin, …]`). It lives at the repo root because a case can load only plugins
+  under the directory the run is given. `scripts/run-evals.sh cross-plugin` runs it.
+  It ships to no one, so changing it needs no version bump.
 - `scripts/check.sh`: run it before every commit.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
-- `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-script-review`,
-  `kit-plan-review`, the consistency checker) and the `harvest` skill with its
+- `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-skill-review`,
+  `kit-script-review`, `kit-plan-review`, the consistency checker) and the `harvest` skill with its
   `promotion-gate.md`, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
   work** says which one is active, if any. Load the repo's `kit-plan-review` skill before
@@ -77,8 +83,8 @@ the context window). A new section costs nothing there.
 
 **One repo's evidence is enough for a new skill**, if it passes the promotion gate
 (`.claude/skills/harvest/promotion-gate.md`; the plan behind it is
-`docs/plans/skill-promotion.md`). Until that plan's steps 2.2 and 2.3 land (the
-duplicate scan and the cross-plugin eval suite), no skill is promoted through the
+`docs/plans/skill-promotion.md`). Until that plan's step 2.2 lands (the
+duplicate scan), no skill is promoted through the
 gate: a harvest takes a skill-shaped candidate as far as a proposal to the user,
 records it in `.harvest-ideas` with what it waits on and a review date, and doesn't
 hold it back only because a second repo hasn't asked. A candidate line's `deferred`
@@ -115,6 +121,20 @@ named.
 
 Every skill here becomes instructions for every repo that enables the kit, so a bug
 here spreads. Each PR needs the following, in this order.
+
+**Before writing: map it.** The steps below find faults after the fact, and for
+three PRs running most of what they found was predictable: a rule changed in one
+file while five others stated it. So, before the first edit:
+
+- Load the checklist for what you're changing: the repo's `kit-skill-review` skill
+  for skill or agent text, `kit-script-review` for a script, `kit-plan-review` for a
+  plan.
+- For each rule, command, file name, or status the change touches, `git grep -n` it
+  across the whole repo and list every place that states it. The first commit
+  changes all of them.
+- For a change that crosses plugins, give those topics to the
+  `kit-consistency-checker` agent *now*, with no diff: it returns the map. Step 5
+  still runs it on the diff afterwards, where it should find little.
 
 **Once per clone:** run `scripts/install-hooks.sh`. Its pre-push hook scans every
 commit not on that remote's tracking refs (messages, authors and committers, file
@@ -243,7 +263,9 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
   project-name check, which needs the local `.forbidden-terms`)
 - the profile contract (`scripts/skill-contract.awk`): profile references, openings,
   and cross-plugin skill names
-- ShellCheck on every `*.sh` under `scripts/`, `plugins/`, and `.claude/`, and every
+- `actionlint` on this repo's own workflows (CI installs it pinned by version and
+  checksum; locally, `brew install actionlint` or its releases page)
+- ShellCheck on every `*.sh` under `scripts/`, `plugins/`, `evals/`, and `.claude/`, and every
   file in `scripts/hooks/` (git hooks have no extension, so keep only hooks there)
 - `claude plugin validate` using the CLI pinned in `package.json`
 - the script tests (`scripts/tests/run.sh`): several hundred cases, most of the time
@@ -257,7 +279,8 @@ CLI locally instead of your global one, run `npm ci`.
 
 The workflow follows `kit-ci:ci-github-actions`: SHA-pinned actions with version
 comments, a read-only token, a timeout, Node from `.nvmrc`, and npm caching.
-Dependabot bumps the action pins and the CLI pin monthly. `Kit checks` is the
+Dependabot bumps the action pins and the CLI pin monthly. It doesn't bump the
+`actionlint` pin in the workflow: change its version and checksum together, by hand. `Kit checks` is the
 required-check name, so rename it only together with the `main` ruleset.
 
 `Release tags` is the only job with write access (`contents: write`), in three steps:
@@ -322,12 +345,22 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     (**Before opening a PR**) covers real execution.
   - When a skill gains a rule that came from an incident, add a case for it, and
     prove the case can fail: copy the plugin to the scratchpad, break the rule there,
-    and run `scripts/run-evals.sh <that copy>`.
+    and run `scripts/run-evals.sh <that copy>`. For a cross-plugin case, the copy is
+    of the whole repo (the files git would publish), since the case loads its plugins
+    from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in
     the prompt only in cases that grade its commands. A prompt that says "show me
     the commands first" without naming the skill gets an answer from memory, with
     no skill loaded.
-  - The suite sits inside the plugin, so changing a case needs a version bump like
+  - **Before releasing a change to any skill's `description`,** in any plugin, also
+    run `scripts/run-evals.sh cross-plugin` and put its output in the test plan: the
+    description decides which skill loads, and that suite is where a neighbour in
+    another plugin is checked. A new skill gets a case there when its nearest
+    neighbour is in another plugin (the promotion gate's G6). Phrase the request as
+    a request: both of the first two cases failed when written as a question ("what's
+    the next item, and how will you approach it?"), because the model answered
+    without loading a skill.
+  - A plugin's suite sits inside the plugin, so changing a case needs a version bump like
     any other plugin file.
 - Tagging is automatic: after the PR merges and `Kit checks` passes on `main`, CI's
   `Release tags` job creates and pushes `<plugin>--v<version>` for each new version.

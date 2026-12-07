@@ -168,6 +168,39 @@ echo '{' >"$market";                               planted "a marketplace that i
 t "no shellcheck or claude, locally: warnings"          0 "shellcheck not found: skipping"        check
 t "…and the claude one"                                 0 "claude not found: skipping"            check
 t "with CI set, a missing tool is an error"             1 "shellcheck not found; CI must run this check" check CI=true
+t "no actionlint, locally: a warning"                   0 "actionlint not found: skipping actionlint on 1 workflow" check
+t "…with CI set: an error"                              1 "actionlint not found; CI must run this check" check CI=true
+# With actionlint on the PATH (CI installs it; locally these cases are skipped without it).
+al=$(type -P actionlint || true)
+if [ -n "$al" ]; then
+	mkdir -p "$T/bin-al"
+	for tool in "$T"/bin/*; do ln -s "$(readlink "$tool")" "$T/bin-al/$(basename "$tool")"; done
+	ln -s "$al" "$T/bin-al/actionlint"
+	t "the workflow as it is passes actionlint"         0 "✔ actionlint: 1 workflow" check PATH="$T/bin-al"
+	edit .github/workflows/ci.yml 's/^    runs-on: ubuntu-latest$/    runs_on: ubuntu-latest/'
+	planted "a workflow GitHub couldn't parse fails"    1 "actionlint found problems" PATH="$T/bin-al"
+	printf 'name: New\non: push\njobs:\n  a:\n    steps:\n      - run: echo hi\n' >.github/workflows/new.yaml
+	planted "…and so does a new workflow file, not yet committed" 1 'new\.yaml:.*runs-on' PATH="$T/bin-al"
+elif [ -n "${CI:-}" ]; then
+	echo "  ✘ these cases need actionlint"; exit 2
+else
+	echo "  ⚠ the actionlint cases are skipped: actionlint isn't installed"
+fi
+# ShellCheck covers the eval fixtures (the CLI runs them with bash, as the user).
+sc=$(type -P shellcheck || true)
+if [ -n "$sc" ]; then
+	mkdir -p "$T/bin-sc"
+	for tool in "$T"/bin/*; do ln -s "$(readlink "$tool")" "$T/bin-sc/$(basename "$tool")"; done
+	ln -s "$sc" "$T/bin-sc/shellcheck"
+	fixture=$(find evals -name fixture.sh | head -1)
+	[ -n "$fixture" ] || _report FAIL "fixture: no evals/*/fixture.sh in the copy" "the cross-plugin suite has moved; update the case"
+	printf 'echo $unquoted\n' >>"$fixture"
+	planted "a ShellCheck problem in a cross-plugin eval fixture fails" 1 "evals/.*fixture\.sh" PATH="$T/bin-sc"
+elif [ -n "${CI:-}" ]; then
+	echo "  ✘ these cases need shellcheck"; exit 2
+else
+	echo "  ⚠ the ShellCheck case is skipped: shellcheck isn't installed"
+fi
 t "no jq, locally: the checks that need it are skipped" 0 "jq not found: skipping the version-bump check" check PATH="$T/bin-nojq"
 t "no jq, with CI set: an error"             1 "jq not found; CI must run this check" check CI=true PATH="$T/bin-nojq"
 

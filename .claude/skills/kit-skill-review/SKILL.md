@@ -1,0 +1,110 @@
+---
+name: kit-skill-review
+description: Checklist for writing or changing a kit skill's text in this repo (plugins/*/skills/, plugins/*/agents/, the files next to them, and the repo-local skills in .claude/skills/), built from what /code-review and the consistency check kept finding after the fact. Covers mapping every place a rule is stated before editing, sentences in one file that contradict each other, steps other plugins cite by number, commands checked on their failure cases and not only the happy path, promises the scripts don't keep, and the length limit. Use before editing a skill, before /code-review on a branch that changes one, and when a review finds a wording fault, to add it here.
+---
+
+A kit skill is instructions every consuming repo's agent will follow, so a fault here
+spreads. Reviews of skill changes kept finding the same faults, most of them
+predictable from the change itself. Go through this list **before and while
+writing**, not after review. CLAUDE.md's **Before opening a PR** still applies in
+full; this is what makes its review step find less.
+
+## 1. Map first, then edit
+
+- **List every place the rule is stated before changing any of them.** For each
+  term the change touches (a command, a file name, a status, a step, a number), run
+  `git grep -n '<term>'` over the whole repo and read the hits: other skills, the
+  files next to them, agents, script headers and messages, tests, CLAUDE.md, the
+  README, the kit's own profile, the plan, the eval prompts. The first commit
+  changes all of them. (Moving the Kit candidates out of the profile left eight
+  stale places for the consistency check to find; each was a grep hit.)
+- **For a change that crosses plugins, hand the topics to the
+  `kit-consistency-checker` agent before writing** (CLAUDE.md, **Before opening a
+  PR**, "Before writing: map it"). It's a read-only search: asked up front, it returns the map; asked
+  afterwards, it returns what you missed. Still run it on the diff at step 5.
+- **Name the one owner.** When several files need the rule, one states it and the
+  rest point there: "as `kit-dev:work-step` step 6 says (if it's enabled)". Two
+  full copies drift: the base-ref rule's second copy lost "if it's been pushed"
+  within one PR.
+- **The lists that repeat:** the tools `check.sh` needs (README, the profile's
+  **Test** and **CI** lines, CLAUDE.md's **CI**), which plugins have eval suites and
+  what a run costs, who writes the candidates file, what the session-start status
+  reports. A change to any of these has at least three places.
+
+## 2. Read the whole file you changed
+
+- **Look for a sentence that says the opposite.** A new rule lands in one section
+  while another section of the same file still tells the reader to go ahead: the
+  gate said "stop at the proposal" and, a page later, "yes: build it". Search the
+  file for the verbs your rule restricts (commit, push, build, take, skip, delete).
+- **When a skill sends the reader to another skill's step, read that step to its
+  last line.** `work-step` said "commit these" and pointed to a `wrap-up` step
+  that ends "commit only with the user's go-ahead". Say which rule wins.
+- **Tables and their rows.** A rule added in prose needs its row in the table the
+  reader actually follows (`wrap-up`'s where-lessons-go table had no row for the
+  case the prose described), and a table in another skill is a copy: point to it.
+- **Don't renumber steps.** Other plugins cite "`kit-dev:work-step` step 7" by
+  number. Add to an existing step, or add a sub-section; if a number must change,
+  `git grep -n '<skill>.\{0,12\} step [0-9]'` and fix every citation.
+
+## 3. Check each command where it fails, not only where it works
+
+CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
+
+- **Run it in the setups the skill will meet**, in a throwaway repo: no local copy
+  of the base branch, no upstream set, a remote not called `origin`, a fork, a
+  stacked branch whose parent has unpushed commits, a detached HEAD, a first commit.
+  (`git rev-parse --abbrev-ref <base>@{upstream}` was right in this repo and exits
+  128 in three of those.)
+- **Say what to do when it fails.** A lookup with one written fallback ("with no
+  remote, use the local name") leaves every other failure to a guess.
+- **Prefer a rule the agent can compute to a ref it has to choose.** "Whichever
+  candidate leaves the fewest commits in `git rev-list --count <ref>..HEAD`" replaced
+  "use the remote-tracking ref", which was wrong for one real case.
+- **A "before" built for comparison is built where the branch forked**
+  (`git merge-base`), not at the base's tip, or everything merged since looks like
+  this branch's change.
+- **A pattern in a command is run once to see what else it matches.**
+  `git grep '^description:' plugins/` also matched agents and eval prompts.
+
+## 4. Don't promise what nothing does
+
+- **If the text says a file, a line, or a message carries something, find the code
+  that writes it.** The candidates template said a deferred line comes with its
+  condition and date; no script and no skill step writes either.
+- **If the text says a script will do something, check that script's gate for the
+  exact state described.** One message said "harvest-cleanup.sh writes the patch"
+  for a repo the cleanup skipped.
+- **A format the text introduces is checked against what reads it.** A note after
+  `#` on a line of an idea's block, as the gate's own example showed, was counted
+  as repo names by the scan. Write the example, then feed it to the parser.
+- **A rule that depends on tooling not built yet says so where the rule is**, and
+  the sentences around it don't assume the tooling.
+- **Something measured (a size, a count, a cost) is measured at the point the text
+  names**, with nothing unrelated between before and after.
+
+## 5. Mechanics
+
+- **Length:** `wc -l` before and after. Past ~250 lines `check.sh` warns. Three
+  skills sit at the limit (`work-step`, `review-tests`, the harvest skill): an
+  addition to one of them goes in a supporting file next to it, not in a paragraph
+  squeezed onto one long line.
+- **Profile references:** a `profile's **X**` or `**Heading → Line**` must exist in
+  the template and be named in the skill's opening (`check.sh` enforces it). A
+  heading the template no longer has is written in backticks (`## Kit candidates`),
+  not as a profile reference.
+- **Another plugin's skill** is named with its plugin and "if it's enabled".
+- **Version level:** decide it against CLAUDE.md's **Releasing** list, and bump every
+  plugin whose files changed, including the one you touched only to keep it in
+  agreement.
+- **Evals:** a change to what a skill makes an agent do needs its plugin's suite
+  run; a change to any `description` needs the cross-plugin suite too. Write an
+  eval prompt as a request ("do the next item"), not a question ("what's the next
+  item?"): the model answers a question without loading a skill.
+- **The trial run comes after the last change to behavior**, or the PR says which
+  sentences came later.
+
+## When review finds a new fault
+
+Add it to the matching section above, in one line with the change that showed it, in
+the same branch as the fix.

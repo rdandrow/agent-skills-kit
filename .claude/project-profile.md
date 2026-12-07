@@ -27,7 +27,7 @@ validation.
 ## Test
 
 - **Baseline (all gates):** `scripts/check.sh` (fetch `origin/main` first, for the
-  version-bump check). Locally it skips ShellCheck, `claude`, or `jq` with a warning if
+  version-bump check). Locally it skips ShellCheck, `actionlint`, `claude`, or `jq` with a warning if
   they're missing; with `CI=1` a missing tool is an error.
   Where ShellCheck is missing, a scratchpad venv works
   (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`, with its `bin` on
@@ -38,9 +38,10 @@ validation.
   `kit-script-review` skill).
 - **Scoped runs:** n/a (one package)
 - **E2E:** n/a
-- **Types / lint / format:** ShellCheck through `scripts/check.sh`
+- **Types / lint / format:** ShellCheck, and `actionlint` on the workflow, through `scripts/check.sh`
 - **Generated code:** n/a
-- **Evals:** `scripts/run-evals.sh kit-dev` before a kit-dev release (real model
+- **Evals:** `scripts/run-evals.sh cross-plugin` before releasing a change to any
+  skill's description (about fifty cents), and `scripts/run-evals.sh kit-dev` before a kit-dev release (real model
   runs, about a dollar; not part of the baseline or CI).
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
   a project name, a bad manifest, an unquoted variable) in a scratch copy of the repo,
@@ -92,7 +93,7 @@ validation.
 ## CI
 
 - **Workflows:** `.github/workflows/ci.yml` runs `Kit checks` on PRs, pushes to
-  `main`, and manual dispatch: `npm ci` (the pinned CLI), then `scripts/check.sh` with
+  `main`, and manual dispatch: `npm ci` (the pinned CLI), a pinned `actionlint`, then `scripts/check.sh` with
   `CI` set (most of its time is the script tests). On `main` it then runs `Release tags`, which tags each new
   plugin version (see `CLAUDE.md`).
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
@@ -112,6 +113,9 @@ validation.
   failure, so run the loop directly with each version's binary:
   `for t in . plugins/*/; do echo "== $t"; <claude> plugin validate "$t" 2>&1; done > $SCRATCH/<ver>.txt`,
   then `diff` the two files.
-- **Held packages:** none
+- **Held packages:** none. One pin nothing bumps: `actionlint` in `ci.yml`
+  (`ACTIONLINT_VERSION` and `ACTIONLINT_SHA256`, from the release's checksums file).
+  Re-check it when a GitHub Actions feature the workflow uses is newer than the pin,
+  and change both values together.
 - **Tooling traps:** the strict "up to date" rule makes Dependabot PRs go stale after
   any merge. Refresh them with `@dependabot rebase`, never "Update branch".

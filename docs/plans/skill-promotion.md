@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 2.3.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 1.6.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -269,7 +269,15 @@ the next step. Section 7 is.
   kept, the longest ones shortened. Descriptions decide triggering and only
   `kit-dev` has a suite, so each skill whose description changes first gets a
   trigger case (in its plugin's suite, or the cross-plugin one from 2.3), run before
-  and after. Record the listing size before and after in the reference repo. A
+  and after. **Every skill gets one, trimmed or not** (added 2026-12-06): 13 of the
+  16 skills have no eval case at all (`run-locally` and `work-step` have their
+  plugin's; `review-tests` has its cross-plugin case from 2.3, which counts as its
+  trigger case), and four of the five plugins have no suite, so nothing would
+  notice a skill that stopped loading. A plugin's first case
+  creates its suite (`plugins/<plugin>/evals/`); write each prompt as a request, not
+  a question (2.3's result). CLAUDE.md's **Releasing** now asks for
+  `scripts/run-evals.sh cross-plugin` before any description change ships, so this
+  step runs it for every plugin it touches. Record the listing size before and after in the reference repo. A
   patch bump per plugin touched.
   In the same PR, a check that holds the trim in place: `check.sh` prints each
   plugin's total description length in characters (skills and agents) and fails
@@ -304,11 +312,51 @@ the next step. Section 7 is.
   pointing to it that isn't on that source's list of project-only skills, which the
   harvest keeps in `.harvest-state/` (a repo-only deploy skill is listed once and
   never flagged again).
-- [ ] **2.3 A cross-plugin eval suite**, before 1.6 and Phase 3 (G6 needs it). Pick
+- [x] **2.3 A cross-plugin eval suite**, before 1.6 and Phase 3 (G6 needs it). Pick
   its home above `plugins/` (step 0.3), extend `run-evals.sh` to run it (today it
   refuses a target with no `plugin.json`; cases and `prove.sh`), say in CLAUDE.md's
   Layout and Releasing when it runs, and decide whether a change to it needs any
   plugin's version bump (it ships to no one).
+  **Result:** the suite is `evals/` at the repo root, run with
+  `scripts/run-evals.sh cross-plugin`; no version bump for a change to it. A run
+  against the repo root also finds the suites inside the plugins (it ran `kit-dev`'s
+  six cases the first time), so cross-plugin cases carry a tag, the script runs only
+  that tag, and it refuses to start when a root case lacks it. Two cases to begin
+  with, the `work-step` and `review-tests` pair, each loading both plugins. Both
+  failed when their prompts were questions: worth knowing for 1.6, which writes one
+  trigger case per trimmed description. `run-evals.sh` had no tests; it has them
+  now, against a stub CLI (`KIT_EVAL_CLAUDE`), so none starts a billed run.
+  In the same PR, from the list of work waiting outside the plan: `actionlint` on
+  this repo's workflow, in `check.sh`, with CI installing it pinned by version and
+  checksum.
+
+- [ ] **2.4 Coverage the plan's own changes showed was missing** (added 2026-12-06,
+  from a look at what is and isn't tested once 2.3 was built). After 1.6, which
+  gives every plugin a suite to add to. Three parts, one PR if it stays small:
+  - **A guardrail case in each plugin**, for the rule whose break costs most.
+    CLAUDE.md asks for a case whenever a skill gains a rule from an incident, and
+    only `kit-dev` has any. One each, graded on what the skill makes the agent
+    propose (the runs get no Bash, Write, or Edit), each proved able to fail on a
+    copy with the rule removed: `kit-testing:review-tests` (restore a mutated file
+    from the backup, never `git checkout -- <file>`), `kit-ci:watch-pr-ci` (never
+    make a check pass by weakening it), `kit-browser:browser-check` (never commit
+    screenshots), `kit-agents:delegate` (a sub-agent's report is checked before
+    anything is changed), and `kit-dev:wrap-up` (no commit or push unless the user
+    says to; this plan changed that skill three times with only trial runs behind
+    it). Read each rule's wording in the skill first. A patch bump per plugin.
+  - **A check that a step reference resolves.** Skills cite another skill's steps
+    by number ("`kit-dev:work-step` step 7's rules"), and step 1.4 nearly renumbered
+    them. `check.sh` fails when "`<plugin>:<skill>` step N" (or a bare skill name
+    in the same plugin) names a step that skill has no `## N.` heading for. Cases
+    and `prove.sh`.
+  - **Tests for `publish-shots.sh`**, the one script shipped to consuming repos
+    with none (`kit-browser`). It posts to GitHub, so its cases run against a stub
+    `gh`, as `run-evals.sh`'s run against a stub CLI.
+
+  Not planned, on purpose: evals for the three read-only agents (their reports are
+  checked by the skill that delegates), a case for every pair of plugins (the
+  cross-plugin suite grows one neighbour at a time, through the gate's G6), and
+  evals in CI (every run is billed).
 
 ### Phase 3: The backlog, through the gate
 
@@ -376,9 +424,10 @@ it does because a later one needs it.
 | 5 | 1.2 Harvest skill: the sort and the gate | done | After its review, write the plan-review checklist the step names |
 | 6 | 1.3 The candidate format and what repeats it | done | With row 5, in one PR: the gate decides what `deferred` and a `new:` target mean, and the format states it |
 | 7 | 1.4 Capture in `work-step` and `wrap-up`, and the review range | done | Rows 5 to 7 can share a PR if it stays small; otherwise one PR each, in this order. 1.3 and 1.4 change `kit-dev` (and 1.4 `kit-testing`): one version bump per PR |
-| 8 | **2.3 A cross-plugin eval suite** | **next** | 1.6 and the gate's trigger check (G6) need it |
-| 9 | 1.6 Trim the kit's descriptions, and the description budget check | | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
+| 8 | 2.3 A cross-plugin eval suite | done | 1.6 and the gate's trigger check (G6) need it. Its PR also took `actionlint` from the waiting list (both are script changes) and added the `kit-skill-review` checklist |
+| 9 | **1.6 Trim the kit's descriptions, and the description budget check** | **next** | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
 | 10 | 2.2 Duplicate scan | | Reads the candidates where 1.5 put them; the gate's G7 needs it |
+| 10a | 2.4 Coverage gaps: a guardrail case per plugin, step references, `publish-shots.sh` | | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
 | 12 | 4.3 README | | Last, so it describes what was built |
 
@@ -402,15 +451,6 @@ between rows, it doesn't block them):
     remote's tip there)
   - `kit-script-review`'s `GIT_DIR` lesson names one of the three variables the hook
     clears, and CLAUDE.md doesn't mention the URL fallback
-- **`actionlint` on this repo's workflow**, in `check.sh`, so it's part of `Kit
-  checks` and the pre-push hook. Nothing lints `.github/workflows/ci.yml` today,
-  though `kit-ci:ci-github-actions` tells consuming repos to run it; a broken
-  workflow fails as "invalid workflow" with no run to read, and the `Release tags`
-  job has write access. A pinned install in CI (check how against actionlint's own
-  docs when it's built: unverified here), a warning locally when the tool is
-  missing and an error with `CI` set, like the other tools, and a case in
-  `check.test.sh` with a broken workflow in a scratch copy. Its own small PR,
-  between rows: it's a script change, so not inside a wording step.
 - **Bringing a new source repo onto the kit** waits until row 10 at the earliest, so
   it starts on the final layout. Its own port of the hook waits for the follow-up
   above.
@@ -425,3 +465,4 @@ between rows, it doesn't block them):
 | 2026-12-05 | 1.5 Candidates file | kit#47 | Candidates live in `.claude/kit-candidates.md`; the profile template loses the heading (`kit-dev` 1.0.0). The scripts read both homes and flag a repo until its section is gone; the cleanup patch does the move |
 | 2026-12-06 | 1.2 Gate, 1.3 Format | kit#48 | `promotion-gate.md` in the harvest skill: the sort, G1 to G7, four decisions, the proposal. `deferred` means "waiting on a condition the harvest named"; a new-skill line's target is `new: <plugin>:<name>` (`kit-dev` 1.1.0). The `kit-plan-review` checklist |
 | 2026-12-06 | 1.4 Capture, the review range | kit#49 | `work-step` records what an item taught before the PR, a Kit candidate included; `wrap-up` names the one two-place case; reviews use the base's remote-tracking ref (`kit-dev` 1.2.0, `kit-testing` 0.4.1) |
+| 2026-12-06 | 2.3 Cross-plugin evals, `actionlint` | kit#50 | `evals/` at the repo root, run by `scripts/run-evals.sh cross-plugin` (tagged cases only); tests for `run-evals.sh` against a stub CLI; `check.sh` runs `actionlint` on the workflow |
