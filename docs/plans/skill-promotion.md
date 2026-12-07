@@ -391,8 +391,10 @@ One proposal at a time, each its own PR if approved. Suggested order:
 - [ ] **3.2** A debugging routine.
 - [ ] **3.3** An authorization test matrix (a local skill exists; the trial is on a
   different framework's policies).
-- [ ] **3.4** Tool-driven mutation testing: likely a section of `review-tests`.
-- [ ] **3.5** Test-only switches that fail closed: likely a section of `work-step`.
+- [ ] **3.4** Tool-driven mutation testing: likely part of `review-tests`, as a
+  supporting file next to it (that skill is at its 250-line limit).
+- [ ] **3.5** Test-only switches that fail closed: likely part of `work-step`, as a
+  supporting file next to it (at its limit too).
 - [ ] **3.6** Test-evidence reports (back in the ideas file since step 0.4).
 - [ ] **3.7** `mutate.sh`'s post-restore command: decide on merit, as a script option.
 - [ ] **3.8** Give the remaining deferred ideas their condition and review date:
@@ -410,7 +412,14 @@ One proposal at a time, each its own PR if approved. Suggested order:
   removing it. The user decides; nothing is removed automatically (D6).
 - **4.2** About 30 days after a promoted skill ships, report where it ran and
   whether its local original is gone.
-- [ ] **4.3 README, last.** Once Phases 1 to 3 are in, bring the README up to date
+- [ ] **4.3 README.** Also, from the Phase 5 audit: a **Requirements** section
+  (macOS or Linux, with Windows only through WSL; a GitHub repo and `gh`; bash,
+  `python3`, `jq`; and what each plugin needs beyond that, such as `lsof` and `curl`
+  for `run-locally`): today it states none. The settings example enables four
+  plugins while the table lists five. And "so they never clash with a repo's own"
+  is only true of names: a local skill and a kit skill with the same name both
+  load, which is what step 2.2's scan flags.
+  Once Phases 1 to 3 are in, bring the README up to date
   with what was actually built, not with this plan: **How the kit learns** (the sort,
   the gate, one repo's evidence being enough, capture in `work-step`), the
   **Plugins** table (each promoted skill should already be there from its own PR:
@@ -419,6 +428,98 @@ One proposal at a time, each its own PR if approved. Suggested order:
   widened: the tagline, the opening's "the workflow lives here", and the lines
   around the Plugins table. The marketplace description says the same: update it in
   the PR that ships the first guidance skill (3.1), not last.
+
+### Phase 5: A stable V1
+
+Added 2026-12-07 (D8). The plan began as a way to get new skills into the kit. Its
+end state is now a kit that can be used in consuming repos with confidence and
+without needing changes here straight away: a V1, not an MVP. An independent,
+read-only audit of the repo against that bar found the gaps below (each one checked
+against the repo before it was written here), and the standing instruction is to
+add a step whenever another turns up. Section 7 says where each sits in the order.
+
+- [ ] **5.1 A changelog a consumer can read.** Today a version is a tag whose
+  message is its own name; there's no changelog and there are no GitHub releases,
+  and the one consumer-facing note of `kit-dev` 1.0.0's breaking change is a
+  sentence in the README. Add `plugins/<plugin>/CHANGELOG.md`, newest first, one
+  entry per version: what changed for a repo that uses the plugin, and what it has
+  to do, if anything. `check.sh` fails a version bump with no entry headed by the
+  new version (beside the bump check; cases and `prove.sh`). Backfill from the
+  plan's Progress log and the merged PRs: every version of `kit-dev` since 1.0.0,
+  and the latest of each other plugin. CLAUDE.md's **Releasing** says to write the
+  entry; the README's **Updating** points to the files. A changelog inside the
+  plugin ships with it, so writing it is part of that version's change. Decide in
+  the step whether `scripts/release-tags.sh` should pass the entry to the tag's
+  message (`claude plugin tag --help` lists the flag: check it).
+- [ ] **5.2 Checks for what still depends on someone remembering.** Script work, in
+  one PR or two:
+  - **The PR body.** CLAUDE.md's step 6 lists what a test plan records; nothing
+    checks it. The `PreToolUse` hook that already reads a PR's `--body-file`
+    (`.claude/hooks/scan-pr-text.sh`) also refuses a `gh pr create` whose body lacks
+    the "Checked against the tool" list, the "Trial run" line, the review level,
+    and the other-skills search. Cases in `scan-pr-text.test.sh`.
+  - **Evals before a release.** A merge to `main` is the release, and whether the
+    suites ran depends on memory. `run-evals.sh` writes a stamp when a suite passes
+    (the plugin's tree hash, under the gitignored results directory); the pre-push
+    hook warns, and names the command, when a pushed commit changes a plugin whose
+    tree has no stamp. A warning, not a refusal: the runs are billed. The profile's
+    **CLI pin** line also says to run every suite when the pinned CLI is bumped,
+    since the CLI runs the evals and loads the skills.
+  - **A macOS leg in CI.** `Kit checks` runs on Linux only, while the shipped
+    scripts' first target is macOS (bash 3.2, BSD tools, `sips`), which is covered
+    only when the maintainer's own machine runs the tests: a Dependabot PR never
+    is. Add a `macos-latest` job that runs `scripts/tests/run.sh`; check its
+    runtime and what it costs before making it required (unverified here).
+  - **The pre-push hook follow-up** from the list under section 7: it moves here,
+    all six items.
+  - **Eval fixtures against the template.** The fixture profiles are hand-written
+    copies; a check that every heading and label one uses exists in `template.md`
+    stops them drifting from the contract the skills read.
+- [ ] **5.3 What a consuming repo would hit.** Plugin changes, each with its bump:
+  - **A profile check that ships.** `project-profile` tells a repo to compare its
+    profile with the template by hand, and the mechanical comparison lives only in
+    the maintainer's `sync-installs.sh`. Phase 3 adds a profile line with every
+    promoted skill, so every existing profile falls behind and finds out when a
+    skill stops to ask. Add `check-profile.sh` next to `check-installs.sh` (the
+    same heading-and-label rules, moved to one place both scripts use), called
+    from **Check installs**, with tests. A `kit-dev` minor bump. Build it before
+    Phase 3 ships its first new profile line.
+  - **Agent names resolve to the read-only agents.** `delegate` itself says an
+    unmatched name "can fall back to a general agent that can write". One eval
+    case that grants the agent tool and requires the call to name
+    `kit-agents:codebase-auditor`. Unverified: whether an eval run can grant that
+    tool; if it can't, a headless trial, recorded, stands in.
+  - **Small faults the audit found in skills the plan hadn't touched:** three
+    `kit-ci` skills use `$SCRATCH` without saying what it is (only
+    `dependency-upgrades` defines it); `browser-check` says to note a stale-build
+    guard under **Browser → Tool quirks** while the template has a **Stale-build
+    guard** line for it.
+- [ ] **5.4 Use it before calling it done.** Two runs, and a fix for whatever each
+  shows:
+  - **A real harvest through the finished gate**, with the user: the scan with its
+    new flags (2.2), every open candidate decided, at least one proposal written
+    out. Every piece of the loop has been trialled on throwaway repos; none has
+    been run for real since the plan began.
+  - **The README from nothing.** Follow "Use it in a repo" in a new throwaway repo,
+    as a stranger would: declare the marketplace, install, create the profile,
+    run one skill. `project-profile` gives this advice to consuming repos
+    ("follow the README's quick start once from a fresh worktree"); the kit hasn't
+    taken it. Where a step needs the user's interactive session, they run it.
+- [ ] **5.5 Declare V1, then roll it out.** Last, after 4.3:
+  - `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` go to 1.0.0 (a
+    changelog entry each, saying nothing breaks: the number now promises
+    stability), and the README gets a short **Compatibility** section: what a
+    consumer may rely on within a major version (skill and agent names, profile
+    headings and lines, shipped scripts' flags, exit codes, and output), which is
+    what CLAUDE.md's **Releasing** already promises the maintainer.
+  - Repo settings, the user's to change: turn on private vulnerability reporting
+    and add a short `SECURITY.md` (the kit ships scripts that run with a
+    consumer's `gh` login), and consider a tag ruleset so a release tag can't be
+    pushed by hand (CLAUDE.md says nothing stops one today; check that it can
+    still let the `Release tags` job through).
+  - The rollout, with the user's go-ahead for each repo: `scripts/sync-installs.sh`,
+    then `scripts/harvest-cleanup.sh` and each repo's patch, then the new source
+    repo. This is the "waiting outside this plan" item, made the plan's last act.
 
 ## 6. Decisions
 
@@ -433,6 +534,10 @@ One proposal at a time, each its own PR if approved. Suggested order:
 - **D5:** usage comes from `/skill-doctor`, not a new script.
 - **D6:** no skill is removed on usage numbers alone.
 - **D7 (2026-12-05, user):** Kit candidates move out of the profile (step 1.5).
+- **D8 (2026-12-07, user):** the plan's end state is a stable V1 of the kit, not an
+  MVP. A gap found along the way (test coverage, CI, handoffs to sub-agents, version
+  rules, or a skill, rule, or hook that would help work in this repo) becomes a step
+  here, not a remark in a PR. Phase 5 is the first batch.
 
 ## 7. Order
 
@@ -452,32 +557,34 @@ it does because a later one needs it.
 | 9 | 1.6 Trim the kit's descriptions, and the description budget check | done | Each trim is checked by a trigger case from row 8; the budget check keeps the trim |
 | 10 | **2.2 Duplicate scan** | **next** | Reads the candidates where 1.5 put them; the gate's G7 needs it |
 | 10a | 2.4 Coverage gaps: a guardrail case per plugin, step references, `publish-shots.sh` | | After row 9, which gives every plugin a suite. Before Phase 3, so new skills arrive into plugins that already have cases |
+| 10b | 5.1 Changelogs, and the check that a bump has an entry | | Before Phase 3, so every promoted skill ships with its entry |
+| 10c | 5.2 Checks for what depends on memory: the PR body, evals before a release, a macOS CI leg, the pre-push follow-up, fixtures against the template | | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
+| 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, two small skill faults | | The profile check has to exist before Phase 3 adds its first profile line |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
-| 12 | 4.3 README | | Last, so it describes what was built |
+| 12 | 4.3 README | | After the building, so it describes what was built |
+| 13 | 5.4 Use it before calling it done: a real harvest through the gate, and the README from nothing | | Needs everything above; what it shows gets fixed before the next row |
+| 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
 
 Every row: its own branch and PR, CLAUDE.md's **Before opening a PR** in full, push
 and open the PR only with the user's go-ahead, and never merge.
 
-**Waiting outside this plan** (kit work with no plan step; raise it with the user
-between rows, it doesn't block them):
+**Waiting outside this plan:** nothing now. The pre-push hook follow-up is part of
+step 5.2, and bringing the consuming repos (and a new one) up to date is the end of
+step 5.5. The hook follow-up's items, from a review that ran after its last change
+merged:
 
-- **A follow-up to the pre-push hook**, from a review that ran after its last change
-  merged:
-  - a first push to a configured remote with no tracking refs yet scans from the
-    root commit, the case the hook already avoids for a bare URL
-  - in a fork setup, upstream commits the fork lacks are scanned as new: decide
-    whether a commit another remote has counts as published, and say so
-  - `check.sh`'s machine-path pattern matches a URL whose host starts with `users.`
-  - a push through an `insteadOf` alias isn't matched to its remote
-  - the case for a push to a configured remote's URL can't fail (HEAD equals the
-    remote's tip there)
-  - `kit-script-review`'s `GIT_DIR` lesson names one of the three variables the hook
-    clears, and CLAUDE.md doesn't mention the URL fallback
-- **Bringing a new source repo onto the kit** waits until row 10 at the earliest, so
-  it starts on the final layout. Its own port of the hook waits for the follow-up
-  above.
+- a first push to a configured remote with no tracking refs yet scans from the
+  root commit, the case the hook already avoids for a bare URL
+- in a fork setup, upstream commits the fork lacks are scanned as new: decide
+  whether a commit another remote has counts as published, and say so
+- `check.sh`'s machine-path pattern matches a URL whose host starts with `users.`
+- a push through an `insteadOf` alias isn't matched to its remote
+- the case for a push to a configured remote's URL can't fail (HEAD equals the
+  remote's tip there)
+- `kit-script-review`'s `GIT_DIR` lesson names one of the three variables the hook
+  clears, and CLAUDE.md doesn't mention the URL fallback
 
 ## 8. Progress log
 
