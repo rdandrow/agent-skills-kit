@@ -22,8 +22,10 @@
 # <target> is everything in the parentheses, up to the first "): ": a kit skill
 # (kit-dev:run-locally), "new: <plugin>:<name>" for a skill the kit doesn't have, or
 # whatever an older line says (they name targets loosely). It isn't checked.
-# A line that starts with spaces continues the one above it. "none yet" and blank
-# lines are skipped. A KC line whose status isn't one of open, covered kit#<n>,
+# A line that starts with spaces continues the one above it, and so does an indented
+# paragraph after a blank line (a second paragraph of the same entry: read as a stray
+# line, it was stranded when the entry moved or shrank). "none yet" and blank lines
+# are skipped. A KC line whose status isn't one of open, covered kit#<n>,
 # deferred, or declined is BAD. TABs inside a line become spaces.
 #
 # diff compares two parse outputs (an earlier version, then the newest; for a repo
@@ -102,7 +104,10 @@ case "${1:-}" in
 		!whole && /^## Kit candidates[ \t]*$/ { in_sec = 1; in_com = 0; next }
 		!in_sec { next }
 		/^[ \t]*<!--/ { flush(); if ($0 !~ /-->/) in_com = 1; next }
-		/^[ \t]*$/ { flush(); next }
+		# A blank line does not end the entry: an indented line after it that is not
+		# a new candidate goes on with it (the rule below), and every other kind of
+		# line ends the entry itself.
+		/^[ \t]*$/ { next }
 		/^[ \t]*none yet[ \t.]*$/ { flush(); next }
 		# A bullet that starts a candidate (even indented, or with "*") is a new entry;
 		# any other indented line continues the one above.

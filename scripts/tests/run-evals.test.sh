@@ -23,6 +23,8 @@ out=""
 while [ $# -gt 0 ]; do [ "$1" != --json ] || out=$2; shift; done
 [ -z "${STUB_RESULT:-}" ] || cp "$STUB_RESULT" "$out"
 [ -z "${STUB_EDITS:-}" ] || echo "edited during the run" >>"$STUB_EDITS"
+[ -z "${STUB_STRAY:-}" ] || mkdir -p "$STUB_STRAY/out"
+[ -z "${STUB_BLOCK:-}" ] || echo "a file where a directory should go" >"$STUB_BLOCK"
 echo "stub: ran"
 exit "${STUB_RC:-0}"
 STUB
@@ -70,6 +72,7 @@ export STUB_RESULT=$T/pass.json STUB_RC=0
 t  "a plugin directory: its suite runs"                0 "Evals: $plugin \\(plugin, model sonnet, 3 runs per case" run "$plugin"
 t  "…the CLI gets that directory"                      0 "^plugin eval $plugin --scaffold --trust-plugin --no-publish --ablation none " args
 tn "…and no tag filter"                                0 '--tag'                args
+t  "…and each run's scratch directory is kept, for its trace" 0 ' --keep-temp --output-dir ' args
 t  "a kit root: its cross-plugin suite runs"           0 "Evals: $root \\(cross-plugin suite," run "$root"
 t  "…the CLI gets the root"                            0 "^plugin eval $root "   args
 t  "…and only the cases tagged cross-plugin"           0 ' --tag cross-plugin( |$)' args
@@ -151,6 +154,84 @@ t  "…shown"                                            2 '^stub: ran$'        
 export STUB_RESULT=$T/pass.json; run "$plugin" >/dev/null 2>&1; unset STUB_RESULT
 t  "an earlier run's result isn't reported again"      2 'no result was written' run "$plugin"
 
+# --- a failed run's trace is kept, and the scratch directories go ------------------------------------
+# The CLI, told --keep-temp, leaves one scratch directory per run (e- plus six
+# characters, under a temp root) with out/trace.jsonl in it, and names each in the
+# result. These cases make $T/tmp the temp root (TMPDIR) and build the directories as
+# the CLI leaves them: write-protected, with a sealed part nobody can read.
+# beta-case fails its second run and errors in its third; its fourth failed and wrote
+# no trace. odd-case names paths that aren't scratch directories.
+tmp=$T/tmp
+open_up() { [ ! -d "$tmp" ] || chmod -R u+rwx "$tmp"; }
+scratch() {
+	local n
+	open_up; rm -rf "$tmp"; mkdir -p "$tmp"
+	for n in aaaaa1 bbbbb1 bbbbb2 bbbbb3; do
+		mkdir -p "$tmp/e-$n/out" "$tmp/e-$n/home" "$tmp/e-$n/sealed/inner"; echo "trace of $n" >"$tmp/e-$n/out/trace.jsonl"
+		chmod 000 "$tmp/e-$n/sealed"; chmod 500 "$tmp/e-$n"
+	done
+	mkdir -p "$tmp/other/out" "$tmp/e-cccccc/sub/out" "$tmp/deep/e-dddddd/out" "$tmp/e-eeeeee/logs"
+	echo "another layout" >"$tmp/e-eeeeee/logs/trace.jsonl"
+	echo "not ours" >"$tmp/other/out/trace.jsonl"; echo "nested" >"$tmp/e-cccccc/sub/out/trace.jsonl"; echo "not under a temp root" >"$tmp/deep/e-dddddd/out/trace.jsonl"
+	jq -n --arg t "$(cd "$tmp" && pwd -P)" '{cases: [
+		{name: "alpha-case", aggregates: {score: 1}, arms: {with: [{passed: true, graders: [], tracePath: ($t + "/e-aaaaa1/out/trace.jsonl")}]}},
+		{name: "never-loaded", aggregates: {score: 0}},
+		{name: "beta case/x", aggregates: {score: 0.33}, arms: {with: [
+			{passed: true, graders: [], tracePath: ($t + "/e-bbbbb1/out/trace.jsonl")},
+			{passed: false, graders: [{name: "waits", passed: false}], tracePath: ($t + "/e-bbbbb2/out/trace.jsonl")},
+			{passed: true, error: "ran out of turns", graders: [], tracePath: ($t + "/e-bbbbb3/out/trace.jsonl")},
+			{passed: false, graders: []}]}},
+		{name: "odd-case", aggregates: {score: 1}, arms: {with: [
+			{passed: true, graders: [], tracePath: ($t + "/other/out/trace.jsonl")},
+			{passed: true, graders: [], tracePath: ($t + "/e-cccccc/sub/out/trace.jsonl")},
+			{passed: true, graders: [], tracePath: ($t + "/deep/e-dddddd/out/trace.jsonl")},
+			{passed: true, graders: [], tracePath: ($t + "/e-eeeeee/logs/trace.jsonl")}]}}],
+		aggregates: {casesPassed: 2, casesTotal: 4}, costUsd: 0.4, claudeVersion: "9.9.9"}' >"$T/traces.json"
+}
+ptmp() { cd "$tmp" && pwd -P; }
+traced() { scratch; TMPDIR=$tmp STUB_RESULT=$T/traces.json STUB_RC=1 run "$plugin" "$@"; }
+names_in() { (cd "$1" && printf '%s ' *); }   # the entries of a directory, sorted, on one line
+kept_traces() { traced >/dev/null 2>&1; names_in "$KIT_EVAL_OUT/failed-traces"; }
+t  "a failed run's trace is copied into the results"  1 "2 failed run\\(s\\): each one.s trace is in $KIT_EVAL_OUT/failed-traces" traced
+t  "…the failed run and the one that errored, named by case, arm, and run" 0 '^beta_case_x-with-2\.jsonl beta_case_x-with-3\.jsonl $' kept_traces
+trace_text() { traced >/dev/null 2>&1; cat "$KIT_EVAL_OUT/failed-traces/beta_case_x-with-2.jsonl"; }
+t  "…with that run's own trace in it"                 0 '^trace of bbbbb2$'    trace_text
+t  "a failed run that wrote no trace is said"         1 'no trace could be kept for: beta_case_x-with-4 ' traced
+left_behind() { traced "$@" >/dev/null 2>&1; names_in "$tmp"; }
+t  "…and the runs' scratch directories are removed, a case with no runs and all" 0 '^deep e-cccccc e-eeeeee other $' left_behind
+t  "a path that isn't a scratch directory's is left alone, and named" 1 "not removed \\(not a scratch directory this script recognises, one it couldn.t delete, or one whose trace wasn.t copied\\):.* $(ptmp)/other( |\$)" traced
+t  "…so is a trace deeper inside a directory with the right name" 1 "not removed .*: .*$(ptmp)/e-cccccc/sub( |\$)" traced
+t  "…a directory with the right name whose trace isn't at out/trace.jsonl" 1 "not removed .*: .*$(ptmp)/e-eeeeee( |\$)" traced
+t  "…and a directory with the right name that isn't under a temp root" 1 "not removed .*: .*$(ptmp)/deep/e-dddddd( |\$)" traced
+# A trace that can't be copied (a file sits where the traces directory goes): the
+# directory holding the only copy stays.
+uncopied() { scratch; rm -rf "$KIT_EVAL_OUT"; mkdir -p "$KIT_EVAL_OUT"; TMPDIR=$tmp STUB_RESULT=$T/traces.json STUB_RC=1 STUB_BLOCK=$KIT_EVAL_OUT/failed-traces run "$plugin" "$@" 2>&1; names_in "$tmp"; }
+t  "a failed run whose trace can't be copied keeps its scratch directory" 0 '^deep e-bbbbb2 e-bbbbb3 e-cccccc e-eeeeee other $' sh -c "$(declare -f scratch open_up names_in run uncopied); tmp='$tmp' T='$T' KIT_EVAL_OUT='$KIT_EVAL_OUT' evals='$evals' plugin='$plugin' STUB_ARGS='$STUB_ARGS'; export KIT_EVAL_CLAUDE='$KIT_EVAL_CLAUDE' STUB_ARGS KIT_EVAL_OUT; uncopied | tail -1"
+rm -rf "$KIT_EVAL_OUT"
+# A scratch directory the script can't delete (its parent is read-only) is named, not passed over.
+undeletable() { scratch; chmod 500 "$tmp"; TMPDIR=$tmp STUB_RESULT=$T/traces.json STUB_RC=1 run "$plugin"; local rc=$?; chmod 700 "$tmp"; return $rc; }
+if [ "$(id -u)" != 0 ]; then t "a scratch directory that can't be deleted is named" 1 "not removed .*: .*$(mkdir -p "$tmp"; ptmp)/e-aaaaa1( |\$)" undeletable; fi
+t  "the caller's own --keep-temp keeps every directory" 0 '^deep e-aaaaa1 e-bbbbb1 e-bbbbb2 e-bbbbb3 e-cccccc e-eeeeee other $' left_behind -- --keep-temp
+t  "…and says so"                                     1 "--keep-temp: every run.s scratch directory is kept" traced -- --keep-temp
+# A result this script can't list the runs of: said, and nothing is removed.
+unlistable() { scratch; echo '{"cases": [{"name": "x", "aggregates": {"score": 1}, "arms": "not an object"}], "aggregates": {"casesPassed": 1, "casesTotal": 1}}' >"$T/odd.json"; TMPDIR=$tmp STUB_RESULT=$T/odd.json STUB_RC=0 run "$plugin"; }
+t  "a result whose runs can't be listed: said, not passed over" 2 "couldn.t list the runs in .*: no trace was copied and no scratch directory removed" unlistable
+# A run the result doesn't name (the CLI stopped early) leaves its directory: named, with the command.
+stray() { scratch; TMPDIR=$tmp STUB_RESULT=$T/pass.json STUB_RC=0 STUB_STRAY=$tmp/e-zzzzzz run "$plugin"; }
+t  "a scratch directory the result doesn't name is reported, with how to remove it" 0 "scratch directories that appeared during this run and remain .*: $(ptmp)/e-zzzzzz \\. Each is write-protected: chmod -R u\\+rwx <dir> && rm -rf <dir>" stray
+tn "…one that was there before the run isn't"         0 'e-aaaaa1'             stray
+no_result_stray() { scratch; env -u STUB_RESULT TMPDIR="$tmp" STUB_RC=0 STUB_STRAY="$tmp/e-zzzzzz" "$evals" "$plugin"; }
+t  "…also when the run wrote no result"               2 "appeared during this run and remain .*: $(ptmp)/e-zzzzzz " no_result_stray
+# A later run with no failures clears the earlier run's traces from the same results directory.
+no_old_traces() { traced >/dev/null 2>&1; STUB_RESULT=$T/pass.json STUB_RC=0 run "$plugin" >/dev/null 2>&1; [ -e "$KIT_EVAL_OUT/failed-traces" ] && echo "still there" || echo "gone"; }
+t  "a passing run leaves no traces from an earlier one" 0 '^gone$'             no_old_traces
+# …and so does a run that writes no result at all.
+no_result_traces() { traced >/dev/null 2>&1; env -u STUB_RESULT STUB_RC=0 "$evals" "$plugin" >/dev/null 2>&1; [ -e "$KIT_EVAL_OUT/failed-traces" ] && echo "still there" || echo "gone"; }
+t  "…nor does a run that writes no result"            0 '^gone$'               no_result_traces
+export STUB_RESULT=$T/pass.json STUB_RC=0
+tn "…and says nothing about failed runs"              0 'failed run'           run "$plugin"
+open_up   # so the scratch directory itself can be removed on exit
+
 # --- the stamp a passing run leaves ---------------------------------------------------------------
 # A second scratch kit root, this one a git checkout: a stamp is for a checkout's own
 # suites, named by content the pre-push hook can compute from a commit.
@@ -202,6 +283,8 @@ t  "…and so are the cross-plugin cases themselves" 0 '^differs$' stamp_is_head
 stamps_now() { cat "$KIT_EVAL_STAMPS"/* | wc -l | tr -d ' '; }
 before=$(stamps_now)
 t  "a narrowed run isn't stamped, and says why"    0 'no stamp written: a narrowed run \(flags after --\)\. The pre-push hook will still ask' grun kit-dev -- --case 'one'
+t  "…but --keep-temp narrows nothing: that run is stamped" 0 '^✔ run-evals: stamped kit-dev \(' grun kit-dev -- --keep-temp
+before=$(stamps_now)
 few() { KIT_EVAL_RUNS=1 grun kit-dev; }
 t  "…nor one with fewer than three runs per case"  0 'no stamp written: fewer than three runs per case' few
 cheap() { KIT_EVAL_MODEL=haiku grun kit-dev; }

@@ -41,6 +41,14 @@
 #   --ablation none   one arm, with the plugin. The default also runs every case
 #                     without it and then leaves "the skill fired" out of the score.
 #   --no-publish      keep the HTML report local.
+#   --keep-temp       keep each run's scratch directory, which holds its trace (what
+#                     the agent said and did). The CLI removes them otherwise, and a
+#                     run that failed could then only be guessed at: one case failed a
+#                     run in three twice, and nothing was left to say whether the
+#                     skill, the case, or the judge was at fault. This script copies
+#                     each failed run's trace into <results>/failed-traces/ and then
+#                     removes the scratch directories itself, unless the caller passed
+#                     --keep-temp after "--" (then they all stay, and it says where).
 # No Bash, Write, or Edit is granted (a case may list other tools: one kit-agents case
 # takes the agent tool, and its read-only sub-agent really runs), so a run can read the fixture and load skills but
 # can't run or change anything: cases grade the commands a skill makes the agent
@@ -53,7 +61,8 @@
 #   KIT_EVAL_RUNS     runs per case (default 3; a case passes only if every run does)
 #   KIT_EVAL_MAX_USD  cost ceiling in dollars (default 5)
 #   KIT_EVAL_OUT      where results go (default: a new directory under $TMPDIR); an
-#                     earlier run's result.json and eval.log there are replaced
+#                     earlier run's result.json, eval.log, and failed-traces/ there
+#                     are replaced
 #   KIT_EVAL_CLAUDE   the claude CLI to run (default: the one `npm ci` pinned, else
 #                     the one on PATH). The script's tests point it at a stub, so they
 #                     never start a billed run.
@@ -62,7 +71,7 @@
 # A stamp: when every case passes, the run records the id of the content it covered
 # (scripts/lib/eval-stamp.sh says what that is), and the pre-push hook then stays
 # quiet about that suite for that content. No stamp is written, and the run says why,
-# for a narrowed run (any flag after --), fewer than three runs per case, a model
+# for a narrowed run (any flag after -- but --keep-temp), fewer than three runs per case, a model
 # other than the default (KIT_EVAL_MODEL: a cheaper tier passing isn't the release
 # run), a partial
 # result, a target that isn't this checkout's own suite (a scratch copy made to
@@ -80,7 +89,9 @@ if [ $# -gt 0 ]; then
 	[ "$1" = "--" ] || { echo "usage: run-evals.sh [<plugin> | cross-plugin | <dir>] [-- <claude plugin eval flags>]" >&2; exit 2; }
 	shift
 fi
-extra_flags=$#
+# Flags that narrow the run (any but --keep-temp, which only keeps more on disk).
+extra_flags=0
+for arg in "$@"; do [ "$arg" = --keep-temp ] || extra_flags=$((extra_flags + 1)); done
 # shellcheck source=scripts/lib/eval-stamp.sh
 . "$root/scripts/lib/eval-stamp.sh" || exit 2
 case "$target" in
@@ -137,7 +148,7 @@ else
 	tmp=${TMPDIR:-/tmp}; out=$(mktemp -d "${tmp%/}/kit-evals.XXXXXX") || exit 2
 fi
 
-rm -f "$out/result.json" "$out/eval.log" || exit 2   # never report an earlier run's result
+rm -rf "$out/result.json" "$out/eval.log" "$out/failed-traces" || exit 2   # never report an earlier run's result, or its traces
 # own_content_id: the content id of this suite as the working tree has it now, when the
 # target is this checkout's own suite; otherwise the reason there's none, and exit 1.
 own_content_id() {
@@ -153,19 +164,88 @@ own_content_id() {
 suite=""
 id_before=$(own_content_id); id_rc=$?
 own_content_id >/dev/null   # again, outside the substitution: it sets $suite
+# The CLI's scratch directories (e- plus six characters) under the temp roots, sorted.
+scratch_dirs() {
+	local r d
+	for r in /tmp "${TMPDIR:-/tmp}"; do
+		r=$(cd "$r" 2>/dev/null && pwd -P) || continue
+		for d in "$r"/e-??????; do [ ! -d "$d" ] || printf '%s\n' "$d"; done
+	done | LC_ALL=C sort -u
+}
+scratch_before=$(scratch_dirs)
 echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-5})" >&2
 "$claude_bin" plugin eval "$dir" \
 	--scaffold --trust-plugin --no-publish --ablation none \
 	--model "${KIT_EVAL_MODEL:-sonnet}" --runs "${KIT_EVAL_RUNS:-3}" --concurrency 4 \
-	--max-cost-usd "${KIT_EVAL_MAX_USD:-5}" \
+	--max-cost-usd "${KIT_EVAL_MAX_USD:-5}" --keep-temp \
 	--output-dir "$out" --json "$out/result.json" ${tag_args[@]+"${tag_args[@]}"} "$@" </dev/null >"$out/eval.log" 2>&1
 rc=$?
 
+# strays: scratch directories that appeared during this run and are still there (a run
+# the result doesn't name: the CLI stopped early, or wrote no result). They aren't
+# removed: another eval run going on now would look the same. Named, with the command.
+strays() {
+	local now new=""
+	now=$(scratch_dirs)
+	new=$(comm -13 <(printf '%s\n' "$scratch_before") <(printf '%s\n' "$now") | tr '\n' ' ')
+	[ -z "${new// /}" ] || echo "⚠ run-evals: scratch directories that appeared during this run and remain (this run's, unless another eval is running): $new. Each is write-protected: chmod -R u+rwx <dir> && rm -rf <dir>" >&2
+}
 if [ ! -s "$out/result.json" ]; then
+	strays
 	cat "$out/eval.log" >&2
 	echo "✘ run-evals: no result was written (claude plugin eval exit $rc); log: $out/eval.log" >&2
 	exit 2
 fi
+# Keep the trace of each run that failed, then remove the runs' scratch directories
+# (kept by --keep-temp so there was something to copy). Only a directory shaped like
+# the CLI's is removed: named e- plus six characters, directly under a temp root (/tmp,
+# /private/tmp, or $TMPDIR), with the trace at out/trace.jsonl inside it. Anything else
+# the result names is left alone and listed. A failed run's directory is removed only
+# once its trace is safely copied.
+caller_keeps=0
+for arg in "$@"; do [ "$arg" != --keep-temp ] || caller_keeps=1; done
+traces=$out/failed-traces
+kept=0 left="" lost=""
+if ! jq -r '.cases[] | .name as $c | (.arms // {}) | to_entries[] | .key as $a | (.value // []) | to_entries[]
+	| [(.value.passed == true and (.value.error == null)), ($c | gsub("[^A-Za-z0-9._-]"; "_")), $a, (.key + 1), (.value.tracePath // "-")] | @tsv' \
+	"$out/result.json" >"$out/runs.tsv" 2>"$out/runs.err"; then
+	echo "⚠ run-evals: couldn't list the runs in $out/result.json ($(head -1 "$out/runs.err")): no trace was copied and no scratch directory removed" >&2
+	: >"$out/runs.tsv"
+fi
+while IFS=$(printf '\t') read -r passed case_name arm n trace; do
+	copied=1
+	if [ "$passed" != true ]; then
+		if [ -f "$trace" ] && mkdir -p "$traces" && cp "$trace" "$traces/$case_name-$arm-$n.jsonl"; then
+			kept=$((kept + 1))
+		else
+			copied=0; lost="$lost $case_name-$arm-$n"
+		fi
+	fi
+	[ "$trace" != - ] || continue
+	[ "$caller_keeps" -eq 0 ] || continue
+	scratch=$(dirname "$(dirname "$trace")")
+	[ -d "$scratch" ] || continue
+	parent=$(cd "$(dirname "$scratch")" 2>/dev/null && pwd -P) || parent=""
+	ours=0
+	case "$trace" in "$scratch/out/trace.jsonl") case "$(basename "$scratch")" in e-??????) ours=1 ;; esac ;; esac
+	if [ "$ours" -eq 1 ]; then
+		ours=0
+		for tmp_root in /tmp /private/tmp "${TMPDIR:-/tmp}"; do
+			[ "$parent" != "$(cd "$tmp_root" 2>/dev/null && pwd -P)" ] || ours=1
+		done
+	fi
+	if [ "$ours" -eq 0 ] || [ "$copied" -eq 0 ]; then left="$left $scratch"; continue; fi
+	# The CLI write-protects the directory and seals part of it (mode 000), so open it
+	# up first: rm alone fails on both (seen on 2.1.332).
+	chmod -R u+rwx "$scratch" 2>/dev/null
+	rm -rf "$scratch" 2>/dev/null || left="$left $scratch"
+done <"$out/runs.tsv"
+rm -f "$out/runs.tsv" "$out/runs.err"
+[ "$kept" -eq 0 ] || echo "ℹ run-evals: $kept failed run(s): each one's trace is in $traces (<case>-<arm>-<run>.jsonl)" >&2
+[ -z "$lost" ] || echo "⚠ run-evals: no trace could be kept for:$lost (none was written, or it couldn't be copied to $traces)" >&2
+[ -z "$left" ] || echo "⚠ run-evals: not removed (not a scratch directory this script recognises, one it couldn't delete, or one whose trace wasn't copied):$left" >&2
+[ "$caller_keeps" -eq 0 ] || echo "ℹ run-evals: --keep-temp: every run's scratch directory is kept (the tracePath of each run in $out/result.json)" >&2
+[ "$caller_keeps" -ne 0 ] || strays
 # One line per case, and every grader that failed in any run.
 jq -r '
 	.cases[]

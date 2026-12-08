@@ -50,6 +50,10 @@ Format:
 - KC-5 [deferred] 2026-12-02 (new): an authorization matrix skill. Evidence: PR #9.
 - 2026-11-20 (kit-testing:playwright-e2e): an older line
   that wraps onto a second line. Evidence: PR #3.
+
+  And has a second paragraph, after a blank line.
+
+not indented, after a blank line: a line of its own
 - KC-6 [maybe] 2026-12-02 (new): an unknown status.
 - just a sentence with no date
 none yet
@@ -62,14 +66,16 @@ parse() { "$cand" parse <"$T/profile.md"; }
 t  "an open line: ID, status, date, target, lesson"  0 $'^KC\tKC-3\topen\t2026-12-01\tkit-dev:run-locally\ta forked child' parse
 t  "a covered line keeps its PR number"             0 $'^KC\tKC-4\tcovered kit#30\t'  parse
 t  "an older-format line has no ID"                 0 $'^OLD\t-\t-\t2026-11-20\tkit-testing:playwright-e2e\tan older line' parse
-t  "an indented line continues the one above"       0 'an older line that wraps onto a second line\. Evidence: PR #3\.$' parse
+t  "an indented line continues the one above"       0 'an older line that wraps onto a second line\. Evidence: PR #3\.' parse
+t  "…and so does an indented paragraph after a blank line" 0 $'^OLD\t.*wraps onto a second line\\. Evidence: PR #3\\. And has a second paragraph, after a blank line\\.$' parse
+t  "…but an unindented line after a blank line is its own, malformed" 0 $'^BAD\t-\t-\t-\t-\tnot indented, after a blank line' parse
 t  "an unknown status is malformed"                 0 $'^BAD\t.*KC-6 \\[maybe\\]'          parse
 t  "a line in neither format is malformed"          0 $'^BAD\t.*just a sentence'           parse
 tn "lines inside the format comment are skipped"    0 'inside the comment'                parse
 tn "lines under another heading are skipped"        0 'another heading'                   parse
 tn "'none yet' is skipped"                          0 'none yet'                          parse
 count() { "$cand" parse <"$T/profile.md" | wc -l | tr -d ' '; }
-t  "six lines, no more"                             0 '^6$'                               count
+t  "seven lines, no more"                           0 '^7$'                               count
 edge() { printf '## Kit candidates\n\n<!--\n## not a heading\n-->\n- KC-1 [open] 2026-12-01 (kit-dev:x (sub)): lesson one.\n  - KC-2 [open] 2026-12-01 (y): indented.\n* 2026-11-01 (z): star bullet.\n' | "$cand" parse; }
 t  "a '## ' line inside the comment doesn't end the section" 0 $'^KC\tKC-1\t'           edge
 t  "a target may hold parentheses"                  0 $'^KC\tKC-1\topen\t2026-12-01\tkit-dev:x \\(sub\\)\tlesson one\\.$' edge

@@ -51,7 +51,9 @@
 # A decision whose line can't be found (changed or removed since the harvest), or
 # matches more than one line, is reported and not applied.
 # A decision an earlier patch applied is recognised (the line has the decided status,
-# and that date or ID) and changes nothing. When every decision in a file is like
+# and that date or ID; or, for a covered line the patch also renumbered, the decision's
+# summary as its text, which is why a covered decision for a line that shares its ID
+# should carry one) and changes nothing. When every decision in a file is like
 # that, the run says the file is spent and names it: delete it then. This script
 # doesn't (it changes nothing but its own patches).
 #
@@ -242,6 +244,20 @@ for n, line in enumerate(open(dec_path).read().split("\n"), 1):
     else:
         report(f"{label}: the key must be KC-n or a YYYY-MM-DD date")
         continue
+    # A covered decision that carries its summary: a line already covered by that PR
+    # whose whole text is that summary is this decision, applied. Tried before the ID
+    # or the date, which two lines can share (an ID used twice, one of them renumbered
+    # by the patch): the summary says which is which, whatever order the decisions
+    # come in.
+    if st.startswith("covered") and summary and not (len(found) == 1 and found[0]["status"] != st):
+        same_text = [r for r in rows if r["kind"] == "KC" and r["status"] == st and not r.get("claimed")
+                     and (r["lesson"].strip() == summary or r["lesson"].startswith(summary + " Local skill:"))]
+        if len(same_text) == 1:
+            how = "" if key in (same_text[0]["id"], same_text[0]["date"]) else ", by its summary"
+            say(f"{label}: already applied ({same_text[0]['id']} [{st}]{how})")
+            same_text[0]["claimed"] = True
+            n_already += 1
+            continue
     if len(found) == 0:
         # Applied by an earlier patch: the older line now has an ID, or the covered line
         # was shrunk past the words. Same date (or ID) and the decided status: done.
