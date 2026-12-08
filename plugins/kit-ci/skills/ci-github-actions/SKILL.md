@@ -135,6 +135,8 @@ gh run view <run-id> --log-failed
 gh run download <run-id> -n <artifact> -D "$SCRATCH/<artifact>"
 gh run rerun <run-id> --failed       # only after diagnosing, never to "fix" flakes
 gh workflow run <file>.yml           # trigger a scheduled or manual workflow by hand
+# $SCRATCH: this session's scratchpad directory, or a `mktemp -d` if there isn't one.
+# Never let it expand to an empty string.
 ```
 
 **Color codes in logs:** `gh run view --log` can print them as literal text (`^[[2m`,

@@ -19,7 +19,11 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
    - `.github/workflows/*`, `.mcp.json` (project-scoped MCP servers, for
      **Browser → Harness**), `CLAUDE.md`, `README`, and `docs/`
    - existing `.claude/skills/*`: they usually hold the hard-won quirks; move the
-     facts into the profile and leave any project-only workflow in the local skill
+     facts into the profile and leave any project-only workflow in the local skill.
+     One with the same name as a skill of an enabled kit plugin loads beside the
+     kit's: step 7's check lists those. Once its facts are in the profile, and
+     with the user's go-ahead, delete it, or rename it if it holds a workflow only
+     this repo has
    - `git branch -r`, `gh pr list --state all --limit 10` for base branch and PR style
 4. Verify what you can cheaply: run the ready check against a running server, confirm
    the baseline commands and the **Run → Start** command exist (not just "planned").
@@ -42,12 +46,18 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 
 - Change only the lines that are now wrong or missing; keep the headings.
 - After a kit release, or when kit skills are missing, run **Check installs** (below).
-  Before updating a plugin, read what changed: its `CHANGELOG.md`, in the kit's
-  repo under `plugins/<plugin>/`, says what each version asks of this repo.
-- Compare the profile's headings with `template.md`. If the template gained a heading
-  or line since this profile was written, add it. If the profile has a
-  `## Kit candidates` section, the template no longer does: move it out (**The Kit
-  candidates file**, below).
+  Before updating a plugin, read what changed: its `CHANGELOG.md` says what each
+  version asks of this repo (the check prints its path for a plugin that's behind).
+- Run `check-profile.sh` (next to this file; right after an update, the copy
+  **Check installs** step 5 names) from the repo: it compares the
+  profile's headings and lines with `template.md` and lists what's `missing`. Add
+  each from the template and fill it in from the repo, or write `n/a`. An `extra`
+  line is one no kit skill reads: this repo's own, or a name the template has
+  since changed. A `move` means the profile still has a `## Kit candidates`
+  section, which the template no longer does: move it out (**The Kit candidates
+  file**, below). A `comment` means the candidates file's format comment and the
+  template's differ: the newer is right, which is the template's once this repo's
+  `kit-dev` is up to date.
 - Lessons go in through the `wrap-up` skill's step 3 (`work-step` runs it before
   each PR, `wrap-up` at the end of a session), which decides whether each belongs
   here, in `CLAUDE.md`, or in the Kit candidates file.
@@ -68,11 +78,22 @@ installed for this project fails silently.
    `NO-CATALOG`, and prints the fix commands. `--offline` skips the refresh and
    compares with the cached catalog, which is usually what's stale: its `ok` reads
    `ok (cache)`. `--tsv` prints the same statuses as rows for a script to read.
+   **Before running a fix command,** read what the report says changed: for each
+   plugin that is `BEHIND` it gives the path of that plugin's `CHANGELOG.md`, and
+   an entry above the installed version may ask something of this repo.
 2. The fix commands can reorder `.claude/settings.json` (and `settings.local.json`,
    if the repo has one). Copy them to the scratchpad first, and if the parsed content is unchanged afterwards, copy it back (never
    `git checkout` it, which would also discard the user's uncommitted edits).
 3. Rerun the check until it exits 0, then tell the user to `/reload-plugins` in open
    sessions.
+4. The report also lists each local skill that has the name of an enabled kit
+   skill (both load). Tell the user, and settle each as **Create** step 3 says,
+   with their go-ahead.
+5. Run the profile check the report ends with (`bash <catalog>/…/check-profile.sh`):
+   a release can add a profile line, and the skill that needs it stops to ask when
+   it isn't there. Use that copy, not the one next to this file: until
+   `/reload-plugins`, this session still holds the release it started with, and
+   its template. Exit 1 lists what to add (**Update**, above).
 
 ## The Kit candidates file
 

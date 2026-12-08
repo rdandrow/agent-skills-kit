@@ -4,6 +4,10 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the git history.
 
+## 0.1.6 (2026-12-07)
+
+- A new eval case for `delegate`: a delegated audit must call `kit-agents:codebase-auditor` by its full name. Nothing to do.
+
 ## 0.1.5 (2026-12-07)
 
 - Added this changelog. Nothing to do.

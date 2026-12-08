@@ -16,6 +16,14 @@
 #                                # other output on stdout (refresh messages: stderr)
 #   (--refresh is accepted too: it's the default; --tsv combines with either)
 #
+# The report for people (not --tsv) also prints, when there's something to say:
+#   - for each plugin that is BEHIND, the path of its CHANGELOG.md in the catalog: the
+#     entries above the installed version say what changed and what this repo has to do
+#   - each local skill (.claude/skills/<name>/) that has the name of a skill in an
+#     enabled kit plugin: both load. A note; it doesn't change the exit code.
+#   - the command that checks the profile against the catalog's template
+#     (check-profile.sh, next to this script there), when kit-dev is enabled
+#
 # The refresh is the default because the cached catalog is usually what's stale: one
 # check without it reported "ok" for 18 installs across four repos while every one was
 # several releases behind. With --offline, "ok" only means "matches the catalog as of
@@ -136,7 +144,7 @@ try:
 
     here_paths = {real(root)}
     main_path = real(main)
-    rows, fixes, actions = [], [], []
+    rows, fixes, actions, changelogs = [], [], [], []
     for name in enabled:
         entries = plugins.get(f"{name}@{MARKET}", [])
         if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
@@ -170,11 +178,25 @@ try:
                 status = "BEHIND"
                 fixes.append(f"claude plugin update {name}@{MARKET} --scope {scope}")
                 action = f"update {scope}"
+                log = os.path.join(catalog_dir, "plugins", name, "CHANGELOG.md")
+                if os.path.isfile(log):
+                    changelogs.append((name, use.get("version", "?"), latest, log))
             else:
                 status = "ok" if refreshed else "ok (cache)"
                 action = "-"
         rows.append((name, have, latest or "?", status))
         actions.append(action)
+
+    # Local skills with the name of a skill in an enabled kit plugin.
+    def skill_names(directory):
+        try:
+            return {d for d in os.listdir(directory)
+                    if os.path.isfile(os.path.join(directory, d, "SKILL.md"))}
+        except OSError:
+            return set()
+    local = skill_names(os.path.join(root, ".claude", "skills"))
+    twins = sorted((skill, name) for name in enabled
+                   for skill in skill_names(os.path.join(catalog_dir, "plugins", name, "skills")) & local)
 except (AttributeError, TypeError, KeyError) as e:
     bail(f"Claude Code's plugin files have an unexpected shape ({e}); check /plugin instead")
 
@@ -196,6 +218,24 @@ print()
 print(f"{'plugin':<14} {'installed':<24} {'catalog':<9} status")
 for name, have, latest, status in rows:
     print(f"{name:<14} {have:<24} {latest:<9} {status}")
+
+if twins:
+    print()
+    print("Local skills with the name of an enabled kit skill (both load):")
+    for skill, name in twins:
+        print(f"  .claude/skills/{skill}/   ({name}:{skill})")
+    print("  With the user's go-ahead: move the repo facts each one holds into the profile, then")
+    print("  delete it; if it holds a workflow only this repo has, give it another name instead.")
+if changelogs:
+    print()
+    print("What changed (read the entries above your installed version before updating):")
+    for name, have, latest, log in changelogs:
+        print(f"  {name} {have} → {latest}: {log}")
+profile_check = os.path.join(catalog_dir, "plugins", "kit-dev", "skills", "project-profile", "check-profile.sh")
+if "kit-dev" in enabled and os.path.isfile(profile_check):
+    print()
+    print("Then check the profile against this catalog's template (a release can add a line):")
+    print(f"  bash {profile_check}")
 
 def failed_refresh():
     if refresh_state == "failed":

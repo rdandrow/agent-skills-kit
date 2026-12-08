@@ -152,4 +152,45 @@ installed 1.0.0 2.0.0
 outside() { (cd "$T" && "$script" --offline); }
 t  "outside a git repo: exit 2"                       2 'run it inside a git repo' outside
 
+# --- a plugin that is behind: where to read what changed ------------------------------------------
+# The refresh publishes kit-dev 1.1.0; this catalog carries its changelog, as a real one does.
+with_log() { reset_catalog; printf '## 1.1.0\n\n- A change.\n' >"$catalog/plugins/kit-dev/CHANGELOG.md"; printf '## 2.0.0\n\n- First.\n' >"$catalog/plugins/kit-ci/CHANGELOG.md"; "$script" "$@"; }
+t  "a plugin that is behind: its changelog's path, with both versions" 1 "^  kit-dev 1\\.0\\.0 → 1\\.1\\.0: $catalog/plugins/kit-dev/CHANGELOG\\.md\$" with_log
+t  "…under a line that says to read it before updating" 1 '^What changed \(read the entries above your installed version before updating\):$' with_log
+tn "…a current plugin's changelog isn't listed"       1 'kit-ci/CHANGELOG'      with_log
+tn "…and --tsv stays rows only"                       1 'What changed'          with_log --tsv
+fresh
+tn "a catalog with no changelog for it: nothing is promised" 1 'What changed'   check
+installed 1.1.0 2.0.0
+tn "nothing behind: no changelog line"                0 'What changed'          with_log
+installed 1.0.0 2.0.0
+
+# --- local skills with a kit skill's name ----------------------------------------------------------
+twin_catalog() {
+	reset_catalog
+	mkdir -p "$catalog/plugins/kit-dev/skills/run-locally" "$catalog/plugins/kit-dev/skills/work-step" "$catalog/plugins/kit-testing/skills/own-thing"
+	touch "$catalog/plugins/kit-dev/skills/run-locally/SKILL.md" "$catalog/plugins/kit-dev/skills/work-step/SKILL.md" "$catalog/plugins/kit-testing/skills/own-thing/SKILL.md"
+}
+mkdir -p "$repo/.claude/skills/run-locally" "$repo/.claude/skills/own-thing" "$repo/.claude/skills/work-step"
+touch "$repo/.claude/skills/run-locally/SKILL.md" "$repo/.claude/skills/own-thing/SKILL.md"   # work-step: a directory with no skill in it
+twins() { twin_catalog; "$script" --offline "$@"; }
+t  "a local skill with an enabled kit skill's name is listed" 0 '^  \.claude/skills/run-locally/   \(kit-dev:run-locally\)$' twins
+t  "…with what to do about it, and whose call it is" 0 "With the user.s go-ahead: move the repo facts each one holds into the profile, then\$" twins
+t  "…as a note: the exit code is still 0"             0 'ok \(cache\)'          twins
+tn "…a name shared with a plugin that isn't enabled isn't" 0 'own-thing'        twins
+tn "…nor a local directory with no SKILL.md"          0 'work-step'             twins
+tn "…and --tsv stays rows only"                       0 'Local skills'          twins --tsv
+rm -rf "$repo/.claude/skills"
+tn "no local skills: nothing is said"                 0 'Local skills'          twins
+
+# --- the profile check to run next -------------------------------------------------------------------
+with_profile_check() { reset_catalog; mkdir -p "$catalog/plugins/kit-dev/skills/project-profile"; touch "$catalog/plugins/kit-dev/skills/project-profile/check-profile.sh"; "$script" --offline "$@"; }
+t  "the report ends with the catalog's profile check" 0 "^  bash $catalog/plugins/kit-dev/skills/project-profile/check-profile\\.sh\$" with_profile_check
+tn "…not in --tsv"                                    0 'check-profile'         with_profile_check --tsv
+fresh
+tn "a catalog without that script: no command is given" 0 'check-profile'       check --offline
+echo '{"enabledPlugins": {"kit-dev@agent-skills-kit": false}}' >"$repo/.claude/settings.local.json"
+tn "kit-dev not enabled here: no profile check"       0 'check-profile'         with_profile_check
+rm -f "$repo/.claude/settings.local.json"
+
 done_testing

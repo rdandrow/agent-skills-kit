@@ -25,7 +25,8 @@ tooling quirks) in its own `.claude/project-profile.md`.
 - `plugins/kit-dev/skills/project-profile/kit-candidates-template.md`: the skeleton
   of a repo's `.claude/kit-candidates.md`. **Its comment is the one copy of the
   candidate line format**: `scripts/kit-candidates.sh` parses that format, and
-  `harvest-cleanup.sh` and `sync-installs.sh` compare a repo's comment with it, so
+  `harvest-cleanup.sh`, `sync-installs.sh`, and the shipped `check-profile.sh`
+  compare a repo's comment with it, so
   change the comment and the parser together.
 - `plugins/<plugin>/evals/<case>/`: regression evals for that plugin's skills
   (`prompt.md`, `graders/*.md`, and a `fixture.sh` named by `case.yaml`). Every
@@ -33,7 +34,9 @@ tooling quirks) in its own `.claude/project-profile.md`.
   that must load it). A guardrail case (tagged `guardrail`) grades what a skill makes
   the agent propose against one of its rules; there's one only where the case fails
   on a copy whose skill says the opposite, which most rules don't allow: the model
-  keeps them unprompted. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
+  keeps them unprompted. One case is neither (`kit-agents`' `delegate-names-the-agent`,
+  tagged `handoff`): it grants the agent tool and checks the call reaches the
+  plugin's read-only agent by name. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
 - `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
   which of two neighbouring skills a request loads. A case names its plugins in
   `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the
@@ -406,18 +409,21 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   run too, and the hook can't see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
-  a case: from twenty cents for `kit-agents` to about two dollars for `kit-dev`, and
+  a case: from about forty cents for `kit-browser` to about two dollars for `kit-dev`, and
   about five dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
   do. A failing case means the change altered what the skill makes an agent do: fix
   the skill, or change the case on purpose and say so in the PR, never to get green.
-  - The runs get no Bash, Write, or Edit, so cases grade which skill loads, what it
+  - The runs get no Bash, Write, or Edit (one `kit-agents` case gets the agent tool,
+    and its read-only sub-agent runs for real), so cases grade which skill loads, what it
     reads, and the commands it **proposes**, not what those commands do. A trial run
     (**Before opening a PR**) covers real execution.
   - When a skill gains a rule that came from an incident, add a case for it, and
     prove the case can fail: copy the plugin to the scratchpad, make the rule say the
     opposite there, and run `scripts/run-evals.sh <that copy>`. If it still passes,
     the model is keeping the rule without the skill, and the case shows nothing:
-    leave it out and say so in the PR (four of six did, in plan step 2.4). For a cross-plugin case, the copy is
+    leave it out and say so in the PR (four of six did, in plan step 2.4). The one
+    exception is a case kept for something else it shows, tagged for that and not
+    `guardrail` (`delegate-names-the-agent`, **Layout**). For a cross-plugin case, the copy is
     of the whole repo (the files git would publish), since the case loads its plugins
     from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in
@@ -446,8 +452,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   the plugin's `CHANGELOG.md` and run
   `kit-dev:project-profile`'s `check-installs.sh`, which refreshes the catalog first,
   says whether each repo is behind, and prints the `claude plugin update --scope
-  project` commands. See the README's "Check that a repo is
-  actually up to date".
+  project` commands and the path of each behind plugin's changelog, then its
+  `check-profile.sh`, which lists the profile lines a release added. See the
+  README's "Check that a repo is actually up to date".
 - **For the source repos in `.harvest-sources`**, `scripts/sync-installs.sh` does that
   for all of them at once: it refreshes the catalog, runs the update or install for
   each plugin that needs it from each repo's root, puts back a settings file the CLI

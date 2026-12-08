@@ -58,6 +58,7 @@ done
 
 kit=$(cd "$(dirname "$0")/.." && pwd)
 check=$kit/plugins/kit-dev/skills/project-profile/check-installs.sh
+check_profile=$kit/plugins/kit-dev/skills/project-profile/check-profile.sh
 template=$kit/plugins/kit-dev/skills/project-profile/template.md
 cand_template=$kit/plugins/kit-dev/skills/project-profile/kit-candidates-template.md
 sources=${HARVEST_SOURCES:-$kit/.harvest-sources}
@@ -87,19 +88,13 @@ echo "Refreshing the $market catalog…"
 claude plugin marketplace update "$market" >"$work/refresh.log" 2>&1 \
 	|| { cat "$work/refresh.log" >&2; echo "✘ sync-installs: the catalog refresh failed; nothing was changed" >&2; exit 2; }
 
-# headings_and_labels <profile>: "Heading" and "Heading → Label" lines, sorted. The
-# same heading and label rules as scripts/skill-contract.awk (which defines the profile
-# contract) and harvest-cleanup.sh's structure(); change all three together. Comment blocks (lines starting with <!--) are
-# skipped; a label's inline <!-- hint --> is not.
-headings_and_labels() {
-	awk '
-	/^[ \t]*<!--/ { if ($0 !~ /-->/) in_com = 1; next }   # a comment block, not an inline hint
-	in_com { if ($0 ~ /-->/) in_com = 0; next }
-	/^## / { h = substr($0, 4); sub(/[ \t]+$/, "", h); print h; next }
-	h != "" && /^- \*\*[^*]+:\*\*/ { l = $0; sub(/^- \*\*/, "", l); sub(/:\*\*.*/, "", l); print h " → " l }
-	' "$1" | sort -u
-}
-headings_and_labels "$template" >"$work/template.txt"
+# headings_and_labels <profile>: "Heading" and "Heading → Label" lines, sorted (C
+# order). The rules live in the shipped check-profile.sh, next to check-installs.sh,
+# which a consuming repo runs on its own profile: one copy for both. They are the same
+# heading and label rules as scripts/skill-contract.awk (which defines the profile
+# contract) and harvest-cleanup.sh's structure(); change all three together.
+headings_and_labels() { "$check_profile" --list "$1"; }
+headings_and_labels "$template" >"$work/template.txt" || { echo "✘ sync-installs: couldn't read the template's headings" >&2; exit 2; }
 
 # state_id, default_branch, first_comment, PROFILE_PATH, CANDIDATES_PATH: shared with
 # harvest-scan.sh and harvest-cleanup.sh.
@@ -223,12 +218,12 @@ while read -r src _; do
 	if [ -n "$default" ] && git -C "$root" cat-file -e "$default:$PROFILE_PATH" 2>/dev/null; then
 		git -C "$root" show "$default:$PROFILE_PATH" >"$work/$id/profile.md"
 		headings_and_labels "$work/$id/profile.md" >"$work/$id/profile.txt"
-		missing=$(comm -23 "$work/template.txt" "$work/$id/profile.txt")
-		extra=$(comm -13 "$work/template.txt" "$work/$id/profile.txt")
+		missing=$(LC_ALL=C comm -23 "$work/template.txt" "$work/$id/profile.txt")
+		extra=$(LC_ALL=C comm -13 "$work/template.txt" "$work/$id/profile.txt")
 		# Kit candidates left the profile for their own file. A profile that still has
 		# the section isn't carrying an extra heading: it has a move to make.
 		move=""
-		if grep -q '^## Kit candidates[[:space:]]*$' "$work/$id/profile.md"; then
+		if grep -qx 'Kit candidates' "$work/$id/profile.txt"; then
 			extra=$(printf '%s\n' "$extra" | grep -v '^Kit candidates\( → .*\)\{0,1\}$' || true)
 			move="the Kit candidates section, to $CANDIDATES_PATH (scripts/harvest-cleanup.sh writes the patch; apply it once the repo's kit-dev is 1.0.0 or later)"
 		fi
