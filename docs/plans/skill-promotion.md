@@ -583,7 +583,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     sources: three leftover files with 38 warnings between them before; after,
     two are called spent and the third has three warnings, for lines an earlier
     patch renumbered (two lines had shared each ID), which nothing links to
-    their decisions any more: settled by hand in the pilot (step 5.6).
+    their decisions any more: settled by hand in the pilot (step 5.6). (The pilot
+    found the link: each such line holds its decision's summary. Step 5.6, item 1.)
 - [x] **5.3 What a consuming repo would hit.** Plugin changes, each with its bump:
   - **A profile check that ships.** `project-profile` tells a repo to compare its
     profile with the template by hand, and the mechanical comparison lives only in
@@ -683,10 +684,10 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     when it's removed, or the cleanup recognises a spent one.
   - *For the pilot itself:* three decisions for lines an earlier patch renumbered
     can't be matched (step 5.2's result): check those lines by hand, then delete
-    the decisions file. Candidate lines with a second paragraph after a blank line
-    are read as malformed; the scan's flags are otherwise as expected (one true
+    the decisions file. Candidate lines with a second paragraph, indented, after a blank
+    line are read as malformed; the scan's flags are otherwise as expected (one true
     duplicate local skill, and conventions skills to list as project-only).
-  **Item 1, done 2026-12-08** (installs, the move, the two checks), and what it
+  **Item 1, done 2026-12-07** (installs, the move, the two checks), and what it
   showed:
   - *Fixed with step 5.7:* a candidate's second paragraph, indented after a blank
     line, was read as a malformed line of its own, and the move stranded it
@@ -696,7 +697,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     now finds a renumbered covered line that way.
   - *For the batch after the pilot* (a `kit-dev` change, so one bump and one eval
     run for everything the pilot finds): `check-installs.sh` prints "Then check
-    the profile…" before its closing line; it should come last.
+    the profile…" before its closing line; it should come last. And the skills
+    that write candidates don't say how a longer one is laid out: `wrap-up` allows
+    "one or two lines", the template says "one line each", and nothing says a
+    second line or paragraph must be indented (unindented, it is still read as
+    malformed). Say it once, in the template's comment, and point there.
   - *As expected:* the installs went from five behind to current in one run; the
     profile lacked nothing; no local skill there has a kit skill's name.
 - [x] **5.7 A failed eval run can be read afterwards** (added 2026-12-07; numbered
@@ -717,7 +722,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   `--keep-temp` keeps them all. **Left:** the case itself. It hasn't failed since,
   so there is no trace to read yet: the next suite run in which it fails leaves
   one, and whoever sees it settles the case then (skill, case, or judge) in that
-  PR.
+  PR; step 5.4 carries it as an item so it can't be forgotten.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover:
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo.
@@ -726,6 +731,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     run one skill. `project-profile` gives this advice to consuming repos
     ("follow the README's quick start once from a fresh worktree"); the kit hasn't
     taken it. Where a step needs the user's interactive session, they run it.
+  - **Settle the case that fails one run in nine** (left by step 5.7): when
+    `work-step-records-lessons` next fails a run, its trace is in the results'
+    `failed-traces/`. Read it and fix what it shows: the skill, the case's prompt
+    or grader, or nothing (a judge's lone dissent on a right plan). If it hasn't
+    failed by this step, run the case 20 times here and settle it from that.
 - [ ] **5.5 Declare V1, then roll it out.** Last, after 4.3:
   - `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` go to 1.0.0 (a
     changelog entry each, saying nothing breaks: the number now promises
@@ -789,8 +799,8 @@ it does because a later one needs it.
 | 10b | 5.1 Changelogs, and the check that a bump has an entry | done | Before Phase 3, so every promoted skill ships with its entry |
 | 10c | 5.2 Checks for what depends on memory: the PR body, a macOS CI leg, and fixtures against the template (with row 10b: all `check.sh`, hook, and CI work); then evals before a release, the pre-push follow-up, and a decisions file's end, in a second PR | done | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
 | 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, a new repo's duplicates, two small skill faults, the changelog pointer in `check-installs.sh` | done | The profile check has to exist before Phase 3 adds its first profile line |
-| 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | **next** | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
-| 10f | 5.7 A failed eval run's trace is kept (with two fixes from the pilot's first item) | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and a case that fails one run in three can't be diagnosed without the trace. With the pilot's fixes if they share a PR |
+| 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | **next** (item 1 done; items 2 to 4 are the user's to drive) | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
+| 10f | 5.7 A failed eval run's trace is kept (with two fixes from the pilot's first item) | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and a case that fails one run in three can't be diagnosed without the trace. Done while row 10e was still under way: script work that needs nothing from the pilot, and its two fixes were wanted before the pilot's harvest (item 4) |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing | | Needs everything above; what it shows gets fixed before the next row |
@@ -833,4 +843,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-07 | 5.1 Changelogs; 5.2 in part | kit#53 | A `CHANGELOG.md` in every plugin, and `check.sh` holds its newest entry to the plugin's version. The PR-text hook requires four parts of the test plan; `check.sh` checks eval fixtures against the profile template; a macOS job runs the script tests |
 | 2026-12-07 | 5.2, the rest | kit#54 | `run-evals.sh` stamps a full passing run and the pre-push hook warns about a pushed suite that changed and has none; the hook's six follow-up items (a `kit.publishedRemotes` setting for a fork's upstream among them); `harvest-cleanup.sh` recognises a spent decisions file |
 | 2026-12-07 | 5.3 What a consuming repo would hit | kit#55 | `check-profile.sh` ships beside `check-installs.sh` and lists the profile lines a release added; `check-installs.sh` points to a behind plugin's changelog and lists local skills with a kit skill's name; an eval case for the hand-off to `kit-agents:codebase-auditor`; `$SCRATCH` defined in three `kit-ci` skills; `browser-check` names the profile's stale-build line (`kit-dev` 1.3.0, `kit-agents` 0.1.6, `kit-ci` 0.3.3, `kit-browser` 0.1.11). New step 5.7 (a failed eval run's trace) |
-| 2026-12-08 | 5.7 A failed eval run's trace; pilot item 1's fixes | kit#? | `run-evals.sh` keeps each failed run's trace under `failed-traces/`; the candidates parser reads an indented paragraph after a blank line as the same entry; `harvest-cleanup.sh` finds a renumbered covered line by its summary. Scripts only: no plugin changed |
+| 2026-12-07 | 5.7 A failed eval run's trace; pilot item 1's fixes | kit#? | `run-evals.sh` keeps each failed run's trace under `failed-traces/`; the candidates parser reads an indented paragraph after a blank line as the same entry; `harvest-cleanup.sh` finds a renumbered covered line by its summary. Scripts only: no plugin changed |

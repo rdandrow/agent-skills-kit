@@ -424,10 +424,16 @@ t  "a line a decision found by its ID isn't counted for another" 1 "decision lin
 # A covered line an earlier patch renumbered (its ID had been used twice): the decision
 # has the old ID, and the line has only the summary it shrank to.
 ddecide "KC-9|covered kit#9|the port was taken|First summary." "KC-3|deferred|a kept lesson|"
-t  "a renumbered covered line is found by its summary" 0 "decision line 2 \\(KC-9 'the port was taken'\\): already applied \\(KC-1 \\[covered kit#9\\], by its summary: renumbered since\\)" "$clean"
+t  "a renumbered covered line is found by its summary" 0 "decision line 2 \\(KC-9 'the port was taken'\\): already applied \\(KC-1 \\[covered kit#9\\], by its summary\\)" "$clean"
 t  "…so the file is spent"                           0 'it is spent'        "$clean"
 ddecide "KC-9|covered kit#9|the port was taken|First summary." "KC-8|covered kit#9|a stale build|First summary."
 t  "…one line is one decision's proof, by summary too" 1 "decision line 3 \\(KC-8 'a stale build'\\): no such line on the base branch" "$clean"
+# Two lines shared KC-1 and the patch renumbered one to KC-2: both decisions are keyed
+# KC-1, and the summary says which line is whose, in either order.
+ddecide "KC-1|covered kit#9||Second summary." "KC-1|covered kit#9||First summary."
+t  "two decisions with one old ID: each finds its own line by summary" 0 "decision line 2 \\(KC-1\\): already applied \\(KC-2 \\[covered kit#9\\], by its summary\\)" "$clean"
+t  "…the other keeps the ID, and nothing is said of a summary" 0 "decision line 3 \\(KC-1\\): already applied \\(KC-1 \\[covered kit#9\\]\\)\$" "$clean"
+t  "…and the file is spent, whatever order they came in" 0 'it is spent'     "$clean"
 ddecide "KC-9|covered kit#9|the port was taken|A summary no line has."
 t  "…and a summary no line has proves nothing"       1 "decision line 2 \\(KC-9 'the port was taken'\\): no such line on the base branch" "$clean"
 ddecide "2026-11-01|covered kit#9|the port was taken|" "KC-4|declined|still open|"

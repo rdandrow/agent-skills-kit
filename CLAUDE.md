@@ -413,8 +413,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   about five dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
   do. A run that failed leaves its trace (what the agent said and did) in the
   results directory, under `failed-traces/`: read it before deciding whose fault
-  the failure is. A failing case means the change altered what the skill makes an agent do: fix
+  the failure is. Most often the change altered what the skill makes an agent do: fix
   the skill, or change the case on purpose and say so in the PR, never to get green.
+  When the trace shows a right answer that a grader marked wrong, the fault is the
+  case's or the judge's: say that in the PR, with the trace's lines that show it.
   - The runs get no Bash, Write, or Edit (one `kit-agents` case gets the agent tool,
     and its read-only sub-agent runs for real), so cases grade which skill loads, what it
     reads, and the commands it **proposes**, not what those commands do. A trial run
