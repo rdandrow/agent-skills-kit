@@ -51,7 +51,8 @@
 # A decision whose line can't be found (changed or removed since the harvest), or
 # matches more than one line, is reported and not applied.
 # A decision an earlier patch applied is recognised (the line has the decided status,
-# and that date or ID) and changes nothing. When every decision in a file is like
+# and that date or ID; or, for a covered line the patch also renumbered, the decision's
+# summary as its whole text) and changes nothing. When every decision in a file is like
 # that, the run says the file is spent and names it: delete it then. This script
 # doesn't (it changes nothing but its own patches).
 #
@@ -254,6 +255,17 @@ for n, line in enumerate(open(dec_path).read().split("\n"), 1):
             done[0]["claimed"] = True
             n_already += 1
             continue
+        # A covered line an earlier patch also renumbered (its ID was used twice) has
+        # neither the decision's ID nor its words any more, but it does have its
+        # summary, which is what it shrank to.
+        if st.startswith("covered") and summary:
+            same_text = [r for r in rows if r["kind"] == "KC" and r["status"] == st and not r.get("claimed")
+                         and (r["lesson"].strip() == summary or r["lesson"].startswith(summary + " Local skill:"))]
+            if len(same_text) == 1:
+                say(f"{label}: already applied ({same_text[0]['id']} [{st}], by its summary: renumbered since)")
+                same_text[0]["claimed"] = True
+                n_already += 1
+                continue
         # Several lines of that date have that status and none holds the words (each
         # covered line shrank to its summary): which is which can't be told. Settled
         # below, by count.

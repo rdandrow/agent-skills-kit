@@ -41,6 +41,14 @@
 #   --ablation none   one arm, with the plugin. The default also runs every case
 #                     without it and then leaves "the skill fired" out of the score.
 #   --no-publish      keep the HTML report local.
+#   --keep-temp       keep each run's scratch directory, which holds its trace (what
+#                     the agent said and did). The CLI removes them otherwise, and a
+#                     run that failed could then only be guessed at: one case failed a
+#                     run in three twice, and nothing was left to say whether the
+#                     skill, the case, or the judge was at fault. This script copies
+#                     each failed run's trace into <results>/failed-traces/ and then
+#                     removes the scratch directories itself, unless the caller passed
+#                     --keep-temp after "--" (then they all stay, and it says where).
 # No Bash, Write, or Edit is granted (a case may list other tools: one kit-agents case
 # takes the agent tool, and its read-only sub-agent really runs), so a run can read the fixture and load skills but
 # can't run or change anything: cases grade the commands a skill makes the agent
@@ -157,7 +165,7 @@ echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} r
 "$claude_bin" plugin eval "$dir" \
 	--scaffold --trust-plugin --no-publish --ablation none \
 	--model "${KIT_EVAL_MODEL:-sonnet}" --runs "${KIT_EVAL_RUNS:-3}" --concurrency 4 \
-	--max-cost-usd "${KIT_EVAL_MAX_USD:-5}" \
+	--max-cost-usd "${KIT_EVAL_MAX_USD:-5}" --keep-temp \
 	--output-dir "$out" --json "$out/result.json" ${tag_args[@]+"${tag_args[@]}"} "$@" </dev/null >"$out/eval.log" 2>&1
 rc=$?
 
@@ -166,6 +174,42 @@ if [ ! -s "$out/result.json" ]; then
 	echo "✘ run-evals: no result was written (claude plugin eval exit $rc); log: $out/eval.log" >&2
 	exit 2
 fi
+# Keep the trace of each run that failed, then remove the runs' scratch directories
+# (kept by --keep-temp so there was something to copy). A scratch directory is the
+# parent of the "out" directory its trace sits in; one that doesn't look like that
+# (not .../<dir>/out/trace.jsonl, or not a directory the CLI made under a temp root)
+# is left alone and named.
+caller_keeps=0
+for arg in "$@"; do [ "$arg" != --keep-temp ] || caller_keeps=1; done
+traces=$out/failed-traces
+rm -rf "$traces"
+kept=0 left=""
+while IFS=$(printf '\t') read -r passed case_name arm n trace; do
+	[ -n "$trace" ] || continue
+	if [ "$passed" != true ] && [ -f "$trace" ]; then
+		mkdir -p "$traces" && cp "$trace" "$traces/$case_name-$arm-$n.jsonl" && kept=$((kept + 1))
+	fi
+	[ "$caller_keeps" -eq 0 ] || continue
+	scratch=$(dirname "$(dirname "$trace")")
+	case "$trace" in
+		/*/e-*/out/trace.jsonl)
+			case "$(basename "$scratch")" in
+				e-?*)
+					# The CLI write-protects the directory and seals part of it (mode
+					# 000), so open it up first: rm alone fails on both (seen on 2.1.332).
+					if [ -d "$scratch" ]; then
+						chmod -R u+rwx "$scratch" 2>/dev/null
+						rm -rf "$scratch" 2>/dev/null || left="$left $scratch"
+					fi ;;
+				*) left="$left $scratch" ;;
+			esac ;;
+		*) left="$left $trace" ;;
+	esac
+done < <(jq -r '.cases[] | .name as $c | .arms | to_entries[] | .key as $a | .value | to_entries[]
+	| [(.value.passed == true and (.value.error == null)), ($c | gsub("[^A-Za-z0-9._-]"; "_")), $a, (.key + 1), (.value.tracePath // "")] | @tsv' "$out/result.json" 2>/dev/null)
+[ "$kept" -eq 0 ] || echo "ℹ run-evals: $kept failed run(s): each one's trace is in $traces (<case>-<arm>-<run>.jsonl)" >&2
+[ -z "$left" ] || echo "⚠ run-evals: not removed (not a scratch directory this script recognises, or one it couldn't delete):$left" >&2
+[ "$caller_keeps" -eq 0 ] || echo "ℹ run-evals: --keep-temp: every run's scratch directory is kept (the tracePath of each run in $out/result.json)" >&2
 # One line per case, and every grader that failed in any run.
 jq -r '
 	.cases[]

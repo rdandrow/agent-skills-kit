@@ -268,19 +268,24 @@ EOF
 	{ cat "$template"; printf '\n## Kit candidates\n\n'; printf '%s\n' "$@"; } >"$T/gamma/$prof"
 	push gamma "both"
 }
-both '- KC-2 [open] 2026-11-12 (kit-ci:watch-pr-ci): the section reused the number. Evidence: PR #3.' \
+# The section starts with an indented line that continues nothing, and its older line
+# has a second paragraph after a blank line.
+both '  an indented stray line' \
+	'- KC-2 [open] 2026-11-12 (kit-ci:watch-pr-ci): the section reused the number. Evidence: PR #3.' \
 	'- 2026-11-05 (new): an older line still in the profile.' \
-	'' '  an indented stray line'
+	'' '  A second paragraph, after a blank line.'
 t  "a source with no decisions file still gets the move" 0 'no decisions file: only the move out of the profile and the file.s format comment' "$clean"
 t  "an ID used in the file and in the section is renumbered in the section" 0 'KC-2 was used twice \(in the profile and in the candidates file\): the 2026-11-12 line becomes KC-3' "$clean"
 t  "…the file's line keeps it"                      0 '^- KC-2 \[open\] 2026-11-10 \(kit-dev:wrap-up\): the file.s own second line' gapplied
 t  "…the section's gets the next free number"       0 '^- KC-3 \[open\] 2026-11-12 \(kit-ci:watch-pr-ci\): the section reused the number' gapplied
-t  "with no decisions, an older line moves as written: no ID, no [open]" 0 '^- 2026-11-05 \(new\): an older line still in the profile\.$' gapplied
+t  "with no decisions, an older line moves as written: no ID, no [open]" 0 '^- 2026-11-05 \(new\): an older line still in the profile\.' gapplied
+t  "…with its second paragraph, on the same line: not stranded as a line of its own" 0 '^- 2026-11-05 \(new\): an older line still in the profile\. A second paragraph, after a blank line\.$' gapplied
+tn "…and no line is called malformed for it"       0 '2 malformed'      "$clean"
 tn "…so nothing an earlier harvest decided comes out open" 0 'KC-4'       gapplied
 t  "…and the run says a harvest's decisions give it one" 0 "1 older-format line\\(s\\) keep no ID" "$clean"
 t  "an indented stray line moves without its indent" 0 '^an indented stray line$' gapplied
 gorder() { gapplied | grep -E '^(- KC-[0-9]+|- 2026|an indented)' | sed -E 's/^(- KC-[0-9]+|- 2026|an indented).*/\1/' | tr '\n' ' '; }
-t  "the section's lines go after the file's"        0 '^- KC-1 - KC-2 - KC-3 - 2026 an indented $' gorder
+t  "the section's lines go after the file's, in their order" 0 '^- KC-1 - KC-2 an indented - KC-3 - 2026 $' gorder
 t  "a comment that differs from the template's is replaced" 0 'kit-candidates\.md: replaced the format comment with the template.s' "$clean"
 tn "…the earlier wording is gone"                   0 'An earlier wording' gapplied
 t  "…the template's is there"                       0 'Never delete a line' gapplied
@@ -416,6 +421,15 @@ t  "…the line isn't rewritten"                      0 'nothing to change'  "$c
 t  "…and a file of such decisions is spent"         0 'every decision in this file is already applied: it is spent' "$clean"
 ddecide "KC-1|covered kit#9||" "2026-11-01|covered kit#9|the port was taken|" "2026-11-01|covered kit#9|a stale build|"
 t  "a line a decision found by its ID isn't counted for another" 1 "decision line 4 \\(2026-11-01 'a stale build'\\): no such line on the base branch" "$clean"
+# A covered line an earlier patch renumbered (its ID had been used twice): the decision
+# has the old ID, and the line has only the summary it shrank to.
+ddecide "KC-9|covered kit#9|the port was taken|First summary." "KC-3|deferred|a kept lesson|"
+t  "a renumbered covered line is found by its summary" 0 "decision line 2 \\(KC-9 'the port was taken'\\): already applied \\(KC-1 \\[covered kit#9\\], by its summary: renumbered since\\)" "$clean"
+t  "…so the file is spent"                           0 'it is spent'        "$clean"
+ddecide "KC-9|covered kit#9|the port was taken|First summary." "KC-8|covered kit#9|a stale build|First summary."
+t  "…one line is one decision's proof, by summary too" 1 "decision line 3 \\(KC-8 'a stale build'\\): no such line on the base branch" "$clean"
+ddecide "KC-9|covered kit#9|the port was taken|A summary no line has."
+t  "…and a summary no line has proves nothing"       1 "decision line 2 \\(KC-9 'the port was taken'\\): no such line on the base branch" "$clean"
 ddecide "2026-11-01|covered kit#9|the port was taken|" "KC-4|declined|still open|"
 t  "a file with a decision still to apply isn't spent" 0 'KC-4 → KC-4 \[declined\]' "$clean"
 tn "…and isn't said to be"                          0 'is spent'           "$clean"

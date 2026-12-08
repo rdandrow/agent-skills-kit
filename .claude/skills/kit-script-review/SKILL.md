@@ -131,6 +131,10 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **A case that reads the real repo's files changes when they do.** The copy-based
   `check.sh` cases include every tracked file, so a case about plan files failed the
   day a real plan row matched. Give the case a file of its own.
+- **A stub's leftovers aren't the tool's.** `run-evals.sh` removed the stub's scratch
+  directories and failed on the real CLI's, which are write-protected with a sealed
+  part (mode 000). When a script cleans up after a tool, run it once for real, look
+  at what the tool leaves (`ls -la`), and build the fixture to match.
 - **Cases encode a design, not just a bug.** When review changes the design, rewrite
   the cases rather than adjusting them to pass.
 
