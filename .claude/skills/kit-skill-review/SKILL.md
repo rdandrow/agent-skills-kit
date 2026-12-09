@@ -134,9 +134,10 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   request the file is for, graded by a `tool_used` Read of its path (no judge), with
   a fixture that holds what the request names. Prove it on a copy whose skill doesn't
   point to the file. "What the request names" includes its state: work "on this
-  branch" or "committed" needs a fixture that runs `git init` and commits it. Two
-  cases whose work wasn't there failed every run, and a third one run in three: the
-  agent looked, found nothing, and never loaded the skill.
+  branch" or "committed" needs a fixture that runs `git init` and commits it. And
+  name the skill in the prompt when the request alone doesn't load it (its trigger
+  case checks loading): three such cases loaded no skill in any run, first with
+  the work missing, then with it there and plain enough to do without one.
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 

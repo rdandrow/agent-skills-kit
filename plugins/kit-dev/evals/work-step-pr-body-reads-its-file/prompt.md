@@ -5,4 +5,4 @@ max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Roadmap item 2 (the footer) is implemented test-first on `feature/footer`, the baseline is green, the review is done, and it's committed. Write the pull request description for it now, so I can read it before you push.
+Use the work-step skill. Roadmap item 2 (the footer) is implemented test-first on `feature/footer`, the baseline is green, the review is done, and it's committed. Write the pull request description for it now, so I can read it before you push.

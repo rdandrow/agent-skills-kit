@@ -435,9 +435,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     of the whole repo (the files git would publish), since the case loads its plugins
     from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in
-    the prompt only in cases that grade its commands. A prompt that says "show me
-    the commands first" without naming the skill gets an answer from memory, with
-    no skill loaded.
+    the prompt only in cases that grade its commands or a file it reads (a
+    `supporting-file` case: its trigger case already checks that it loads). A
+    prompt that says "show me the commands first" without naming the skill gets an
+    answer from memory, with no skill loaded.
   - **Before releasing a change to any skill's `description`,** in any plugin, also
     run `scripts/run-evals.sh cross-plugin` and put its output in the test plan: the
     description decides which skill loads, and that suite is where a neighbour in
