@@ -51,11 +51,12 @@ are evidence you gather and put to the user as a proposal (section
     nothing to the skill listing, which is already at its budget where it was measured.
   - List each source repo's local skill with the same name or purpose. The origin's
     own is the one G7 replaces. One in another repo is more evidence to merge in.
-  - Record the draft description's length in characters, and what its plugin's
-    line in `scripts/description-budgets.tsv` would rise to: the PR that adds the
-    skill raises that number. The plugin's listing cost is measured later, when
-    the build starts (G7), so the before and after bracket this skill and nothing
-    else.
+  - Record the draft description's length in characters, and **which of its
+    plugin's descriptions shorten to pay for it**, so the plugin's line in
+    `scripts/description-budgets.tsv` stays level. Raising that number instead is
+    the user's call: say what it would rise to and ask in the proposal. The
+    plugin's listing cost is measured later, when the build starts (G7), so the
+    before and after bracket this skill and nothing else.
 - **G5 Second-stack trial.** A headless trial run (CLAUDE.md, **Before opening a
   PR**, step 3) on a stack that differs from the origin's, with the profile lines
   from G3 already in the trial's profile (a headless run can't edit files under
@@ -96,7 +97,7 @@ One proposal at a time, in chat (it names repos, so never in a tracked file):
 - **G3 Profile lines:** <the lines it would read; new ones marked "new">
 - **G4 Nearest kit skills:** <each, and why this isn't a section of it>
   **Local skills:** <per repo, or "none">
-  **Description:** <n> characters (its plugin's listing cost is measured when the build starts)
+  **Description:** <n> characters, paid for by shortening <which descriptions, by how much> (or: the plugin's budget would rise to <n>, which needs your yes); its plugin's listing cost is measured when the build starts
 - **Trial plan (G5):** <the second stack, and where>
 - **If yes:** its own PR, one skill, with G5 to G7 in the test plan
 ```
@@ -163,6 +164,10 @@ Two standing checks, whatever the candidates were:
   output from the consuming repos, or from the reference repo (both are interactive,
   and the kit's own repo enables too few plugins for its numbers to mean much). A
   kit skill that never runs is evidence for folding it into another or removing it.
-  Put it to the user; nothing is removed on usage numbers alone.
+  Put it to the user; nothing is removed on usage numbers alone. A skill that ran
+  in a repo with no such work (a database skill where there is no database) may
+  have loaded for the wrong request: the second time it shows, it gets an eval
+  case for a request that must not load it. "Never used" undercounts a local
+  skill followed from its text in the session that wrote it.
 - **About 30 days after a promoted skill ships,** report where it ran and whether
   the local original it replaced is gone.

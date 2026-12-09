@@ -95,7 +95,9 @@ one fits, as a section or, where the skill is near its length limit (rule 6 belo
 a supporting file next to it. It becomes a new skill only when none fits. Every skill's
 description is in every session of every repo that enables its plugin, and Claude
 Code drops descriptions, least-used first, once the listing passes its budget (1% of
-the context window). A new section costs nothing there.
+the context window). A new section costs nothing there. A new skill's description
+is paid for by shortening others in its plugin (the gate's G4), unless the user
+agrees to raise the plugin's budget.
 
 **One repo's evidence is enough for a new skill**, if it passes the promotion gate
 (`.claude/skills/harvest/promotion-gate.md`; the plan behind it is
