@@ -4,6 +4,12 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
 
+## 0.1.12 (2026-12-08)
+
+- `browser-check`: cleanup closes the browser a browser MCP server opened (a headed
+  one otherwise stays open until the session ends), and leaves the server process
+  alone. Nothing to do.
+
 ## 0.1.11 (2026-12-07)
 
 - `browser-check` says to note a stale-build guard on the profile's **Browser → Stale-build guard** line, which exists for it, not under **Tool quirks**. If this repo's profile has the note under **Tool quirks**, move it. Otherwise nothing to do.

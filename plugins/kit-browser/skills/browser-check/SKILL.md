@@ -239,5 +239,10 @@ first-screen shots, plus a full-page shot only when the whole layout is the poin
 - Delete scratch checks, the `-snapshots/` directories they created (section 3 step 6),
   and large scratch output.
 - Stop any extra servers you started and remove worktrees.
+- **Close the browser a browser MCP server opened** with its close tool
+  (`browser_close` in `@playwright/mcp`: "Close the browser and all open tabs"); a
+  later call opens a new one. A headed one otherwise stays open until the session
+  ends: in one repo it sat there for about 22 hours. Leave the server process
+  alone: the client started it and stops it when the session exits.
 - Then follow `kit-dev:run-locally` step 5 (if it's enabled): stop what you started,
   and nothing else.

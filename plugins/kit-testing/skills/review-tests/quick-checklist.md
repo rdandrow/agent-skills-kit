@@ -43,6 +43,18 @@ matters, and the fix. Severity:
   same array while still handing out a new state object that notifies every
   subscriber (Zustand does for `set(() => ({}))`), and in one repo six no-op actions
   did so while `toBe(before)` passed.
+- **An input that can't show the change.** A test that compares two things, or one
+  thing across modes, with identical inputs (same-sized images, equal values, one
+  item): every code path gives the same result, so it passes with the feature
+  removed. In one repo an e2e spec about layout modes used two images of one size
+  and passed with the layout code deleted. A should-fix here; full mode's mutation
+  proves it.
+- **Something the test started is still pending when it ends:** a file read, a
+  timer, a request, an image load with nothing awaiting it. The callback can land
+  after the next test's setup has reset shared state. In one repo a held image load
+  from one test turned up in the next test's list on one run in two; awaiting it
+  fixed it (0 failures in 15 repeats). One green run of a new async test file
+  proves little: full mode's section 4 repeats it.
 - **An expectation edited to match new output.** A changed assertion in the diff with
   no matching change in what the product should do is the test being taught the bug.
   Ask what the intended behavior is.
@@ -74,6 +86,8 @@ matters, and the fix. Severity:
   `expect(await x.count())`, `expect(await x.getAttribute())` instead of the
   web-first form.
 - **A missing `await`** on a Playwright call.
+- **A gesture that starts with a raw `page.mouse` call** (nothing waits for the
+  target), and **`toPass()` with no `timeout`** (it retries until the test times out).
 - **An image checked by `src` only**, not that it loaded.
 - **Test data** typed into the spec where the repo derives it from the source.
 

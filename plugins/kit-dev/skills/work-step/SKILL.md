@@ -80,7 +80,8 @@ covered by the a11y, visual, and performance gates instead.
    tests passed only because the old code misread the new argument and did nothing.
    Give each one a mutation (step 5), including tests added in step 6's fixes.
 3. Implement the smallest change that makes it pass. Prefer pure, testable functions;
-   keep framework and template files thin.
+   keep framework and template files thin. A plan's claim about how a platform
+   treats an input is a hypothesis: probe it before coding to it.
 4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
    item didn't ask for.
 
@@ -146,7 +147,9 @@ with commits you haven't pushed is the opposite case, and the count picks the
 local one.
 
 - Fix confirmed findings in follow-up commits and re-run the baseline. A test a
-  fix adds gets its mutation check (step 5) too.
+  fix adds gets its mutation check (step 5) too. When the fixes add behavior, not
+  only corrections, run `/code-review` again on those commits: in one repo a second
+  pass over two such commits found three defects the first couldn't have seen.
 - Rejecting a finding is fine. Say why in the PR.
 - If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
   **full mode** next, and include its report in the PR.
