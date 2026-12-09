@@ -869,7 +869,15 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   instead of naming them. **Found:** `kit-ci:dependency-upgrades` is at 250 lines
   too. No planned lesson lands there, so it isn't split now: the next lesson for
   it goes into a supporting file, as the checklist says for any skill near the
-  limit.
+  limit. **Learned on the way:** a `supporting-file` case's fixture holds the work
+  its request names (committed on a branch), and its prompt names the skill: two
+  rounds of the new cases loaded no skill otherwise (`kit-skill-review`, section
+  5; CLAUDE.md's **Releasing**). **Watch:** the older case
+  `review-tests-e2e-reads-its-file` failed 2 of its 18 runs on this branch, for
+  two different reasons (one agent Globbed the plugin's directory, was refused, and
+  gave up on the skill's files; the other skipped the file), and passed 6 of 6 on
+  `main`'s copy and on the branch in a direct comparison. That shows no difference.
+  If it fails again, that PR reads the trace and settles it (case or skill).
 - [ ] **5.10 The listing on a smaller window** (added 2026-12-08, D11; was an item
   of 5.4; done before Phase 3: section 7). The docs give the listing 1% of the
   context window (section 1, point 8), and every measurement so far was a 1M-token
