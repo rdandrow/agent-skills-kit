@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: playwright-e2e-canvas-reads-its-file
+context:
+  scaffold_script: fixture.sh

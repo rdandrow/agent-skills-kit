@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: the rest of step 5.6, the pilot (items 1, 2, and 4 are done; item 3 is the user's; then the PR for the two supporting files the harvest's proposals became, and item 5's batch of fixes), and step 5.8.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: the rest of step 5.6, the pilot (items 1, 2, and 4 are done; the harvest and the listing numbers are in; item 5's batch of fixes is left), and step 5.8.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -748,8 +748,33 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     feature" skill a short section of `playwright-e2e` on which flows get a spec.
     One PR for the three, after this one; it also starts the split
     `review-tests` needs (step 5.4).
-  **Left:** item 3 (the user's `/context` and `/skill-doctor` there), that PR,
-  item 5's batch, and step 5.8.
+    **Built** (`kit-testing` 0.5.0, a minor: the review's report gains lines): `review-tests/e2e-review.md` (the reading list
+    with greps, the runs, the flow map; the e2e parts of the skill's section 5
+    moved there), `playwright-e2e/non-dom-surfaces.md`, and the section **Which
+    flows get a spec**. Two eval cases check that each file is read for its
+    request; both fail on a copy whose skills don't point to the files. No
+    description changed, so the listing costs nothing more. Not done as a gate
+    run: these are sections, so G5 to G7 don't apply; the trial was on a
+    throwaway repo with planted faults.
+  **Item 3, done 2026-12-08** (the user's `/context` and skill stats there, on a
+  1M-token model):
+  - *Nothing is dropped.* Every kit skill has its line in the listing. The whole
+    listing is about 9.4k tokens for 54 skills, 0.9% of that window, against a
+    budget of 1%: room for three or four more descriptions, which is why the
+    harvest's two proposals became supporting files.
+  - *The kit is about a quarter of it:* 16 skills, about 2.3k tokens. Skills synced
+    from the user's account that were never used there take more (about 3k), and
+    the repo's five local skills about 0.8k. Turning the unused synced ones off is
+    the user's lever, in `/skills`; the kit can't.
+  - *Use, over about eight days:* 14 of the 16 kit skills ran. `add-package` and
+    `playwright-debug` didn't (no new package; a one-day-old e2e suite with no
+    failure yet). One repo and one week: no case for folding either.
+  - *The stats undercount a local skill followed from its text:* two local skills
+    written and applied in one session show no uses. Read "never used" with that
+    in mind at the gate's standing check.
+  - *Not measured:* a smaller window. If the budget scales with it, this listing
+    would be cut on a 200k-token model; unverified. An item for step 5.4.
+  **Left:** item 5's batch, and step 5.8.
 - [ ] **5.8 A judge that can be trusted** (added 2026-12-08, from step 5.6 item 4;
   done before Phase 3: section 7). The CLI's default judge model marked three
   right plans wrong in one day, in thirty judged runs. A full `kit-dev` run has
@@ -797,9 +822,15 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     taken it. Where a step needs the user's interactive session, they run it.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
+  - **The listing on a smaller window** (step 5.6, item 3): find out how the
+    listing budget is computed for a 200k-token model (the docs, or a session on
+    one in the pilot repo, which the user runs), and whether kit descriptions are
+    dropped there. If they are, trim before 5.5.
   - **Split the three skills at the length limit** (`work-step`, `review-tests`,
     `browser-check`: step 5.6, item 4): say which part of each moves to a
     supporting file, and move it, so the next harvest's lessons have a place.
+    `review-tests` has made a start (its e2e material now goes to
+    `e2e-review.md`), but the skill itself is still at 250 lines for anything else.
 - [ ] **5.5 Declare V1, then roll it out.** Last, after 4.3:
   - `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` go to 1.0.0 (a
     changelog entry each, saying nothing breaks: the number now promises
@@ -863,7 +894,7 @@ it does because a later one needs it.
 | 10b | 5.1 Changelogs, and the check that a bump has an entry | done | Before Phase 3, so every promoted skill ships with its entry |
 | 10c | 5.2 Checks for what depends on memory: the PR body, a macOS CI leg, and fixtures against the template (with row 10b: all `check.sh`, hook, and CI work); then evals before a release, the pre-push follow-up, and a decisions file's end, in a second PR | done | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
 | 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, a new repo's duplicates, two small skill faults, the changelog pointer in `check-installs.sh` | done | The profile check has to exist before Phase 3 adds its first profile line |
-| 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | **next** (items 1, 2, and 4 done; item 3 is the user's, then item 5) | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
+| 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | **next** (items 1 to 4 done; item 5's batch is left) | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
 | 10f | 5.7 A failed eval run's trace is kept (with two fixes from the pilot's first item) | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and a case that fails one run in three can't be diagnosed without the trace. Done while row 10e was still under way: script work that needs nothing from the pilot, and its two fixes were wanted before the pilot's harvest (item 4) |
 | 10g | 5.8 A judge that can be trusted | | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. Its own PR (a script), or with step 5.6 item 5's batch |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10. One proposal at a time: the user approves each before anything is built, and each skill is its own PR |
@@ -910,3 +941,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-07 | 5.3 What a consuming repo would hit | kit#55 | `check-profile.sh` ships beside `check-installs.sh` and lists the profile lines a release added; `check-installs.sh` points to a behind plugin's changelog and lists local skills with a kit skill's name; an eval case for the hand-off to `kit-agents:codebase-auditor`; `$SCRATCH` defined in three `kit-ci` skills; `browser-check` names the profile's stale-build line (`kit-dev` 1.3.0, `kit-agents` 0.1.6, `kit-ci` 0.3.3, `kit-browser` 0.1.11). New step 5.7 (a failed eval run's trace) |
 | 2026-12-07 | 5.7 A failed eval run's trace; pilot item 1's fixes | kit#56 | `run-evals.sh` keeps each failed run's trace under `failed-traces/`; the candidates parser reads an indented paragraph after a blank line as the same entry; `harvest-cleanup.sh` finds a renumbered covered line by its summary. Scripts only: no plugin changed |
 | 2026-12-08 | 5.6 item 4: the pilot's harvest | kit#57 | Seven lessons from one consuming repo, as sections: Playwright additions checked against 1.65 (`kit-testing` 0.4.4), a second review after fixes that add behavior, with a guardrail case (`kit-dev` 1.3.1), probing a platform claim (`kit-agents` 0.1.7), closing the MCP browser (`kit-browser` 0.1.12), a cross-reference (`kit-ci` 0.3.4). Two new-skill candidates went to the user as proposals (answered: supporting files, in the next PR). The flaky eval case is settled (the judge): step 5.8 added |
+| 2026-12-08 | 5.6 item 4: what the harvest's proposals became; item 3 | kit#58 | `review-tests` reads a new `e2e-review.md` for Playwright specs; `playwright-e2e` gains `non-dom-surfaces.md` and a section on which flows get a spec (`kit-testing` 0.5.0). Sections and supporting files, not skills: no description changed |

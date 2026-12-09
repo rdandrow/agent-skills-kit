@@ -75,6 +75,9 @@ matters, and the fix. Severity:
 
 ## End-to-end (Playwright), from `playwright-e2e`
 
+The short list. `e2e-review.md` (next to this file), part 1, is the long one, with
+greps: go through it too when the diff holds e2e files.
+
 - **Hard waits:** `waitForTimeout`, `waitForSelector`, `waitForNavigation`,
   `networkidle`, sleeps. Web-first assertions wait for state.
 - **`{ force: true }`**, and **retries** added to a spec or a describe block.
