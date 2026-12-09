@@ -113,8 +113,8 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   passes is vacuous, so fix the test. If the test or build command writes build
   output, run it once more after restoring: otherwise what's on disk was built from
   the broken code, and the next step would look at that. For several single-line mutations,
-  load `kit-testing:review-tests` (if it's enabled): its step 2 explains the
-  `mutate.sh` script in that skill's directory, which does the backup, the exact-match
+  load `kit-testing:review-tests` (if it's enabled): its step 2 sends you to the
+  `mutate.sh` script in that skill's directory (and `mutation.md` there), which does the backup, the exact-match
   check, and a byte-identical restore.
 - For user-visible changes, run the app (`run-locally`) and look at it
   (`kit-browser:browser-check` if it's enabled) at the profile's viewports and themes.
@@ -190,34 +190,7 @@ Then:
   tests.
 - **Push and open the PR only with the user's go-ahead.** Target the profile's base
   branch, or the parent branch for stacked work. Use the profile's **PR body** if it
-  defines one. Otherwise:
-
-  ```markdown
-  ## Summary
-  <plan item reference>. <bullets: what and why>
-
-  ## Done when
-  - [x] <each acceptance check, and how it was verified>
-
-  ## Test plan
-  - [x] Failing test first: <test> failed with <reason>
-  - [x] Mutation check: <what was broken, what caught it>
-  - [x] Baseline: <each gate, with pass counts>
-  - [x] /code-review (<level>): <N findings, how resolved>
-  - [x] review-tests (if tests changed): see below
-  - [x] Browser check (if user-visible): <pages, viewports, themes looked at, or
-        what the user checked by eye when no browser tools were available>
-
-  ## Changed existing tests
-  <tests whose expectations changed and why, or "none">
-
-  ## Lessons recorded
-  <each lesson and where it went (profile, CLAUDE.md, a local skill, Kit candidates), or "none">
-
-  ## Left for the user
-  <placeholders and decisions, or "none">
-  ```
-
+  defines one. Otherwise read `pr-body.md` (next to this file) and use its template.
 - **Changing the body of an open PR: start from the body it has now.**
   `gh pr view <n> --json body -q .body > <file>`, edit that file, then
   `gh pr edit <n> --body-file <file>`. Several skills add a section after the PR is

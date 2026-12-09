@@ -4,6 +4,12 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.3.2 (2026-12-09)
+
+- `work-step`: the default PR body template moved, unchanged, to `pr-body.md` next to
+  the skill, which step 7 now points to. This makes room in the skill for later
+  lessons. Nothing to do.
+
 ## 1.3.1 (2026-12-08)
 
 - `work-step`: when fixes for review findings add behavior, `/code-review` runs

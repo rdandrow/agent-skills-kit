@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: the rest of step 5.6, the pilot (items 1, 2, and 4 are done; the harvest and the listing numbers are in; item 5's batch of fixes is left), then steps 5.8, 5.9, and 5.10, all before Phase 3 (D11).** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: the rest of step 5.6, the pilot (items 1, 2, and 4 are done; the harvest and the listing numbers are in; item 5's batch of fixes is left), then steps 5.8 and 5.10, all before Phase 3 (D11). Step 5.9 is done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -436,10 +436,10 @@ listing on a smaller window. Suggested order:
 - [ ] **3.2** A debugging routine.
 - [ ] **3.3** An authorization test matrix (a local skill exists; the trial is on a
   different framework's policies).
-- [ ] **3.4** Tool-driven mutation testing: likely part of `review-tests`, as a
-  supporting file next to it (that skill is at its 250-line limit).
+- [ ] **3.4** Tool-driven mutation testing: likely part of `review-tests`, in its
+  `mutation.md` (step 5.9 moved the mutation procedure there).
 - [ ] **3.5** Test-only switches that fail closed: likely part of `work-step`, as a
-  supporting file next to it (at its limit too).
+  section or a supporting file next to it (step 5.9 left it room).
 - [ ] **3.6** Test-evidence reports (back in the ideas file since step 0.4).
 - [ ] **3.7** `mutate.sh`'s post-restore command: decide on merit, as a script option.
 - [ ] **3.8** Give the remaining deferred ideas their condition and review date:
@@ -803,7 +803,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     in mind at the gate's standing check.
   - *Not measured:* a smaller window. If the budget scales with it, this listing
     would be cut on a 200k-token model; unverified. Step 5.10.
-  **Left:** item 5's batch, then steps 5.8, 5.9, and 5.10 (D11).
+  **Left:** item 5's batch, then steps 5.8 and 5.10 (D11; 5.9 is done).
 - [ ] **5.8 A judge that can be trusted** (added 2026-12-08, from step 5.6 item 4;
   done before Phase 3: section 7). The CLI's default judge model marked three
   right plans wrong in one day, in thirty judged runs. A full `kit-dev` run has
@@ -833,7 +833,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   for its plugin, the suite run, and the case proved again on a copy that should
   fail it. Add the preference to CLAUDE.md's **Releasing** and `kit-skill-review`
   section 5, which don't state it yet.
-- [ ] **5.9 Room in the three full skills** (added 2026-12-08, D11; was an item of
+- [x] **5.9 Room in the three full skills** (added 2026-12-08, D11; was an item of
   5.4; done before Phase 3: section 7). `work-step`, `review-tests`, and
   `browser-check` are at 250 lines, and steps 3.4 and 3.5 are expected to land in
   the first two. For each: name the part that moves to a supporting file next to
@@ -853,6 +853,23 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   and 3.5. The repo's own harvest skill is at 250 lines as well and gets the same
   treatment here. This step may go before the batch (row 10e's item 5), whose
   `review-tests` fix otherwise has no line to go on.
+  **Result** (done before the batch, so its `review-tests` fix has room): each
+  part moved unchanged, with a pointer where it was read and no step renumbered.
+  `work-step` (250 to 223 lines): the default PR body template, to `pr-body.md`.
+  `review-tests` (250 to 207): how to run mutations (`mutate.sh`, reading its
+  kills, the manual procedure), to `mutation.md`; step 2 keeps the table, and the
+  restore rules in one sentence. `browser-check` (250 to 227): what to do with no
+  Playwright CLI, with tools that come and go, or with none, to
+  `without-browser-tools.md`. The harvest skill (250 to 225): what the scan lists,
+  to `scan-output.md`. Every citation of these skills by step or section still
+  lands on text that's there. A `supporting-file` case for each plugin file
+  (`kit-dev` 1.3.2, `kit-testing` 0.5.1, `kit-browser` 0.1.13). The harvest skill
+  has no case: it's this repo's own, in no plugin, and the suites load plugins
+  only. `kit-skill-review` now gives the command that lists the fullest skills
+  instead of naming them. **Found:** `kit-ci:dependency-upgrades` is at 250 lines
+  too. No planned lesson lands there, so it isn't split now: the next lesson for
+  it goes into a supporting file, as the checklist says for any skill near the
+  limit.
 - [ ] **5.10 The listing on a smaller window** (added 2026-12-08, D11; was an item
   of 5.4; done before Phase 3: section 7). The docs give the listing 1% of the
   context window (section 1, point 8), and every measurement so far was a 1M-token
@@ -985,7 +1002,7 @@ it does because a later one needs it.
 | 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | **next** (items 1 to 4 done; item 5's batch is left) | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
 | 10f | 5.7 A failed eval run's trace is kept (with two fixes from the pilot's first item) | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and a case that fails one run in three can't be diagnosed without the trace. Done while row 10e was still under way: script work that needs nothing from the pilot, and its two fixes were wanted before the pilot's harvest (item 4) |
 | 10g | 5.8 A judge that can be trusted | | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. The script part is its own PR, or goes with step 5.6 item 5's batch; regrading cases without a judge changes plugins, so that part carries bumps |
-| 10h | 5.9 Room in the three full skills | | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
+| 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.10 The listing on a smaller window | | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. Needs the user for the measurement |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10i are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
@@ -1033,3 +1050,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-08 | 5.6 item 4: the pilot's harvest | kit#57 | Seven lessons from one consuming repo, as sections: Playwright additions checked against 1.65 (`kit-testing` 0.4.4), a second review after fixes that add behavior, with a guardrail case (`kit-dev` 1.3.1), probing a platform claim (`kit-agents` 0.1.7), closing the MCP browser (`kit-browser` 0.1.12), a cross-reference (`kit-ci` 0.3.4). Two new-skill candidates went to the user as proposals (answered: supporting files, in the next PR). The flaky eval case is settled (the judge): step 5.8 added |
 | 2026-12-08 | 5.6 item 4: what the harvest's proposals became; item 3 | kit#58 | `review-tests` reads a new `e2e-review.md` for Playwright specs; `playwright-e2e` gains `non-dom-surfaces.md` and a section on which flows get a spec (`kit-testing` 0.5.0). Sections and supporting files, not skills: no description changed |
 | 2026-12-08 | The order after the pilot (D11) | kit#59 | Steps 5.9 (room in the three full skills) and 5.10 (the listing on a smaller window) move ahead of Phase 3 from step 5.4; step 5.8 prefers graders with no judge; Phase 3 starts each proposal as a section or supporting file; the batch after the pilot gains the scan's late lines |
+| 2026-12-09 | 5.9 Room in the full skills | kit#? | Reference material moves, unchanged, to a file next to each full skill: `work-step`'s PR body template, `review-tests`' mutation procedure, `browser-check`'s path with no browser tools, the harvest skill's account of the scan's output. A `supporting-file` case for each plugin file (`kit-dev` 1.3.2, `kit-testing` 0.5.1, `kit-browser` 0.1.13) |
