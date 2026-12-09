@@ -11,7 +11,27 @@ Read the **Test → E2E** and **Test locations** lines in `.claude/project-profi
 for this repo's command, server, port, and directory layout. Where the repo enforces a
 convention with lint (`eslint-plugin-playwright` or custom rules), **the lint config
 wins** over this skill. If the repo has a local e2e conventions skill, load it too.
+For a surface drawn in pixels (a canvas, WebGL, a game), where there is nothing to
+locate, read `non-dom-surfaces.md` (next to this file) as well.
 If the profile is missing or those lines aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
+
+## Which flows get a spec
+
+Decide before writing. List the user flows the change adds or alters, from the plan
+item's acceptance checks and the diff: a flow is something a person does and sees
+("submitting the form shows a confirmation"), not a function that runs.
+
+- **A spec** when the flow crosses what only a browser has: navigation and URLs, real
+  input (typing, drag, drop, paste, a file picker), focus and keyboard order, layout
+  that decides behavior, wiring between components that unit tests mock, or the
+  built output.
+- **A unit or integration test is enough** when the flow's logic is reached through a
+  tested path and the page only displays the result. Name that test.
+- One spec per flow, not per acceptance line: several lines often share a flow.
+- For a wide change, `kit-agents:coverage-assessor` (if it's enabled) maps flows to
+  existing specs; verify what it reports (`kit-agents:delegate` step 4).
+
+`review-tests`' `e2e-review.md` checks the same map afterwards, against what was built.
 
 ## Layout (default; follow the repo's if it differs)
 
