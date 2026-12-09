@@ -846,6 +846,16 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   for its plugin, the suite run, and the case proved again on a copy that should
   fail it. Add the preference to CLAUDE.md's **Releasing** and `kit-skill-review`
   section 5, which don't state it yet.
+  **Also, from step 5.9's runs** (added 2026-12-09): the two `supporting-file` cases
+  from kit#58 (`review-tests-e2e-reads-its-file`, `playwright-e2e-canvas-reads-its-file`)
+  each failed about one run in nine. They don't name the skill, and the three that
+  do passed every run. In two of the three failing traces, the skill loaded and the
+  agent looked for the file in the workspace (a Glob there, or of the plugin's
+  directory, refused) instead of the skill's own directory. Decide between naming
+  the skill in those prompts (as step 5.9's cases do) and rewording the pointers
+  ("in this skill's directory", not "next to this file"), which would also help an
+  agent in real use. A trace that misses the file is the evidence. Then re-prove
+  the cases.
 - [x] **5.9 Room in the three full skills** (added 2026-12-08, D11; was an item of
   5.4; done before Phase 3: section 7). `work-step`, `review-tests`, and
   `browser-check` are at 250 lines, and steps 3.4 and 3.5 are expected to land in
@@ -944,6 +954,13 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     run one skill. `project-profile` gives this advice to consuming repos
     ("follow the README's quick start once from a fresh worktree"); the kit hasn't
     taken it. Where a step needs the user's interactive session, they run it.
+  - **Temp locations with no fallback** (found 2026-12-09, step 5.6 item 5): the
+    skills that define `$SCRATCH` say what it falls back to, but several older
+    lines say just "the scratchpad" (`browser-check`'s worktree and output dir,
+    `playwright-debug`'s unzip, `work-step`'s and `project-profile`'s backups,
+    `quality-gates`' scratch configs), and CLAUDE.md and this repo's profile use
+    `$SCRATCH` without defining it. Give each the same fallback, or point to the
+    one owner.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the

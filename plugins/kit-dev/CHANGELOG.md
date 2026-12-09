@@ -12,7 +12,7 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 - The candidates file's opening comment says how a longer entry is laid out (further
   lines indented under it, a second paragraph indented too; an unindented line is
   read as malformed), and that two lessons are two entries, since an entry has one
-  status. `wrap-up` points there for a longer candidate. **To do:**
+  status. `wrap-up` and `project-profile` point there for a longer candidate. **To do:**
   `check-profile.sh` now reports `comment` for `.claude/kit-candidates.md`. Replace
   that file's opening comment with the one in `kit-candidates-template.md` (the
   `project-profile` skill's **Apply a harvest report**, step 4), or apply the kit's

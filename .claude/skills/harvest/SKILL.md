@@ -20,7 +20,8 @@ This skill relies on gitignored local files:
   only sets the starting point for that repo's first harvest. If the file is missing,
   ask the user which repos use the kit and create it.
 - `.harvest-state/`: per source repo, under the id the scan gives it: the branch tips
-  each harvest reviewed (`.tips`, `.pending`, `.unmarked`: the scan's, never edited by hand), this
+  the last harvest reviewed (`.tips`) and the scans not yet marked (`.pending`,
+  `.unmarked`), all the scan's and never edited by hand; this
   harvest's decisions (`.decisions`: you write it, section 6), the cleanup patch
   (`.patch`: `scripts/harvest-cleanup.sh` writes it), and the project-only local
   skills (`.local-skills`: you write it, `promotion-gate.md` section 4). Also

@@ -2,7 +2,7 @@
 # List what changed in each consuming repo's agent files since the last harvest.
 #
 #   scripts/harvest-scan.sh                  # scan everything not yet harvested
-#   scripts/harvest-scan.sh --since <date>   # ignore saved state; scan commits since <date>
+#   scripts/harvest-scan.sh --since <date>   # commits since <date>, not since the last harvest
 #   scripts/harvest-scan.sh --mark-harvested # after a harvest: save the last scan as reviewed
 #
 # Sources come from the gitignored .harvest-sources file, one per line:
