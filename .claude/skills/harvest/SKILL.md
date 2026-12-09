@@ -171,8 +171,9 @@ scripts/check.sh
 ## 6. Close the loop
 
 - Once the harvest PR is open, run `scripts/harvest-scan.sh --mark-harvested`. That
-  saves the branch tips from **this harvest's scan** as reviewed. If you rescanned after
-  reading, so new commits may have landed, rescan and review those first.
+  saves the branch tips from **the newest scan** as reviewed. A scan run after the
+  reading lists what landed since the one before under **NEW SINCE THE LAST SCAN**:
+  sort each of those, or record it in `.harvest-ideas` for the next harvest, then mark.
 - Tell the user, per source repo, the new status of every Kit candidates line this
   harvest decided, by ID: `covered kit#<this PR>`, `deferred`, or `declined`, with the
   reason for each declined line and, for each deferred one, what it waits on and its

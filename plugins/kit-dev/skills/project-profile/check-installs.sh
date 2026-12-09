@@ -232,10 +232,13 @@ if changelogs:
     for name, have, latest, log in changelogs:
         print(f"  {name} {have} → {latest}: {log}")
 profile_check = os.path.join(catalog_dir, "plugins", "kit-dev", "skills", "project-profile", "check-profile.sh")
-if "kit-dev" in enabled and os.path.isfile(profile_check):
-    print()
-    print("Then check the profile against this catalog's template (a release can add a line):")
-    print(f"  bash {profile_check}")
+
+def then_check_profile():
+    # The report's last lines, whatever came before: the next thing to run.
+    if "kit-dev" in enabled and os.path.isfile(profile_check):
+        print()
+        print("Then check the profile against this catalog's template (a release can add a line):")
+        print(f"  bash {profile_check}")
 
 def failed_refresh():
     if refresh_state == "failed":
@@ -260,13 +263,17 @@ if fixes:
     print("     that isn't installed here; MISSING plugins need 'install'.)")
     print("  3. If their content is unchanged, copy the originals back.")
     print("  4. Rerun this check, then /reload-plugins in open sessions.")
+    then_check_profile()
     failed_refresh()
     sys.exit(1)
-failed_refresh()
+if refresh_state == "failed":
+    then_check_profile()
+    failed_refresh()
 print()
 if refreshed:
     print("All enabled kit plugins are installed and match the freshly refreshed catalog.")
 else:
     print("All enabled kit plugins match the CACHED catalog, which may be stale (--offline);")
     print("rerun without --offline to compare with the latest release.")
+then_check_profile()
 PY

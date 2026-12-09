@@ -29,6 +29,12 @@ listed in the idea, plus every source with an open, deferred, or older-format
 candidate line matching the idea's pattern (marked `(new)`; reported as "also shows
 in" for an idea with no bar). The pattern is a hint: read the matching lines first.
 
+A scan that replaces an earlier scan's pending record (no `--mark-harvested` came
+between them, or it's a `--since` scan) first lists **NEW SINCE THE LAST SCAN**: the
+commits to agent files and the candidate lines NEW or CHANGED since that scan, or says
+there are none. `--mark-harvested` marks the newest scan, so those count as reviewed
+once it runs (section 6 of the skill).
+
 "Already harvested" means reachable from the branch tips the last harvest reviewed,
 not older than a date. So a commit made before the last harvest but pushed after it
 still shows up.

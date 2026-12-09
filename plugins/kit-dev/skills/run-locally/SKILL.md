@@ -71,8 +71,9 @@ say so.
 ## 3. Start the app
 
 Run the start command in the background with its output going to a log in the
-scratchpad (or `/tmp` if there's no scratchpad). Prefer the Bash tool's
-`run_in_background` so the harness owns the process. Otherwise:
+scratchpad (or in a `mktemp -d` if there's no scratchpad, never at a fixed name in
+`/tmp`). Prefer the Bash tool's `run_in_background` so the harness owns the process.
+Otherwise:
 
 ```sh
 <start-command> > "$LOG" 2>&1 &

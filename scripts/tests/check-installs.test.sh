@@ -187,6 +187,14 @@ tn "no local skills: nothing is said"                 0 'Local skills'          
 with_profile_check() { reset_catalog; mkdir -p "$catalog/plugins/kit-dev/skills/project-profile"; touch "$catalog/plugins/kit-dev/skills/project-profile/check-profile.sh"; "$script" --offline "$@"; }
 t  "the report ends with the catalog's profile check" 0 "^  bash $catalog/plugins/kit-dev/skills/project-profile/check-profile\\.sh\$" with_profile_check
 tn "…not in --tsv"                                    0 'check-profile'         with_profile_check --tsv
+last_line() { "$@" | tail -n 1; }
+t  "…as its very last line"                           0 '^  bash .*/check-profile\.sh$' last_line with_profile_check
+with_check_behind() { reset_catalog; mkdir -p "$catalog/plugins/kit-dev/skills/project-profile"; touch "$catalog/plugins/kit-dev/skills/project-profile/check-profile.sh"; "$script"; }
+t  "with steps to fix: still exit 1"                  1 'check-profile\.sh'     with_check_behind
+t  "…and the profile check comes after the steps"     0 '^  bash .*/check-profile\.sh$' last_line with_check_behind
+with_check_failing() { reset_catalog; mkdir -p "$catalog/plugins/kit-dev/skills/project-profile"; touch "$catalog/plugins/kit-dev/skills/project-profile/check-profile.sh"; REFRESH_FAILS=1 "$script"; }
+t  "a failed refresh still names the profile check"   2 '^  bash .*/check-profile\.sh$' with_check_failing
+t  "…before the reason it exits 2, which comes last"  0 'a comparison with the cache\.$' last_line with_check_failing
 fresh
 tn "a catalog without that script: no command is given" 0 'check-profile'       check --offline
 echo '{"enabledPlugins": {"kit-dev@agent-skills-kit": false}}' >"$repo/.claude/settings.local.json"

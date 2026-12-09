@@ -14,7 +14,10 @@
 # timestamp. A scan saves the current tips to .harvest-state/<repo>.pending, and
 # --mark-harvested promotes them to <repo>.tips. The next scan then shows only commits
 # not reachable from those tips, which includes commits authored earlier but pushed
-# later. For every changed agent file (local skills, project profile, Kit candidates
+# later. A scan that replaces a pending record no --mark-harvested promoted (a second
+# scan, or a --since one) first lists what's new since it: the commits to agent files
+# and the candidate lines NEW or CHANGED since, under "NEW SINCE THE LAST SCAN" (or
+# says there are none), since the mark will count them as reviewed. For every changed agent file (local skills, project profile, Kit candidates
 # file, CLAUDE.md), across
 # all local and remote branches, it prints:
 #   - the newest commit
@@ -192,6 +195,41 @@ candidates_report() {
 	}' "$work/rows.tsv"
 }
 
+# pending_report: when this scan replaces a pending record that --mark-harvested never
+# promoted (an earlier scan's), what landed since it: the commits to agent files, and
+# the candidate lines new or changed since. --mark-harvested promotes the newest scan,
+# so these would count as reviewed without being read. A scan run late in a harvest
+# picked up two candidate lines that way. (uses: src pending_file work PATHS)
+pending_report() {
+	local t ref tip commits
+	local -a prev=() homes=("$CANDIDATES_PATH" "$PROFILE_PATH")
+	while IFS= read -r t; do prev+=("$t"); done < <(valid_tips "$src" "$pending_file")
+	if [ ${#prev[@]} -eq 0 ]; then
+		echo "  ⚠ this scan replaces a pending record that names no commit this repo has: what's new since it can't be told"
+		return 0
+	fi
+	commits=$(git -C "$src" log --branches --remotes --not "${prev[@]}" --format='%h %s' -- "${PATHS[@]}")
+	: >"$work/pending-old.tsv"
+	: >"$work/pending-rows.tsv"
+	for t in "${prev[@]}"; do show_parsed "$t" >>"$work/pending-old.tsv"; done
+	while IFS= read -r ref; do
+		tip=$(git -C "$src" rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || continue
+		[ -n "$(git -C "$src" rev-list -1 "$ref" --not "${prev[@]}" -- "${homes[@]}" 2>/dev/null)" ] || continue
+		show_parsed "$tip" >"$work/pending-new.tsv"
+		"$candidates" diff "$work/pending-old.tsv" "$work/pending-new.tsv" | awk -F '\t' '$1 == "NEW" || $1 == "CHANGED"' >>"$work/pending-rows.tsv"
+	done < <(git -C "$src" for-each-ref --format='%(refname)' refs/heads refs/remotes | grep -v '^refs/remotes/[^/]*/HEAD$')
+	if [ -z "$commits" ] && [ ! -s "$work/pending-rows.tsv" ]; then
+		echo "  ℹ this scan replaces the pending record of an earlier one: nothing new to agent files since it"
+		return 0
+	fi
+	echo "  ⚠ NEW SINCE THE LAST SCAN (its pending record is replaced, and --mark-harvested marks this scan): read or record these before marking"
+	[ -z "$commits" ] || printf '%s\n' "$commits" | sed 's/^/      commit /'
+	awk -F '\t' '!seen[$0]++ {
+		id = ($2 == "-") ? "(no ID)" : $2
+		printf "      %-8s %s [%s] %s (%s): %s\n", $1, id, $3, $4, $5, substr($6, 1, 80)
+	}' "$work/pending-rows.tsv"
+}
+
 # The kit's own skills, as <plugin>:<name> lines: a local skill with one of these names
 # is a duplicate.
 kit_skills=$(for d in plugins/*/skills/*/; do [ -f "${d}SKILL.md" ] || continue; d=${d%/}; p=${d#plugins/}; echo "${p%%/*}:${d##*/}"; done)
@@ -325,6 +363,7 @@ while read -r src since _; do
 	stashes=$(git -C "$src" stash list | wc -l | tr -d ' ')
 	[ "$stashes" = 0 ] || echo "  stashes: $stashes (not scanned; check with: git -C $src stash list)"
 
+	[ ! -s "$pending_file" ] || pending_report
 	git -C "$src" for-each-ref --format='%(objectname)' refs/heads refs/remotes | sort -u >"$pending_file"
 done <"$sources_file"
 

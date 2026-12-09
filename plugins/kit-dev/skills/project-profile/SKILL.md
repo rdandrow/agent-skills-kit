@@ -97,7 +97,7 @@ installed for this project fails silently.
 
 ## The Kit candidates file
 
-General lessons for the shared kit live in `.claude/kit-candidates.md`, one line each,
+General lessons for the shared kit live in `.claude/kit-candidates.md`, one lesson each,
 in the format its opening comment defines. They aren't in the profile, so the skills
 that read the profile at every start don't read the whole list too. Only `wrap-up`
 (and a skill that points to it) writes there, and only the kit's harvest and **Apply

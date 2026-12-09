@@ -81,7 +81,7 @@ points to it.
 
 How to write each entry:
 
-- **One or two lines, with evidence.** State the rule, then why it's true: what
+- **One lesson per entry, with evidence.** State the rule, then why it's true: what
   happened, ideally with the commit or PR. "`reuseExistingServer: false`: a leftover
   preview made an e2e test pass without rebuilding (<commit or PR link>)" beats "be
   careful with servers".
@@ -94,6 +94,7 @@ How to write each entry:
   Each one gets an ID, a status, a date, and a target, the kit skill it would
   change:
   `- KC-12 [open] 2026-11-28 (kit-testing:playwright-debug): <lesson>. Evidence: <commit/PR>`.
+  One lesson per entry; how a longer entry is laid out is in the file's opening comment.
   For a procedure or guidance no kit skill holds, the target names the skill it
   could become, `(new: <plugin>:<name>)`, with the plugin whose skills are closest;
   if it lives in a local skill here, say where in the lesson

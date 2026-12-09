@@ -7,8 +7,12 @@ kit without project names, and reports the new status of each line it decided.
 They live here, not in the project profile, so the skills that read the profile
 don't read this list too.
 
-Format, one line each:
+Format, one lesson per entry:
   - KC-<n> [<status>] YYYY-MM-DD (<target>): <lesson>. Evidence: <commit/PR/what happened>
+An entry that runs longer goes on over lines indented under it (a second paragraph
+too, after a blank line, indented the same); an unindented line is read as a
+malformed entry of its own. Two lessons are two entries, even from one incident:
+an entry has one status, and the kit may take one lesson and decline the other.
 
 <target> is the kit skill the lesson would change (kit-dev:run-locally). For a
 procedure or guidance no kit skill holds, it is "new: <plugin>:<name>", the skill it
