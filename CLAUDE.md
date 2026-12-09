@@ -483,8 +483,8 @@ consuming repos back into the kit. It relies on gitignored local files:
 - `.harvest-ideas`: kit changes waiting on a decision or on more evidence (each with
   what it waits on and a review date; some older ones have only a repo-count bar),
   which the scan checks every time. Deferred ideas live here, not in personal memory.
-- `.harvest-state/`: per source repo, the branch tips the last harvest reviewed (the
-  scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
+- `.harvest-state/`: per source repo, the branch tips the last harvest reviewed and
+  those of scans not yet marked (the scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
   patch (made from them, or for a move out of the profile alone), and its project-only
   local skills the harvest has decided (`.local-skills`: the harvest writes it, so
   the scan stops flagging them); and `ideas.status`, the ideas that met their bar at the last

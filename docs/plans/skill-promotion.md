@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: the rest of step 5.6, the pilot (items 1, 2, and 4 are done; the harvest and the listing numbers are in; item 5's batch of fixes is left), then steps 5.8 and 5.10, all before Phase 3 (D11). Step 5.9 is done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 5.8, then step 5.10, both before Phase 3 (D11). Steps 5.6 (the pilot) and 5.9 are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -655,7 +655,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - **The changelog pointer:** the path of the catalog's copy, which the script
     can check exists; printed only for a plugin that is `BEHIND`.
   - The two small faults are fixed as written.
-- [ ] **5.6 A pilot in one consuming repo, before the backlog** (added 2026-12-07,
+- [x] **5.6 A pilot in one consuming repo, before the backlog** (added 2026-12-07,
   D9; numbered after 5.5 but done before Phase 3: section 7). Everything Phases 1,
   2, and 5 built changes how an existing repo works, and none of it has run in one:
   the trials were all throwaway repos that started clean. Phase 3 stacks new skills
@@ -803,7 +803,20 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     in mind at the gate's standing check.
   - *Not measured:* a smaller window. If the budget scales with it, this listing
     would be cut on a 200k-token model; unverified. Step 5.10.
-  **Left:** item 5's batch, then steps 5.8 and 5.10 (D11; 5.9 is done).
+  **Item 5, done 2026-12-09** (one `kit-dev` minor, 1.4.0, and patches for
+  `kit-testing`, 0.5.2, and `kit-ci`, 0.3.5): `check-installs.sh` prints the profile check last, with cases for
+  the fix and failed-refresh paths; the candidates template's comment says how a
+  longer entry is laid out and that two lessons are two entries, and `wrap-up` and
+  `project-profile` point there (the parser reads the comment's own example as it
+  says); `review-tests` defines `$SCRATCH` with its fallback and `run-locally` uses
+  `mktemp -d`, and every skill that falls back to one says to write its path into
+  each command (a shell variable doesn't outlive one: a review found it); while an earlier scan is unmarked, `harvest-scan.sh` ends each source
+  with what's **new since the first scan not yet marked** (kept until the mark, so a
+  third scan still lists what the second did; a review found that comparing with the
+  scan just before lost it), and the harvest skill's section 6 sentence that failed is
+  replaced by one that reads that list. A repo's
+  candidates comment now differs from the template, so `check-profile.sh` reports
+  `comment` there until it's copied (the changelog says so).
 - [ ] **5.8 A judge that can be trusted** (added 2026-12-08, from step 5.6 item 4;
   done before Phase 3: section 7). The CLI's default judge model marked three
   right plans wrong in one day, in thirty judged runs. A full `kit-dev` run has
@@ -833,6 +846,16 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   for its plugin, the suite run, and the case proved again on a copy that should
   fail it. Add the preference to CLAUDE.md's **Releasing** and `kit-skill-review`
   section 5, which don't state it yet.
+  **Also, from step 5.9's runs** (added 2026-12-09): the two `supporting-file` cases
+  from kit#58 (`review-tests-e2e-reads-its-file`, `playwright-e2e-canvas-reads-its-file`)
+  each failed about one run in nine. They don't name the skill, and the three that
+  do passed every run. In two of the three failing traces, the skill loaded and the
+  agent looked for the file in the workspace (a Glob there, or of the plugin's
+  directory, refused) instead of the skill's own directory. Decide between naming
+  the skill in those prompts (as step 5.9's cases do) and rewording the pointers
+  ("in this skill's directory", not "next to this file"), which would also help an
+  agent in real use. A trace that misses the file is the evidence. Then re-prove
+  the cases.
 - [x] **5.9 Room in the three full skills** (added 2026-12-08, D11; was an item of
   5.4; done before Phase 3: section 7). `work-step`, `review-tests`, and
   `browser-check` are at 250 lines, and steps 3.4 and 3.5 are expected to land in
@@ -931,6 +954,13 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     run one skill. `project-profile` gives this advice to consuming repos
     ("follow the README's quick start once from a fresh worktree"); the kit hasn't
     taken it. Where a step needs the user's interactive session, they run it.
+  - **Temp locations with no fallback** (found 2026-12-09, step 5.6 item 5): the
+    skills that define `$SCRATCH` say what it falls back to, but several older
+    lines say just "the scratchpad" (`browser-check`'s worktree and output dir,
+    `playwright-debug`'s unzip, `work-step`'s and `project-profile`'s backups,
+    `quality-gates`' scratch configs), and CLAUDE.md and this repo's profile use
+    `$SCRATCH` without defining it. Give each the same fallback, or point to the
+    one owner.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
@@ -1007,9 +1037,9 @@ it does because a later one needs it.
 | 10b | 5.1 Changelogs, and the check that a bump has an entry | done | Before Phase 3, so every promoted skill ships with its entry |
 | 10c | 5.2 Checks for what depends on memory: the PR body, a macOS CI leg, and fixtures against the template (with row 10b: all `check.sh`, hook, and CI work); then evals before a release, the pre-push follow-up, and a decisions file's end, in a second PR | done | Script work with no plugin change; before Phase 3, whose PRs then go through these checks |
 | 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, a new repo's duplicates, two small skill faults, the changelog pointer in `check-installs.sh` | done | The profile check has to exist before Phase 3 adds its first profile line |
-| 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | **next** (items 1 to 4 done; item 5's batch is left) | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
+| 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | done | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
 | 10f | 5.7 A failed eval run's trace is kept (with two fixes from the pilot's first item) | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and a case that fails one run in three can't be diagnosed without the trace. Done while row 10e was still under way: script work that needs nothing from the pilot, and its two fixes were wanted before the pilot's harvest (item 4) |
-| 10g | 5.8 A judge that can be trusted | | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. The script part is its own PR, or goes with step 5.6 item 5's batch; regrading cases without a judge changes plugins, so that part carries bumps |
+| 10g | 5.8 A judge that can be trusted | | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. The script part is its own PR; regrading cases without a judge changes plugins, so that part carries bumps |
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.10 The listing on a smaller window | | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. Needs the user for the measurement |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10i are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
@@ -1059,3 +1089,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-08 | 5.6 item 4: what the harvest's proposals became; item 3 | kit#58 | `review-tests` reads a new `e2e-review.md` for Playwright specs; `playwright-e2e` gains `non-dom-surfaces.md` and a section on which flows get a spec (`kit-testing` 0.5.0). Sections and supporting files, not skills: no description changed |
 | 2026-12-08 | The order after the pilot (D11) | kit#59 | Steps 5.9 (room in the three full skills) and 5.10 (the listing on a smaller window) move ahead of Phase 3 from step 5.4; step 5.8 prefers graders with no judge; Phase 3 starts each proposal as a section or supporting file; the batch after the pilot gains the scan's late lines |
 | 2026-12-09 | 5.9 Room in the full skills | kit#60 | Reference material moves, unchanged, to a file next to each full skill: `work-step`'s PR body template, `review-tests`' mutation procedure, `browser-check`'s path with no browser tools, the harvest skill's account of the scan's output. A `supporting-file` case for each plugin file (`kit-dev` 1.3.2, `kit-testing` 0.5.1, `kit-browser` 0.1.13) |
+| 2026-12-09 | 5.6 item 5: the batch after the pilot | kit#61 | `check-installs.sh` prints the profile check last; the candidates comment says how a longer entry is laid out, one lesson per entry; `$SCRATCH` and the server log get their `mktemp -d` fallback; `harvest-scan.sh` lists what's new since the first scan not yet marked (`kit-dev` 1.4.0, `kit-testing` 0.5.2, `kit-ci` 0.3.5) |

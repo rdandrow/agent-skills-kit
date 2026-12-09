@@ -4,6 +4,23 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.4.0 (2026-12-09)
+
+- `check-installs.sh` prints the pointer to `check-profile.sh` last, after the steps
+  to fix or the closing line, as the next thing to run. A failed refresh still says
+  why it exits 2 after it. Its exit codes don't change.
+- The candidates file's opening comment says how a longer entry is laid out (further
+  lines indented under it, a second paragraph indented too; an unindented line is
+  read as malformed), and that two lessons are two entries, since an entry has one
+  status. `wrap-up` and `project-profile` point there for a longer candidate. **To do:**
+  `check-profile.sh` now reports `comment` for `.claude/kit-candidates.md`. Replace
+  that file's opening comment with the one in `kit-candidates-template.md` (the
+  `project-profile` skill's **Apply a harvest report**, step 4), or apply the kit's
+  cleanup patch when one comes, which does it.
+- `run-locally` keeps the server log in the scratchpad, or in a `mktemp -d` when there
+  isn't one (its path written into each later command, and removed at cleanup). It
+  never uses a fixed name in `/tmp` any more.
+
 ## 1.3.2 (2026-12-09)
 
 - `work-step`: the default PR body template moved, unchanged, to `pr-body.md` next to

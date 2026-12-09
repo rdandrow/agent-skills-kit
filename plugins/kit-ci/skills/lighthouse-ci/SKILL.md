@@ -79,8 +79,8 @@ A good config checks all three and refuses to run with a clear message.
   `node -e "const r=require('<path>.report.json'); console.log(r.audits['largest-contentful-paint'])"`.
 - In CI, download the report artifact:
   `gh run download <run-id> -n <artifact> -D "$SCRATCH/lh"` (`$SCRATCH` is this
-  session's scratchpad directory, or a `mktemp -d` if there isn't one; never let it
-  expand to an empty string).
+  session's scratchpad directory, or a `mktemp -d` if there isn't one, its path written
+  into each command since a variable doesn't outlive one; never an empty string).
 
 ## Variance
 

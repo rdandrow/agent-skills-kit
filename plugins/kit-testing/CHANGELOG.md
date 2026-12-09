@@ -4,6 +4,13 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.5.2 (2026-12-09)
+
+- `review-tests` says what `$SCRATCH` is when the session has no scratchpad: a
+  `mktemp -d`, its path written into each command, since a shell variable doesn't
+  outlive one. It must never be empty: its paths would start at the filesystem root.
+  Nothing to do.
+
 ## 0.5.1 (2026-12-09)
 
 - `review-tests`: how to run mutations (`mutate.sh`, reading its kills, and the

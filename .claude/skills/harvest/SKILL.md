@@ -20,7 +20,8 @@ This skill relies on gitignored local files:
   only sets the starting point for that repo's first harvest. If the file is missing,
   ask the user which repos use the kit and create it.
 - `.harvest-state/`: per source repo, under the id the scan gives it: the branch tips
-  each harvest reviewed (`.tips`, `.pending`: the scan's, never edited by hand), this
+  the last harvest reviewed (`.tips`) and the scans not yet marked (`.pending`,
+  `.unmarked`), all the scan's and never edited by hand; this
   harvest's decisions (`.decisions`: you write it, section 6), the cleanup patch
   (`.patch`: `scripts/harvest-cleanup.sh` writes it), and the project-only local
   skills (`.local-skills`: you write it, `promotion-gate.md` section 4). Also
@@ -42,7 +43,7 @@ only; the scan below fetches.
 
 ```sh
 scripts/harvest-scan.sh                    # everything not reviewed by an earlier harvest
-scripts/harvest-scan.sh --since <date>     # or a fixed window, ignoring saved state
+scripts/harvest-scan.sh --since <date>     # or a fixed window, not the last harvest's tips
 ```
 
 Before reading anything, read `scan-output.md` (next to this file): what the scan
@@ -75,7 +76,7 @@ them as lessons. They aren't settled yet.
 
 Also read each repo's Kit candidates: `.claude/kit-candidates.md`, and the profile's
 `## Kit candidates` section where a repo still has one. Those entries are lessons that
-someone already flagged as general. Each line is
+someone already flagged as general. Each entry is
 `- KC-<n> [<status>] <date> (<target>): <lesson>. Evidence: …`
 (the format is in the comment at the top of
 `plugins/kit-dev/skills/project-profile/kit-candidates-template.md`):
@@ -171,8 +172,9 @@ scripts/check.sh
 ## 6. Close the loop
 
 - Once the harvest PR is open, run `scripts/harvest-scan.sh --mark-harvested`. That
-  saves the branch tips from **this harvest's scan** as reviewed. If you rescanned after
-  reading, so new commits may have landed, rescan and review those first.
+  saves the branch tips from **the newest scan** as reviewed. A scan run again before
+  the mark ends each source with **NEW SINCE THE FIRST SCAN NOT YET MARKED**: sort
+  each of those like the rest (every open line gets its decision, section 2), then mark.
 - Tell the user, per source repo, the new status of every Kit candidates line this
   harvest decided, by ID: `covered kit#<this PR>`, `deferred`, or `declined`, with the
   reason for each declined line and, for each deferred one, what it waits on and its

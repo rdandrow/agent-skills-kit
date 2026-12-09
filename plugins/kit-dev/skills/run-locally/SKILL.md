@@ -71,11 +71,14 @@ say so.
 ## 3. Start the app
 
 Run the start command in the background with its output going to a log in the
-scratchpad (or `/tmp` if there's no scratchpad). Prefer the Bash tool's
-`run_in_background` so the harness owns the process. Otherwise:
+scratchpad (or in a `mktemp -d` if there's no scratchpad, never at a fixed name in
+`/tmp`). Prefer the Bash tool's `run_in_background` so the harness owns the process.
+Otherwise:
 
 ```sh
-<start-command> > "$LOG" 2>&1 &
+<start-command> > <scratchpad>/server.log 2>&1 &
+# No scratchpad: run `mktemp -d` once, and write the path it prints here and in every
+# later command (reading the log, removing it): a variable doesn't outlive one command.
 ```
 
 Wait until it actually serves instead of sleeping a fixed time. One command, so it
@@ -124,7 +127,7 @@ At the end of the work session, not between commands:
    that keeps the user's registrations (item 4). Clear any state the profile says goes
    stale, such as per-worker test databases. Run the profile's leak check for
    throwaway resources (for example, count databases with the test prefix) and remove
-   leftovers you created.
+   leftovers you created. Remove a `mktemp -d` you made for the log, once you've read it.
 4. **Stop services without changing their registration.** This rule overrides a
    profile stop command that uses plain `brew services stop`, because plain `stop`
    also **unregisters** the service (it deletes the login or boot registration).

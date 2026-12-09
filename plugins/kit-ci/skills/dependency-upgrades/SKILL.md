@@ -16,8 +16,8 @@ Every Dependabot PR gets step 1's triage, and the result is posted on the PR (st
 **Record**) before anyone merges it, or before it's closed or left open on purpose. The
 table below sets how much verification each kind needs.
 
-Work in the scratchpad (`$SCRATCH` below: this session's scratchpad directory, or a
-`mktemp -d` if there isn't one). Never let it expand to an empty string.
+Work in the scratchpad (`$SCRATCH` below: the session's scratchpad, or a `mktemp -d` whose
+path you write into each command, as a variable doesn't outlive one). Never empty.
 
 ## 1. Triage the PR
 
@@ -58,7 +58,7 @@ That way a later `@dependabot rebase` (a force-push) can't clash with a stale `p
 branch:
 
 ```sh
-W="$SCRATCH/pr-<n>"
+# $W stands for $SCRATCH/pr-<n>: write that path out in each command (no variable lasts)
 git worktree prune                                  # clear entries left by a wiped scratchpad
 git fetch origin pull/<n>/head && git worktree add --detach "$W" FETCH_HEAD
 # Run the install and baseline in ONE command, in a subshell. A `cd` on its own line
@@ -212,7 +212,7 @@ Update the profile's stack line and **Dependencies** section when a major lands.
   then `git merge-tree --write-tree --name-only --no-messages refs/scratch/pr-<a> refs/scratch/pr-<b>`
   (exit 1 and the conflicted paths on a conflict), then `git update-ref -d` both refs.
   - PRs that don't conflict can be verified together: make one scratch worktree `$W`
-    as in step 2, then for each further PR run
+    as in step 2 (its path written out each time), then for each further PR run
     `git -C "$W" fetch origin pull/<n>/head && git -C "$W" merge --no-edit FETCH_HEAD`
     (always with `-C "$W"`, or the merge lands in your own checkout). If the
     combined run fails, test each PR alone to find the one that broke it.
