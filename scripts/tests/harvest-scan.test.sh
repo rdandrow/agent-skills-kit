@@ -636,6 +636,33 @@ zrun --mark-harvested >/dev/null
 unmarked_left() { ls "$T/state6"; }
 tn "--mark-harvested removes the unmarked record"   0 '\.unmarked$'                       unmarked_left
 
+# Duplicates the base already had, and commits with no candidate line.
+new_source eta
+printf '%s\n' "$T/eta" >"$T/eta-sources"
+hrun() { HARVEST_SOURCES=$T/eta-sources HARVEST_STATE_DIR=$T/state7 HARVEST_IDEAS=$T/none-ideas run "$@"; }
+hout() { cat "$T/eta.out"; }
+candidates eta '- KC-1 [open] 2026-12-01 (kit-dev:wrap-up): lesson A.' '- KC-1 [open] 2026-12-02 (kit-dev:wrap-up): lesson A2.' \
+	'- KC-7 [open] 2026-12-01 (kit-dev:run-locally): lesson X.'
+g "$T/eta" switch -q -c reword
+candidates eta '- KC-1 [open] 2026-12-01 (kit-dev:wrap-up): lesson A.' '- KC-1 [open] 2026-12-02 (kit-dev:wrap-up): lesson A2.' \
+	'- KC-7 [open] 2026-12-01 (kit-dev:run-locally): lesson X, reworded on a branch.'
+g "$T/eta" push -q origin reword 2>/dev/null; g "$T/eta" switch -q main
+hrun >/dev/null; hrun --mark-harvested >/dev/null; hrun >/dev/null
+mkdir -p "$T/eta/.claude/skills/probe" && printf -- '---\nname: probe\n---\n' >"$T/eta/.claude/skills/probe/SKILL.md"
+g "$T/eta" add -A && g "$T/eta" commit -qm "a local skill" && g "$T/eta" push -q origin main 2>/dev/null
+hrun >"$T/eta.out"
+t  "only another agent file changed: the commit is listed" 0 '^      commit [0-9a-f]+ a local skill$' hout
+tn "…with no candidate line"                        0 '^      (NEW|CHANGED|DUP-ID|MALFORMED) ' hout
+tn "…and an ID the base already used twice isn't"   0 'KC-1'                              sh -c "grep -A9 'NEW SINCE' '$T/eta.out'"
+candidates eta '- KC-1 [open] 2026-12-01 (kit-dev:wrap-up): lesson A.' '- KC-1 [open] 2026-12-02 (kit-dev:wrap-up): lesson A2.' \
+	'- KC-7 [open] 2026-12-01 (kit-dev:run-locally): lesson X.' \
+	'- KC-1 [open] 2026-12-05 (kit-ci:watch-pr-ci): a third line on that ID.' \
+	'- KC-7 [open] 2026-12-06 (kit-ci:watch-pr-ci): a second line on an ID a branch reworded.'
+hrun >"$T/eta.out"
+t  "a third line on an ID the base used twice is listed" 0 '^      DUP-ID +KC-1: reuses an ID an earlier line had: a third line on that ID' hout
+t  "…with the count that grew"                      0 '^      DUP-ID +KC-1: 3 lines use this ID' hout
+t  "a reworded line on another branch doesn't hide a new duplicate" 0 '^      DUP-ID +KC-7: reuses an ID an earlier line had: a second line' hout
+
 # --- arguments and setup -----------------------------------------------------------------------
 t  "an unknown argument"                            2 'usage'                             run --nope
 no_sources() { HARVEST_SOURCES=$T/none run; }

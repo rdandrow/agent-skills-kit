@@ -803,13 +803,14 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     in mind at the gate's standing check.
   - *Not measured:* a smaller window. If the budget scales with it, this listing
     would be cut on a 200k-token model; unverified. Step 5.10.
-  **Item 5, done 2026-12-09** (one `kit-dev` minor, 1.4.0, and a `kit-testing`
-  patch, 0.5.2): `check-installs.sh` prints the profile check last, with cases for
+  **Item 5, done 2026-12-09** (one `kit-dev` minor, 1.4.0, and patches for
+  `kit-testing`, 0.5.2, and `kit-ci`, 0.3.5): `check-installs.sh` prints the profile check last, with cases for
   the fix and failed-refresh paths; the candidates template's comment says how a
   longer entry is laid out and that two lessons are two entries, and `wrap-up` and
   `project-profile` point there (the parser reads the comment's own example as it
   says); `review-tests` defines `$SCRATCH` with its fallback and `run-locally` uses
-  `mktemp -d`; while an earlier scan is unmarked, `harvest-scan.sh` ends each source
+  `mktemp -d`, and every skill that falls back to one says to write its path into
+  each command (a shell variable doesn't outlive one: a review found it); while an earlier scan is unmarked, `harvest-scan.sh` ends each source
   with what's **new since the first scan not yet marked** (kept until the mark, so a
   third scan still lists what the second did; a review found that comparing with the
   scan just before lost it), and the harvest skill's section 6 sentence that failed is
@@ -1071,4 +1072,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-08 | 5.6 item 4: what the harvest's proposals became; item 3 | kit#58 | `review-tests` reads a new `e2e-review.md` for Playwright specs; `playwright-e2e` gains `non-dom-surfaces.md` and a section on which flows get a spec (`kit-testing` 0.5.0). Sections and supporting files, not skills: no description changed |
 | 2026-12-08 | The order after the pilot (D11) | kit#59 | Steps 5.9 (room in the three full skills) and 5.10 (the listing on a smaller window) move ahead of Phase 3 from step 5.4; step 5.8 prefers graders with no judge; Phase 3 starts each proposal as a section or supporting file; the batch after the pilot gains the scan's late lines |
 | 2026-12-09 | 5.9 Room in the full skills | kit#60 | Reference material moves, unchanged, to a file next to each full skill: `work-step`'s PR body template, `review-tests`' mutation procedure, `browser-check`'s path with no browser tools, the harvest skill's account of the scan's output. A `supporting-file` case for each plugin file (`kit-dev` 1.3.2, `kit-testing` 0.5.1, `kit-browser` 0.1.13) |
-| 2026-12-09 | 5.6 item 5: the batch after the pilot | kit#? | `check-installs.sh` prints the profile check last; the candidates comment says how a longer entry is laid out, one lesson per entry; `$SCRATCH` and the server log get their `mktemp -d` fallback; `harvest-scan.sh` lists what's new since the first scan not yet marked (`kit-dev` 1.4.0, `kit-testing` 0.5.2) |
+| 2026-12-09 | 5.6 item 5: the batch after the pilot | kit#? | `check-installs.sh` prints the profile check last; the candidates comment says how a longer entry is laid out, one lesson per entry; `$SCRATCH` and the server log get their `mktemp -d` fallback; `harvest-scan.sh` lists what's new since the first scan not yet marked (`kit-dev` 1.4.0, `kit-testing` 0.5.2, `kit-ci` 0.3.5) |

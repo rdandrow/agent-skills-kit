@@ -217,11 +217,15 @@ pending_report() {
 	commits=$(git -C "$src" log --branches --remotes --not "${prev[@]}" --format='%h %s' -- "${PATHS[@]}")
 	: >"$work/pending-old.tsv"
 	: >"$work/pending-rows.tsv"
-	for t in "${prev[@]}"; do show_parsed "$t" >>"$work/pending-old.tsv"; done
-	# The IDs the base already used twice: diff reports every duplicate, as it does every
-	# malformed line. Unique rows first, since the same line at two tips isn't one.
-	sort -u "$work/pending-old.tsv" >"$work/pending-old-uniq.tsv"
-	"$candidates" diff "$work/pending-old-uniq.tsv" "$work/pending-old-uniq.tsv" | awk -F '\t' '$1 == "DUP" { print $2 }' >"$work/pending-old-dups"
+	: >"$work/pending-old-dups"
+	for t in "${prev[@]}"; do
+		show_parsed "$t" >"$work/pending-tip.tsv"
+		cat "$work/pending-tip.tsv" >>"$work/pending-old.tsv"
+		# The duplicates each base tip already had, as diff counts them ("<n> lines use
+		# this ID"): diff reports every duplicate, as it does every malformed line. Per tip,
+		# since two branches' versions of one line aren't a duplicate.
+		"$candidates" diff "$work/pending-tip.tsv" "$work/pending-tip.tsv" | awk -F '\t' '$1 == "DUP" { print $2 "\t" $6 }' >>"$work/pending-old-dups"
+	done
 	while IFS= read -r ref; do
 		tip=$(git -C "$src" rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || continue
 		case "$seen" in *" $tip "*) continue ;; esac
@@ -232,14 +236,16 @@ pending_report() {
 		fi
 		[ -n "$(git -C "$src" rev-list -1 "$ref" --not "${prev[@]}" -- "${homes[@]}" 2>/dev/null)" ] || continue
 		show_parsed "$tip" >"$work/pending-new.tsv"
-		# A malformed line or a duplicate ID counts only if the base didn't have it. The old
-		# rows are read in BEGIN: FNR == NR misreads an empty first file.
+		# A malformed line counts only if the base didn't have it, and a duplicate's count
+		# only if no base tip had that count for that ID; a line that reuses an ID ("reuses
+		# an ID an earlier line had") always counts. The old rows are read in BEGIN:
+		# FNR == NR misreads an empty first file.
 		"$candidates" diff "$work/pending-old.tsv" "$work/pending-new.tsv" | awk -F '\t' -v old="$work/pending-old.tsv" -v dups="$work/pending-old-dups" '
 			BEGIN {
 				while ((getline l < old) > 0) { split(l, f, "\t"); if (f[1] == "BAD") bad[f[6]] = 1 }
 				while ((getline l < dups) > 0) dup[l] = 1
 			}
-			$1 == "NEW" || $1 == "CHANGED" || ($1 == "DUP" && !($2 in dup)) || ($1 == "BAD" && !($6 in bad))' >>"$work/pending-rows.tsv"
+			$1 == "NEW" || $1 == "CHANGED" || ($1 == "DUP" && !(($2 "\t" $6) in dup)) || ($1 == "BAD" && !($6 in bad))' >>"$work/pending-rows.tsv"
 	done < <(git -C "$src" for-each-ref --format='%(refname)' refs/heads refs/remotes | grep -v '^refs/remotes/[^/]*/HEAD$')
 	if [ -z "$commits" ] && [ ! -s "$work/pending-rows.tsv" ]; then
 		echo "  ℹ nothing new to agent files since the first scan not yet marked"
@@ -313,7 +319,8 @@ while read -r src since _; do
 
 	if [ "$mode" = mark ]; then
 		if [ -f "$pending_file" ]; then
-			mv "$pending_file" "$tips_file"; rm -f "$unmarked_file"
+			mv "$pending_file" "$tips_file" || { echo "✘ $src: couldn't save the pending scan as reviewed" >&2; exit 1; }
+			rm -f "$unmarked_file"
 			echo "✔ $src: marked harvested ($(wc -l <"$tips_file" | tr -d ' ') branch tips)"
 		else
 			echo "⚠ $src: no pending scan to mark; run a scan first"

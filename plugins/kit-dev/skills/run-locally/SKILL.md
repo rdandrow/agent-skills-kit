@@ -76,8 +76,9 @@ scratchpad (or in a `mktemp -d` if there's no scratchpad, never at a fixed name 
 Otherwise:
 
 ```sh
-LOG=<scratchpad>/server.log      # no scratchpad: LOG="$(mktemp -d)/server.log"
-<start-command> > "$LOG" 2>&1 &
+<start-command> > <scratchpad>/server.log 2>&1 &
+# No scratchpad: run `mktemp -d` once, and write the path it prints here and in every
+# later command (reading the log, removing it): a variable doesn't outlive one command.
 ```
 
 Wait until it actually serves instead of sleeping a fixed time. One command, so it

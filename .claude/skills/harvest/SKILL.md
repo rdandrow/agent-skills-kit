@@ -42,7 +42,7 @@ only; the scan below fetches.
 
 ```sh
 scripts/harvest-scan.sh                    # everything not reviewed by an earlier harvest
-scripts/harvest-scan.sh --since <date>     # or a fixed window, ignoring saved state
+scripts/harvest-scan.sh --since <date>     # or a fixed window, not the last harvest's tips
 ```
 
 Before reading anything, read `scan-output.md` (next to this file): what the scan

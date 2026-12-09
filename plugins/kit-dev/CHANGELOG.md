@@ -18,7 +18,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   `project-profile` skill's **Apply a harvest report**, step 4), or apply the kit's
   cleanup patch when one comes, which does it.
 - `run-locally` keeps the server log in the scratchpad, or in a `mktemp -d` when there
-  isn't one. It never uses a fixed name in `/tmp` any more.
+  isn't one (its path written into each later command, and removed at cleanup). It
+  never uses a fixed name in `/tmp` any more.
 
 ## 1.3.2 (2026-12-09)
 

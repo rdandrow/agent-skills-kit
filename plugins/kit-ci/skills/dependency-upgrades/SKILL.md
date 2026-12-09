@@ -16,8 +16,8 @@ Every Dependabot PR gets step 1's triage, and the result is posted on the PR (st
 **Record**) before anyone merges it, or before it's closed or left open on purpose. The
 table below sets how much verification each kind needs.
 
-Work in the scratchpad (`$SCRATCH` below: this session's scratchpad directory, or a
-`mktemp -d` if there isn't one). Never let it expand to an empty string.
+Work in the scratchpad (`$SCRATCH` below: the session's scratchpad, or a `mktemp -d` whose
+path you write into each command, as a variable doesn't outlive one). Never empty.
 
 ## 1. Triage the PR
 

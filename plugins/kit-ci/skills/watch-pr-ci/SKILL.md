@@ -67,8 +67,8 @@ gh run view "$RUN" --log-failed | tail -80
 gh run download "$RUN" -n <artifact> -D "$SCRATCH/<artifact>-$RUN"
 ```
 
-`$SCRATCH` is this session's scratchpad directory,
-or a `mktemp -d` if there isn't one; never let it expand to an empty string.
+`$SCRATCH` is this session's scratchpad directory, or a `mktemp -d` if there isn't
+one, its path written into each command (a variable doesn't outlive one); never empty.
 
 | Kind | Signs | Action |
 |---|---|---|
