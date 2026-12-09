@@ -7,8 +7,11 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 ## 1.3.1 (2026-12-08)
 
 - `work-step`: when fixes for review findings add behavior, `/code-review` runs
-  again on those commits; a plan's claim about how a platform treats an input is
-  probed before the code is written to it. Nothing to do.
+  once more on those commits; a plan's or a review's claim about how a platform
+  treats an input is probed before the code is written to it; for readable test
+  counts, a terse reporter comes before turning color off.
+- `wrap-up`: closes a browser that a browser MCP server opened for the session.
+- Nothing to do.
 
 ## 1.3.0 (2026-12-07)
 

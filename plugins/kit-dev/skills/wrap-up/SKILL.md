@@ -24,6 +24,9 @@ Go through the session's own actions, not a guess about the machine:
   one, or say why it should keep running.
 - **Servers and services**: follow `run-locally` step 5. Stop only what you started,
   leave what was already running, and check that nothing was set to start at login.
+- **A browser that a browser MCP server opened for this session**: close it with the
+  server's close tool (`kit-browser:browser-check`'s **Cleanup**, if it's enabled).
+  Never the user's own browser, and not the server process.
 - **Worktrees and scratch files**: `git worktree list` (remove the ones you added),
   scratch specs or checks in the repo (`_scratch-*`), and mutated files from mutation
   checks (`git diff` must show only intended changes).

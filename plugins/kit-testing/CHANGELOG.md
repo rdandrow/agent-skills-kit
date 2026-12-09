@@ -6,7 +6,7 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
 
 ## 0.4.4 (2026-12-08)
 
-- `playwright-e2e`: in CI, `failOnFlakyTests` and one worker; type-check e2e code
+- `playwright-e2e`: in CI, `failOnFlakyTests`, and one worker on a hosted runner; type-check e2e code
   against the app's own types; assign page-object fields in the constructor body
   (a Playwright 1.65 breaking change); give `toPass` a timeout; start a coordinate
   gesture with a locator action, since raw mouse and keyboard calls wait for
@@ -16,6 +16,8 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
 - `review-tests`: the quick checklist flags an input that can't show the change,
   something a test started and left pending, a gesture that starts with a raw mouse
   call, and `toPass()` with no timeout. Full mode names Playwright's `--shuffle`.
+- `playwright-debug`: two more causes of a flaky test (order dependence that
+  `--shuffle` finds, and a gesture that starts with a raw mouse call).
 - Nothing to do.
 
 ## 0.4.3 (2026-12-07)

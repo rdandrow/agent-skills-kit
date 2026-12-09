@@ -87,7 +87,8 @@ matters, and the fix. Severity:
   web-first form.
 - **A missing `await`** on a Playwright call.
 - **A gesture that starts with a raw `page.mouse` call** (nothing waits for the
-  target), and **`toPass()` with no `timeout`** (it retries until the test times out).
+  target), and **`toPass()` with no `timeout`** where the config sets no
+  `expect.toPass.timeout` (it retries until the test times out).
 - **An image checked by `src` only**, not that it loaded.
 - **Test data** typed into the spec where the repo derives it from the source.
 

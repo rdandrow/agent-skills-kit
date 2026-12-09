@@ -6,9 +6,9 @@ tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the 
 
 ## 0.1.12 (2026-12-08)
 
-- `browser-check`: cleanup closes the browser a browser MCP server opened (a headed
-  one otherwise stays open until the session ends), and leaves the server process
-  alone. Nothing to do.
+- `browser-check`: cleanup closes the browser a browser MCP server opened for the
+  session (a headed one otherwise stays open until the session ends). It leaves the
+  user's own browser and the server process alone. Nothing to do.
 
 ## 0.1.11 (2026-12-07)
 

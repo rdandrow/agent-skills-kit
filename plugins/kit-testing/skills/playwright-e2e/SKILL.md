@@ -193,9 +193,9 @@ Checked against Playwright 1.65; run `npx playwright --version` before relying o
 - **A file dropped onto the page:** `locator.drop({ files })` (1.60 and later), not
   a hand-built `DataTransfer` and synthetic events.
 - **Clipboard:** since 1.62 the headless clipboard is isolated from the machine's
-  (release notes), so a spec can write with `navigator.clipboard` and paste with the
-  real shortcut. Each test writes what it pastes; never rely on what an earlier test
-  left. The context needs the clipboard permissions; which browsers grant them is
+  (release notes), so a page-object method can write with `navigator.clipboard` and
+  another can paste with the real shortcut. Each test writes what it pastes; never
+  rely on what an earlier test left. The context needs the clipboard permissions; which browsers grant them is
   unverified here (the repo this came from runs Chromium only).
 - **Screenshot baselines are named for the browser and the platform**
   (`-chromium-darwin.png`), so ones made on macOS don't exist for a Linux CI run.

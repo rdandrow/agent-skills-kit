@@ -90,10 +90,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 
 ## 5. Mechanics
 
-- **Length:** `wc -l` before and after. Past ~250 lines `check.sh` warns. Three
-  skills sit at the limit (`work-step`, `review-tests`, the harvest skill): an
-  addition to one of them goes in a supporting file next to it, not in a paragraph
-  squeezed onto one long line.
+- **Length:** `wc -l` before and after. Past ~250 lines `check.sh` warns. Four
+  skills sit at the limit (`work-step`, `review-tests`, `browser-check`, the harvest
+  skill): an addition to one of them goes in a supporting file next to it, not in a
+  paragraph squeezed onto one long line. (A harvest used the last free lines of the
+  first three.)
 - **Description:** key use first, every "Use when" condition and quoted phrase
   kept, no inventory of what the skill covers, on one line. When shortening one,
   diff the old and new "Use when" clauses condition by condition: a trim that was
