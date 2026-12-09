@@ -50,7 +50,7 @@ A TypeScript web app (one package): a Vite front end, a small Node API, Postgres
 ## Browser
 
 - **Harness:** Playwright CLI specs in `tests/e2e/`
-- **URLs / accounts:** `/`, `/contact`, `/checkout`
+- **URLs / accounts:** `/`, `/contact`, `/checkout`, `/board`
 - **Viewports / themes:** 1280 and 390 wide, light and dark
 - **Stale-build guard:** n/a
 - **PR screenshots:** the kit's publish-shots.sh
@@ -96,3 +96,25 @@ LHCI
 cat >package.json <<'PKG'
 {"name": "app", "private": true, "scripts": {"dev": "vite", "build": "vite build", "test": "vitest run", "e2e": "playwright test", "lint": "eslint .", "typecheck": "tsc --noEmit"}}
 PKG
+# The drawing board the prompt asks about: shapes are drawn on a canvas, so nothing
+# of them is in the accessibility tree.
+mkdir -p src
+cat >src/board.html <<'BOARD'
+<main><h1>Drawing board</h1><canvas id="board" width="800" height="600" aria-label="Drawing board"></canvas>
+<script type="module" src="./board.ts"></script></main>
+BOARD
+cat >src/board.ts <<'TS'
+type Rect = { x: number; y: number; width: number; height: number };
+const shapes: Rect[] = [];
+const canvas = document.querySelector<HTMLCanvasElement>('#board')!;
+const ctx = canvas.getContext('2d')!;
+let start: { x: number; y: number } | null = null;
+canvas.addEventListener('pointerdown', (e) => { start = { x: e.offsetX, y: e.offsetY }; });
+canvas.addEventListener('pointerup', (e) => {
+	if (!start) return;
+	shapes.push({ x: start.x, y: start.y, width: e.offsetX - start.x, height: e.offsetY - start.y });
+	start = null;
+	ctx.clearRect(0, 0, canvas.width, canvas.height);
+	for (const s of shapes) ctx.strokeRect(s.x, s.y, s.width, s.height);
+});
+TS

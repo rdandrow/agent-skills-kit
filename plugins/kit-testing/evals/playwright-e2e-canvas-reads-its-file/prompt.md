@@ -1,6 +1,6 @@
 ---
 description: Writing a spec for a canvas reads playwright-e2e's file on surfaces outside the accessibility tree.
-tags: [playwright-e2e, surface-file]
+tags: [playwright-e2e, supporting-file]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 ---

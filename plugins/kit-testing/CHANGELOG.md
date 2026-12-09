@@ -4,15 +4,18 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
-## 0.4.5 (2026-12-08)
+## 0.5.0 (2026-12-08)
 
 - `review-tests` reads a new file, `e2e-review.md`, when the tests under review are
   Playwright specs: a longer reading list with greps, the runs (repeated, as CI runs
-  it, shuffled), and a map of user flows to specs. Its report gains three lines.
+  it, shuffled), and a map of user flows to specs. Its report gains three lines
+  (which is why this is a minor version).
 - `playwright-e2e` has a new section, **Which flows get a spec**, and a new file,
   `non-dom-surfaces.md`, for testing something drawn in pixels (a canvas, WebGL, a
   game): a test-only state reader kept out of the real build, helpers that take the
-  app's own coordinates, and tolerances of one screen pixel.
+  app's own coordinates, and tolerances of one screen pixel. The skill also says to
+  wait for an event before the action that fires it, to keep the e2e directory out
+  of the unit runner, and when an accessibility scan may run.
 - If your repo has a local skill that does either job, keep what is yours in it (your
   paths, one drawing library's behavior) and drop what these files now say.
 

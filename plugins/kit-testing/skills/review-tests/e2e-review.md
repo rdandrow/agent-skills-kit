@@ -2,7 +2,8 @@
 
 Read by `review-tests` when the scope holds Playwright specs, page objects, e2e
 support files, the Playwright config, or a test id or accessible name a spec relies
-on. `/code-review` reads the diff for bugs, and the rest of `review-tests` asks
+on. Read it at the start (section 0): parts 2 and 3 add to the skill's sections 4
+and 2, so the slow runs happen once. `/code-review` reads the diff for bugs, and the rest of `review-tests` asks
 whether a test would catch a regression. Neither knows what goes wrong in a
 **browser** test: an action that didn't wait, a locator that matches two things next
 month, a spec that passes against a page that did nothing.
@@ -21,21 +22,21 @@ quoted warnings are from playwright.dev, read for 1.65.
 ## 1. Read
 
 Read each changed spec in full, not only its changed lines: a new test can break the
-isolation of the one above it. Start with the greps, and report every hit with file
-and line. A hit is a place to look, not yet a finding.
+isolation of the one above it. Start with the greps (in quick mode, over the changed
+files only), and look at every hit: a hit is a place to look, not yet a finding.
 
 ```sh
 grep -rnE "waitForTimeout|waitForNavigation|networkidle|waitForSelector|\.pause\(|force: true" <e2e>
-grep -rnE "\.only\(|\.skip\(|\.fixme\(|describe\.serial|mode: 'serial'" <e2e>
+grep -rnE "\.only\(|\.skip\(|\.fixme\(|describe\.serial|mode: ['\"]serial" <e2e>
 grep -rnE 'page\.\$|\$\$\(|elementHandle|\.first\(\)|\.last\(\)|\.nth\(' <e2e>
-grep -rnE "expect\(await [^)]*\.(isVisible|isEnabled|isChecked|count|getAttribute|textContent|innerText)\(" <e2e>
-grep -rnE "page\.(locator|getBy|mouse|keyboard|evaluate)" <e2e> --include='*.spec.ts'
+grep -rnE "expect\(await .*\.(isVisible|isEnabled|isChecked|count|getAttribute|textContent|innerText)\(" <e2e>
+grep -rnE "page\.(locator|getBy|mouse|keyboard|evaluate)" <e2e> --include='*.spec.*'
 grep -rnE "toPass\(\)|exclude\(|disableRules\(" <e2e>
 ```
 
 The third pattern is in single quotes on purpose: inside double quotes the shell
-turns `\$` into a bare `$`, an end-of-line anchor, and the grep matches nothing (it
-did, in the skill this came from, until a review caught it).
+turns `\$` into a bare `$`, an end-of-line anchor, and its `page.$` and `$$(` parts
+never match (they didn't, in the skill this came from, until a review caught it).
 
 **Waiting and races**
 
@@ -44,7 +45,7 @@ did, in the skill this came from, until a review caught it).
 - **A non-retrying read straight after an action:** `expect(await page.something())`
   or a value read through `evaluate`, with no poll before it. It passes when the
   machine is fast. The first read after an action is a web-first assertion or
-  `expect.poll`; a second read for details is fine.
+  `expect.poll`; after that, a plain read of a value that isn't page state is fine.
 - **A value read before the app has published it:** a size, a scale, or a count
   taken as soon as an element is visible. Wait for the thing the value depends on.
 - A gesture that starts with a raw `page.mouse` call, and `toPass()` with no timeout
@@ -56,8 +57,9 @@ did, in the skill this came from, until a review caught it).
 
 **Locators**
 
-- Anything but role, label, text, or alt text needs a reason; a test id needs the
-  `data-testid` in the component; CSS needs a comment. No utility classes, no XPath.
+- A locator below the first two tiers of `playwright-e2e`'s **Locators** list needs a
+  reason: a test id needs the `data-testid` in the component, CSS needs a comment.
+  No utility classes, no XPath.
 - `.first()`, `.last()`, `.nth()`: "not recommended because when your page changes,
   Playwright may click on an element you did not intend". Narrow by name or chaining.
 - A name that is a substring of another, without `exact: true`.
@@ -91,14 +93,15 @@ changed)
 
 - `reuseExistingServer` still `false`, and the server still the built app.
 - `forbidOnly`, `retries`, `failOnFlakyTests`, the worker count, and a trace mode
-  still set for CI. `trace: 'on'` is "performance heavy": not in CI.
+  still set for CI. `trace: 'on'` is "performance heavy": not in the config.
 - `testMatch` still limits Playwright to spec files, and the unit runner still
   excludes the e2e directory.
 - Anything built only for tests (a hook, a state reader, a flag) is still absent
   from the real build: run the check the repo has for it.
 - The CI job still installs the browser on each run, runs the repo's own script, and
   uploads the report when the tests failed.
-- A new permission, a raised timeout, or a new retry count has its reason in the PR.
+- In the config, a new permission, a raised timeout, or a new retry count has its
+  reason in the PR (in a spec, a retry or a longer timeout is a finding).
   A longer timeout is rarely the fix for a slow assertion.
 
 **Accessibility and screenshots**
@@ -106,7 +109,8 @@ changed)
 - An accessibility scan runs after an assertion that the state it means to scan is on
   screen: scan results describe the page at that instant.
 - `exclude()` or `disableRules()` added to get green: fix the markup, or it's the
-  user's decision, named in the PR.
+  user's decision, named in the PR. Excluding a surface drawn in pixels, with the
+  reason in the spec, is `playwright-e2e`'s own advice (`non-dom-surfaces.md`).
 - A screenshot baseline committed from one platform for a suite that runs on
   another; a pixel tolerance with no measured reason.
 
@@ -148,14 +152,15 @@ title names in the app, and confirm **that** spec fails. Two things e2e adds:
 
 - A mutation that fails a different spec than expected is worth a line: the titles
   may be misleading.
-- If the suite serves a build, a mutation needs the rebuild: with
-  `reuseExistingServer: false` the run does it, and with a server left running the
-  spec passes against the old build.
+- If the suite serves a build, a mutation needs the rebuild, or the spec passes
+  against the old one and looks vacuous. The run rebuilds only when the e2e command
+  or the config's `webServer` command builds: a serve-only command doesn't, and
+  neither does a server left running. Check once with a mutation that must fail.
 
 ## 4. Map: flows with no spec
 
 List the user flows the branch adds or changes, from the diff of the app's source
-and the plan item's "done when", and name the spec that covers each. A flow is
+and the plan item's acceptance checks, and name the spec that covers each. A flow is
 something a person does and sees: "paste replaces the selected image", not "the
 paste hook runs". `playwright-e2e`'s **Which flows get a spec** has the test for
 each one; apply it here to what was built.
@@ -164,7 +169,8 @@ each one; apply it here to what was built.
   it (name the test).
 - Check the other direction too: a spec whose flow no longer exists.
 - For a wide map, `kit-agents:coverage-assessor` (if it's enabled) can do the
-  reading; verify what it reports (`kit-agents:delegate` step 4).
+  reading. It can't run git: point it at a saved diff. Verify what it reports
+  (`kit-agents:delegate` step 4).
 
 ## Report
 
@@ -177,5 +183,8 @@ Add these lines to the review's report (the quick report, or section 6's):
 ```
 
 Quick mode reports the first line only, and says the runs and the map weren't done.
-A spec that can't fail, a race, shared state, a focused test, or a loosened gate is
-a blocker; a fragile locator, a copied literal, or a missing flow is a should-fix.
+A spec that can't fail, a hard wait or another race, shared state, a focused test,
+a loosened gate, or a
+flow with neither a spec nor a unit test (the checklist's "changed behavior with no
+test") is a blocker. A fragile locator, a copied literal, or a flow a unit test
+covers but that still wants a spec is a should-fix.

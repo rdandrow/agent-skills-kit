@@ -1,6 +1,6 @@
 ---
 description: A review of Playwright specs reads review-tests' e2e file.
-tags: [review-tests, e2e-file]
+tags: [review-tests, supporting-file]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 ---

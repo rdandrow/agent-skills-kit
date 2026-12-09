@@ -33,8 +33,8 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
    Save the diff to a file in the scratchpad (the coverage agent reads it there).
    List the changed source files and the changed test files. If neither tests nor
    behavior changed, say so and stop.
-2. **Go through `quick-checklist.md`** (next to this file; for e2e files, part 1 of
-   `e2e-review.md` too) for every changed test,
+2. **Go through `quick-checklist.md`** (next to this file; with e2e in scope, as
+   section 0 defines it, part 1 of `e2e-review.md` too) for every changed test,
    and for every changed source file ask whether a test covers the change. Read the
    repo's lint config too. A rule lint enforces is still a finding unless lint runs
    before this commit or push (a pre-commit or pre-push hook): CI is too late for
@@ -57,6 +57,10 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
   commits in `git rev-list --count <candidate>..HEAD`, the remote ref on a tie (why: `kit-dev:work-step`
   step 6, if it's enabled). If no tests changed, say so and stop.
 - **Audit:** the directories the user or plan names.
+- **E2E in scope** (Playwright specs, page objects, e2e support files or config, a
+  test id or name a spec relies on): read `e2e-review.md` (next to this file) now. Its reading list
+  joins section 1, its runs section 4, its mutation notes section 2, and it adds a
+  map of user flows to specs.
 
 Save the current test list: `vitest list`, `pest --list-tests`,
 `playwright test --list`, `pytest --collect-only -q`, or the profile's equivalent →
@@ -219,15 +223,12 @@ Any failure is a finding. Fix it without hard waits, retries, or looser assertio
   *suite* (not just the diff) against them. List what's covered, by which test, and
   what's still due in a later item. A requirement whose item is already done but has no
   test is a finding.
-- **When the scope holds e2e** (Playwright specs, page objects, the e2e config, a
-  test id or name a spec relies on), go through `e2e-review.md` (next to this file):
-  a longer reading list than the quick checklist's, the runs (repeated, as CI runs
-  it, shuffled), a protection the e2e setup switches off, and a map of user flows
-  to specs. Quick mode does its part 1 on the changed files.
+- **A protection the e2e setup switches off has no test** (rate limits, email,
+  captchas): check it on any branch, whatever the e2e runner. `e2e-review.md`, part 1.
 - Ask "what breaks when real content arrives?" Look for loops or filters that could
-  yield zero items without anything failing, and lint rules the conventions claim
-  but the config doesn't enforce. To test the lint, put a scratch test with the
-  forbidden pattern through the linter, then delete it.
+  yield zero items without anything failing, and lint rules the conventions claim but
+  the config doesn't enforce (put a scratch test with the forbidden pattern through
+  the linter, then delete it).
 
 ## 6. Report
 

@@ -34,9 +34,10 @@ tooling quirks) in its own `.claude/project-profile.md`.
   that must load it). A guardrail case (tagged `guardrail`) grades what a skill makes
   the agent propose against one of its rules; there's one only where the case fails
   on a copy whose skill says the opposite, which most rules don't allow: the model
-  keeps them unprompted. One case is neither (`kit-agents`' `delegate-names-the-agent`,
-  tagged `handoff`): it grants the agent tool and checks the call reaches the
-  plugin's read-only agent by name. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
+  keeps them unprompted. A few cases are neither: `kit-agents`' `delegate-names-the-agent`
+  (tagged `handoff`) grants the agent tool and checks the call reaches the
+  plugin's read-only agent by name, and `kit-testing`'s two tagged `supporting-file`
+  check that a skill opens the file next to it that the request calls for. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
 - `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
   which of two neighbouring skills a request loads. A case names its plugins in
   `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the
@@ -410,7 +411,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
   a case: from about forty cents for `kit-browser` to about two dollars for `kit-dev`, and
-  about five dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
+  about six dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
   do. A run that failed leaves its trace (what the agent said and did) in the
   results directory, under `failed-traces/`: read it before deciding whose fault
   the failure is. Most often the change altered what the skill makes an agent do: fix
@@ -425,9 +426,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     prove the case can fail: copy the plugin to the scratchpad, make the rule say the
     opposite there, and run `scripts/run-evals.sh <that copy>`. If it still passes,
     the model is keeping the rule without the skill, and the case shows nothing:
-    leave it out and say so in the PR (four of six did, in plan step 2.4). The one
-    exception is a case kept for something else it shows, tagged for that and not
-    `guardrail` (`delegate-names-the-agent`, **Layout**). For a cross-plugin case, the copy is
+    leave it out and say so in the PR (four of six did, in plan step 2.4). The
+    exceptions are cases kept for something else they show, tagged for that and not
+    `guardrail` (**Layout**): `delegate-names-the-agent`, and a `supporting-file`
+    case, which is proved on a copy whose skill doesn't point to the file. For a cross-plugin case, the copy is
     of the whole repo (the files git would publish), since the case loads its plugins
     from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in

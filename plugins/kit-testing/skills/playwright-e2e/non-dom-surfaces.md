@@ -36,7 +36,10 @@ the repo's own conventions skill.
 - Build it to its own output directory, so the e2e build can't be deployed or served
   as the real one by mistake, and the real build is never tested by accident.
 - **Prove it's absent:** after a normal build, grep the output for the reader's name
-  and expect nothing. Put that grep where it runs with the other gates.
+  and expect nothing. Put that grep where it runs with the other gates, and make it
+  fail closed: with no output directory it also finds nothing (grep exits 1 for no
+  match and 2 for an error; `kit-ci:ci-github-actions`, if it's enabled, has the
+  form). See it fail once, on the e2e build.
 - E2E still runs against a production bundle (the e2e mode's), not the dev server.
 
 ## Drive it by the app's coordinates

@@ -748,7 +748,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     feature" skill a short section of `playwright-e2e` on which flows get a spec.
     One PR for the three, after this one; it also starts the split
     `review-tests` needs (step 5.4).
-    **Built** (`kit-testing` 0.4.5): `review-tests/e2e-review.md` (the reading list
+    **Built** (`kit-testing` 0.5.0, a minor: the review's report gains lines): `review-tests/e2e-review.md` (the reading list
     with greps, the runs, the flow map; the e2e parts of the skill's section 5
     moved there), `playwright-e2e/non-dom-surfaces.md`, and the section **Which
     flows get a spec**. Two eval cases check that each file is read for its
@@ -808,6 +808,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - **Split the three skills at the length limit** (`work-step`, `review-tests`,
     `browser-check`: step 5.6, item 4): say which part of each moves to a
     supporting file, and move it, so the next harvest's lessons have a place.
+    `review-tests` has made a start (its e2e material now goes to
+    `e2e-review.md`), but the skill itself is still at 250 lines for anything else.
 - [ ] **5.5 Declare V1, then roll it out.** Last, after 4.3:
   - `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` go to 1.0.0 (a
     changelog entry each, saying nothing breaks: the number now promises
@@ -918,4 +920,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-07 | 5.3 What a consuming repo would hit | kit#55 | `check-profile.sh` ships beside `check-installs.sh` and lists the profile lines a release added; `check-installs.sh` points to a behind plugin's changelog and lists local skills with a kit skill's name; an eval case for the hand-off to `kit-agents:codebase-auditor`; `$SCRATCH` defined in three `kit-ci` skills; `browser-check` names the profile's stale-build line (`kit-dev` 1.3.0, `kit-agents` 0.1.6, `kit-ci` 0.3.3, `kit-browser` 0.1.11). New step 5.7 (a failed eval run's trace) |
 | 2026-12-07 | 5.7 A failed eval run's trace; pilot item 1's fixes | kit#56 | `run-evals.sh` keeps each failed run's trace under `failed-traces/`; the candidates parser reads an indented paragraph after a blank line as the same entry; `harvest-cleanup.sh` finds a renumbered covered line by its summary. Scripts only: no plugin changed |
 | 2026-12-08 | 5.6 item 4: the pilot's harvest | kit#57 | Seven lessons from one consuming repo, as sections: Playwright additions checked against 1.65 (`kit-testing` 0.4.4), a second review after fixes that add behavior, with a guardrail case (`kit-dev` 1.3.1), probing a platform claim (`kit-agents` 0.1.7), closing the MCP browser (`kit-browser` 0.1.12), a cross-reference (`kit-ci` 0.3.4). Two new-skill candidates went to the user as proposals (answered: supporting files, in the next PR). The flaky eval case is settled (the judge): step 5.8 added |
-| 2026-12-08 | 5.6 item 4: what the harvest's proposals became | kit#? | `review-tests` reads a new `e2e-review.md` for Playwright specs; `playwright-e2e` gains `non-dom-surfaces.md` and a section on which flows get a spec (`kit-testing` 0.4.5). Sections and supporting files, not skills: no description changed |
+| 2026-12-08 | 5.6 item 4: what the harvest's proposals became | kit#? | `review-tests` reads a new `e2e-review.md` for Playwright specs; `playwright-e2e` gains `non-dom-surfaces.md` and a section on which flows get a spec (`kit-testing` 0.5.0). Sections and supporting files, not skills: no description changed |

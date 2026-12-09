@@ -29,7 +29,8 @@ item's acceptance checks and the diff: a flow is something a person does and see
   tested path and the page only displays the result. Name that test.
 - One spec per flow, not per acceptance line: several lines often share a flow.
 - For a wide change, `kit-agents:coverage-assessor` (if it's enabled) maps flows to
-  existing specs; verify what it reports (`kit-agents:delegate` step 4).
+  existing specs from a saved diff (it can't run git); verify what it reports
+  (`kit-agents:delegate` step 4).
 
 `review-tests`' `e2e-review.md` checks the same map afterwards, against what was built.
 
@@ -89,6 +90,7 @@ tag.
   constants), not from copied text.
 - **Set `testMatch`** (for example `**/*.spec.ts`). Playwright's default also picks up
   `*.test.ts`, so unit tests for e2e support helpers get run as e2e specs and crash.
+  The other way round, exclude the e2e directory from the unit runner.
 - Lint rules for app code can misfire on fixtures: React hooks rules flag a fixture's
   `use()` callback as a hook. Scope framework lint rules to the app's source.
 - **A suspiciously fast green run** (seconds, including a build) means read the log
@@ -123,7 +125,8 @@ test('opens an item from its card', async ({ listPage, detailPage, page }) => {
 - Structure each test as arrange / act / assert, separated by blank lines. Titles
   describe user-visible behavior, not implementation.
 - **Isolated tests.** Every test navigates and sets up for itself. Shared setup goes
-  in a fixture or `beforeEach`, never in another test.
+  in a fixture or `beforeEach`, never in another test, a `beforeAll` that prepares
+  the page, or serial mode (the docs: "Using serial is not recommended").
 - **Data comes from the source.** Derive routes, titles, counts, and flags from the
   app's own config and content (parse frontmatter with a real parser, not regexes) and
   loop over them, so new pages get covered automatically.
@@ -198,6 +201,11 @@ and order.
   element (`expect.poll(() => img.evaluate(...))`), after `scrollIntoViewIfNeeded()`:
   a `loading="lazy"` image below the fold never starts loading otherwise.
 - **Always `await`** Playwright calls.
+- **Wait for an event before the action that fires it** (`waitForEvent('download')`,
+  `'filechooser'`, `'popup'`): start the wait without `await`, act, then await it.
+- **An accessibility scan describes the page at that instant:** assert the state you
+  mean to scan is on screen first. Don't add `exclude()` or `disableRules()` to get
+  green: fix the markup, or ask.
 - Plain `expect(value)` is fine for values that aren't DOM state: HTTP responses,
   parsed files, titles you collected.
 - `locator.all()` and `evaluateAll()` don't wait. Use them only once the page has

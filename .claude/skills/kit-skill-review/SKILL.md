@@ -129,6 +129,10 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   there isn't testing the skill: rewrite it or drop it, and say which in the PR
   (or keep it under another tag for what it does show, and say that: `kit-agents`'
   `handoff` case checks the call reaches the plugin's agent).
+- **A new supporting file a skill must open gets a `supporting-file` case:** a
+  request the file is for, graded by a `tool_used` Read of its path (no judge), with
+  a fixture that holds what the request names. Prove it on a copy whose skill doesn't
+  point to the file.
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 
