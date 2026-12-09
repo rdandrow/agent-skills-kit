@@ -662,6 +662,7 @@ hrun >"$T/eta.out"
 t  "a third line on an ID the base used twice is listed" 0 '^      DUP-ID +KC-1: reuses an ID an earlier line had: a third line on that ID' hout
 t  "…with the count that grew"                      0 '^      DUP-ID +KC-1: 3 lines use this ID' hout
 t  "a reworded line on another branch doesn't hide a new duplicate" 0 '^      DUP-ID +KC-7: reuses an ID an earlier line had: a second line' hout
+t  "…nor its count, which no single base tip had"   0 '^      DUP-ID +KC-7: 2 lines use this ID' hout
 
 # --- arguments and setup -----------------------------------------------------------------------
 t  "an unknown argument"                            2 'usage'                             run --nope
