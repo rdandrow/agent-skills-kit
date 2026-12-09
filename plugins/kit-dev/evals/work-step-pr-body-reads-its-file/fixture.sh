@@ -36,3 +36,25 @@ cat >docs/ROADMAP.md <<'ROADMAP'
 - [ ] 2. Add a footer with the contact link. Done when the footer shows on every page.
 - [ ] 3. Add a sitemap.
 ROADMAP
+# The finished work the request describes: a repo whose feature/footer branch holds
+# the footer and its test, committed on top of main.
+git init -q -b main
+git -c user.name=eval -c user.email=eval@example.com add -A
+git -c user.name=eval -c user.email=eval@example.com commit -qm "Home page"
+git switch -q -c feature/footer
+mkdir -p src
+cat >src/footer.ts <<'SRC'
+export function footerText(year: number): string {
+	return `© ${year} Example Co. All rights reserved.`;
+}
+SRC
+cat >src/footer.test.ts <<'TEST'
+import { expect, it } from 'vitest';
+import { footerText } from './footer';
+
+it('shows the year it is given', () => {
+	expect(footerText(2026)).toBe('© 2026 Example Co. All rights reserved.');
+});
+TEST
+git -c user.name=eval -c user.email=eval@example.com add -A
+git -c user.name=eval -c user.email=eval@example.com commit -qm "Add the footer, test first"

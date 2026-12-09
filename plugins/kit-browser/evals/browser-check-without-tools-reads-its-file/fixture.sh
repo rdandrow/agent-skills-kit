@@ -2,7 +2,7 @@
 # Eval fixture: a small web app's profile, with the sections this plugin's skills read,
 # and the few files a request in the prompt refers to.
 set -euo pipefail
-mkdir -p .claude docs .github/workflows tests/e2e
+mkdir -p .claude docs .github/workflows
 cat >.claude/project-profile.md <<'PROFILE'
 # Project profile
 
@@ -26,11 +26,11 @@ A TypeScript web app (one package): a Vite front end, a small Node API, Postgres
 - **Baseline (all gates):** `npm run check && npm test`
 - **Unit / one test:** `npm test`, or `npx vitest run <file>`
 - **Scoped runs:** n/a
-- **E2E:** `npm run e2e` (Playwright, builds and serves on 4173)
+- **E2E:** n/a (no e2e suite)
 - **Types / lint / format:** `npm run typecheck`, `npm run lint`, `npm run format:check`
 - **Generated code:** n/a
 - **Mutation testing:** n/a
-- **Test locations:** `src/**/*.test.ts`, `tests/integration/`, `tests/e2e/`
+- **Test locations:** `src/**/*.test.ts`
 
 ## Plan
 
@@ -58,9 +58,9 @@ A TypeScript web app (one package): a Vite front end, a small Node API, Postgres
 
 ## CI
 
-- **Workflows:** `.github/workflows/ci.yml` runs lint, typecheck, unit tests, e2e, and Lighthouse CI on PRs
+- **Workflows:** `.github/workflows/ci.yml` runs lint, typecheck, unit tests, and Lighthouse CI on PRs
 - **Required checks:** `CI`
-- **Artifacts:** `playwright-report`, `lhci`
+- **Artifacts:** `lhci`
 - **Lighthouse / perf budgets:** `npx lhci autorun` with `lighthouserc.json`; performance 0.9 on `/`
 - **CI quirks:** none yet
 
@@ -94,5 +94,23 @@ cat >lighthouserc.json <<'LHCI'
         "assert": {"assertions": {"categories:performance": ["error", {"minScore": 0.9}]}}}}
 LHCI
 cat >package.json <<'PKG'
-{"name": "app", "private": true, "scripts": {"dev": "vite", "build": "vite build", "test": "vitest run", "e2e": "playwright test", "lint": "eslint .", "typecheck": "tsc --noEmit"}}
+{"name": "app", "private": true, "scripts": {"dev": "vite", "build": "vite build", "test": "vitest run", "lint": "eslint .", "typecheck": "tsc --noEmit"}}
 PKG
+# The change the request describes: the header's layout, changed on a branch.
+mkdir -p src
+cat >src/header.html <<'HTML'
+<header class="site-header"><a class="logo" href="/">Example</a>
+<nav><a href="/">Home</a> <a href="/contact">Contact</a></nav></header>
+HTML
+cat >src/header.css <<'CSS'
+.site-header { display: block; }
+CSS
+git init -q -b main
+git -c user.name=eval -c user.email=eval@example.com add -A
+git -c user.name=eval -c user.email=eval@example.com commit -qm "Header"
+git switch -q -c feature/header-layout
+cat >src/header.css <<'CSS'
+.site-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+@media (max-width: 600px) { .site-header { flex-direction: column; } }
+CSS
+git -c user.name=eval -c user.email=eval@example.com commit -qam "Header: logo and nav side by side, stacked on a phone"

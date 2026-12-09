@@ -7,7 +7,7 @@ tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the 
 ## 0.1.13 (2026-12-09)
 
 - `browser-check`: what to do when the repo has no Playwright CLI, when browser tools
-  come and go, or when there are none moved, unchanged, to `without-browser-tools.md`
+  come and go, or when there are none: moved, unchanged, to `without-browser-tools.md`
   next to the skill, which "Pick the tool" now points to. This makes room in the skill
   for later lessons. Nothing to do.
 

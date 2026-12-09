@@ -91,7 +91,7 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 ## 5. Mechanics
 
 - **Length:** `wc -l` before and after. Past ~250 lines `check.sh` warns.
-  `wc -l plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md | sort -n | tail`
+  `wc -l plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md | grep -v ' total$' | sort -n | tail`
   shows the fullest. An addition to a skill near the limit goes in a supporting file
   next to it, not in a paragraph squeezed onto one long line. (A harvest used the
   last free lines of three skills, and the next lesson for any of them had to wait
@@ -133,7 +133,10 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **A new supporting file a skill must open gets a `supporting-file` case:** a
   request the file is for, graded by a `tool_used` Read of its path (no judge), with
   a fixture that holds what the request names. Prove it on a copy whose skill doesn't
-  point to the file.
+  point to the file. "What the request names" includes its state: work "on this
+  branch" or "committed" needs a fixture that runs `git init` and commits it. Two
+  cases whose work wasn't there failed every run, and a third one run in three: the
+  agent looked, found nothing, and never loaded the skill.
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 

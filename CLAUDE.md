@@ -36,8 +36,8 @@ tooling quirks) in its own `.claude/project-profile.md`.
   on a copy whose skill says the opposite, which most rules don't allow: the model
   keeps them unprompted. A few cases are neither: `kit-agents`' `delegate-names-the-agent`
   (tagged `handoff`) grants the agent tool and checks the call reaches the
-  plugin's read-only agent by name, and `kit-testing`'s two tagged `supporting-file`
-  check that a skill opens the file next to it that the request calls for. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
+  plugin's read-only agent by name, and the cases tagged `supporting-file` check
+  that a skill opens the file next to it that the request calls for. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
 - `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
   which of two neighbouring skills a request loads. A case names its plugins in
   `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the

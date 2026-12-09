@@ -26,8 +26,8 @@ but treat them as best-effort.
 
 **No Playwright CLI in the repo, browser tools that come and go, or none at all?**
 Read `without-browser-tools.md` (next to this file) before choosing: it has the path
-for each (with no CLI, the MCP server's run-code tool section 1 falls back to). With no browser tools at all, say plainly that you did no visual check
-yourself.
+for each, including the MCP run-code tool that section 1 falls back to with no CLI.
+With no browser tools at all, say plainly that you did no visual check yourself.
 
 ## 1. Browser MCP tools (quick looks)
 
@@ -42,7 +42,7 @@ repeated calls can make the hang worse. Instead:
 1. Check the page list or banner that comes with the next result. If the title or URL
    changed to the target, the call worked, so carry on from there.
 2. If a screenshot call hung, don't retry it. Switch to a scratch check (section 2),
-   or the run-code tool when the repo has no Playwright CLI.
+   or the run-code tool when the repo has no Playwright CLI (`without-browser-tools.md`).
 3. Retry an MCP call at most once, and only after confirming the first attempt had no
    effect.
 

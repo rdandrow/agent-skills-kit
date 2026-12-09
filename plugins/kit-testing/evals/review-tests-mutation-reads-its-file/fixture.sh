@@ -117,3 +117,10 @@ describe('formatPrice', () => {
 	});
 });
 TEST
+# The branch the request describes: the module on main, its two tests added on a branch.
+git init -q -b main
+git -c user.name=eval -c user.email=eval@example.com add -A ':!src/price.test.ts'
+git -c user.name=eval -c user.email=eval@example.com commit -qm "Price formatting"
+git switch -q -c feature/price-tests
+git -c user.name=eval -c user.email=eval@example.com add -A
+git -c user.name=eval -c user.email=eval@example.com commit -qm "Tests for formatPrice"

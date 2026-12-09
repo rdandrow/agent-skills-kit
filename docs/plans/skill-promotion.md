@@ -746,8 +746,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     you rescanned after reading … rescan and review those first"), and it is the
     one that failed: a rescan lists everything since the last harvest, not what
     is new since the reading. Replace it with: sort or record what the scan says
-    is new, then mark. That skill is at 250 lines too, so the sentence is
-    replaced, not added to. With cases.
+    is new, then mark. The sentence is replaced, not added to: it is the one
+    that failed. With cases.
   - *Noted, not acted on:* in that repo's usage numbers, two kit skills had each
     loaded once for work the repo doesn't have (no database, no performance
     gate). One occurrence each. If a later repo shows the same, the skill gets a
@@ -824,7 +824,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     ask the agent for the one action in question, not the whole list.
   **A second part, in the plugins** (added with D11; its own PR, or the same one
   with the bumps): **prefer a grader with no judge.** The two `supporting-file`
-  cases (a `tool_used` Read of a path) passed every run and failed every run on the
+  cases there were then (a `tool_used` Read of a path) passed every run and failed every run on the
   copy that should fail them. For each judged case (four in `kit-dev`, one in
   `kit-browser`, at the time of writing: `git grep -l 'type: llm' -- 'plugins/*/evals/*'`
   lists them), ask whether a `tool_used` grader can carry it (a skill loaded, a
