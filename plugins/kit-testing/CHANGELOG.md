@@ -4,6 +4,14 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.5.1 (2026-12-09)
+
+- `review-tests`: how to run mutations (`mutate.sh`, reading its kills, and the
+  manual procedure) moved, unchanged, to `mutation.md` next to the skill, which step 2
+  now points to. The rules that matter most stay in step 2 as well: restore from a
+  backup, never `git checkout -- <file>`, and rerun on the restored code. This makes
+  room in the skill for later lessons. Nothing to do.
+
 ## 0.5.0 (2026-12-08)
 
 - `review-tests` reads a new file, `e2e-review.md`, when the tests under review are

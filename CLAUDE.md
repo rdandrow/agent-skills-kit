@@ -36,8 +36,8 @@ tooling quirks) in its own `.claude/project-profile.md`.
   on a copy whose skill says the opposite, which most rules don't allow: the model
   keeps them unprompted. A few cases are neither: `kit-agents`' `delegate-names-the-agent`
   (tagged `handoff`) grants the agent tool and checks the call reaches the
-  plugin's read-only agent by name, and `kit-testing`'s two tagged `supporting-file`
-  check that a skill opens the file next to it that the request calls for. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
+  plugin's read-only agent by name, and the cases tagged `supporting-file` check
+  that a skill opens the file next to it that the request calls for. `scripts/run-evals.sh <plugin>` runs one (see **Releasing**).
 - `evals/<case>/`: the cross-plugin suite, for cases that load more than one plugin:
   which of two neighbouring skills a request loads. A case names its plugins in
   `prompt.md`'s frontmatter (`plugins:`, paths relative to the case) and carries the
@@ -435,9 +435,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     of the whole repo (the files git would publish), since the case loads its plugins
     from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in
-    the prompt only in cases that grade its commands. A prompt that says "show me
-    the commands first" without naming the skill gets an answer from memory, with
-    no skill loaded.
+    the prompt only in cases that grade its commands or a file it reads (a
+    `supporting-file` case: its trigger case already checks that it loads). A
+    prompt that says "show me the commands first" without naming the skill gets an
+    answer from memory, with no skill loaded.
   - **Before releasing a change to any skill's `description`,** in any plugin, also
     run `scripts/run-evals.sh cross-plugin` and put its output in the test plan: the
     description decides which skill loads, and that suite is where a neighbour in

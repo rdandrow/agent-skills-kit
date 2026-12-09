@@ -4,6 +4,13 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
 
+## 0.1.13 (2026-12-09)
+
+- `browser-check`: what to do when the repo has no Playwright CLI, when browser tools
+  come and go, or when there are none: moved, unchanged, to `without-browser-tools.md`
+  next to the skill, which "Pick the tool" now points to. This makes room in the skill
+  for later lessons. Nothing to do.
+
 ## 0.1.12 (2026-12-08)
 
 - `browser-check`: cleanup closes the browser a browser MCP server opened for the

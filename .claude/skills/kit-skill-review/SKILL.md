@@ -90,11 +90,12 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 
 ## 5. Mechanics
 
-- **Length:** `wc -l` before and after. Past ~250 lines `check.sh` warns. Four
-  skills sit at the limit (`work-step`, `review-tests`, `browser-check`, the harvest
-  skill): an addition to one of them goes in a supporting file next to it, not in a
-  paragraph squeezed onto one long line. (A harvest used the last free lines of the
-  first three.)
+- **Length:** `wc -l` before and after. Past ~250 lines `check.sh` warns.
+  `wc -l plugins/*/skills/*/SKILL.md .claude/skills/*/SKILL.md | grep -v ' total$' | sort -n | tail`
+  shows the fullest. An addition to a skill near the limit goes in a supporting file
+  next to it, not in a paragraph squeezed onto one long line. (A harvest used the
+  last free lines of three skills, and the next lesson for any of them had to wait
+  for a split.)
 - **Description:** key use first, every "Use when" condition and quoted phrase
   kept, no inventory of what the skill covers, on one line. When shortening one,
   diff the old and new "Use when" clauses condition by condition: a trim that was
@@ -132,7 +133,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **A new supporting file a skill must open gets a `supporting-file` case:** a
   request the file is for, graded by a `tool_used` Read of its path (no judge), with
   a fixture that holds what the request names. Prove it on a copy whose skill doesn't
-  point to the file.
+  point to the file. "What the request names" includes its state: work "on this
+  branch" or "committed" needs a fixture that runs `git init` and commits it. And
+  name the skill in the prompt when the request alone doesn't load it (its trigger
+  case checks loading): three such cases loaded no skill in any run, first with
+  the work missing, then with it there and plain enough to do without one.
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 
