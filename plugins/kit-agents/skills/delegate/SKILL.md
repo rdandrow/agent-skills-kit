@@ -76,6 +76,12 @@ For every finding you intend to use:
 - **Re-run anything it inferred instead of ran.** The kit agents can't run commands,
   so any claim about behavior ("this test would fail if…") is a hypothesis until you
   run it.
+- **Probe a claim about how a platform treats an input** (a browser, a runtime, a
+  parser) before a fix, its test fixture, and the docs are written around it, even
+  when the plan or an earlier review states it too. In one repo the plan and two
+  audit reports said an image file with no intrinsic size loads as 0 by 0; a
+  one-line probe in the browser gave 300 by 150. The guard was right, but its
+  comment, the fixture, and three plan lines had to be rewritten.
 - **Treat "unclear" or "not documented" as exactly that,** not as yes or no. Don't
   promote a hedge into a fact when you relay it.
 - **Look for what's missing:** a report lists what it found, not what it didn't

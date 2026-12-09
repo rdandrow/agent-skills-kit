@@ -201,13 +201,13 @@ unquoted `$FILES` isn't split, and one loop reported 0 of 10 green on passing te
 If the suite runs in parallel, also run it serially once (and the reverse), since
 isolation bugs often show up in only one mode. Then run it once in **shuffled order**
 (Vitest `--sequence.shuffle`, Pest `--order-by=random`, pytest with `pytest-randomly`,
-or the runner's equivalent) and record the seed of any failure so it can be replayed.
-Repeats and serial runs keep the same order, so they miss tests that depend on running
-after another one: in one repo, ten repeats and a serial run were green, and a single
-shuffled run showed two tests sharing one database. Usual causes: real clock or `now()`
-without freezing time, state leaking between tests (cache, globals, DB rows), queries
-with no explicit ordering, random fixture data, and reads that don't retry while the UI
-is still settling.
+Playwright 1.64+ `--shuffle`, or the runner's equivalent) and record the seed of any
+failure so it can be replayed. Repeats and serial runs keep the same order, so they miss
+tests that depend on running after another one: in one repo, ten repeats and a serial
+run were green, and a single shuffled run showed two tests sharing one database. Usual causes: real clock or `now()`
+without freezing time, state leaking between tests (cache, globals, DB rows), a callback
+still pending when its test ends, queries with no explicit ordering, random fixture
+data, and reads that don't retry while the UI is still settling.
 
 Any failure is a finding. Fix it without hard waits, retries, or looser assertions
 (`kit-testing:playwright-debug` covers e2e diagnosis).

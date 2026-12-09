@@ -4,6 +4,15 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.3.1 (2026-12-08)
+
+- `work-step`: when fixes for review findings add behavior, `/code-review` runs
+  once more on those commits; a plan's or a review's claim about how a platform
+  treats an input is probed before the code is written to it; for readable test
+  counts, a terse reporter comes before turning color off.
+- `wrap-up`: closes a browser that a browser MCP server opened for the session.
+- Nothing to do.
+
 ## 1.3.0 (2026-12-07)
 
 - New: `check-profile.sh`, next to `check-installs.sh`. It compares this repo's `.claude/project-profile.md` with the profile template and lists each heading or line the profile lacks (and a Kit candidates section still to move out, or a candidates-file comment that isn't the template's), so a line a release added is found in one run instead of when a skill stops to ask for it. `project-profile` runs it under **Update** and **Check installs**. Run it after updating: exit 1 lists what to add.

@@ -4,6 +4,11 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.3.4 (2026-12-08)
+
+- `ci-github-actions`: names Playwright's `failOnFlakyTests`, which fails a run in
+  which a test passed only on a retry. Nothing to do.
+
 ## 0.3.3 (2026-12-07)
 
 - `ci-github-actions`, `lighthouse-ci`, and `watch-pr-ci` now say what `$SCRATCH` is in their commands (the session's scratchpad directory, or a `mktemp -d`), as `dependency-upgrades` did. Nothing to do.

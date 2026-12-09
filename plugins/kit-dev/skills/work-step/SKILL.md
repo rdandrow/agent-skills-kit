@@ -53,9 +53,9 @@ One you didn't start is the user's: ask before going on, and never stop it yours
 Then run the profile's **Baseline (all gates)** command. If it isn't green, fix that first, in its own
 commit, before starting the item.
 
-Make the result readable before you trust it. Turn color off (`NO_COLOR=1`,
-`FORCE_COLOR=0`) or use a terse or JSON reporter, so pass and fail counts aren't buried
-in escape codes. A task runner that stops at the first failing task (Turborepo does by
+Make the result readable before you trust it. Use a terse or JSON reporter, or where
+the runner has none turn color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so pass and fail
+counts aren't buried in escape codes. A task runner that stops at the first failing task (Turborepo does by
 default) hides every later gate: when one gate fails, rerun with its continue flag
 (`--continue`) to see them all before fixing anything.
 
@@ -80,7 +80,8 @@ covered by the a11y, visual, and performance gates instead.
    tests passed only because the old code misread the new argument and did nothing.
    Give each one a mutation (step 5), including tests added in step 6's fixes.
 3. Implement the smallest change that makes it pass. Prefer pure, testable functions;
-   keep framework and template files thin.
+   keep framework and template files thin. A plan's or a review's claim about how
+   a platform treats an input is a hypothesis: probe it before coding to it.
 4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
    item didn't ask for.
 
@@ -146,7 +147,9 @@ with commits you haven't pushed is the opposite case, and the count picks the
 local one.
 
 - Fix confirmed findings in follow-up commits and re-run the baseline. A test a
-  fix adds gets its mutation check (step 5) too.
+  fix adds gets its mutation check (step 5) too. When the fixes add behavior, not
+  only corrections, run `/code-review` once more at the same level, with the commit
+  before the first fix as `<base>`: in one repo that pass found three new defects.
 - Rejecting a finding is fine. Say why in the PR.
 - If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
   **full mode** next, and include its report in the PR.

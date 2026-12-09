@@ -82,6 +82,10 @@ fonts, viewport, timezone, locale. If some runs fail, it's flaky, so find the ra
 - A non-retrying read (`all()`, `evaluateAll`, `getAttribute`, `isVisible`) used
   before the state settled. Switch to a web-first assertion or `expect.poll`.
 - State shared between tests. Each test must navigate and set up for itself.
+  `--shuffle` (Playwright 1.64 and later) finds a file that needs another to run
+  first; it reorders the tests inside a file only in parallel mode (its help text).
+- A gesture that starts with a raw `page.mouse` call: nothing waited for its target
+  (`playwright-e2e`, **Assertions and waiting**).
 - Animation or transition timing. Prefer `reducedMotion: 'reduce'` in the config, or
   assert the final state.
 
