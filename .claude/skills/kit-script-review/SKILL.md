@@ -66,6 +66,15 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **A reminder keyed to "what this push adds" goes quiet after the first push.** The
   eval warning compared with the commits a push sat on, which the second time is
   the branch's own tip. Compare with where the branch left the base.
+- **A warning about "what's new since the last run" needs a base the runs don't
+  overwrite.** The scan's list of what landed since an unmarked scan first compared
+  with the scan just before, so a third scan dropped what the second had listed,
+  and the mark would have counted it reviewed. Keep the first base until the step
+  that consumes it.
+- **Reusing a report that lists every malformed line or duplicate ID** (as
+  `kit-candidates.sh diff` does) for "what's new" lists the old ones again: filter
+  them against the base. The same line at two branch tips counts as a duplicate, so
+  take the base's unique rows first.
 - **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
   unless the directory holds something the user may need afterwards (backups, logs a
   report points to): then keep it, print its path, and say why in a comment.

@@ -89,7 +89,7 @@ installed for this project fails silently.
 4. The report also lists each local skill that has the name of an enabled kit
    skill (both load). Tell the user, and settle each as **Create** step 3 says,
    with their go-ahead.
-5. Run the profile check the report ends with (`bash <catalog>/…/check-profile.sh`):
+5. Run the profile check the report names (`bash <catalog>/…/check-profile.sh`):
    a release can add a profile line, and the skill that needs it stops to ask when
    it isn't there. Use that copy, not the one next to this file: until
    `/reload-plugins`, this session still holds the release it started with, and

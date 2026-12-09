@@ -573,38 +573,68 @@ candidates epsilon '- KC-1 [open] 2026-12-01 (new): the first line.' '- KC-2 [op
 g "$T/epsilon" push -q origin feat-own 2>/dev/null; g "$T/epsilon" switch -q main
 t  "a branch ahead of the default one is still read" 0 'NEW +KC-3 \[open\] .*only on its branch\. +\[only on: feat-own\]' erun
 
-# --- harvest-scan.sh: a scan that replaces a pending record -------------------------------------
+# --- harvest-scan.sh: a scan while an earlier one is still unmarked ----------------------------
 # A harvest read one scan, then scanned again late; --mark-harvested marks the newest scan,
-# so what landed in between must be listed.
+# so what landed since the first unmarked scan must be listed, by every later scan.
 new_source zeta
 printf '%s\n' "$T/zeta" >"$T/zeta-sources"
 zrun() { HARVEST_SOURCES=$T/zeta-sources HARVEST_STATE_DIR=$T/state6 HARVEST_IDEAS=$T/none-ideas run "$@"; }
 zout() { cat "$T/zeta.out"; }
-tn "a first scan says nothing about a pending record" 0 'pending record|NEW SINCE'       zrun
-t  "scanned again, nothing new: it says so"         0 'replaces the pending record of an earlier one: nothing new to agent files since it' zrun
+tn "a first scan says nothing about an earlier one" 0 'NOT YET MARKED|not yet marked'    zrun
+t  "scanned again, nothing new: it says so"         0 'nothing new to agent files since the first scan not yet marked' zrun
 candidates zeta '- KC-1 [open] 2026-12-04 (kit-dev:wrap-up): a line written after the reading. Evidence: PR #5.'
 zrun >"$T/zeta.out"
-t  "a line added since the last scan: the warning"  0 'NEW SINCE THE LAST SCAN .*read or record these before marking' zout
+t  "a line added since: the warning"                0 'NEW SINCE THE FIRST SCAN NOT YET MARKED .*read or sort these before marking' zout
 t  "…the commit, by hash and subject"               0 '^      commit [0-9a-f]+ candidates$' zout
 t  "…and the line itself"                           0 '^      NEW +KC-1 \[open\] 2026-12-04 \(kit-dev:wrap-up\): a line written after the reading' zout
+after_lists() { awk '/Kit candidates to read/ { a = NR } /NEW SINCE/ { b = NR } END { print (a > 0 && b > a) ? "after" : "not after" }' "$T/zeta.out"; }
+t  "…after the source's other lists"                0 '^after$'                           after_lists
+zrun >"$T/zeta.out"
+t  "a third scan still lists what the second did"   0 '^      NEW +KC-1 \[open\]'          zout
+zrun --mark-harvested >/dev/null
+tn "after --mark-harvested there's nothing to compare with" 0 'NOT YET MARKED|not yet marked' zrun
 candidates zeta '- KC-1 [open] 2026-12-04 (kit-dev:wrap-up): a line rewritten after the reading. Evidence: PR #5.'
 zrun >"$T/zeta.out"
-t  "an open line changed since the last scan is CHANGED" 0 '^      CHANGED +KC-1 \[open\] .*rewritten after the reading' zout
+t  "an open line changed since is CHANGED"          0 '^      CHANGED +KC-1 \[open\] .*rewritten after the reading' zout
 tn "…and isn't NEW"                                 0 '^      NEW '                         zout
+candidates zeta '- KC-1 [open] 2026-12-04 (kit-dev:wrap-up): a line rewritten after the reading. Evidence: PR #5.' \
+	'- 2026-12-05 (kit-dev:run-locally): an older-format line.' \
+	'- KC-2 [open] 2026-12-05 (kit-ci:watch-pr-ci): one lesson.' '- KC-2 [open] 2026-12-05 (kit-ci:watch-pr-ci): another, same ID.' \
+	'- KC-3 [maybe] 2026-12-05 (x): an unknown status.'
+zrun >"$T/zeta.out"
+t  "an older-format line: (no ID), and no status brackets" 0 '^      NEW +\(no ID\) 2026-12-05 \(kit-dev:run-locally\): an older-format line' zout
+t  "an ID used twice is listed"                     0 '^      DUP-ID +KC-2'                zout
+t  "a malformed line is listed"                     0 '^      MALFORMED +- KC-3 \[maybe\]'  zout
 mkdir -p "$T/zeta/.claude/skills/probe" && printf -- '---\nname: probe\n---\n' >"$T/zeta/.claude/skills/probe/SKILL.md"
 g "$T/zeta" add -A && g "$T/zeta" commit -qm "a local skill" && g "$T/zeta" push -q origin main 2>/dev/null
 zrun >"$T/zeta.out"
 t  "a commit to another agent file is listed too"   0 '^      commit [0-9a-f]+ a local skill$' zout
-tn "…with no candidate line"                        0 '^      (NEW|CHANGED) '             zout
-zrun --mark-harvested >/dev/null
+zrun --mark-harvested >/dev/null; zrun >/dev/null
 candidates zeta '- KC-1 [open] 2026-12-04 (kit-dev:wrap-up): a line rewritten after the reading. Evidence: PR #5.' \
-	'- KC-2 [open] 2026-12-05 (kit-dev:run-locally): after the mark.'
-tn "after --mark-harvested there's no pending record to compare with" 0 'NEW SINCE|pending record' zrun
+	'- 2026-12-05 (kit-dev:run-locally): an older-format line.' \
+	'- KC-2 [open] 2026-12-05 (kit-ci:watch-pr-ci): one lesson.' '- KC-2 [open] 2026-12-05 (kit-ci:watch-pr-ci): another, same ID.' \
+	'- KC-3 [maybe] 2026-12-05 (x): an unknown status.' '- KC-4 [open] 2026-12-06 (kit-dev:wrap-up): after a second mark.'
+zrun >"$T/zeta.out"
+t  "after a mark: the new line"                     0 '^      NEW +KC-4 \[open\]'          zout
+tn "…not a malformed line the marked scan already had" 0 '^      MALFORMED'                 zout
+tn "…nor an ID it already used twice"               0 '^      DUP-ID'                     zout
+# A branch merged into main, then its line reworded on main: only main's version is read.
+g "$T/zeta" switch -q -c feat
 candidates zeta '- KC-1 [open] 2026-12-04 (kit-dev:wrap-up): a line rewritten after the reading. Evidence: PR #5.' \
-	'- KC-2 [open] 2026-12-05 (kit-dev:run-locally): after the mark.' '- KC-3 [open] 2026-12-06 (kit-ci:watch-pr-ci): before a --since scan.'
-t  "a --since scan replaces the record too, and says what's new" 0 '^      NEW +KC-3 \[open\]' zrun --since 2000-01-01
-for f in "$T"/state6/*.pending; do echo 0123456789abcdef0123456789abcdef01234567 >"$f"; done
+	'- KC-5 [open] 2026-12-07 (kit-dev:wrap-up): the branch text.'
+g "$T/zeta" push -q origin feat 2>/dev/null; g "$T/zeta" switch -q main; g "$T/zeta" merge -q --ff-only feat
+candidates zeta '- KC-1 [open] 2026-12-04 (kit-dev:wrap-up): a line rewritten after the reading. Evidence: PR #5.' \
+	'- KC-5 [open] 2026-12-07 (kit-dev:wrap-up): the main text.'
+zrun >"$T/zeta.out"
+t  "a merged branch: the default branch's text"     0 'KC-5 \[open\] 2026-12-07 \(kit-dev:wrap-up\): the main text' zout
+tn "…not the merged branch's older one"             0 'the branch text'                   zout
+candidates zeta '- KC-6 [open] 2026-12-08 (kit-ci:watch-pr-ci): before a --since scan.'
+t  "a --since scan lists them too"                  0 '^      NEW +KC-6 \[open\]'          zrun --since 2000-01-01
+for f in "$T"/state6/*.unmarked; do echo 0123456789abcdef0123456789abcdef01234567 >"$f"; done
 t  "a record naming no commit the repo has: it says what can't be told" 0 'names no commit this repo has' zrun
+zrun --mark-harvested >/dev/null
+unmarked_left() { ls "$T/state6"; }
+tn "--mark-harvested removes the unmarked record"   0 '\.unmarked$'                       unmarked_left
 
 # --- arguments and setup -----------------------------------------------------------------------
 t  "an unknown argument"                            2 'usage'                             run --nope

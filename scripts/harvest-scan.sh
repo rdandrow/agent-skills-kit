@@ -14,10 +14,12 @@
 # timestamp. A scan saves the current tips to .harvest-state/<repo>.pending, and
 # --mark-harvested promotes them to <repo>.tips. The next scan then shows only commits
 # not reachable from those tips, which includes commits authored earlier but pushed
-# later. A scan that replaces a pending record no --mark-harvested promoted (a second
-# scan, or a --since one) first lists what's new since it: the commits to agent files
-# and the candidate lines NEW or CHANGED since, under "NEW SINCE THE LAST SCAN" (or
-# says there are none), since the mark will count them as reviewed. For every changed agent file (local skills, project profile, Kit candidates
+# later. When an earlier scan's record is still pending (no --mark-harvested since:
+# a scan again during a harvest, --since or not), each source's block ends with what
+# landed since the first such scan, kept in <repo>.unmarked until the mark: the
+# commits to agent files and the candidate lines new, changed, duplicated, or
+# malformed since, under "NEW SINCE THE FIRST SCAN NOT YET MARKED" (or it says there
+# are none), since the mark will count them as reviewed. For every changed agent file (local skills, project profile, Kit candidates
 # file, CLAUDE.md), across
 # all local and remote branches, it prints:
 #   - the newest commit
@@ -195,38 +197,62 @@ candidates_report() {
 	}' "$work/rows.tsv"
 }
 
-# pending_report: when this scan replaces a pending record that --mark-harvested never
-# promoted (an earlier scan's), what landed since it: the commits to agent files, and
-# the candidate lines new or changed since. --mark-harvested promotes the newest scan,
-# so these would count as reviewed without being read. A scan run late in a harvest
-# picked up two candidate lines that way. (uses: src pending_file work PATHS)
+# pending_report <base file>: what landed since the first scan no --mark-harvested has
+# promoted yet (its tips are kept in <repo>.unmarked until the mark): the commits to
+# agent files, and the candidate lines new, changed, duplicated, or malformed since.
+# --mark-harvested marks the newest scan, so these would count as reviewed without
+# being read: a scan run late in a harvest picked up two candidate lines that way.
+# The base is the first unmarked scan, not the one just before, so a third scan
+# still lists what the second did. Branches the default branch already contains are
+# skipped, as in candidates_report. (uses: src default work PATHS)
 pending_report() {
-	local t ref tip commits
+	local t ref tip commits seen=" " default_tip=""
 	local -a prev=() homes=("$CANDIDATES_PATH" "$PROFILE_PATH")
-	while IFS= read -r t; do prev+=("$t"); done < <(valid_tips "$src" "$pending_file")
+	while IFS= read -r t; do prev+=("$t"); done < <(valid_tips "$src" "$1")
 	if [ ${#prev[@]} -eq 0 ]; then
-		echo "  ⚠ this scan replaces a pending record that names no commit this repo has: what's new since it can't be told"
+		echo "  ⚠ the record of an earlier scan, not yet marked, names no commit this repo has: what's new since it can't be told"
 		return 0
 	fi
+	[ -z "$default" ] || default_tip=$(git -C "$src" rev-parse -q --verify "$default^{commit}" 2>/dev/null || true)
 	commits=$(git -C "$src" log --branches --remotes --not "${prev[@]}" --format='%h %s' -- "${PATHS[@]}")
 	: >"$work/pending-old.tsv"
 	: >"$work/pending-rows.tsv"
 	for t in "${prev[@]}"; do show_parsed "$t" >>"$work/pending-old.tsv"; done
+	# The IDs the base already used twice: diff reports every duplicate, as it does every
+	# malformed line. Unique rows first, since the same line at two tips isn't one.
+	sort -u "$work/pending-old.tsv" >"$work/pending-old-uniq.tsv"
+	"$candidates" diff "$work/pending-old-uniq.tsv" "$work/pending-old-uniq.tsv" | awk -F '\t' '$1 == "DUP" { print $2 }' >"$work/pending-old-dups"
 	while IFS= read -r ref; do
 		tip=$(git -C "$src" rev-parse -q --verify "$ref^{commit}" 2>/dev/null) || continue
+		case "$seen" in *" $tip "*) continue ;; esac
+		seen="$seen$tip "
+		if [ -n "$default_tip" ] && [ "$tip" != "$default_tip" ] \
+			&& git -C "$src" merge-base --is-ancestor "$tip" "$default_tip" 2>/dev/null; then
+			continue
+		fi
 		[ -n "$(git -C "$src" rev-list -1 "$ref" --not "${prev[@]}" -- "${homes[@]}" 2>/dev/null)" ] || continue
 		show_parsed "$tip" >"$work/pending-new.tsv"
-		"$candidates" diff "$work/pending-old.tsv" "$work/pending-new.tsv" | awk -F '\t' '$1 == "NEW" || $1 == "CHANGED"' >>"$work/pending-rows.tsv"
+		# A malformed line or a duplicate ID counts only if the base didn't have it. The old
+		# rows are read in BEGIN: FNR == NR misreads an empty first file.
+		"$candidates" diff "$work/pending-old.tsv" "$work/pending-new.tsv" | awk -F '\t' -v old="$work/pending-old.tsv" -v dups="$work/pending-old-dups" '
+			BEGIN {
+				while ((getline l < old) > 0) { split(l, f, "\t"); if (f[1] == "BAD") bad[f[6]] = 1 }
+				while ((getline l < dups) > 0) dup[l] = 1
+			}
+			$1 == "NEW" || $1 == "CHANGED" || ($1 == "DUP" && !($2 in dup)) || ($1 == "BAD" && !($6 in bad))' >>"$work/pending-rows.tsv"
 	done < <(git -C "$src" for-each-ref --format='%(refname)' refs/heads refs/remotes | grep -v '^refs/remotes/[^/]*/HEAD$')
 	if [ -z "$commits" ] && [ ! -s "$work/pending-rows.tsv" ]; then
-		echo "  ℹ this scan replaces the pending record of an earlier one: nothing new to agent files since it"
+		echo "  ℹ nothing new to agent files since the first scan not yet marked"
 		return 0
 	fi
-	echo "  ⚠ NEW SINCE THE LAST SCAN (its pending record is replaced, and --mark-harvested marks this scan): read or record these before marking"
+	echo "  ⚠ NEW SINCE THE FIRST SCAN NOT YET MARKED (--mark-harvested marks this scan): read or sort these before marking"
 	[ -z "$commits" ] || printf '%s\n' "$commits" | sed 's/^/      commit /'
 	awk -F '\t' '!seen[$0]++ {
 		id = ($2 == "-") ? "(no ID)" : $2
-		printf "      %-8s %s [%s] %s (%s): %s\n", $1, id, $3, $4, $5, substr($6, 1, 80)
+		if ($1 == "BAD") { printf "      %-8s %s\n", "MALFORMED", substr($6, 1, 110); next }
+		if ($1 == "DUP") { printf "      %-8s %s: %s\n", "DUP-ID", id, $6; next }
+		st = ($3 == "-") ? "" : " [" $3 "]"
+		printf "      %-8s %s%s %s (%s): %s\n", $1, id, st, $4, $5, substr($6, 1, 80)
 	}' "$work/pending-rows.tsv"
 }
 
@@ -283,10 +309,12 @@ while read -r src since _; do
 	id=$(state_id "$src")
 	tips_file="$state_dir/$id.tips"
 	pending_file="$state_dir/$id.pending"
+	unmarked_file="$state_dir/$id.unmarked"   # the first scan since the last mark
 
 	if [ "$mode" = mark ]; then
 		if [ -f "$pending_file" ]; then
-			mv "$pending_file" "$tips_file"; echo "✔ $src: marked harvested ($(wc -l <"$tips_file" | tr -d ' ') branch tips)"
+			mv "$pending_file" "$tips_file"; rm -f "$unmarked_file"
+			echo "✔ $src: marked harvested ($(wc -l <"$tips_file" | tr -d ' ') branch tips)"
 		else
 			echo "⚠ $src: no pending scan to mark; run a scan first"
 		fi
@@ -363,7 +391,9 @@ while read -r src since _; do
 	stashes=$(git -C "$src" stash list | wc -l | tr -d ' ')
 	[ "$stashes" = 0 ] || echo "  stashes: $stashes (not scanned; check with: git -C $src stash list)"
 
-	[ ! -s "$pending_file" ] || pending_report
+	# The first unmarked scan stays the base until the mark; this scan is the next pending.
+	[ -s "$unmarked_file" ] || [ ! -s "$pending_file" ] || cp "$pending_file" "$unmarked_file"
+	[ ! -s "$unmarked_file" ] || pending_report "$unmarked_file"
 	git -C "$src" for-each-ref --format='%(objectname)' refs/heads refs/remotes | sort -u >"$pending_file"
 done <"$sources_file"
 

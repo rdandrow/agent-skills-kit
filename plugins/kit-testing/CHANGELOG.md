@@ -7,8 +7,8 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
 ## 0.5.2 (2026-12-09)
 
 - `review-tests` says what `$SCRATCH` is when the session has no scratchpad (a
-  `mktemp -d`), and that it must never be empty, or a backup or a worktree would land
-  in the repo root. Nothing to do.
+  `mktemp -d`), and that it must never be empty: its paths would start at the
+  filesystem root. Nothing to do.
 
 ## 0.5.1 (2026-12-09)
 

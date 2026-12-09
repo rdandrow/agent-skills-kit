@@ -81,7 +81,8 @@ points to it.
 
 How to write each entry:
 
-- **One lesson per entry, with evidence.** State the rule, then why it's true: what
+- **One lesson per entry, in a line or two, with evidence** (a longer Kit candidate
+  is laid out as that file's comment says). State the rule, then why it's true: what
   happened, ideally with the commit or PR. "`reuseExistingServer: false`: a leftover
   preview made an e2e test pass without rebuilding (<commit or PR link>)" beats "be
   careful with servers".

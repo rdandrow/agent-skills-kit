@@ -17,8 +17,8 @@ the skill named on the profile's **Plan → Conventions skill** line, if there i
 If the profile is missing or those sections aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 Work in the scratchpad (`$SCRATCH` below: this session's scratchpad directory, or a
-`mktemp -d` if there isn't one). Never let it expand to an empty string: a backup or
-a worktree would land in the repo root. When you finish, `git status --short` must
+`mktemp -d` if there isn't one). Never let it expand to an empty string: `"$SCRATCH/base"`
+would become `/base`, at the filesystem root. When you finish, `git status --short` must
 show only intended changes: no scratch specs, mutated sources, or stashes.
 
 ## Quick mode (before a commit or push)

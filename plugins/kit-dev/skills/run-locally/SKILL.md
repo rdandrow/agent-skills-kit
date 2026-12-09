@@ -76,6 +76,7 @@ scratchpad (or in a `mktemp -d` if there's no scratchpad, never at a fixed name 
 Otherwise:
 
 ```sh
+LOG=<scratchpad>/server.log      # no scratchpad: LOG="$(mktemp -d)/server.log"
 <start-command> > "$LOG" 2>&1 &
 ```
 
@@ -125,7 +126,7 @@ At the end of the work session, not between commands:
    that keeps the user's registrations (item 4). Clear any state the profile says goes
    stale, such as per-worker test databases. Run the profile's leak check for
    throwaway resources (for example, count databases with the test prefix) and remove
-   leftovers you created.
+   leftovers you created. Remove a `mktemp -d` you made for the log, once you've read it.
 4. **Stop services without changing their registration.** This rule overrides a
    profile stop command that uses plain `brew services stop`, because plain `stop`
    also **unregisters** the service (it deletes the login or boot registration).

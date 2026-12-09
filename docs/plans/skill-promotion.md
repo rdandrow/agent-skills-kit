@@ -809,9 +809,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   longer entry is laid out and that two lessons are two entries, and `wrap-up` and
   `project-profile` point there (the parser reads the comment's own example as it
   says); `review-tests` defines `$SCRATCH` with its fallback and `run-locally` uses
-  `mktemp -d`; `harvest-scan.sh` lists what's **new since the last scan** when it
-  replaces a pending record (a `--since` scan too), and the harvest skill's section
-  6 sentence that failed is replaced by one that reads that list. A repo's
+  `mktemp -d`; while an earlier scan is unmarked, `harvest-scan.sh` ends each source
+  with what's **new since the first scan not yet marked** (kept until the mark, so a
+  third scan still lists what the second did; a review found that comparing with the
+  scan just before lost it), and the harvest skill's section 6 sentence that failed is
+  replaced by one that reads that list. A repo's
   candidates comment now differs from the template, so `check-profile.sh` reports
   `comment` there until it's copied (the changelog says so).
 - [ ] **5.8 A judge that can be trusted** (added 2026-12-08, from step 5.6 item 4;
@@ -1019,7 +1021,7 @@ it does because a later one needs it.
 | 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, a new repo's duplicates, two small skill faults, the changelog pointer in `check-installs.sh` | done | The profile check has to exist before Phase 3 adds its first profile line |
 | 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | done | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
 | 10f | 5.7 A failed eval run's trace is kept (with two fixes from the pilot's first item) | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and a case that fails one run in three can't be diagnosed without the trace. Done while row 10e was still under way: script work that needs nothing from the pilot, and its two fixes were wanted before the pilot's harvest (item 4) |
-| 10g | 5.8 A judge that can be trusted | | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. The script part is its own PR, or goes with step 5.6 item 5's batch; regrading cases without a judge changes plugins, so that part carries bumps |
+| 10g | 5.8 A judge that can be trusted | | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. The script part is its own PR; regrading cases without a judge changes plugins, so that part carries bumps |
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.10 The listing on a smaller window | | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. Needs the user for the measurement |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10i are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
@@ -1069,4 +1071,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-08 | 5.6 item 4: what the harvest's proposals became; item 3 | kit#58 | `review-tests` reads a new `e2e-review.md` for Playwright specs; `playwright-e2e` gains `non-dom-surfaces.md` and a section on which flows get a spec (`kit-testing` 0.5.0). Sections and supporting files, not skills: no description changed |
 | 2026-12-08 | The order after the pilot (D11) | kit#59 | Steps 5.9 (room in the three full skills) and 5.10 (the listing on a smaller window) move ahead of Phase 3 from step 5.4; step 5.8 prefers graders with no judge; Phase 3 starts each proposal as a section or supporting file; the batch after the pilot gains the scan's late lines |
 | 2026-12-09 | 5.9 Room in the full skills | kit#60 | Reference material moves, unchanged, to a file next to each full skill: `work-step`'s PR body template, `review-tests`' mutation procedure, `browser-check`'s path with no browser tools, the harvest skill's account of the scan's output. A `supporting-file` case for each plugin file (`kit-dev` 1.3.2, `kit-testing` 0.5.1, `kit-browser` 0.1.13) |
-| 2026-12-09 | 5.6 item 5: the batch after the pilot | kit#? | `check-installs.sh` prints the profile check last; the candidates comment says how a longer entry is laid out, one lesson per entry; `$SCRATCH` and the server log get their `mktemp -d` fallback; `harvest-scan.sh` lists what's new since a pending record it replaces (`kit-dev` 1.4.0, `kit-testing` 0.5.2) |
+| 2026-12-09 | 5.6 item 5: the batch after the pilot | kit#? | `check-installs.sh` prints the profile check last; the candidates comment says how a longer entry is laid out, one lesson per entry; `$SCRATCH` and the server log get their `mktemp -d` fallback; `harvest-scan.sh` lists what's new since the first scan not yet marked (`kit-dev` 1.4.0, `kit-testing` 0.5.2) |
