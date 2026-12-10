@@ -122,6 +122,10 @@ test('opens an item from its card', async ({ listPage, detailPage, page }) => {
   method to the page object. The same goes for `evaluate`, `keyboard`, and `mouse`:
   wrap them in page-object methods. Using `page` for `toHaveURL`, `toHaveTitle`, and
   `page.title()` is fine.
+- **Don't move a text field's caret with `Home` or `End`.** On macOS they don't move
+  it in Firefox or WebKit (Chromium does; checked with Playwright 1.65), so a spec that
+  edits a field with them passes on one platform and fails on another. Replace the
+  value with `fill`, or `selectText()` then `ArrowRight` to reach the end.
 - Structure each test as arrange / act / assert, separated by blank lines. Titles
   describe user-visible behavior, not implementation.
 - **Isolated tests.** Every test navigates and sets up for itself. Shared setup goes
@@ -200,6 +204,10 @@ and order.
   attribute and shows a broken image. Poll `complete && naturalWidth > 0` on the
   element (`expect.poll(() => img.evaluate(...))`), after `scrollIntoViewIfNeeded()`:
   a `loading="lazy"` image below the fold never starts loading otherwise.
+- **Assert a font weight loaded by reading the loaded faces** (`document.fonts`
+  entries of that family with `status === 'loaded'`, and their `weight`), never
+  `document.fonts.check()` or `load()`: both succeed for a missing weight, matching the
+  nearest face (in all three engines). Canvas text: `non-dom-surfaces.md`, **Fonts**.
 - **Always `await`** Playwright calls.
 - **Wait for an event before the action that fires it** (`waitForEvent('download')`,
   `'filechooser'`, `'popup'`): start the wait without `await`, act, then await it.

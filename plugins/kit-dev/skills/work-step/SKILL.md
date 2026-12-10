@@ -105,7 +105,10 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
 
 ## 5. Verify, including that the tests can fail
 
-- Run the full baseline again. Everything must be green.
+- Run the full baseline again. Everything must be green. Run the profile's command,
+  not gates typed by hand, and read each gate's result before committing; never chain
+  `git commit` onto a gate run. In one repo a hand-typed line ran the e2e suite, then
+  the unit gates, then the commit: e2e had a failure, and the commit went in with it.
 - **Mutation check:** break exactly what you added (revert the implementation, blank a
   field, remove an integration) and confirm a test or the build fails. Then put it
   back. Copy the file to the scratchpad first and restore it from the copy. Never use
@@ -188,7 +191,9 @@ Then:
   it: plugins such as `prettier-plugin-organize-imports` remove unused imports and
   reorder the rest. Compare each file's imported names before and after, and run the
   tests.
-- **Push and open the PR only with the user's go-ahead.** Target the profile's base
+- **Push and open the PR only with the user's go-ahead.** It also covers fixes for that
+  PR's own CI (within `kit-ci:watch-pr-ci` section 5's limits, if it's enabled) and
+  merging its base in. Any other later edit needs a new one. Target the profile's base
   branch, or the parent branch for stacked work. Use the profile's **PR body** if it
   defines one. Otherwise read `pr-body.md` (next to this file) and use its template.
 - **Changing the body of an open PR: start from the body it has now.**

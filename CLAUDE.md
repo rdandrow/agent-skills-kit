@@ -221,8 +221,9 @@ one thing that isn't a refusal:
      worktree isn't). If the user's settings allow commands the trial must not run,
      add `--setting-sources ""`: no user, project, or local settings load, which
      also drops the repo's other enabled plugins, so pass each one the skill needs
-     with another `--plugin-dir`. Allow only commands that are safe in that
-     directory: the run is real.
+     with another `--plugin-dir`. A `permissions.ask` rule in those settings wins over
+     `--allowedTools`: observed, a `git push` was refused with all of Bash allowed.
+     Allow only commands that are safe in that directory: the run is real.
    - A headless run can't edit files under `.claude/`, such as the profile: on CLI
      2.1.332 every such Edit was refused, under `dontAsk` and `acceptEdits`, even with
      an explicit `Edit(.claude/**)` rule, while an edit elsewhere in the same
@@ -362,7 +363,9 @@ the profile's **Dependencies** section.
 `.claude/settings.json` declares this repo's own marketplace from GitHub and enables
 `kit-dev` and `kit-ci`. It also holds this repo's two hooks: the PR-text scan
 (**Before opening a PR**, step 7) and the session-start harvest status
-(**Harvesting from consuming repos**). A GitHub source with no ref tracks `main`, so this repo runs the
+(**Harvesting from consuming repos**). Its `permissions.ask` rules make Claude Code ask
+before the usual commands that push, change a PR, or run a workflow
+(`check-installs.sh` has the list; `project-profile` says what gets past them). A GitHub source with no ref tracks `main`, so this repo runs the
 kit **as merged**, not the working tree and not a release tag, and only once the
 plugin's version is bumped: an unbumped change on `main` doesn't reach this repo either. Those skills read
 `.claude/project-profile.md`, the kit's own profile.
@@ -462,7 +465,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   `kit-dev:project-profile`'s `check-installs.sh`, which refreshes the catalog first,
   says whether each repo is behind, and prints the `claude plugin update --scope
   project` commands and the path of each behind plugin's changelog, then its
-  `check-profile.sh`, which lists the profile lines a release added. See the
+  `check-profile.sh`, which lists the profile lines a release added. It also lists the
+  `permissions.ask` rules the repo lacks (`sync-installs.sh` doesn't). See the
   README's "Check that a repo is actually up to date".
 - **For the source repos in `.harvest-sources`**, `scripts/sync-installs.sh` does that
   for all of them at once: it refreshes the catalog, runs the update or install for

@@ -143,11 +143,12 @@ Next to it is `check-profile.sh`, which lists each heading or line the profile
 template has and this repo's profile lacks: run it after an update, since a release
 can add a profile line.
 
-`check-installs.sh` reads `enabledPlugins` (user, project, and local settings), the installs recorded
+`check-installs.sh` reads `enabledPlugins` and `permissions` (user, project, and local settings), the installs recorded
 for this repo's path (or for you at user scope), and the catalog, then prints each
 plugin's status with the commands that fix it, the changelog to read for each plugin
-that's behind, each local skill that has the name of an enabled kit skill, and the
-profile check to run next. It doesn't install anything. The only
+that's behind, each local skill that has the name of an enabled kit skill, the
+`permissions.ask` rules this repo lacks (with them, Claude Code asks before the usual
+commands that push, change a PR, or run a workflow), and the profile check to run next. It doesn't install anything. The only
 thing it changes is the cached catalog, which it refreshes first (skip that with
 `--offline`, and its `ok` then reads `ok (cache)`). Two traps it works around:
 

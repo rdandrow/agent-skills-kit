@@ -178,10 +178,56 @@ t  "a local skill with an enabled kit skill's name is listed" 0 '^  \.claude/ski
 t  "…with what to do about it, and whose call it is" 0 "With the user.s go-ahead: move the repo facts each one holds into the profile, then\$" twins
 t  "…as a note: the exit code is still 0"             0 'ok \(cache\)'          twins
 tn "…a name shared with a plugin that isn't enabled isn't" 0 'own-thing'        twins
-tn "…nor a local directory with no SKILL.md"          0 'work-step'             twins
+tn "…nor a local directory with no SKILL.md"          0 'skills/work-step'      twins
 tn "…and --tsv stays rows only"                       0 'Local skills'          twins --tsv
 rm -rf "$repo/.claude/skills"
 tn "no local skills: nothing is said"                 0 'Local skills'          twins
+
+# --- the rules that make Claude Code ask before a push -------------------------------------------------
+# asking <project settings' permissions> [<local settings' permissions>]: the report, with those rules.
+plugins_on='"enabledPlugins": {"kit-dev@agent-skills-kit": true, "kit-ci@agent-skills-kit": true}'
+asking() {
+	local rc=0
+	fresh
+	printf '{%s, "permissions": %s}\n' "$plugins_on" "$1" >"$repo/.claude/settings.json"
+	[ -z "${2:-}" ] || printf '{"permissions": %s}\n' "$2" >"$repo/.claude/settings.local.json"
+	"$script" --offline || rc=$?
+	rm -f "$repo/.claude/settings.local.json"
+	return "$rc"
+}
+git_rules='"Bash(git push *)", "Bash(git -C * push)", "Bash(git -C * push *)"'
+gh_rules='"Bash(gh pr create *)", "Bash(gh pr edit *)", "Bash(gh pr merge *)", "Bash(gh pr close *)", "Bash(gh workflow run *)"'
+t  "no ask rules: the note says where to add them"    0 '^With the user.s go-ahead, add to permissions\.ask in \.claude/settings\.json:$' asking '{}'
+t  "…naming a rule as the settings file writes it"    0 '^  "Bash\(git push \*\)",$' asking '{}'
+t  "…and the last one with no comma"                  0 '^  "Bash\(gh workflow run \*\)"$' asking '{}'
+t  "…as a note: the exit code is still 0"             0 'match the CACHED catalog' asking '{}'
+tn "…and --tsv stays rows only"                       0 'permissions'           check --offline --tsv
+tn "every rule there: nothing is said"                0 'permissions\.ask'      asking "{\"ask\": [$git_rules, $gh_rules]}"
+no_plain_push="{\"ask\": [\"Bash(git -C * push)\", \"Bash(git -C * push *)\", $gh_rules]}"
+t  "one missing: it is listed"                        0 '^  "Bash\(git push \*\)"$' asking "$no_plain_push"
+tn "…and only it"                                     0 'Bash\(gh|Bash\(git -C' asking "$no_plain_push"
+t  "git -C <dir> push with nothing after it needs its own rule" 0 '^  "Bash\(git -C \* push\)"$' asking "{\"ask\": [\"Bash(git push *)\", \"Bash(git -C * push *)\", $gh_rules]}"
+t  "an allow rule isn't an ask rule"                  0 '^  "Bash\(git push \*\)"' asking "{\"allow\": [$git_rules, $gh_rules]}"
+tn "a deny rule counts"                               0 'permissions\.ask'      asking "{\"deny\": [$git_rules], \"ask\": [$gh_rules]}"
+tn "a broader rule counts"                            0 'permissions\.ask'      asking '{"ask": ["Bash(git *)", "Bash(gh *)"]}'
+tn "…and all of Bash"                                 0 'permissions\.ask'      asking '{"ask": ["Bash"]}'
+tn "the older :* form counts"                         0 'Bash\(git push'        asking '{"ask": ["Bash(git push:*)"]}'
+t  "a rule for one branch isn't enough"               0 '^  "Bash\(git push \*\)"' asking '{"ask": ["Bash(git push origin x)"]}'
+tn "rules split between project and local settings count together" 0 'permissions\.ask' asking "{\"ask\": [$git_rules]}" "{\"ask\": [$gh_rules]}"
+t  "a rule for one remote isn't enough"               0 '^  "Bash\(git push \*\)"' asking '{"ask": ["Bash(git push)", "Bash(git push origin *)"]}'
+t  "…with git -C too"                                 0 '^  "Bash\(git -C \* push \*\)"' asking '{"ask": ["Bash(git -C * push)", "Bash(git -C * push origin *)"]}'
+t  "a rule that misses the bare command isn't enough" 0 '^  "Bash\(git push \*\)"' asking '{"ask": ["Bash(git *push *)"]}'
+t  "a * before the older :* form isn't a wildcard"    0 '^  "Bash\(git -C \* push \*\)"' asking '{"ask": ["Bash(git -C * push)", "Bash(git -C * push:*)"]}'
+t  "permissions in an unexpected shape: said in the note" 0 "permissions in .*/\.claude/settings\.json isn't in the shape expected" asking '[]'
+t  "…and an ask that isn't a list"                    0 "isn't in the shape expected" asking '{"ask": "Bash(git push *)"}'
+t  "…even when other settings have every rule"        0 "isn't in the shape expected" asking "{\"ask\": [$git_rules, $gh_rules]}" '[]'
+tn "…nothing is said about it otherwise"              0 'shape expected'        asking '{}'
+printf '{%s, "permissions": []}\n' "$plugins_on" >"$repo/.claude/settings.json"
+t  "…and --tsv still gives its rows"                  0 $'^kit-dev\t'            check --offline --tsv
+printf '{%s}\n' "$plugins_on" >"$repo/.claude/settings.json"
+echo '{"enabledPlugins": {"kit-dev@agent-skills-kit": false}}' >"$repo/.claude/settings.local.json"
+tn "kit-dev not enabled here: no note"                0 'permissions\.ask'      check --offline
+rm -f "$repo/.claude/settings.local.json"
 
 # --- the profile check to run next -------------------------------------------------------------------
 with_profile_check() { reset_catalog; mkdir -p "$catalog/plugins/kit-dev/skills/project-profile"; touch "$catalog/plugins/kit-dev/skills/project-profile/check-profile.sh"; "$script" --offline "$@"; }

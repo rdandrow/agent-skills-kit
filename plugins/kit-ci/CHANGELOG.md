@@ -4,6 +4,13 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.3.6 (2026-12-09)
+
+- `watch-pr-ci`: run the local baseline before committing a fix, not after. An approval
+  to push covers fixes for the PR's checks and merging its base, not other later edits.
+  If the repo's settings ask before a push or a PR edit, the loop waits there, and the
+  skill tells you so first. Nothing to do.
+
 ## 0.3.5 (2026-12-09)
 
 - `ci-github-actions`, `dependency-upgrades`, `lighthouse-ci`, `watch-pr-ci`: when

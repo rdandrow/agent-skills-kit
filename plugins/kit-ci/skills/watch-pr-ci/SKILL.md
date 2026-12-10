@@ -72,7 +72,7 @@ one, its path written into each command (a variable doesn't outlive one); never 
 
 | Kind | Signs | Action |
 |---|---|---|
-| **Real failure** | Reproduces locally with `CI=1 <command>`. The assertion names app behavior | Fix the cause with the matching skill (`kit-testing:playwright-debug` if it's enabled, `lighthouse-ci`, `ci-github-actions`). Commit, run the local baseline, push, go back to step 1 |
+| **Real failure** | Reproduces locally with `CI=1 <command>`. The assertion names app behavior | Fix the cause with the matching skill (`kit-testing:playwright-debug` if it's enabled, `lighthouse-ci`, `ci-github-actions`). Run the local baseline, read each gate's result, then commit, push, and go back to step 1 |
 | **CI-only real failure** | Doesn't reproduce locally, but fails the same way every run (Linux fonts, case-sensitive paths, timezone, runner speed) | Same as a real failure, because CI is the truth here. See "passes locally, fails in CI" in `ci-github-actions` |
 | **Flaky test** | Marked flaky (passed on retry), or different failures across runs | A bug to fix (`--repeat-each`, `kit-testing:playwright-debug` if it's enabled), not something to re-run away. Report it even if the run went green on retry |
 | **Infrastructure** | Registry or apt 5xx, action download errors, lost runner, timeout with no test output | One `gh run rerun "$RUN" --failed`, and say so in the PR. If it fails the same way again, stop and report |
@@ -82,8 +82,12 @@ one, its path written into each command (a variable doesn't outlive one); never 
 
 - **At most 3 fix-and-push cycles** per request. After that, stop and report what you
   tried and what you think is wrong.
-- **Push only where the user approved pushing**: this branch, this session. Approval
-  for one PR doesn't extend to another, or to the default branch.
+- **Push only where the user approved pushing**: this branch, this session, and only
+  fixes for its checks or a merge of its base; any other edit needs a new go-ahead.
+  Approval for one PR doesn't extend to another, or to the default branch.
+- If the repo's settings make Claude Code ask before a push or a PR edit
+  (`permissions.ask`), this loop waits at each one for an answer. Tell the user before
+  they leave it running.
 - Never make a check pass by weakening it: no lowered budgets, skipped or `.only`
   tests, added retries, longer timeouts, `continue-on-error`, deleted assertions,
   inline suppressions (`eslint-disable`, `@ts-ignore`, `@phpstan-ignore`), new

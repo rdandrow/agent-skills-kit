@@ -4,6 +4,18 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.5.0 (2026-12-09)
+
+- `check-installs.sh` lists the `permissions.ask` rules this repo's settings lack for
+  commands that push, change a PR, or run a workflow. With them, Claude Code asks each time,
+  whether or not `work-step` (which has the rule) is loaded. It's a note: the exit
+  codes and `--tsv` don't change. **To do:** run the check, and add the rules it prints
+  to `.claude/settings.json` if you want the prompt.
+- `work-step` says to run the profile's baseline command before committing, not gates
+  typed by hand, to read each gate's result first, and never to chain `git commit` onto
+  a gate run. It also says what a go-ahead to push covers:
+  that PR's CI fixes and merging its base in, not other later edits.
+
 ## 1.4.0 (2026-12-09)
 
 - `check-installs.sh` prints the pointer to `check-profile.sh` last, after the steps

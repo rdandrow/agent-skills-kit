@@ -32,6 +32,7 @@ grep -rnE 'page\.\$|\$\$\(|elementHandle|\.first\(\)|\.last\(\)|\.nth\(' <e2e>
 grep -rnE "expect\(await .*\.(isVisible|isEnabled|isChecked|count|getAttribute|textContent|innerText)\(" <e2e>
 grep -rnE "page\.(locator|getBy|mouse|keyboard|evaluate)" <e2e> --include='*.spec.*'
 grep -rnE "toPass\(\)|exclude\(|disableRules\(" <e2e>
+grep -rnE "press\(.*['\"](Home|End)['\"]|fonts\.(check|load)\(" <e2e>
 ```
 
 The third pattern is in single quotes on purpose: inside double quotes the shell
@@ -77,6 +78,8 @@ never match (they didn't, in the skill this came from, until a review caught it)
 - A tolerance wide enough to accept the bug, or `toBeGreaterThan(0)` where the value
   is known.
 - An input that can't show the change (`quick-checklist.md`, **Every test**).
+- A font checked with `fonts.check()` or `fonts.load()`, which pass for a missing weight,
+  and a caret moved with `Home` or `End` (last grep; both in `playwright-e2e`).
 - An `if`, `try`, or early `return` in a test body, which can skip the assertion.
 - Literals copied from the app (sizes, labels, kinds) instead of derived from its
   source, its data files, or its types.
