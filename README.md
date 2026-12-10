@@ -147,8 +147,8 @@ can add a profile line.
 for this repo's path (or for you at user scope), and the catalog, then prints each
 plugin's status with the commands that fix it, the changelog to read for each plugin
 that's behind, each local skill that has the name of an enabled kit skill, the
-`permissions.ask` rules this repo lacks (they make Claude Code ask before a push, a PR
-change, or a workflow run), and the profile check to run next. It doesn't install anything. The only
+`permissions.ask` rules this repo lacks (with them, Claude Code asks before the usual
+commands that push, change a PR, or run a workflow), and the profile check to run next. It doesn't install anything. The only
 thing it changes is the cached catalog, which it refreshes first (skip that with
 `--offline`, and its `ok` then reads `ok (cache)`). Two traps it works around:
 

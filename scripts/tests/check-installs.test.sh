@@ -197,7 +197,7 @@ asking() {
 }
 git_rules='"Bash(git push *)", "Bash(git -C * push)", "Bash(git -C * push *)"'
 gh_rules='"Bash(gh pr create *)", "Bash(gh pr edit *)", "Bash(gh pr merge *)", "Bash(gh pr close *)", "Bash(gh workflow run *)"'
-t  "no ask rules: the note says where to add them"    0 '^go-ahead, add to permissions\.ask in \.claude/settings\.json:$' asking '{}'
+t  "no ask rules: the note says where to add them"    0 '^With the user.s go-ahead, add to permissions\.ask in \.claude/settings\.json:$' asking '{}'
 t  "…naming a rule as the settings file writes it"    0 '^  "Bash\(git push \*\)",$' asking '{}'
 t  "…and the last one with no comma"                  0 '^  "Bash\(gh workflow run \*\)"$' asking '{}'
 t  "…as a note: the exit code is still 0"             0 'match the CACHED catalog' asking '{}'
@@ -214,7 +214,15 @@ tn "…and all of Bash"                                 0 'permissions\.ask'    
 tn "the older :* form counts"                         0 'Bash\(git push'        asking '{"ask": ["Bash(git push:*)"]}'
 t  "a rule for one branch isn't enough"               0 '^  "Bash\(git push \*\)"' asking '{"ask": ["Bash(git push origin x)"]}'
 tn "rules split between project and local settings count together" 0 'permissions\.ask' asking "{\"ask\": [$git_rules]}" "{\"ask\": [$gh_rules]}"
-t  "permissions in an unexpected shape: exit 2"       2 'unexpected shape'      asking '[]'
+t  "a rule for one remote isn't enough"               0 '^  "Bash\(git push \*\)"' asking '{"ask": ["Bash(git push)", "Bash(git push origin *)"]}'
+t  "…with git -C too"                                 0 '^  "Bash\(git -C \* push \*\)"' asking '{"ask": ["Bash(git -C * push)", "Bash(git -C * push origin *)"]}'
+t  "a rule that misses the bare command isn't enough" 0 '^  "Bash\(git push \*\)"' asking '{"ask": ["Bash(git *push *)"]}'
+t  "a * before the older :* form isn't a wildcard"    0 '^  "Bash\(git -C \* push \*\)"' asking '{"ask": ["Bash(git -C * push)", "Bash(git -C * push:*)"]}'
+t  "permissions in an unexpected shape: said in the note" 0 "permissions in .*/\.claude/settings\.json isn't in the shape expected" asking '[]'
+t  "…and an ask that isn't a list"                    0 "isn't in the shape expected" asking '{"ask": "Bash(git push *)"}'
+tn "…nothing is said about it otherwise"              0 'shape expected'        asking '{}'
+printf '{%s, "permissions": []}\n' "$plugins_on" >"$repo/.claude/settings.json"
+t  "…and --tsv still gives its rows"                  0 $'^kit-dev\t'            check --offline --tsv
 printf '{%s}\n' "$plugins_on" >"$repo/.claude/settings.json"
 echo '{"enabledPlugins": {"kit-dev@agent-skills-kit": false}}' >"$repo/.claude/settings.local.json"
 tn "kit-dev not enabled here: no note"                0 'permissions\.ask'      check --offline

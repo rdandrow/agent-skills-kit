@@ -21,9 +21,9 @@
 #     entries above the installed version say what changed and what this repo has to do
 #   - each local skill (.claude/skills/<name>/) that has the name of a skill in an
 #     enabled kit plugin: both load. A note; it doesn't change the exit code.
-#   - when kit-dev is enabled, each permissions.ask rule the settings lack for pushing,
-#     changing a PR, or running a workflow (ASK_RULES, below, is the one list). A note
-#     too: work-step asks first, but only in a session that loaded it.
+#   - when kit-dev is enabled, each permissions.ask rule the settings lack for a command
+#     that pushes, changes a PR, or runs a workflow (ASK_RULES, below, is the one list).
+#     A note too: work-step asks first, but only in a session that loaded it.
 #   - the command that checks the profile against the catalog's template
 #     (check-profile.sh, next to this script there), when kit-dev is enabled
 #
@@ -33,8 +33,8 @@
 # its last refresh", and the status column says so ("ok (cache)").
 #
 # It reads: the enabledPlugins and permissions in ~/.claude/settings.json, the repo's
-# .claude/settings.json, and .claude/settings.local.json (later ones win); the installs
-# in ~/.claude/plugins/installed_plugins.json; and the catalog that
+# .claude/settings.json, and .claude/settings.local.json (for enabledPlugins later ones
+# win; permission rules add up); the installs in ~/.claude/plugins/installed_plugins.json; and the catalog that
 # ~/.claude/plugins/known_marketplaces.json points to. These are Claude Code's internal
 # files: if their shape isn't what this script expects, it says so and exits 2 instead
 # of guessing.
@@ -89,19 +89,19 @@ real = os.path.realpath
 MARKET = "agent-skills-kit"
 
 # The permissions.ask rules that make Claude Code ask before work leaves the checkout,
-# each with commands it must cover. Checked on CLI 2.1.332: a rule's only wildcard, at
-# its end after a space, also matches the command with nothing after it ("git push *"
-# and a bare "git push"); with a second wildcard it doesn't, so "git -C <dir> push"
-# needs two rules. The CLI splits "a && git push" itself.
+# each with the command it's for. Checked on CLI 2.1.332: a rule's only wildcard, at its
+# end after a space, also matches the command with nothing after it ("git push *" and a
+# bare "git push"); with a second wildcard it doesn't, so "git -C <dir> push" needs two
+# rules. The CLI splits "a && git push" itself.
 ASK_RULES = [
-    ("Bash(git push *)", ["git push", "git push origin x"]),
-    ("Bash(git -C * push)", ["git -C dir push"]),
-    ("Bash(git -C * push *)", ["git -C dir push origin x"]),
-    ("Bash(gh pr create *)", ["gh pr create", "gh pr create --fill"]),
-    ("Bash(gh pr edit *)", ["gh pr edit", "gh pr edit 1 --title x"]),
-    ("Bash(gh pr merge *)", ["gh pr merge", "gh pr merge 1"]),
-    ("Bash(gh pr close *)", ["gh pr close 1"]),
-    ("Bash(gh workflow run *)", ["gh workflow run", "gh workflow run x.yml"]),
+    ("Bash(git push *)", "git push"),
+    ("Bash(git -C * push)", "git -C dir push"),
+    ("Bash(git -C * push *)", "git -C dir push"),
+    ("Bash(gh pr create *)", "gh pr create"),
+    ("Bash(gh pr edit *)", "gh pr edit"),
+    ("Bash(gh pr merge *)", "gh pr merge"),
+    ("Bash(gh pr close *)", "gh pr close"),
+    ("Bash(gh workflow run *)", "gh workflow run"),
 ]
 
 def rule_covers(rule, command):
@@ -111,10 +111,19 @@ def rule_covers(rule, command):
     m = re.fullmatch(r"Bash\((.*)\)", rule, re.S)
     if not m:
         return False
-    pattern = re.sub(r":\*$", " *", m.group(1))
+    pattern = m.group(1)
+    if pattern.endswith(":*"):
+        # The older form is a literal prefix: a * before it isn't a wildcard.
+        return command == pattern[:-2] or command.startswith(pattern[:-2] + " ")
     if pattern.endswith(" *") and command == pattern[:-2]:
         return True
     return re.fullmatch(".*".join(map(re.escape, pattern.split("*"))), command, re.S) is not None
+
+def lacks(rule, command, have):
+    # Whether some form of the command that this rule covers is covered by none of the
+    # repo's. The made-up argument is one a narrower rule ("git push origin *") misses.
+    forms = [command, command + " zz"]
+    return any(rule_covers(rule, f) and not any(rule_covers(r, f) for r in have) for f in forms)
 
 def bail(msg):
     print(f"check-installs: {msg}", file=sys.stderr)
@@ -139,7 +148,7 @@ def obj(value, what):
 try:
     # Enabled plugins: user, then project, then local settings; later ones win, and a
     # `false` turns a plugin off.
-    state, asks = {}, []
+    state, asks, odd = {}, [], []
     for path in (os.path.join(config, "settings.json"),
                  os.path.join(root, ".claude", "settings.json"),
                  os.path.join(root, ".claude", "settings.local.json")):
@@ -148,10 +157,14 @@ try:
             if k.endswith("@" + MARKET):
                 state[k.split("@")[0]] = bool(v)
         # Rules from every settings level apply together; a deny is stricter than an ask.
-        permissions = obj(s.get("permissions"), f"permissions in {path}")
+        # They only feed a note, so a shape this doesn't expect is said there, not fatal.
+        permissions = s.get("permissions", {})
         for kind in ("ask", "deny"):
-            rules = permissions.get(kind)
-            asks += [r for r in rules if isinstance(r, str)] if isinstance(rules, list) else []
+            rules = permissions.get(kind, []) if isinstance(permissions, dict) else None
+            if isinstance(rules, list):
+                asks += [r for r in rules if isinstance(r, str)]
+            elif path not in odd:
+                odd.append(path)
     enabled = sorted(k for k, v in state.items() if v)
     if not enabled:
         if not tsv:
@@ -262,14 +275,15 @@ if twins:
         print(f"  .claude/skills/{skill}/   ({name}:{skill})")
     print("  With the user's go-ahead: move the repo facts each one holds into the profile, then")
     print("  delete it; if it holds a workflow only this repo has, give it another name instead.")
-unasked = [rule for rule, commands in ASK_RULES
-           if not all(any(rule_covers(r, c) for r in asks) for c in commands)]
+unasked = [rule for rule, command in ASK_RULES if lacks(rule, command, asks)]
 if "kit-dev" in enabled and unasked:
     print()
-    print("Pushes, PR changes, or workflow runs Claude Code may make here without asking")
-    print("(kit-dev:work-step asks first, but only in a session that loaded it). With the user's")
-    print("go-ahead, add to permissions.ask in .claude/settings.json:")
+    print("Commands that push, change a PR, or run a workflow, which Claude Code may run here")
+    print("without asking (kit-dev:work-step asks first, but only in a session that loaded it).")
+    print("With the user's go-ahead, add to permissions.ask in .claude/settings.json:")
     print(",\n".join(f"  {json.dumps(rule)}" for rule in unasked))
+    for path in odd:
+        print(f"  (permissions in {path} isn't in the shape expected, so its rules may not be counted)")
 if changelogs:
     print()
     print("What changed (read the entries above your installed version before updating):")

@@ -7,13 +7,14 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 ## 1.5.0 (2026-12-09)
 
 - `check-installs.sh` lists the `permissions.ask` rules this repo's settings lack for
-  pushing, changing a PR, or running a workflow. With them, Claude Code asks each time,
+  commands that push, change a PR, or run a workflow. With them, Claude Code asks each time,
   whether or not `work-step` (which has the rule) is loaded. It's a note: the exit
   codes and `--tsv` don't change. **To do:** run the check, and add the rules it prints
   to `.claude/settings.json` if you want the prompt.
 - `work-step` says to run the profile's baseline command before committing, not gates
   typed by hand, to read each gate's result first, and never to chain `git commit` onto
-  a gate run.
+  a gate run. It also says a go-ahead to push covers the work it was given for: later
+  edits need a new one, except a CI fix the user asked for.
 
 ## 1.4.0 (2026-12-09)
 

@@ -427,8 +427,8 @@ step 5.6, item 3). A proposal for a new skill names the descriptions in its plug
 that shorten to pay for it, so the plugin's line in
 `scripts/description-budgets.tsv` stays level unless the user agrees to raise it
 (the gate's G4 and its proposal template say so).
-Not before rows 10g to 10i (section 7): the judge, room in the full skills, and the
-listing on a smaller window. Suggested order:
+Not before rows 10g to 10j (section 7): the judge, room in the full skills, the
+listing on a smaller window, and two script faults. Suggested order:
 
 - [ ] **3.1** Backend guidance (API error boundaries; health checks and long-lived
   database pools): sections of existing skills first; one guidance skill or two

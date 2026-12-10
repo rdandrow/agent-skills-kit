@@ -362,7 +362,9 @@ the profile's **Dependencies** section.
 `.claude/settings.json` declares this repo's own marketplace from GitHub and enables
 `kit-dev` and `kit-ci`. It also holds this repo's two hooks: the PR-text scan
 (**Before opening a PR**, step 7) and the session-start harvest status
-(**Harvesting from consuming repos**). A GitHub source with no ref tracks `main`, so this repo runs the
+(**Harvesting from consuming repos**), and the `permissions.ask` rules that make
+Claude Code ask before a push, a PR change, or a workflow run (the list
+`check-installs.sh` checks for; plan decision D12). A GitHub source with no ref tracks `main`, so this repo runs the
 kit **as merged**, not the working tree and not a release tag, and only once the
 plugin's version is bumped: an unbumped change on `main` doesn't reach this repo either. Those skills read
 `.claude/project-profile.md`, the kit's own profile.

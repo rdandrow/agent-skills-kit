@@ -99,5 +99,6 @@ the repo's own conventions skill.
   node: a drawing library's default (often Arial) doesn't follow the page's CSS.
 - To check that a weight is bundled and loaded, read the loaded faces:
   `[...document.fonts].filter(f => f.family === name && f.status === 'loaded').map(f => f.weight)`,
-  as `playwright-e2e`'s **Assertions and waiting** says. In one repo, a spec built on
+  as `playwright-e2e`'s **Assertions and waiting** says. `weight` is a string, as the
+  `@font-face` rule wrote it: `font-weight: bold` gives `bold`, not `700`. In one repo, a spec built on
   `document.fonts.check()` passed with the bold weight's CSS removed.
