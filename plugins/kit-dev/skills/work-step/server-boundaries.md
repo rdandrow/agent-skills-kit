@@ -43,13 +43,19 @@ source, because the answers differ:
 | Pool | When an idle connection has died | What to set |
 |---|---|---|
 | node-postgres | The pool emits `error`. With no listener, the process exits | `pool.on('error', …)` that logs. The pool drops the connection itself |
-| psycopg's `ConnectionPool` | Nothing until it's used: the next query gets the dead one and fails | `check=ConnectionPool.check_connection` |
-| SQLAlchemy | The same | `pool_pre_ping=True` |
+| psycopg's `ConnectionPool` (3.3) | Nothing until it's used: the next query gets a dead one and fails | On a connection error, call `pool.check()`, which replaces every dead connection at once, and retry once |
+| SQLAlchemy (2.1) | The same | `pool_pre_ping=True`: one dead connection found replaces them all |
 
-A check before each use costs a round trip. Test with a real death: end the app's own
-backend from a second connection (Postgres: `pg_terminate_backend`, for the pids of
-this test's `application_name` only), then make a request. It succeeds, and the
-process is still running.
+- **A restart kills every pooled connection, not one,** so try it with the pool full.
+  psycopg's documented `check=ConnectionPool.check_connection` waits longer after each
+  dead connection it meets: instant with one, 7.5 seconds with four, and with eight the
+  request failed at the pool's 30-second timeout.
+- **Retry only what's safe to repeat.** A read is. A write whose connection died may
+  already have been committed.
+- **Test with real deaths:** open as many connections as the pool holds and return
+  them, then end them from a separate connection (Postgres: `pg_terminate_backend`, for
+  the pids of this test's `application_name` only) and make a request. It succeeds
+  within a second or two, and the process is still running.
 
 ## 4. A health check
 
@@ -99,4 +105,4 @@ started it (`run-locally`); if it was already running, the proxy tests are enoug
 Tests that need a real database follow `kit-testing:db-integration-tests` (if it's
 enabled). In step 5, the mutations worth making are the ones each rule guards
 against: map every error to 404, send the original message, remove the pool's
-listener or check, remove the time limit.
+listener, check, or retry, remove the time limit.

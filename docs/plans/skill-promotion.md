@@ -436,15 +436,17 @@ listing on a smaller window, and two script faults. Suggested order:
   **Result:** one supporting file of `work-step`, `server-boundaries.md`, which its
   step 4 sends the agent to; no new skill, so no description changed. `work-step` is
   what's loaded when that code is written; a quick fix that skips it never sees the
-  file (the proposal said so). Both lessons came from one consuming
-  repo in TypeScript. Probing them on node-postgres, psycopg, and SQLAlchemy changed
-  two: what an idle connection's death does differs by driver, so it's a table and a
-  question to check, and racing a ping against a timer, as the origin does, leaves the
-  ping holding its pooled connection, so the file asks for a limit that ends the query.
-  The trial was a Python API, and it changed the file too: the agent read it, skipped
-  the frozen-connection test, and committed the hang, so the file now says those tests
-  are part of the item and what ends a stuck query on each driver tried. `kit-dev` 1.6.0, minor: a new file and a new offer,
-  nothing renamed. The marketplace description now names guidance (4.3).
+  file (the proposal said so). Both lessons came from one consuming repo in
+  TypeScript. Probing them on node-postgres, psycopg, and SQLAlchemy changed two: what
+  an idle connection's death does differs by driver, so it's a table and a question to
+  check, and racing a ping against a timer, as the origin does, leaves the ping
+  holding its pooled connection, so the file asks for a limit that ends the query. The
+  trial was a Python API, and it changed the file too: the agent read it, skipped the
+  frozen-connection test, and committed the hang, so the file now says those tests are
+  part of the item and what ends a stuck query on each driver tried. A second trial,
+  of the API part, found that the pool setting the file first recommended for psycopg
+  times out when a restart kills a full pool. `kit-dev` 1.6.0, minor: a new file and a
+  new offer, nothing renamed. The marketplace description now names guidance (4.3).
 - [ ] **3.2** A debugging routine.
 - [ ] **3.3** An authorization test matrix (a local skill exists; the trial is on a
   different framework's policies).
