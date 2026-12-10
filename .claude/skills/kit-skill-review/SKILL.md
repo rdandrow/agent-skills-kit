@@ -105,6 +105,10 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   only here.) `check.sh` fails a plugin whose descriptions total more than its
   line in `scripts/description-budgets.tsv`: shorten another, or raise the number
   in the same PR and say why. Lower the number when a trim leaves room.
+- **A "Use when" condition no case asks for may not work.** `work-step` named "fix a
+  bug" for months and Sonnet never loaded it on one (plan step 3.2). Give a new wording
+  several phrasings of the request, then the neighbours' requests with every kit plugin
+  loaded: the strongest wording won all of the first and took two of the second.
 - **Profile references:** a `profile's **X**` or `**Heading → Line**` must exist in
   the template and be named in the skill's opening (`check.sh` enforces it). A
   heading the template no longer has is written in backticks (`## Kit candidates`),
