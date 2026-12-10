@@ -234,6 +234,21 @@ git push origin merges-main >"$T/push.log" 2>&1
 tn "a branch that only merges published plugin changes isn't warned about" 0 "$warned" pushed
 t  "…though its own commits are scanned"          0 'pre-push: 2 commit\(s\) scanned' pushed
 git switch -q main; git branch -q -D merges-main
+# A push scanned from the root (a URL no remote has) has nothing under it: the reminder
+# compares with another remote's default branch, or it would name every suite. The old
+# commits' term is left out of the scan here, so the push gets as far as the reminder.
+git switch -q -c by-url-docs
+commit "docs for elsewhere" docs.md "elsewhere's notes"
+git init -q --bare "$T/unknown.git"
+printf 'unrelated-term\n' >"$T/other-terms"
+to_unknown() { FORBIDDEN_TERMS_FILE=$T/other-terms git push "$T/unknown.git" "HEAD:refs/heads/$1" >"$T/push.log" 2>&1; echo "push exit $?" >>"$T/push.log"; }
+to_unknown docs
+t  "a push to a URL no remote has goes through when nothing in the history has a term" 0 '^push exit 0$' pushed
+tn "…and isn't warned about suites the branch didn't change" 0 "$warned" pushed
+commit "a skill change for elsewhere" plugins/p1/skills/s/extra.md "for elsewhere"
+to_unknown skill
+t  "…but is about one it did"                      0 "$warned for what this branch changes in: p1\$" pushed
+git switch -q main; git branch -q -D by-url-docs
 mv scripts/lib/eval-stamp.sh "$T/eval-stamp.away"
 commit "another change" plugins/p1/skills/s/extra.md "again"; push_main
 t  "without the stamp helper the hook says it can't check" 0 "can.t check for eval runs \(scripts/lib/eval-stamp\.sh is missing" pushed

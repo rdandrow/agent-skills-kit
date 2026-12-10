@@ -998,8 +998,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     changing that comment makes every repo's file differ from it. The flag for
     a local skill with a kit skill's **name** stays as it is: both load.
   **Result:** as written. The hook's message gives the two commands to run when the
-  URL already has the history. Only an entry written `project-only:` settles the scan's
-  flag; the flag's own text gives that line.
+  URL already has the history. The scan's flag is settled by its own word,
+  `trimmed:`, not by `project-only:` as the step says: such an entry can be older than
+  the take, and would have hidden a skill the kit took later.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover:
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
@@ -1017,6 +1018,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `quality-gates`' scratch configs), and CLAUDE.md and this repo's profile use
     `$SCRATCH` without defining it. Give each the same fallback, or point to the
     one owner.
+  - **Where a supporting file is** (found 2026-12-09, step 5.8): `kit-testing` now says
+    "in this skill's own directory, not the repo". `work-step` (`pr-body.md`),
+    `browser-check` (`without-browser-tools.md`) and `project-profile` (its templates
+    and scripts) still say "next to this file", the wording that sent agents to the
+    repo. Change them with those plugins' next bump.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
@@ -1109,9 +1115,9 @@ it does because a later one needs it.
 | 10d | 5.3 What a consuming repo would hit: a shipped profile check, agent names resolving, a new repo's duplicates, two small skill faults, the changelog pointer in `check-installs.sh` | done | The profile check has to exist before Phase 3 adds its first profile line |
 | 10e | **5.6 A pilot in one consuming repo**: installs, the move, a real work item, the listing, a real harvest | done | After rows 10c and 10d, so it uses the finished checks and the shipped profile check; before row 11, so the backlog builds on a base that has been used |
 | 10f | 5.7 A failed eval run's trace is kept (with two fixes from the pilot's first item) | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and a case that fails one run in three can't be diagnosed without the trace. Done while row 10e was still under way: script work that needs nothing from the pilot, and its two fixes were wanted before the pilot's harvest (item 4) |
-| 10g | 5.8 A judge that can be trusted | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. The script part is its own PR, with row 10i; regrading cases without a judge changes plugins, so that part carries bumps |
+| 10g | 5.8 A judge that can be trusted | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. Done in one PR with row 10i; no case was regraded, and the pointer and prompt changes bumped `kit-testing` |
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
-| 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | With row 10g's script part, in one PR: both are script work with no plugin change. Before row 10j, which waits for the user |
+| 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j, which waits for the user |
 | 10j | 5.10 The listing on a smaller window | | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. Needs the user for the measurement |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
@@ -1163,4 +1169,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-09 | 5.9 Room in the full skills | kit#60 | Reference material moves, unchanged, to a file next to each full skill: `work-step`'s PR body template, `review-tests`' mutation procedure, `browser-check`'s path with no browser tools, the harvest skill's account of the scan's output. A `supporting-file` case for each plugin file (`kit-dev` 1.3.2, `kit-testing` 0.5.1, `kit-browser` 0.1.13) |
 | 2026-12-09 | 5.6 item 5: the batch after the pilot | kit#61 | `check-installs.sh` prints the profile check last; the candidates comment says how a longer entry is laid out, one lesson per entry; `$SCRATCH` and the server log get their `mktemp -d` fallback; `harvest-scan.sh` lists what's new since the first scan not yet marked (`kit-dev` 1.4.0, `kit-testing` 0.5.2, `kit-ci` 0.3.5) |
 | 2026-12-09 | 5.4 in part: a first harvest of every consuming repo | kit#62 | `check-installs.sh` lists the `permissions.ask` rules a repo lacks, and this repo gets them (D12; `kit-dev` 1.5.0); `work-step` runs the profile's baseline and reads it before a commit; `playwright-e2e` on caret keys and on checking that a font weight loaded (`kit-testing` 0.5.3); `watch-pr-ci` agrees with both on the baseline and on what a push approval covers (`kit-ci` 0.3.6). New step 5.11: the pre-push hook's URL fallback (D13) and a scan flag that can't be settled |
-| 2026-12-09 | 5.8 A judge that can be trusted; 5.11 Two script faults | kit#? | `run-evals.sh` names its judge, `sonnet` (0 of 80 right plans marked wrong, against 3 of 80); two `supporting-file` cases that failed one run in nine pass 40 of 40 (`kit-testing` 0.5.4); the pre-push hook scans from the root for a URL no remote has (D13); a `project-only:` entry settles the scan's flag on a trimmed local skill |
+| 2026-12-09 | 5.8 A judge that can be trusted; 5.11 Two script faults | kit#? | `run-evals.sh` names its judge, `sonnet` (0 of 80 right plans marked wrong, against 3 of 80); two `supporting-file` cases that failed one run in nine pass 40 of 40 (`kit-testing` 0.5.4); the pre-push hook scans from the root for a URL no remote has (D13); a `trimmed:` entry settles the scan's flag on a local skill the kit took the general part of |

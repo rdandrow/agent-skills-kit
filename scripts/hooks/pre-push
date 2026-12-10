@@ -146,6 +146,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 			if [ -z "$b" ] || ! git rev-parse -q --verify "$b^{commit}" >/dev/null 2>&1; then continue; fi
 			if b=$(git merge-base "$local_sha^{commit}" "$b" 2>/dev/null); then bounds=$b; break; fi
 		done
+		# Nothing under it (a URL no remote has, a remote never fetched): where it left
+		# another remote's default branch, the one it left last (an old mirror's is far
+		# back). Only this reminder uses that, never the scan.
+		if [ -z "$bounds" ]; then
+			nearest=""
+			for b in $(git for-each-ref --format='%(refname)' 'refs/remotes/*/HEAD' 'refs/remotes/*/main' 'refs/remotes/*/master'); do
+				b=$(git merge-base "$local_sha^{commit}" "$b" 2>/dev/null) || continue
+				n=$(git rev-list --count "$b..$local_sha" 2>/dev/null) || continue
+				if [ -z "$nearest" ] || [ "$n" -lt "$nearest" ]; then nearest=$n bounds=$b; fi
+			done
+		fi
 		for suite in $(eval_suites "$local_sha^{commit}"); do
 			id=$(eval_content_id "$local_sha^{commit}" "$suite") || continue
 			case "$evals_seen" in *" $suite:$id "*) continue ;; esac

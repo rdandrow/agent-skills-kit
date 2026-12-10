@@ -79,8 +79,9 @@ are evidence you gather and put to the user as a proposal (section
   being dropped, not for every skill.
 
 Every step can run now. G7 is followed up by the scan: it flags the local skill a
-covered candidate line names, and any local skill with the name of a kit skill the
-repo loads, until the repo deletes it (or keeps a trimmed one: section 4).
+covered candidate line names, until the repo deletes it or trims it (section 4), and
+any local skill with the name of a kit skill the repo loads, until it's deleted or
+renamed.
 
 A second repo showing the same need is extra evidence for G1 and G3. It isn't
 required.
@@ -142,8 +143,9 @@ the full format is in `scripts/harvest-scan.sh`'s header):
 - `⚠ local skill <name>: the kit took it (KC-<n> [covered kit#<PR>])`: the original
   of something the kit now holds, under whatever name. Tell the user to delete it
   once the repo has that release, or to trim it to what only that repo needs. The flag
-  stays until it's gone, or, for a trimmed one, until you list it as `project-only:`
-  (below), once you've read that the general part is out. (This is why a
+  stays until it's gone, or, for a trimmed one, until you list it as `trimmed: <why>`
+  (below), once you've read that the general part is out. An older `project-only:`
+  entry doesn't settle it: replace it. (This is why a
   covered line that names a local skill keeps the path when it shrinks.)
 - `● local skill <name>: no harvest has decided it`: read it, and sort it like any
   candidate (section 1). Then add its name to

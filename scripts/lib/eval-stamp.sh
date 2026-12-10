@@ -6,7 +6,8 @@
 # shellcheck shell=bash
 
 # eval_stamp_dir: the directory holding one file per suite, each line
-# "<content id> <date> model=<m> judge=<m> runs=<n> claude=<version>". It's in the shared git
+# "<content id> <date> model=<m> judge=<m> runs=<n> claude=<version>" (no judge= on one from before
+# 2026-12-09, judged by haiku: it still counts). It's in the shared git
 # dir, so every worktree of the clone reads the same stamps and nothing needs
 # ignoring. KIT_EVAL_STAMPS moves it (the tests do).
 eval_stamp_dir() {

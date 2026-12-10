@@ -44,12 +44,12 @@
 #     the local one is gone (or renamed)
 #   - taken: a covered candidate line names it by path (.claude/skills/<name>/), so
 #     the kit holds it now, under whatever name. Flagged until it's gone, or until
-#     the list below has it as "project-only:" (the repo kept a trimmed one, with
-#     only its own facts)
+#     the list below has it as "trimmed:" (the repo kept one with only its own facts).
+#     A "project-only:" entry doesn't settle it: that may be from before the kit took it
 #   - decided: a candidate line in another status names it by path, or it's on that
 #     source's list of decided local skills, .harvest-state/<repo id>.local-skills,
 #     which the harvest writes: one skill name per line, the decision after it
-#     (project-only, proposed as <idea>, …), # starts a comment
+#     (project-only: <why>, trimmed: <why>, proposed: <idea>), # starts a comment
 #   - undecided: none of those. Flagged, so that a local skill can't sit unseen: the
 #     harvest sorts it, then lists it with its decision
 # A name on the list that the repo no longer has is noted, for the line to be removed.
@@ -273,7 +273,7 @@ kit_skills=$(for d in plugins/*/skills/*/; do [ -f "${d}SKILL.md" ] || continue;
 local_skills_report() {
 	local name kit hit list=$state_dir/$id.local-skills listed="" kept="" rows enabled found=""
 	[ ! -f "$list" ] || listed=$(awk '{ sub(/#.*/, "") } NF { print $1 }' "$list")
-	[ ! -f "$list" ] || kept=$(awk '{ sub(/#.*/, "") } $2 == "project-only:" { print $1 }' "$list")
+	[ ! -f "$list" ] || kept=$(awk '{ sub(/#.*/, "") } $2 == "trimmed:" { print $1 }' "$list")
 	rows=$(show_parsed "$default")
 	# The kit plugins this repo enables on its default branch: a name shared with a
 	# skill of a plugin it doesn't enable isn't loaded twice.
@@ -303,7 +303,7 @@ local_skills_report() {
 			'') ;;
 			*)
 				if printf '%s\n' "$kept" | grep -qxF -- "$name"; then continue; fi
-				echo "  ⚠ local skill $name: the kit took it ($hit). It goes once the repo has that release, or, if the repo keeps a trimmed one, gets a \"$name project-only: <why>\" line in $list"; continue ;;
+				echo "  ⚠ local skill $name: the kit took it ($hit). It goes once the repo has that release, or, if the repo keeps a trimmed one, gets a \"$name trimmed: <why>\" line in $list"; continue ;;
 		esac
 		if printf '%s\n' "$listed" | grep -qxF -- "$name"; then continue; fi
 		echo "  ● local skill $name: no harvest has decided it (no candidate line names .claude/skills/$name/, and it isn't in $list). Sort it, then list it there with the decision"
