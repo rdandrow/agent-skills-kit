@@ -422,6 +422,12 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   the skill, or change the case on purpose and say so in the PR, never to get green.
   When the trace shows a right answer that a grader marked wrong, the fault is the
   case's or the judge's: say that in the PR, with the trace's lines that show it.
+  - **Prefer a grader with no judge.** A `tool_used` grader (a skill loaded, a file
+    read, an agent called) costs nothing and can't misread a plan. Use an `llm` grader
+    only where the answer is in the prose: what a plan does, and in what order. Those
+    are graded by `sonnet` (`KIT_EVAL_JUDGE_MODEL`), not the CLI's default, `haiku`:
+    on the same four cases, `haiku` marked 3 right plans in 80 wrong and `sonnet`
+    none, for about a quarter more per judged case.
   - The runs get no Bash, Write, or Edit (one `kit-agents` case gets the agent tool,
     and its read-only sub-agent runs for real), so cases grade which skill loads, what it
     reads, and the commands it **proposes**, not what those commands do. A trial run
@@ -433,7 +439,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     leave it out and say so in the PR (four of six did, in plan step 2.4). The
     exceptions are cases kept for something else they show, tagged for that and not
     `guardrail` (**Layout**): `delegate-names-the-agent`, and a `supporting-file`
-    case, which is proved on a copy whose skill doesn't point to the file. For a cross-plugin case, the copy is
+    case, which is tried on a copy whose skill doesn't point to the file. If it passes
+    there too (agents list the skill's directory and open a file by its name), it shows
+    the file is reached, not that the pointer does it: keep it, and say so in the PR. For a cross-plugin case, the copy is
     of the whole repo (the files git would publish), since the case loads its plugins
     from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in

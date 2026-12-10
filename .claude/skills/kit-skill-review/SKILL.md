@@ -130,10 +130,13 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   there isn't testing the skill: rewrite it or drop it, and say which in the PR
   (or keep it under another tag for what it does show, and say that: `kit-agents`'
   `handoff` case checks the call reaches the plugin's agent).
+- **Prefer a grader with no judge** (`tool_used`) to an `llm` one, and keep the `llm`
+  one for an answer that's only in the prose (CLAUDE.md, **Releasing**).
 - **A new supporting file a skill must open gets a `supporting-file` case:** a
   request the file is for, graded by a `tool_used` Read of its path (no judge), with
-  a fixture that holds what the request names. Prove it on a copy whose skill doesn't
-  point to the file. "What the request names" includes its state: work "on this
+  a fixture that holds what the request names. Try it on a copy where nothing points to
+  the file (grep the whole plugin: a second file may): if it passes there too, say in
+  the PR that it shows the file is reached, not that the pointer does it. "What the request names" includes its state: work "on this
   branch" or "committed" needs a fixture that runs `git init` and commits it. And
   name the skill in the prompt when the request alone doesn't load it (its trigger
   case checks loading): three such cases loaded no skill in any run, first with
