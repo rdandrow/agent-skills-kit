@@ -95,7 +95,8 @@ the repo's own conventions skill.
 
 - A canvas doesn't redraw when a web font arrives: text drawn before it loads stays
   in the fallback font. Draw only after the font has loaded (`document.fonts.load`
-  for each family and weight the surface uses), and set the family on every text
+  for each family and weight the surface uses; it resolving isn't proof the weight
+  exists, see below), and set the family on every text
   node: a drawing library's default (often Arial) doesn't follow the page's CSS.
 - To check that a weight is bundled and loaded, read the loaded faces:
   `[...document.fonts].filter(f => f.family === name && f.status === 'loaded').map(f => f.weight)`,

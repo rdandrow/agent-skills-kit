@@ -23,7 +23,8 @@
 #     enabled kit plugin: both load. A note; it doesn't change the exit code.
 #   - when kit-dev is enabled, each permissions.ask rule the settings lack for a command
 #     that pushes, changes a PR, or runs a workflow (ASK_RULES, below, is the one list).
-#     A note too: work-step asks first, but only in a session that loaded it.
+#     A note too: work-step asks before a push or a new PR, but only in a session that
+#     loaded it. Permissions in an unexpected shape are said here, and change nothing else.
 #   - the command that checks the profile against the catalog's template
 #     (check-profile.sh, next to this script there), when kit-dev is enabled
 #
@@ -37,7 +38,7 @@
 # win; permission rules add up); the installs in ~/.claude/plugins/installed_plugins.json; and the catalog that
 # ~/.claude/plugins/known_marketplaces.json points to. These are Claude Code's internal
 # files: if their shape isn't what this script expects, it says so and exits 2 instead
-# of guessing.
+# of guessing (except permissions, which only feed a note).
 #
 # Exit: 0 every enabled plugin is installed and current, 1 something is missing or
 # behind (the output says what to run), 2 the check itself couldn't run, or the
@@ -276,12 +277,14 @@ if twins:
     print("  With the user's go-ahead: move the repo facts each one holds into the profile, then")
     print("  delete it; if it holds a workflow only this repo has, give it another name instead.")
 unasked = [rule for rule, command in ASK_RULES if lacks(rule, command, asks)]
-if "kit-dev" in enabled and unasked:
+if "kit-dev" in enabled and (unasked or odd):
     print()
+if "kit-dev" in enabled and unasked:
     print("Commands that push, change a PR, or run a workflow, which Claude Code may run here")
-    print("without asking (kit-dev:work-step asks first, but only in a session that loaded it).")
+    print("without asking (kit-dev:work-step asks before a push or a new PR, if it's loaded).")
     print("With the user's go-ahead, add to permissions.ask in .claude/settings.json:")
     print(",\n".join(f"  {json.dumps(rule)}" for rule in unasked))
+if "kit-dev" in enabled:
     for path in odd:
         print(f"  (permissions in {path} isn't in the shape expected, so its rules may not be counted)")
 if changelogs:

@@ -220,6 +220,7 @@ t  "a rule that misses the bare command isn't enough" 0 '^  "Bash\(git push \*\)
 t  "a * before the older :* form isn't a wildcard"    0 '^  "Bash\(git -C \* push \*\)"' asking '{"ask": ["Bash(git -C * push)", "Bash(git -C * push:*)"]}'
 t  "permissions in an unexpected shape: said in the note" 0 "permissions in .*/\.claude/settings\.json isn't in the shape expected" asking '[]'
 t  "…and an ask that isn't a list"                    0 "isn't in the shape expected" asking '{"ask": "Bash(git push *)"}'
+t  "…even when other settings have every rule"        0 "isn't in the shape expected" asking "{\"ask\": [$git_rules, $gh_rules]}" '[]'
 tn "…nothing is said about it otherwise"              0 'shape expected'        asking '{}'
 printf '{%s, "permissions": []}\n' "$plugins_on" >"$repo/.claude/settings.json"
 t  "…and --tsv still gives its rows"                  0 $'^kit-dev\t'            check --offline --tsv

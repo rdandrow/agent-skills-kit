@@ -97,7 +97,7 @@ installed for this project fails silently.
 6. If the report lists rules to add to `permissions.ask`, show them to the user and,
    with their go-ahead, add them to `.claude/settings.json`, keeping what's there.
    Claude Code then asks before each command they match, even in auto mode.
-   `work-step` has the same rule, but only a session that loaded it knows: in one
+   `work-step` asks before a push or a new PR, but only in a session that loaded it: in one
    repo, an agent handling follow-up edits never did, and pushed two branches and
    opened two PRs unasked. Rules in the user's own `~/.claude/settings.json` count
    too, for that user only. If they decline, leave it: the note doesn't fail the
@@ -105,9 +105,10 @@ installed for this project fails silently.
    - The rules match the command's text: `git push`, also after `git -C <dir>`; `gh pr`
      with `create`, `edit`, `merge`, or `close`; `gh workflow run`. Other forms
      (`git -c … push`, `gh pr ready`, a script that pushes) get past them. They're a
-     prompt, not a security boundary.
-   - A session fixing CI unattended (`kit-ci:watch-pr-ci`, if it's enabled) waits at
-     each push for an answer.
+     prompt, not a security boundary. The `git -C` rules can also ask for nothing: any
+     `git -C` command with the word `push` later in it matches (`stash push`).
+   - A session watching CI unattended (`kit-ci:watch-pr-ci`, if it's enabled) waits at
+     each push and PR edit for an answer, and a run that can't prompt is refused them.
 
 ## The Kit candidates file
 

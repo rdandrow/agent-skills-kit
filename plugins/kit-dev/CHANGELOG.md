@@ -13,8 +13,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   to `.claude/settings.json` if you want the prompt.
 - `work-step` says to run the profile's baseline command before committing, not gates
   typed by hand, to read each gate's result first, and never to chain `git commit` onto
-  a gate run. It also says a go-ahead to push covers the work it was given for: later
-  edits need a new one, except a CI fix the user asked for.
+  a gate run. It also says what a go-ahead to push covers:
+  that PR's CI fixes and merging its base in, not other later edits.
 
 ## 1.4.0 (2026-12-09)
 

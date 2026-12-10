@@ -11,7 +11,8 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
   Assert that a font weight loaded by reading the loaded faces: `document.fonts.check()`
   and `load()` succeed for a missing weight. `non-dom-surfaces.md` gains **Fonts**: a
   canvas doesn't redraw when a font arrives, so draw after it loads.
-- `playwright-debug` lists platform-specific keys among the environment causes.
+- `review-tests` looks for both in an e2e review, and `playwright-debug` lists
+  platform-specific keys among the environment causes.
   Nothing to do.
 
 ## 0.5.2 (2026-12-09)

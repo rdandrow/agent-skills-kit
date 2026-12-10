@@ -191,9 +191,9 @@ Then:
   it: plugins such as `prettier-plugin-organize-imports` remove unused imports and
   reorder the rest. Compare each file's imported names before and after, and run the
   tests.
-- **Push and open the PR only with the user's go-ahead.** It covers the work it was
-  given for: later edits need a new one, except a CI fix the user asked for
-  (`kit-ci:watch-pr-ci` section 5, if it's enabled). Target the profile's base
+- **Push and open the PR only with the user's go-ahead.** It also covers fixes for that
+  PR's own CI (within `kit-ci:watch-pr-ci` section 5's limits, if it's enabled) and
+  merging its base in. Any other later edit needs a new one. Target the profile's base
   branch, or the parent branch for stacked work. Use the profile's **PR body** if it
   defines one. Otherwise read `pr-body.md` (next to this file) and use its template.
 - **Changing the body of an open PR: start from the body it has now.**
