@@ -8,7 +8,7 @@
     {
       "name": "kit-dev",
       "source": "./plugins/kit-dev",
-      "description": "Core dev loop: project profile, run the app locally, execute one planned work item end to end, wrap up a session and record its lessons, add a monorepo package. Enable this in every repo that uses the kit."
+      "description": "Core dev loop: project profile, run the app locally, carry a bug fix, feature, or planned item through to a PR, wrap up a session and record its lessons, add a monorepo package. Enable this in every repo that uses the kit."
     },
     {
       "name": "kit-testing",

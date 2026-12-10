@@ -1,6 +1,6 @@
 ---
 name: work-step
-description: Fix a bug in how the app behaves, build a feature, or do the next roadmap or build-order item, end to end: branch, green baseline, test-first, prove the tests can fail, /code-review, commit, PR. Load it before looking for the cause: "fix this bug", "X is wrong, can you fix it?". Also for "do the next step", "continue the roadmap/build".
+description: Fix a bug in how the app behaves, build a feature, or do the next roadmap or build-order item, end to end (branch, green baseline, test-first, /code-review, commit, PR). Use when asked to "fix this bug", "X is wrong, can you fix it?", "add X", "do the next step", or "continue the roadmap/build". Load it before looking for the cause.
 ---
 
 Read `.claude/project-profile.md` first. You need **Plan** (where the work comes from),

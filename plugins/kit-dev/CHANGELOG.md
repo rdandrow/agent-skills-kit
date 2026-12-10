@@ -7,9 +7,10 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 ## 1.6.1 (2026-12-10)
 
 - `work-step` loads on a plain bug report ("fix this bug", "X is wrong, can you fix
-  it?"). Its description named bug fixes, but Sonnet didn't load it unless the request
-  also mentioned a PR, so a fix could skip the branch, the regression test, and the
-  review. What the skill does hasn't changed. Nothing to do.
+  it?") or feature request ("add X"). Its description named both, but Sonnet didn't
+  load it unless the request also mentioned a PR or the plan, so a change could skip
+  the branch, the regression test, and the review. What the skill does hasn't
+  changed. Nothing to do.
 
 ## 1.6.0 (2026-12-10)
 
