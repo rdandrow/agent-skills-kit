@@ -357,7 +357,7 @@ for r in rows:
         text = (summary or first_sentence(r["lesson"])) if st.startswith("covered") else r["lesson"]
         if st.startswith("covered"):
             # A covered line that names a local skill keeps the path: the scan uses it to
-            # flag the skill the kit replaced until the repo deletes it.
+            # flag the skill the kit replaced until it's deleted, or trimmed and listed.
             local = re.search(r"\.claude/skills/[A-Za-z0-9_-]+", r["lesson"])
             if local and local.group(0) not in text:
                 text = text.rstrip() + f" Local skill: {local.group(0)}/."

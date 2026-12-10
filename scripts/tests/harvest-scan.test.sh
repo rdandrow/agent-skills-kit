@@ -530,10 +530,15 @@ t  "…and so is one whose name only begins another's path" 0 '● local skill a
 tn "a local skill a candidate line names by path is decided, whatever the line's status" 0 'local skill authz-matrix' drun
 t  "…and one not yet listed as project-only is still undecided" 0 '● local skill deploy: no harvest has decided it' drun
 tn "a directory with no SKILL.md isn't a skill"    0 'local skill notes-only'                         drun
-mkdir -p "$T/state4"; printf '# decided local skills\ndeploy   project-only: only this repo deploys this way\nmystery  proposed as the mystery-skill idea\ntaken-skill  project-only (wrongly: a covered line names it)\n' >"$dlist"
+mkdir -p "$T/state4"; printf '# decided local skills\ndeploy   project-only: only this repo deploys this way\nmystery  proposed as the mystery-skill idea\ntaken-skill  proposed: an-idea\nrun-locally  project-only: not this one\n' >"$dlist"
 tn "a skill on the source's list is never flagged again" 0 'local skill deploy' drun
 tn "…whatever decision the list records for it"    0 'local skill mystery'                drun
-t  "…but a taken skill stays flagged until it's deleted, listed or not" 0 '⚠ local skill taken-skill: the kit took it' drun
+t  "…but a taken skill stays flagged under any other decision" 0 '⚠ local skill taken-skill: the kit took it' drun
+t  "…with the line that settles it if the repo keeps a trimmed one" 0 'gets a "taken-skill project-only: <why>" line in .*\.local-skills' drun
+t  "a duplicate stays flagged even as project-only: both load" 0 '⚠ local skill run-locally has the name of kit-dev:run-locally' drun
+cp "$dlist" "$T/dlist.bak"; printf 'deploy project-only: x\ntaken-skill project-only: trimmed to its own facts\n' >"$dlist"
+tn "a taken skill listed as project-only is settled"  0 'local skill taken-skill'            drun
+cp "$T/dlist.bak" "$dlist"
 t  "…the list is named in the flag for the others"  0 "local skill authz: .*and it isn.t in $dlist\\)\\. Sort it, then list it there with the decision" drun
 printf 'gone-skill\n' >>"$dlist"
 t  "a listed skill the repo no longer has is noted" 0 "ℹ $dlist lists gone-skill, which origin/main no longer has: remove the line" drun

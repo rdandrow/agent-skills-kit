@@ -33,7 +33,7 @@ cp "$T/claude" "$T/stubbin/claude"
 export PATH=$T/stubbin:$PATH
 [ "$(command -v claude)" = "$T/stubbin/claude" ] || { echo "  ✘ the stub isn't the first claude on PATH"; exit 2; }
 export KIT_EVAL_CLAUDE=$T/claude STUB_ARGS=$T/args KIT_EVAL_OUT=$T/out
-unset KIT_EVAL_MODEL KIT_EVAL_RUNS KIT_EVAL_MAX_USD
+unset KIT_EVAL_MODEL KIT_EVAL_JUDGE_MODEL KIT_EVAL_RUNS KIT_EVAL_MAX_USD
 
 cat >"$T/pass.json" <<'JSON'
 {"cases": [{"name": "alpha-case", "aggregates": {"score": 1}, "arms": {"with": [{"graders": [{"name": "fired", "passed": true}]}]}}],
@@ -69,7 +69,7 @@ ran() { [ -e "$STUB_ARGS" ] && echo "the CLI ran" || echo "the CLI never ran"; }
 
 # --- targets --------------------------------------------------------------------------------
 export STUB_RESULT=$T/pass.json STUB_RC=0
-t  "a plugin directory: its suite runs"                0 "Evals: $plugin \\(plugin, model sonnet, 3 runs per case" run "$plugin"
+t  "a plugin directory: its suite runs"                0 "Evals: $plugin \\(plugin, model sonnet, judge sonnet, 3 runs per case" run "$plugin"
 t  "…the CLI gets that directory"                      0 "^plugin eval $plugin --scaffold --trust-plugin --no-publish --ablation none " args
 tn "…and no tag filter"                                0 '--tag'                args
 t  "…and each run's scratch directory is kept, for its trace" 0 ' --keep-temp --output-dir ' args
@@ -87,8 +87,10 @@ no_override() { env -u KIT_EVAL_CLAUDE "$evals" "$plugin"; }
 t  "without the override, the claude on PATH runs (here, the stub)" 0 '^✔ alpha-case  1$' no_override
 tn "…and nothing says an override is in use"           0 'KIT_EVAL_CLAUDE'      no_override
 t  "flags after -- reach the CLI"                      0 " --case alpha-\\* --runs 1$" sh -c "'$evals' '$plugin' -- --case 'alpha-*' --runs 1 >/dev/null 2>&1; cat '$STUB_ARGS'"
-models() { KIT_EVAL_MODEL=opus KIT_EVAL_RUNS=5 KIT_EVAL_MAX_USD=2 run "$plugin" >/dev/null 2>&1; args; }
-t  "the model, runs, and ceiling come from the environment" 0 ' --model opus --runs 5 --concurrency 4 --max-cost-usd 2 ' models
+models() { KIT_EVAL_MODEL=opus KIT_EVAL_JUDGE_MODEL=haiku KIT_EVAL_RUNS=5 KIT_EVAL_MAX_USD=2 run "$plugin" >/dev/null 2>&1; args; }
+t  "the model, judge, runs, and ceiling come from the environment" 0 ' --model opus --judge-model haiku --runs 5 --concurrency 4 --max-cost-usd 2 ' models
+default_judge() { run "$plugin" >/dev/null 2>&1; args; }
+t  "…and the judge isn't left to the CLI's default"     0 ' --model sonnet --judge-model sonnet --runs 3 ' default_judge
 
 # --- targets it refuses, before any run ------------------------------------------------------
 mkdir -p "$T/neither/evals"
@@ -256,7 +258,7 @@ gcommit() { git -C "$gk" add -A && git -C "$gk" commit -qm "$1"; }
 export STUB_RESULT=$T/pass.json STUB_RC=0
 t  "a passing run of a checkout's own suite is stamped" 0 '^✔ run-evals: stamped kit-dev \([0-9a-f]{12}\): the pre-push hook won.t ask' grun kit-dev
 stamp_line() { tail -1 "$KIT_EVAL_STAMPS/kit-dev"; }
-t  "…one line: the id, the date, the model, the runs, the CLI" 0 '^[0-9a-f]{40} [0-9]{4}-[0-9]{2}-[0-9]{2} model=sonnet runs=3 claude=9\.9\.9$' stamp_line
+t  "…one line: the id, the date, the model, the judge, the runs, the CLI" 0 '^[0-9a-f]{40} [0-9]{4}-[0-9]{2}-[0-9]{2} model=sonnet judge=sonnet runs=3 claude=9\.9\.9$' stamp_line
 t  "…its id is the committed content's, as the hook computes it" 0 '^same$' stamp_is_head kit-dev
 # A run before the commit: the working tree's content, uncommitted and untracked files included.
 echo "More." >>"$gk/plugins/kit-dev/skills/a/SKILL.md"; echo "new" >"$gk/plugins/kit-dev/skills/a/extra.md"
@@ -289,6 +291,8 @@ few() { KIT_EVAL_RUNS=1 grun kit-dev; }
 t  "…nor one with fewer than three runs per case"  0 'no stamp written: fewer than three runs per case' few
 cheap() { KIT_EVAL_MODEL=haiku grun kit-dev; }
 t  "…nor one on another model than the default"    0 'no stamp written: not the default model \(sonnet\)' cheap
+other_judge() { KIT_EVAL_JUDGE_MODEL=haiku grun kit-dev; }
+t  "…nor one with another judge than the default"  0 'no stamp written: not the default judge \(sonnet\)' other_judge
 jq '.partial = true' "$T/pass.json" >"$T/partial.json"
 partial() { STUB_RESULT=$T/partial.json grun kit-dev; }
 t  "…nor a partial result"                         0 'no stamp written: a partial result' partial

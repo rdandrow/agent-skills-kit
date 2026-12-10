@@ -183,7 +183,8 @@ scripts/check.sh
   `KC-` at that time, so a lesson added in between can't take the same number. The
   repo applies the report once this PR merges, with `kit-dev:project-profile`'s
   **Apply a harvest report** (if it's enabled). Also tell them:
-  - which local skills the kit duplicates or took (the scan's `⚠` lines), to delete there
+  - which local skills the kit duplicates or took (the scan's `⚠` lines), to delete
+    there or trim to that repo's own facts
   - anything you brought over that's still unmerged in that repo
 
   Don't edit the source repos yourself unless the user asks, and then do it on a branch

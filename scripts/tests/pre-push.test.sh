@@ -90,7 +90,8 @@ t "a commit only another remote has is still scanned" 1 'commit [0-9a-f]{12}:.*f
 undo
 
 # A push to a URL. The history holds a commit that added a term and a later one that
-# removed it (above), both on origin: scanning from the root would refuse every push.
+# removed it (above), both on origin: a scan from the root refuses the push, so a push
+# that goes through was scanned against origin's refs.
 # by_url [<url>]: push HEAD to a new branch by URL, then take the branch away again, so
 # every call starts from the same remote.
 by_url() {
@@ -123,7 +124,16 @@ t  "…a name that isn't a remote is said, and ignored" 1 "kit\.publishedRemotes
 git config --unset-all kit.publishedRemotes
 undo
 git init -q --bare "$T/elsewhere.git"
-t "a push to a URL no remote has skips what any remote has, and says so" 0 'no remote is configured for .*elsewhere\.git' git push "$T/elsewhere.git" HEAD:refs/heads/main
+to_elsewhere() { git push "$T/elsewhere.git" HEAD:refs/heads/main; }
+t  "a push to a URL no remote has is scanned from the root, whatever other remotes have" 1 'commit [0-9a-f]{12}:.*acme-shop' to_elsewhere
+t  "…and the hook says why, and what to do if it has the history" 1 'no remote is configured for .*elsewhere\.git, so every commit sent there is scanned as new\. If it already has this history, add it first: git remote add <name> .*elsewhere\.git && git fetch <name>' to_elsewhere
+# The commit only the mirror has (above): its term is only in the message, so check.sh can't see it.
+git reset -q --hard mirror/main
+t  "…a commit only a private mirror has included"  1 'commit [0-9a-f]{12}:.*fix for acme-shop' to_elsewhere
+undo
+git config --add kit.publishedRemotes origin
+t  "…and kit.publishedRemotes still counts there"   0 'skipping commits origin already has too' to_elsewhere
+git config --unset-all kit.publishedRemotes
 # A named remote just added, with no tracking refs: everything is new to it, the term
 # added and removed above included, and no other remote's refs stand in for its own.
 git remote add fresh "$T/elsewhere.git"

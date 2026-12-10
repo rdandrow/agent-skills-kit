@@ -166,12 +166,11 @@ pushed commit, and refuses the push on any failure. Never bypass it with `git pu
 instead. What it does when the remote's tracking refs can't tell it what's new, and
 one thing that isn't a refusal:
 
-- **A push to a URL no remote is configured with** skips the commits any remote
-  already has, and says so. Scanning from the root commit would refuse every push
-  over a term an old commit added and a later one removed.
-- **A first push to a named remote just added** is scanned from the root: all of it
-  is new there. The hook says so; if that remote already has the history,
-  `git fetch <remote>` first.
+- **A push to a URL no remote is configured with, or a first push to a named remote
+  just added,** is scanned from the root commit: nothing is known to be there, and
+  another remote may hold what it must not get. That refuses the push over a term an
+  old commit added and a later one removed. The hook says so; if the history is already
+  there, add the URL as a remote if it isn't one, and `git fetch <remote>` first.
 - **A commit only another remote has is scanned as new.** In a fork setup, commits
   pulled from the upstream are scanned on their way to the fork. To count a remote's
   commits as published, name it: `git config --add kit.publishedRemotes <remote>`
@@ -410,7 +409,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   directory; `scripts/lib/eval-stamp.sh` says what counts), and the pre-push hook
   warns about a pushed suite that changed and has none. No stamp comes from a run
   narrowed with flags after `--`, one with fewer than three runs per case, one on
-  another model than the default, a partial result, a run against a copy, or one
+  another model or judge than the default, a partial result, a run against a copy, or one
   whose suite was edited while it ran. A bump of the pinned CLI needs every suite
   run too, and the hook can't see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
