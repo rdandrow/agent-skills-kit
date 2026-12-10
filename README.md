@@ -68,6 +68,20 @@ Skills and agents are namespaced by plugin (`kit-dev:run-locally`,
    such as a conventions skill or a content-authoring skill, and point to them from the
    profile's **Conventions skill** line.
 
+**On a model with a 200k-token context window,** also set this in the same
+`.claude/settings.json`:
+
+```json
+"skillListingBudgetFraction": 0.03
+```
+
+Claude Code gives its list of skills 1% of the context window. At 200k its built-in
+skills fill that: in the three repos checked, every kit skill was listed by name only,
+with nothing to say when to use it. At 3% (about 4k more tokens a session) all of them
+kept their descriptions, and on a 1M-token window they did without it. Check yours with
+`/context`: a kit skill shown as "< 20" tokens has lost its description, and a higher
+fraction brings it back. You can always run one by name.
+
 To install for yourself only (every repo), use
 `/plugin marketplace add rdandrow/agent-skills-kit` and then
 `/plugin install kit-dev@agent-skills-kit`.

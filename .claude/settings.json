@@ -11,6 +11,7 @@
       "Bash(gh workflow run *)"
     ]
   },
+  "skillListingBudgetFraction": 0.03,
   "enabledPlugins": {
     "kit-dev@agent-skills-kit": true,
     "kit-ci@agent-skills-kit": true

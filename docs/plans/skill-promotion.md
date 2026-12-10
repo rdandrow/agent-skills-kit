@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 5.10, before Phase 3 (D11); it needs the user for the measurement. Steps 5.6 (the pilot), 5.8, 5.9 and 5.11 are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: Phase 3, from step 3.1: one proposal at a time, put to the user before anything is built. Everything D11 put before it is done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -39,7 +39,7 @@ session transcripts still on disk) found:
 7. **The kit had no written scope**, so guidance outside the dev-loop workflows could
    be neither taken nor declined.
 8. **Bloat has a real mechanism.** Claude Code gives the skill listing 1% of the
-   context window and drops descriptions, least-invoked first, past that (docs:
+   context window and drops descriptions, least-invoked first, past that (docs; the built-in skills mostly last: step 5.10:
    "Skill descriptions are cut short"). `/context`, `/doctor`, and `/skill-doctor`
    show the listing's size, its biggest contributors, and each skill's use.
 9. **The profile costs more than the listing** (found in Phase 0). Every kit skill
@@ -450,8 +450,8 @@ listing on a smaller window, and two script faults. Suggested order:
 
 4.1 and 4.2 are standing rules for every harvest, so they have no checkbox.
 
-- **4.1** At each harvest, ask the user for `/skill-doctor` and `/context` output
-  from the consuming repos (or the repo from step 0.2). Both are interactive, and
+- **4.1** At each harvest, get the `/skill-doctor` and `/context` output
+  from the consuming repos (or the repo from step 0.2), headless (step 5.10);
   the kit's own repo enables only two plugins, so its numbers say nothing about the
   rest. A kit skill that never runs is evidence for folding it into another or
   removing it. The user decides; nothing is removed automatically (D6).
@@ -927,7 +927,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   gave up on the skill's files; the other skipped the file), and passed 6 of 6 on
   `main`'s copy and on the branch in a direct comparison. That shows no difference.
   If it fails again, that PR reads the trace and settles it (case or skill).
-- [ ] **5.10 The listing on a smaller window** (added 2026-12-08, D11; was an item
+- [x] **5.10 The listing on a smaller window** (added 2026-12-08, D11; was an item
   of 5.4; done before Phase 3: section 7). The docs give the listing 1% of the
   context window (section 1, point 8), and every measurement so far was a 1M-token
   session: 9.1k to 9.7k tokens, at that budget (steps 0.2 and 5.6 item 3). On a
@@ -953,6 +953,32 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - **Either way, the rule for adding a description** is Phase 3's: a new one is
     paid for inside its plugin, so each plugin's total in
     `scripts/description-budgets.tsv` doesn't rise without the user's say.
+  **Result:** it shrinks, and every kit skill is dropped. The user wasn't needed:
+  `claude -p "/context" --model <model>` prints the table, and the same with
+  `/skill-doctor` each skill's use, with no model call and no
+  cost (2.1.332). In the pilot repo, skills that kept their description (1M: `sonnet`
+  and `opus`; 200k: `claude-haiku-4-5`, since the `haiku` alias is now a 1M model). One
+  built-in, `init`, counts as kept: its whole description is under the 20 tokens that mark a cut one.
+
+  | Window, setting | Skills row | Kit | The repo's own | Built-in | Synced |
+  |---|---|---|---|---|---|
+  | 1M (two models) | 8.6k, 0.9% | 16 of 16 | 4 of 4 | 15 of 15 | 13 of 13 |
+  | 200k | 2.1k, 1.0% | 0 of 16 | 0 of 4 | 14 of 15 | 0 of 13 |
+  | 200k, `skillListingBudgetFraction` 0.02 | 4k | 13 of 16 | 4 of 4 | 15 of 15 | 1 of 13 |
+  | 200k, the same at 0.03 | 6k | 16 of 16 | 4 of 4 | 15 of 15 | 11 of 13 |
+  | 200k, `disableBundledSkills` | 2k | 12 of 16 | 3 of 4 | 1 of 1 | 1 of 13 |
+  | 200k, `syncClaudeAiSkills` off | 2k | 0 of 16 | 0 of 4 | 15 of 15 | none listed |
+
+  Two more consuming repos lost all of theirs at 200k too, had all of them back at
+  0.03, and lost none at 1M (0.8%). The built-in skills are
+  mostly served first (observed; the docs say only that the least-invoked go first), and what
+  is left goes by use: at 0.02 the three kit skills cut had been run once or never. So
+  the README recommends the setting, at 0.03, in place of the switches this step
+  named: neither brings every kit skill back. It works from a project's settings file.
+  This repo and the consuming repos get it, each with the user's go-ahead. At 1M
+  the listing is at 0.9% of a 1% budget, and Phase 3 plans against that default: a
+  repo that uses the kit may not have the setting. **Not measured:** how often a
+  request still loads a skill listed by name only.
 - [x] **5.7 A failed eval run can be read afterwards** (added 2026-12-07; numbered
   last, done before Phase 3: section 7). The `kit-dev`
   case `work-step-records-lessons` failed one run of three in two suite runs,
@@ -1020,6 +1046,10 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `quality-gates`' scratch configs), and CLAUDE.md and this repo's profile use
     `$SCRATCH` without defining it. Give each the same fallback, or point to the
     one owner.
+  - **A kit skill listed by name only** (found 2026-12-09, step 5.10):
+    `project-profile`'s **Check installs** says nothing about it. With `kit-dev`'s
+    next bump, have it offer `skillListingBudgetFraction` (the README has the text),
+    with the user's go-ahead, as it offers the `permissions.ask` rules.
   - **Where a supporting file is** (found 2026-12-09, step 5.8): `kit-testing` now says
     "in this skill's own directory, not the repo". `work-step` (`pr-body.md`),
     `browser-check` (`without-browser-tools.md`) and `project-profile` (its templates
@@ -1043,7 +1073,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     pushed by hand (CLAUDE.md says nothing stops one today; check that it can
     still let the `Release tags` job through).
   - The rollout of the final versions to every consuming repo, with the user's go-ahead for each: `scripts/sync-installs.sh`,
-    then the `permissions.ask` rules `check-installs.sh` lists as missing (D12),
+    then the `permissions.ask` rules `check-installs.sh` lists as missing (D12) and
+    `skillListingBudgetFraction` where it isn't set (step 5.10),
     then `scripts/harvest-cleanup.sh` and each repo's patch, the cleanup again once
     each patch is merged (to delete the decisions files it calls spent), then the
     new source repo. This is the "waiting outside this plan" item, made the plan's last act.
@@ -1119,8 +1150,8 @@ it does because a later one needs it.
 | 10f | 5.7 A failed eval run's trace is kept (with two fixes from the pilot's first item) | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and a case that fails one run in three can't be diagnosed without the trace. Done while row 10e was still under way: script work that needs nothing from the pilot, and its two fixes were wanted before the pilot's harvest (item 4) |
 | 10g | 5.8 A judge that can be trusted | done | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. Done in one PR with row 10i; no case was regraded, and the pointer and prompt changes bumped `kit-testing` |
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
-| 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j, which waits for the user |
-| 10j | 5.10 The listing on a smaller window | | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. Needs the user for the measurement |
+| 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j |
+| 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | | Needs everything above; what it shows gets fixed before the next row |
@@ -1172,3 +1203,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-09 | 5.6 item 5: the batch after the pilot | kit#61 | `check-installs.sh` prints the profile check last; the candidates comment says how a longer entry is laid out, one lesson per entry; `$SCRATCH` and the server log get their `mktemp -d` fallback; `harvest-scan.sh` lists what's new since the first scan not yet marked (`kit-dev` 1.4.0, `kit-testing` 0.5.2, `kit-ci` 0.3.5) |
 | 2026-12-09 | 5.4 in part: a first harvest of every consuming repo | kit#62 | `check-installs.sh` lists the `permissions.ask` rules a repo lacks, and this repo gets them (D12; `kit-dev` 1.5.0); `work-step` runs the profile's baseline and reads it before a commit; `playwright-e2e` on caret keys and on checking that a font weight loaded (`kit-testing` 0.5.3); `watch-pr-ci` agrees with both on the baseline and on what a push approval covers (`kit-ci` 0.3.6). New step 5.11: the pre-push hook's URL fallback (D13) and a scan flag that can't be settled |
 | 2026-12-09 | 5.8 A judge that can be trusted; 5.11 Two script faults | kit#63 | `run-evals.sh` names its judge, `sonnet` (0 of 80 right plans marked wrong, against 3 of 80); two `supporting-file` cases that failed one run in nine pass 40 of 40 (`kit-testing` 0.5.4); the pre-push hook scans from the root for a URL no remote has (D13); a `trimmed:` entry settles the scan's flag on a local skill the kit took the general part of |
+| 2026-12-09 | 5.10 The listing on a smaller window | kit#64 | At 200k tokens every kit skill is listed by name only: the 1% budget goes to the built-in skills first. `skillListingBudgetFraction: 0.03` brings all of them back; the README recommends it, and this repo has it. No plugin changed |

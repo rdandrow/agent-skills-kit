@@ -86,8 +86,8 @@ for agent in plugins/*/agents/*.md .claude/agents/*.md; do
 done
 
 # Description budgets. Every skill's and agent's description is in every session of
-# every repo that enables its plugin, and Claude Code drops whole descriptions,
-# least-used first, once the listing passes its budget. So each plugin's descriptions
+# every repo that enables its plugin, and Claude Code drops whole descriptions (the
+# built-in skills' mostly last, the rest by use) once the listing passes its budget. So each plugin's descriptions
 # have a total they may not pass, in scripts/description-budgets.tsv: growing one means
 # raising the number in the same PR, where a reviewer sees it. The total is in bytes
 # (`wc -c`: the same on macOS and Linux whatever the locale, and the same as characters
