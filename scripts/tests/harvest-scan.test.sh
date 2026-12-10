@@ -530,14 +530,18 @@ t  "…and so is one whose name only begins another's path" 0 '● local skill a
 tn "a local skill a candidate line names by path is decided, whatever the line's status" 0 'local skill authz-matrix' drun
 t  "…and one not yet listed as project-only is still undecided" 0 '● local skill deploy: no harvest has decided it' drun
 tn "a directory with no SKILL.md isn't a skill"    0 'local skill notes-only'                         drun
-mkdir -p "$T/state4"; printf '# decided local skills\ndeploy   project-only: only this repo deploys this way\nmystery  proposed as the mystery-skill idea\ntaken-skill  project-only: from before the kit took it\nrun-locally  trimmed: not this one\n' >"$dlist"
+mkdir -p "$T/state4"; printf '# decided local skills\ndeploy   project-only: only this repo deploys this way\nmystery  proposed as the mystery-skill idea\ntaken-skill  project-only: KC-2 is about it, but it was never trimmed\nrun-locally  trimmed: KC-2 not this one\n' >"$dlist"
 tn "a skill on the source's list is never flagged again" 0 'local skill deploy' drun
 tn "…whatever decision the list records for it"    0 'local skill mystery'                drun
 t  "…but a project-only entry, which may be older than the take, leaves a taken skill flagged" 0 '⚠ local skill taken-skill: the kit took it' drun
-t  "…with the line that settles it if the repo keeps a trimmed one" 0 'gets a "taken-skill trimmed: <why>" line in .*\.local-skills' drun
+t  "…with the line that settles it if the repo keeps a trimmed one" 0 'gets a "taken-skill trimmed: KC-2 <why>" line in .*\.local-skills' drun
 t  "a duplicate stays flagged even as trimmed: both load" 0 '⚠ local skill run-locally has the name of kit-dev:run-locally' drun
-cp "$dlist" "$T/dlist.bak"; printf 'deploy project-only: x\ntaken-skill trimmed: only its own facts left\n' >"$dlist"
-tn "a taken skill listed as trimmed is settled"  0 'local skill taken-skill'            drun
+cp "$dlist" "$T/dlist.bak"; printf 'deploy project-only: x\ntaken-skill trimmed: KC-2 only its own facts left\n' >"$dlist"
+tn "a taken skill listed as trimmed, with the line that took it, is settled" 0 'local skill taken-skill' drun
+printf 'deploy project-only: x\ntaken-skill trimmed: KC-1, KC-20 of an earlier take\n' >"$dlist"
+t  "…a later take, under another ID, is flagged again" 0 '⚠ local skill taken-skill: the kit took it \(KC-2 ' drun
+printf 'deploy project-only: x\ntaken-skill trimmed: KC-1, KC-2 twice trimmed\n' >"$dlist"
+tn "…and an entry can name more than one"          0 'local skill taken-skill' drun
 cp "$T/dlist.bak" "$dlist"
 t  "…the list is named in the flag for the others"  0 "local skill authz: .*and it isn.t in $dlist\\)\\. Sort it, then list it there with the decision" drun
 printf 'gone-skill\n' >>"$dlist"

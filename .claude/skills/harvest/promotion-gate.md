@@ -143,15 +143,17 @@ the full format is in `scripts/harvest-scan.sh`'s header):
 - `⚠ local skill <name>: the kit took it (KC-<n> [covered kit#<PR>])`: the original
   of something the kit now holds, under whatever name. Tell the user to delete it
   once the repo has that release, or to trim it to what only that repo needs. The flag
-  stays until it's gone, or, for a trimmed one, until you list it as `trimmed: <why>`
-  (below), once you've read that the general part is out. An older `project-only:`
-  entry doesn't settle it: replace it. (This is why a
+  stays until it's gone, or, for a trimmed one, until you list it as
+  `trimmed: KC-<n> <why>` (below), once you've read that the general part is out. An
+  older `project-only:` entry doesn't settle it: replace it. (This is why a
   covered line that names a local skill keeps the path when it shrinks.)
 - `● local skill <name>: no harvest has decided it`: read it, and sort it like any
   candidate (section 1). Then add its name to
   `.harvest-state/<repo id>.local-skills` (the flag prints the path), one name per
   line with the decision after it, and it isn't flagged again: `project-only: <why>`
-  for one that's only that repo's (a deploy procedure, a conventions skill), or
+  for one that's only that repo's (a deploy procedure, a conventions skill),
+  `trimmed: KC-<n> <why>` for what's left of one the kit took (the ID is the covered
+  line's; a later take needs its own ID added), or
   `proposed: <idea name>` for kit material, with its block in `.harvest-ideas` as
   for any proposal. Nothing has to be written in the consuming repo for this.
 

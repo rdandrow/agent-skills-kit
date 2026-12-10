@@ -424,7 +424,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   case's or the judge's: say that in the PR, with the trace's lines that show it.
   - **Prefer a grader with no judge.** A `tool_used` or `tool_order` grader (a
     skill loaded, a file read, an agent called) or a `regex` (a command proposed, or
-    never proposed) costs nothing and can't misread a plan. Use an `llm` grader only for
+    never proposed) costs nothing. A `regex` fits only text that's wrong wherever it
+    appears: it fails a plan that names a command to rule it out. Use an `llm` grader for
     what those can't tell: what a plan in prose does, and in what order. Those
     are graded by `sonnet` (`KIT_EVAL_JUDGE_MODEL`), not the CLI's default, `haiku`:
     on the same four cases, `haiku` marked 3 right plans in 80 wrong and `sonnet`
@@ -497,7 +498,7 @@ consuming repos back into the kit. It relies on gitignored local files:
   which the scan checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed and
   those of scans not yet marked (the scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
-  patch (made from them, or for a move out of the profile alone), and its project-only
+  patch (made from them, or for a move out of the profile alone), and its
   local skills the harvest has decided (`.local-skills`: the harvest writes it, so
   the scan stops flagging them); and `ideas.status`, the ideas that met their bar at the last
   scan (the scan writes it, for the session-start status, which reads review dates

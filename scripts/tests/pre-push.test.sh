@@ -235,7 +235,7 @@ tn "a branch that only merges published plugin changes isn't warned about" 0 "$w
 t  "…though its own commits are scanned"          0 'pre-push: 2 commit\(s\) scanned' pushed
 git switch -q main; git branch -q -D merges-main
 # A push scanned from the root (a URL no remote has) has nothing under it: the reminder
-# compares with another remote's default branch, or it would name every suite. The old
+# compares with origin's default branch, or it would name every suite. The old
 # commits' term is left out of the scan here, so the push gets as far as the reminder.
 git switch -q -c by-url-docs
 commit "docs for elsewhere" docs.md "elsewhere's notes"
@@ -248,6 +248,16 @@ tn "…and isn't warned about suites the branch didn't change" 0 "$warned" pushe
 commit "a skill change for elsewhere" plugins/p1/skills/s/extra.md "for elsewhere"
 to_unknown skill
 t  "…but is about one it did"                      0 "$warned for what this branch changes in: p1\$" pushed
+commit "more docs for elsewhere" docs.md "more"
+to_unknown skill
+t  "…again on a later push there, while no run is on record" 0 "$warned for what this branch changes in: p1\$" pushed
+git push -q --no-verify mirror +HEAD:refs/heads/main 2>/dev/null
+to_unknown mirrored
+t  "…and when another remote's main already has the branch" 0 "$warned for what this branch changes in: p1\$" pushed
+git remote add newcomer "$T/unknown.git"
+FORBIDDEN_TERMS_FILE=$T/other-terms git push newcomer HEAD:refs/heads/named >"$T/push.log" 2>&1
+t  "a named remote never fetched is compared with origin's too" 0 "$warned for what this branch changes in: p1\$" pushed
+git remote remove newcomer
 git switch -q main; git branch -q -D by-url-docs
 mv scripts/lib/eval-stamp.sh "$T/eval-stamp.away"
 commit "another change" plugins/p1/skills/s/extra.md "again"; push_main

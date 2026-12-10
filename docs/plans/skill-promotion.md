@@ -998,9 +998,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     changing that comment makes every repo's file differ from it. The flag for
     a local skill with a kit skill's **name** stays as it is: both load.
   **Result:** as written. The hook's message gives the two commands to run when the
-  URL already has the history. The scan's flag is settled by its own word,
-  `trimmed:`, not by `project-only:` as the step says: such an entry can be older than
-  the take, and would have hidden a skill the kit took later.
+  URL already has the history. The scan's flag is settled by its own entry,
+  `trimmed: KC-<n>`, not by `project-only:` as the step says: such an entry can be
+  older than the take, and would have hidden a skill the kit took later. The hook's
+  eval reminder now compares with `origin`'s default branch when the remote has none
+  here: a scan from the root left it nothing to compare with.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover:
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
