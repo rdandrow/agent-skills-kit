@@ -96,9 +96,9 @@ a supporting file next to it. It becomes a new skill only when none fits. Every 
 description is in every session of every repo that enables its plugin, and Claude
 Code drops descriptions once the listing passes its budget (1% of the context window,
 unless `skillListingBudgetFraction` in the settings says otherwise): the built-in
-skills are served first, then the rest, least-used dropped first. On a 1M-token
-window everything measured fit, with little to spare; on a 200k one no kit skill kept its
-description (plan step 5.10; the README says what a repo can set). A new section costs nothing there. A new skill's description
+skills are mostly served first (observed), then the rest, least-used dropped first. In
+the three repos checked, everything fit on a 1M-token window, at 0.8% to 0.9%, and no kit
+skill kept its description on a 200k one (plan step 5.10; the README says what a repo can set). A new section costs nothing there. A new skill's description
 is paid for by shortening others in its plugin (the gate's G4), unless the user
 agrees to raise the plugin's budget.
 
@@ -367,7 +367,8 @@ the profile's **Dependencies** section.
 (**Before opening a PR**, step 7) and the session-start harvest status
 (**Harvesting from consuming repos**). Its `permissions.ask` rules make Claude Code ask
 before the usual commands that push, change a PR, or run a workflow
-(`check-installs.sh` has the list; `project-profile` says what gets past them). A GitHub source with no ref tracks `main`, so this repo runs the
+(`check-installs.sh` has the list; `project-profile` says what gets past them). Its
+`skillListingBudgetFraction` keeps skill descriptions on a 200k-token model (the README, **Use it in a repo**). A GitHub source with no ref tracks `main`, so this repo runs the
 kit **as merged**, not the working tree and not a release tag, and only once the
 plugin's version is bumped: an unbumped change on `main` doesn't reach this repo either. Those skills read
 `.claude/project-profile.md`, the kit's own profile.

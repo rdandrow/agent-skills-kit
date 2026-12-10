@@ -17,11 +17,12 @@ and nothing else.
   directory it runs against, and only an experiment showed it.
 - **A command only the user can run is marked as theirs.** Try it headless
   first: a plan step waited on the user for `/context` and `/skill-doctor`, and
-  `claude -p "<either>" </dev/null` prints its table at no cost (2.1.332). Check for a
+  `claude -p "<either>" </dev/null` prints its table at no cost (2.1.332; the gate's G7
+  has the whole command. `/doctor` is unverified). Check for a
   CLI form too: `claude plugin …` does from a shell what `/plugin` does, and
   `claude --plugin-dir <dir> plugin details <name>` gives a plugin's listing cost
   without `/context`.
-  Write "the user runs … and passes on …", and say what the step does with the
+  If neither works, write "the user runs … and passes on …", and say what the step does with the
   answer. Anything in a consuming repo is the user's call too: say "with the user's
   go-ahead".
 - **A step that needs a number says where the number comes from**, in which repo,

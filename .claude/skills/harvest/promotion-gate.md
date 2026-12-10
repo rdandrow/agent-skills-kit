@@ -75,9 +75,13 @@ are evidence you gather and put to the user as a proposal (section
   "Always-on" tokens (the names and descriptions it adds to every session) and each
   skill's share. It reads the working tree and needs no session. The whole
   listing's size in a real repo comes from `/context`, run there headless
-  (`claude -p "/context" --model <model> --no-session-persistence </dev/null`: no
-  model call, no cost, on 2.1.332). Run it when the question is whether descriptions
-  are being dropped, not for every skill, and on a 200k-token model too.
+  (`claude -p "/context" --model <model> --no-session-persistence </dev/null`, and the
+  same with `/skill-doctor` for each skill's use: no model call, no cost, on 2.1.332).
+  It changes nothing there, but it starts a session, so that repo's `SessionStart`
+  hooks run: read its settings first, and ask the user if there are any. Run it when
+  the question is whether descriptions are being dropped, not for every skill, and on
+  a 200k-token model too: `claude-haiku-4-5` is one, the `haiku` alias isn't. The
+  output's **Tokens** line gives the window.
 
 Every step can run now. G7 is followed up by the scan: it flags the local skill a
 covered candidate line names, until the repo deletes it or trims it (section 4), and

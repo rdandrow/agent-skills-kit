@@ -76,10 +76,11 @@ Skills and agents are namespaced by plugin (`kit-dev:run-locally`,
 ```
 
 Claude Code gives its list of skills 1% of the context window. At 200k its built-in
-skills fill that, and in three repos that use the kit every kit skill was then listed
-by name only, with nothing to say when to use it. At 3% (about 4k more tokens a session) all of them kept
-their descriptions. On a 1M-token window they already fit. Check yours with `/context`: a
-kit skill shown as "< 20" tokens has lost its description. You can still run one by name.
+skills fill that: in the three repos checked, every kit skill was listed by name only,
+with nothing to say when to use it. At 3% (about 4k more tokens a session) all of them
+kept their descriptions, and on a 1M-token window they did without it. Check yours with
+`/context`: a kit skill shown as "< 20" tokens has lost its description, and a higher
+fraction brings it back. You can always run one by name.
 
 To install for yourself only (every repo), use
 `/plugin marketplace add rdandrow/agent-skills-kit` and then
