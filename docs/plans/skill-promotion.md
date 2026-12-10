@@ -437,16 +437,15 @@ listing on a smaller window, and two script faults. Suggested order:
   step 4 sends the agent to; no new skill, so no description changed. `work-step` is
   what's loaded when that code is written; a quick fix that skips it never sees the
   file (the proposal said so). Both lessons came from one consuming repo in
-  TypeScript. Probing them on node-postgres, psycopg, and SQLAlchemy changed two: what
-  an idle connection's death does differs by driver, so it's a table and a question to
-  check, and racing a ping against a timer, as the origin does, leaves the ping
-  holding its pooled connection, so the file asks for a limit that ends the query. The
-  trial was a Python API, and it changed the file too: the agent read it, skipped the
-  frozen-connection test, and committed the hang, so the file now says those tests are
-  part of the item and what ends a stuck query on each driver tried. A second trial,
-  of the API part, found that the pool setting the file first recommended for psycopg
-  times out when a restart kills a full pool. `kit-dev` 1.6.0, minor: a new file and a
-  new offer, nothing renamed. The marketplace description now names guidance (4.3).
+  TypeScript. Probing them on three database drivers changed them: what an idle
+  connection's death does differs by driver, and racing a ping against a timer, as the
+  origin does, leaves the ping holding its pooled connection. A draft that gave each
+  driver's settings was cut back to requirements and tests: the review found five
+  faults in those recipes, and they were outside the kit's scope (CLAUDE.md, **What
+  belongs in the kit**). The trials, on a Python API, changed it too: the first agent
+  read it, skipped the frozen-connection test, and committed the hang, so those tests
+  are now part of the item. `kit-dev` 1.6.0, minor: a new file and a new offer,
+  nothing renamed. The marketplace description now names guidance (4.3).
 - [ ] **3.2** A debugging routine.
 - [ ] **3.3** An authorization test matrix (a local skill exists; the trial is on a
   different framework's policies).

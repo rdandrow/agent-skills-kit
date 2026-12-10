@@ -2,8 +2,10 @@
 
 Read this before writing the tests for an item that touches how an API reports
 errors, a health check, a database connection pool, or configuration the app reads
-from its own database. Each section says what to build and what to test. The examples
-name drivers only to show how they differ: check what yours does.
+from its own database. Each section says what to build and what to test. It names no
+driver's settings, because they differ: find yours in its docs or installed source,
+prove them with the tests here, and record what you learn on the profile's
+**Run → Quirks** line.
 
 ## 1. An API's errors
 
@@ -37,52 +39,49 @@ instead. Test a stored value with one bad field: the good fields survive.
 ## 3. An idle pooled connection that dies
 
 A server restart, or a host that closes idle connections, kills connections while
-they sit in the pool. Find out what your driver and pool do then, from their docs or
-source, because the answers differ:
+they sit in the pool. Find out what your driver and pool do then. Three answers seen:
+the pool raises an error event that ends the process if nothing listens for it; the
+next query is handed the dead connection and fails; the pool notices and replaces it.
 
-| Pool | When an idle connection has died | What to set |
-|---|---|---|
-| node-postgres | The pool emits `error`. With no listener, the process exits | `pool.on('error', …)` that logs. The pool drops the connection itself |
-| psycopg's `ConnectionPool` (3.3) | Nothing until it's used: the next query gets a dead one and fails | On a connection error, call `pool.check()`, which replaces every dead connection at once, and retry once |
-| SQLAlchemy (2.1) | The same | `pool_pre_ping=True`: one dead connection found replaces them all |
+- **A restart kills every pooled connection, not one.** A setting that tests each
+  connection before use can still wait between dead ones: one pool's documented option
+  was instant with one dead connection, took 7.5 seconds with four, and hit the pool's
+  30-second timeout with eight. Prefer whatever replaces all the dead ones at once.
+- **If you retry, retry once, and only when the server closed the connection.** Not
+  after a timeout: the second try doubles the wait in a plain outage, and a driver may
+  give timeouts the same base error class as a lost connection. And only what's safe to
+  repeat: a write whose connection died may already have been committed.
 
-- **A restart kills every pooled connection, not one,** so try it with the pool full.
-  psycopg's documented `check=ConnectionPool.check_connection` waits longer after each
-  dead connection it meets: instant with one, 7.5 seconds with four, and with eight the
-  request failed at the pool's 30-second timeout.
-- **Retry only what's safe to repeat.** A read is. A write whose connection died may
-  already have been committed.
-- **Test with real deaths:** open as many connections as the pool holds and return
-  them, then end them from a separate connection (Postgres: `pg_terminate_backend`, for
-  the pids of this test's `application_name` only) and make a request. It succeeds
-  within a second or two, and the process is still running.
+Test with real deaths: open as many connections as the pool holds and return them,
+then end them from a separate connection (Postgres: `pg_terminate_backend`, for the
+pids of this test's `application_name` only) and make a request. It succeeds within a
+second or two, and the process is still running.
 
 ## 4. A health check
 
-- **Ping through the handle the app uses,** not a new connection made for the check:
+- **Ping through the pool the app uses,** not a new connection made for the check:
   a fresh one can succeed while the app's pool is stuck.
 - **Answer only up or down:** 200 or 503, with `Cache-Control: no-store`. The reason
   goes to the log, never the body.
-- **Put a time limit on the whole check:** the wait for a pool slot, connecting, and
-  the query. A connect timeout doesn't cover a connection that's already open and has
-  gone silent (a network partition), and a statement timeout the server enforces
+- **One time limit covers the whole check:** the wait for a pool slot, connecting, and
+  the query. These are usually separate settings, and a default can be 30 seconds or no
+  limit at all. A connect timeout doesn't cover a connection that's already open and
+  has gone silent (a network partition), and a statement timeout the server enforces
   can't reach you across a dead network.
-- **When the limit passes, the query must end and its connection be discarded.**
-  Racing the ping against a timer answers on time, but the abandoned ping keeps its
-  connection: tried on node-postgres and psycopg with a pool of two, two checks used
-  up the pool, and on node-postgres it stayed stuck after the network came back.
-  What worked, with the pool recovering by itself:
-  - node-postgres 8.23: its client-side `query_timeout`
-  - psycopg 3.3, which has no such setting: a `threading.Timer` that calls
-    `conn.close()` on the ping's connection. (`asyncio.wait_for` on its async pool took
-    11 seconds for a 1-second limit: psycopg first tries to cancel the query over the
-    same dead network.)
-  - another driver: look for a client-side query or socket timeout, and prove it with
-    the frozen test below
+- **The limit is the ping's own.** Set on the shared pool, a one-second query limit
+  also ends every slower query the app makes.
+- **When the limit passes, the query ends and its connection is thrown away.** Racing
+  the ping against a timer isn't enough: it answers on time, but the abandoned ping
+  keeps its connection, and a few checks use up the pool. Look for a client-side query
+  limit (and check that its connection doesn't go back in the pool). With none, a timer
+  that closes the ping's connection did it on the driver tried. Cancel that timer
+  before the connection goes back, or it closes it under the next request.
+- **Nothing that runs after the limit may touch the network without its own limit,**
+  such as a driver's cancel, or a call that tests the pool's other connections.
 - **Don't let this check restart the app.** A platform that restarts a process when
   its liveness check fails would restart every copy during a database outage, which
-  fixes nothing. Point readiness and monitoring at this check, and liveness at one
-  that doesn't touch the database.
+  fixes nothing. Use it for monitoring, and for readiness only if the app can serve
+  nothing without the database: every copy fails it at the same moment.
 
 Test each way it can fail, with a time limit on the test itself. **All three belong to
 the item:** a check that hangs on a silent connection passes the first test, so don't
@@ -92,17 +91,20 @@ and committed the hang.
 - **Refused:** a connection string to a closed port gives 503 and no details.
 - **Frozen halfway:** put a small TCP proxy in front of the test database, make one
   check that passes (the connection is now open and pooled), then have the proxy
-  stop forwarding without closing anything. The next check gives 503 within the limit.
-- **Recovery:** while frozen, make more checks than the pool has connections. Let the
-  proxy forward again, and both the check and an ordinary query work, with no restart.
+  stop forwarding without closing anything. Make more checks than the pool has
+  connections: **every one** gives 503 within the limit, since the first few and the
+  later ones wait on different things.
+- **Recovery:** let the proxy forward again. Both the check and an ordinary query
+  work, with no restart.
 
 Then look at the real thing once: with the app running, stop the database, see 503
-within the limit and the process still up, start it again, and see 200. Stop it only if you
-started it (`run-locally`); if it was already running, the proxy tests are enough.
+within the limit and the process still up, start it again, and see 200. Only if you
+started that database, and stop and start it the way `run-locally` steps 5 and 2 say.
+If it was already running, the proxy tests are enough.
 
 ## Before moving on
 
 Tests that need a real database follow `kit-testing:db-integration-tests` (if it's
 enabled). In step 5, the mutations worth making are the ones each rule guards
-against: map every error to 404, send the original message, remove the pool's
-listener, check, or retry, remove the time limit.
+against: map every error to 404, send the original message, remove whatever
+handles a dead connection, remove the time limit.
