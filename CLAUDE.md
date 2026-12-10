@@ -94,8 +94,11 @@ The same test, and the same gate, apply to a new sub-agent.
 one fits, as a section or, where the skill is near its length limit (rule 6 below),
 a supporting file next to it. It becomes a new skill only when none fits. Every skill's
 description is in every session of every repo that enables its plugin, and Claude
-Code drops descriptions, least-used first, once the listing passes its budget (1% of
-the context window). A new section costs nothing there. A new skill's description
+Code drops descriptions once the listing passes its budget (1% of the context window,
+unless `skillListingBudgetFraction` in the settings says otherwise): the built-in
+skills are served first, then the rest, least-used dropped first. On a 1M-token
+window everything measured fit, with little to spare; on a 200k one no kit skill kept its
+description (plan step 5.10; the README says what a repo can set). A new section costs nothing there. A new skill's description
 is paid for by shortening others in its plugin (the gate's G4), unless the user
 agrees to raise the plugin's budget.
 
