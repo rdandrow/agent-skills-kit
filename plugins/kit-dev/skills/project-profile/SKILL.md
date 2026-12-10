@@ -94,6 +94,15 @@ installed for this project fails silently.
    it isn't there. Use that copy, not the one next to this file: until
    `/reload-plugins`, this session still holds the release it started with, and
    its template. Exit 1 lists what to add (**Update**, above).
+6. If the report lists rules to add to `permissions.ask`, show them to the user and,
+   with their go-ahead, add them to `.claude/settings.json`, keeping what's there.
+   They make Claude Code ask before each push, PR change, or workflow run, even in
+   auto mode. `work-step` has the same rule, but only a session that loaded it knows:
+   in one repo, an agent handling follow-up edits never did, and pushed two branches
+   and opened two PRs unasked. Rules in the user's own `~/.claude/settings.json` count
+   too, for that user only. If they decline, leave it: the note doesn't fail the
+   check. The rules match the command's text, so they are a prompt, not a security
+   boundary: a script that pushes gets past them.
 
 ## The Kit candidates file
 

@@ -4,6 +4,16 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.5.3 (2026-12-09)
+
+- `playwright-e2e`: don't move a text field's caret with `Home` or `End` (on macOS they
+  don't move it in Firefox or WebKit); use `fill`, or `selectText()` then `ArrowRight`.
+  Assert that a font weight loaded by reading the loaded faces: `document.fonts.check()`
+  and `load()` succeed for a missing weight. `non-dom-surfaces.md` gains **Fonts**: a
+  canvas doesn't redraw when a font arrives, so draw after it loads.
+- `playwright-debug` lists platform-specific keys among the environment causes.
+  Nothing to do.
+
 ## 0.5.2 (2026-12-09)
 
 - `review-tests` says what `$SCRATCH` is when the session has no scratchpad: a

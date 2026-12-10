@@ -90,3 +90,14 @@ the repo's own conventions skill.
   stored baseline is per platform (`playwright-e2e`, **Files, clipboard, and
   screenshots**), and fonts differ between them: pin the font before any pixel check
   that includes text.
+
+## Fonts
+
+- A canvas doesn't redraw when a web font arrives: text drawn before it loads stays
+  in the fallback font. Draw only after the font has loaded (`document.fonts.load`
+  for each family and weight the surface uses), and set the family on every text
+  node: a drawing library's default (often Arial) doesn't follow the page's CSS.
+- To check that a weight is bundled and loaded, read the loaded faces:
+  `[...document.fonts].filter(f => f.family === name && f.status === 'loaded').map(f => f.weight)`,
+  as `playwright-e2e`'s **Assertions and waiting** says. In one repo, a spec built on
+  `document.fonts.check()` passed with the bold weight's CSS removed.

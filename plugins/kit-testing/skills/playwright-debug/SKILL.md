@@ -76,7 +76,8 @@ npx playwright test <file>:<line> --repeat-each=20 --workers=4
 ```
 
 If all 20 pass but it failed once in CI, suspect the environment first: CI slowness,
-fonts, viewport, timezone, locale. If some runs fail, it's flaky, so find the race:
+fonts, viewport, timezone, locale, and keys that act differently per platform (`Home`
+and `End` in a text field: `playwright-e2e`, **Specs**). If some runs fail, it's flaky, so find the race:
 
 - A missing `await` (lint with `no-floating-promises` catches most of these).
 - A non-retrying read (`all()`, `evaluateAll`, `getAttribute`, `isVisible`) used

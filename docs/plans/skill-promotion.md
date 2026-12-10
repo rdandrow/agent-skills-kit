@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: step 5.8, then step 5.10, both before Phase 3 (D11). Steps 5.6 (the pilot) and 5.9 are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: step 5.8 with step 5.11, then step 5.10, all before Phase 3 (D11). Steps 5.6 (the pilot) and 5.9 are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -946,9 +946,30 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   so there is no trace to read yet: the next suite run in which it fails leaves
   one, and whoever sees it settles the case then (skill, case, or judge) in that
   PR; step 5.4 carries it as an item so it can't be forgotten.
+- [ ] **5.11 Two script faults the 2026-12-09 harvest found** (added 2026-12-09; done
+  with step 5.8's script part: section 7). Scripts only, no plugin change.
+  - **The pre-push hook fails closed for a URL no remote is configured with** (D13).
+    Today it skips commits any remote has, so a commit only a private mirror holds
+    can go to a public URL unscanned. Scan from the root instead, and have the
+    message say what to do when that URL already has the history: add it as a remote
+    and fetch first. Change every place that states the old rule:
+    `scripts/hooks/pre-push` (its header, the fallback, the message), its cases in
+    `scripts/tests/`, CLAUDE.md's **Before opening a PR** (the list under "Once per
+    clone"), and D10's note. `kit-script-review` section 2 has the general trap
+    already. A case: a commit with a forbidden term that another remote has is
+    refused on its way to a bare URL. Prove it with a break that restores the skip.
+  - **The scan can't be told that a trimmed local skill stays.** When the kit took a
+    local skill's general part and the repo kept a trimmed one on purpose, the scan
+    still says "the kit took it … It goes once the repo has that release", at every
+    harvest, although `.local-skills` lists it as `project-only`. Let a
+    `project-only` entry there silence that flag, and say so in the scan's header and
+    in `promotion-gate.md` section 4 ("The flag stays until it's gone"). The flag for
+    a local skill with a kit skill's **name** stays as it is: both load.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover:
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
-    them: the pilot's covers one repo.
+    them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
+    them were updated early at the user's request. It's repeated here, when they have
+    used the finished kit.)
   - **The README from nothing.** Follow "Use it in a repo" in a new throwaway repo,
     as a stranger would: declare the marketplace, install, create the profile,
     run one skill. `project-profile` gives this advice to consuming repos
@@ -979,6 +1000,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     pushed by hand (CLAUDE.md says nothing stops one today; check that it can
     still let the `Release tags` job through).
   - The rollout to the repos the pilot (5.6) didn't cover, with the user's go-ahead for each: `scripts/sync-installs.sh`,
+    then the `permissions.ask` rules `check-installs.sh` lists as missing (D12),
     then `scripts/harvest-cleanup.sh` and each repo's patch, the cleanup again once
     each patch is merged (to delete the decisions files it calls spent), then the
     new source repo. This is the "waiting outside this plan" item, made the plan's last act.
@@ -1015,6 +1037,17 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   harvest used the last free lines of three skills, its eval run failed on right
   plans, the listing there sat at 0.9% of its window against a budget of 1%, and
   both of its new-skill candidates became supporting files.
+- **D12 (2026-12-09, user):** "push and PRs only with the user's go-ahead" is
+  enforced by `permissions.ask` rules in each repo's settings, which
+  `check-installs.sh` lists when they're missing. Not by a hook in `kit-dev`, and not
+  by both. Why a mechanism at all: an agent pushed and opened PRs unasked in a
+  session where `work-step`, which has the rule, never loaded. Why not the hook: it
+  matches the same command text, runs in every repo with no documented switch for one
+  plugin's hook, and is a breaking change to take back, while it can be added later.
+  Revisit if a push gets past the rules, or repos keep missing them.
+- **D13 (2026-12-09, user):** the pre-push hook scans from the root for a push to a
+  URL no remote is configured with, in place of skipping what any remote has. This
+  narrows D10's URL fallback; step 5.11 builds it.
 
 ## 7. Order
 
@@ -1042,7 +1075,8 @@ it does because a later one needs it.
 | 10g | 5.8 A judge that can be trusted | | Before row 11: every Phase 3 PR that bumps `kit-dev` runs its suite, and the default judge marks right plans wrong often enough to fail it. The script part is its own PR; regrading cases without a judge changes plugins, so that part carries bumps |
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.10 The listing on a smaller window | | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. Needs the user for the measurement |
-| 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10i are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
+| 10j | 5.11 Two script faults the 2026-12-09 harvest found | | With row 10g's script part, in one PR: both are script work with no plugin change. Before row 10i, which waits for the user |
+| 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its harvest of the other repos waits for row 14's rollout) | | Needs everything above; what it shows gets fixed before the next row |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
@@ -1090,3 +1124,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-08 | The order after the pilot (D11) | kit#59 | Steps 5.9 (room in the three full skills) and 5.10 (the listing on a smaller window) move ahead of Phase 3 from step 5.4; step 5.8 prefers graders with no judge; Phase 3 starts each proposal as a section or supporting file; the batch after the pilot gains the scan's late lines |
 | 2026-12-09 | 5.9 Room in the full skills | kit#60 | Reference material moves, unchanged, to a file next to each full skill: `work-step`'s PR body template, `review-tests`' mutation procedure, `browser-check`'s path with no browser tools, the harvest skill's account of the scan's output. A `supporting-file` case for each plugin file (`kit-dev` 1.3.2, `kit-testing` 0.5.1, `kit-browser` 0.1.13) |
 | 2026-12-09 | 5.6 item 5: the batch after the pilot | kit#61 | `check-installs.sh` prints the profile check last; the candidates comment says how a longer entry is laid out, one lesson per entry; `$SCRATCH` and the server log get their `mktemp -d` fallback; `harvest-scan.sh` lists what's new since the first scan not yet marked (`kit-dev` 1.4.0, `kit-testing` 0.5.2, `kit-ci` 0.3.5) |
+| 2026-12-09 | 5.4 in part: a first harvest of every consuming repo | kit#? | `check-installs.sh` lists the `permissions.ask` rules a repo lacks, and this repo gets them (D12; `kit-dev` 1.5.0); `work-step` runs the profile's baseline and reads it before a commit; `playwright-e2e` on caret keys and on checking that a font weight loaded (`kit-testing` 0.5.3). New step 5.11: the pre-push hook's URL fallback (D13) and a scan flag that can't be settled |
