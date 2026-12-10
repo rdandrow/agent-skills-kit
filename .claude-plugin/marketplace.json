@@ -2,7 +2,7 @@
   "name": "agent-skills-kit",
   "owner": { "name": "rdandrow" },
   "metadata": {
-    "description": "Reusable Claude Code skills. The workflow lives here; each repo supplies its own facts in .claude/project-profile.md."
+    "description": "Reusable Claude Code skills: workflows, and guidance for kinds of engineering work. They live here; each repo supplies its own facts in .claude/project-profile.md."
   },
   "plugins": [
     {

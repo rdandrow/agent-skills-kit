@@ -10,7 +10,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 ## Create
 
 1. If `.claude/project-profile.md` exists, go to **Update** instead.
-2. Copy `template.md` (next to this file) to `.claude/project-profile.md`.
+2. Copy `template.md` (in this skill's own directory, not the repo, like every script
+   and template named below) to `.claude/project-profile.md`.
 3. Fill each section from the repo itself:
    - `package.json` / `composer.json` / `Makefile` / `pyproject.toml` scripts
    - framework config (`vite.config.*`, `astro.config.*`, `playwright.config.*`, `phpunit.xml`, ...)
@@ -48,8 +49,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 - After a kit release, or when kit skills are missing, run **Check installs** (below).
   Before updating a plugin, read what changed: its `CHANGELOG.md` says what each
   version asks of this repo (the check prints its path for a plugin that's behind).
-- Run `check-profile.sh` (next to this file; right after an update, the copy
-  **Check installs** step 5 names) from the repo: it compares the
+- Run `check-profile.sh` (in this skill's own directory; right after an update, the
+  copy **Check installs** step 5 names) from the repo: it compares the
   profile's headings and lines with `template.md` and lists what's `missing`. Add
   each from the template and fill it in from the repo, or write `n/a`. An `extra`
   line is one no kit skill reads: this repo's own, or a name the template has
@@ -72,7 +73,7 @@ missing (`Unknown skill: kit-dev:work-step`) or seems out of date. `enabledPlugi
 `.claude/settings.json` doesn't install anything, and an enabled plugin that isn't
 installed for this project fails silently.
 
-1. Run `check-installs.sh` (next to this file) from the repo. It refreshes the
+1. Run `check-installs.sh` (in this skill's own directory) from the repo. It refreshes the
    catalog, then reports each enabled plugin as `ok`, `BEHIND`, `MISSING`,
    `MAIN-ONLY` (a worktree whose install is recorded only for the main checkout), or
    `NO-CATALOG`, and prints the fix commands. `--offline` skips the refresh and
@@ -91,7 +92,7 @@ installed for this project fails silently.
    with their go-ahead.
 5. Run the profile check the report names (`bash <catalog>/…/check-profile.sh`):
    a release can add a profile line, and the skill that needs it stops to ask when
-   it isn't there. Use that copy, not the one next to this file: until
+   it isn't there. Use that copy, not the one in this skill's directory: until
    `/reload-plugins`, this session still holds the release it started with, and
    its template. Exit 1 lists what to add (**Update**, above).
 6. If the report lists rules to add to `permissions.ask`, show them to the user and,
@@ -109,6 +110,17 @@ installed for this project fails silently.
      `git -C` command with the word `push` later in it matches (`stash push`).
    - A session watching CI unattended (`kit-ci:watch-pr-ci`, if it's enabled) waits at
      each push and PR edit for an answer, and a run that can't prompt is refused them.
+7. If anyone uses this repo on a model with a 200k-token context window, offer to set
+   `"skillListingBudgetFraction": 0.03` in `.claude/settings.json`, with the user's
+   go-ahead, unless it's already that high there. A value in `settings.local.json`
+   overrides that file's, and that file's overrides the user's own
+   `~/.claude/settings.json`; the local and user files count for this user only, so
+   say so if one of them has a different value. Claude Code gives its list of skills
+   1% of the window. At 200k its built-in skills filled that in each repo checked, and
+   every kit skill was listed by name only, with nothing to say when to use it. At 3%
+   (about 4k more tokens a session there) all of them kept their descriptions.
+   `/context` shows it: a kit skill at "< 20" tokens has lost its description. On a
+   1M-token window they kept them without the setting.
 
 ## The Kit candidates file
 
@@ -118,7 +130,7 @@ that read the profile at every start don't read the whole list too. Only `wrap-u
 (and a skill that points to it) writes there, and only the kit's harvest and **Apply
 a harvest report** change a line's status.
 
-- **No file yet:** copy `kit-candidates-template.md` (next to this file) to
+- **No file yet:** copy `kit-candidates-template.md` (in this skill's own directory) to
   `.claude/kit-candidates.md`. Do this when the first candidate is written, not
   before: an empty file helps no one.
 - **The profile still has a `## Kit candidates` section** (profiles written before the

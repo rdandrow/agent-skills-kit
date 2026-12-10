@@ -1,6 +1,6 @@
 {
   "name": "kit-dev",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Core dev loop: project profile, run the app locally, execute one planned work item end to end, wrap up a session and record its lessons, add a monorepo package.",
   "author": { "name": "rdandrow" },
   "repository": "https://github.com/rdandrow/agent-skills-kit",

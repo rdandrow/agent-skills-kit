@@ -4,7 +4,8 @@ description: Execute one unit of planned work (the next roadmap or build-order i
 ---
 
 Read `.claude/project-profile.md` first. You need **Plan** (where the work comes from),
-**Test** (the baseline command), and **Branching** (base branch, names, PR body). If the
+**Test** (the baseline command), **Branching** (base branch, names, PR body), and, for
+an item that touches a service such as a database, **Run**. If the
 profile names a **Conventions skill**, load it too: it holds decisions that are already
 made. If the profile is missing, use the `project-profile` skill or ask.
 
@@ -68,6 +69,11 @@ branch naming.
 
 Use this where there's logic or behavior. Layout, styling, and copy are usually
 covered by the a11y, visual, and performance gates instead.
+
+**If the item touches how a server reports errors, a health check, a database
+connection pool, or configuration read from the database,** read
+`server-boundaries.md` (in this skill's own directory, not the repo) first: what to
+build there, and the failure tests that are part of the item.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
@@ -195,7 +201,8 @@ Then:
   PR's own CI (within `kit-ci:watch-pr-ci` section 5's limits, if it's enabled) and
   merging its base in. Any other later edit needs a new one. Target the profile's base
   branch, or the parent branch for stacked work. Use the profile's **PR body** if it
-  defines one. Otherwise read `pr-body.md` (next to this file) and use its template.
+  defines one. Otherwise read `pr-body.md` (in this skill's own directory, not
+  the repo) and use its template.
 - **Changing the body of an open PR: start from the body it has now.**
   `gh pr view <n> --json body -q .body > <file>`, edit that file, then
   `gh pr edit <n> --body-file <file>`. Several skills add a section after the PR is
