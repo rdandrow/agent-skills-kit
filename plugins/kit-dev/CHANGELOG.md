@@ -4,6 +4,20 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.6.0 (2026-12-10)
+
+- `work-step` has guidance for a server's failure paths, in a new file it reads when
+  an item touches them (`server-boundaries.md`): an API that tells "not found" from
+  "the database failed" and hides internal errors from clients, configuration read
+  leniently and written strictly, pooled connections that die while idle, and a health
+  check with a time limit that doesn't use up the pool. Each comes with how to test it.
+- `project-profile`'s **Check installs** offers the `skillListingBudgetFraction`
+  setting to a repo used on a 200k-token model, where kit skills otherwise lose their
+  descriptions. **To do:** if that's yours, run the `project-profile` skill, or add
+  `"skillListingBudgetFraction": 0.03` to `.claude/settings.json`.
+- Both skills say their supporting files are in the skill's own directory, not the
+  repo: agents had looked for such files in the repo.
+
 ## 1.5.0 (2026-12-09)
 
 - `check-installs.sh` lists the `permissions.ask` rules this repo's settings lack for

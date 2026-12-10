@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: Phase 3, from step 3.1: one proposal at a time, put to the user before anything is built. Everything D11 put before it is done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: Phase 3, from step 3.2: one proposal at a time, put to the user before anything is built. Everything D11 put before it is done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -430,9 +430,21 @@ that shorten to pay for it, so the plugin's line in
 Not before rows 10g to 10j (section 7): the judge, room in the full skills, the
 listing on a smaller window, and two script faults. Suggested order:
 
-- [ ] **3.1** Backend guidance (API error boundaries; health checks and long-lived
+- [x] **3.1** Backend guidance (API error boundaries; health checks and long-lived
   database pools): sections of existing skills first; one guidance skill or two
   only if G4 finds no skill that fits, with what each costs the listing.
+  **Result:** one supporting file of `work-step`, `server-boundaries.md`, which its
+  step 4 sends the agent to; no new skill, so no description changed. `work-step` is
+  what's loaded when that code is written; a quick fix that skips it never sees the
+  file (the proposal said so). Both lessons came from one consuming
+  repo in TypeScript. Probing them on node-postgres, psycopg, and SQLAlchemy changed
+  two: what an idle connection's death does differs by driver, so it's a table and a
+  question to check, and racing a ping against a timer, as the origin does, leaves the
+  ping holding its pooled connection, so the file asks for a limit that ends the query.
+  The trial was a Python API, and it changed the file too: the agent read it, skipped
+  the frozen-connection test, and committed the hang, so the file now says those tests
+  are part of the item and what ends a stuck query on each driver tried. `kit-dev` 1.6.0, minor: a new file and a new offer,
+  nothing renamed. The marketplace description now names guidance (4.3).
 - [ ] **3.2** A debugging routine.
 - [ ] **3.3** An authorization test matrix (a local skill exists; the trial is on a
   different framework's policies).
@@ -473,7 +485,8 @@ listing on a smaller window, and two script faults. Suggested order:
   every place that says the kit holds workflows only, which the scope statement
   widened: the tagline, the opening's "the workflow lives here", and the lines
   around the Plugins table. The marketplace description says the same: update it in
-  the PR that ships the first guidance skill (3.1), not last.
+  the PR that ships the first guidance skill (3.1), not last. (Done with 3.1, though
+  that became a supporting file.)
 
 ### Phase 5: A stable V1
 
@@ -1049,12 +1062,14 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - **A kit skill listed by name only** (found 2026-12-09, step 5.10):
     `project-profile`'s **Check installs** says nothing about it. With `kit-dev`'s
     next bump, have it offer `skillListingBudgetFraction` (the README has the text),
-    with the user's go-ahead, as it offers the `permissions.ask` rules.
+    with the user's go-ahead, as it offers the `permissions.ask` rules. Done with
+    step 3.1 (`kit-dev` 1.6.0).
   - **Where a supporting file is** (found 2026-12-09, step 5.8): `kit-testing` now says
     "in this skill's own directory, not the repo". `work-step` (`pr-body.md`),
     `browser-check` (`without-browser-tools.md`) and `project-profile` (its templates
     and scripts) still say "next to this file", the wording that sent agents to the
-    repo. Change them with those plugins' next bump.
+    repo. Change them with those plugins' next bump. `kit-dev`'s two are done (1.6.0,
+    with step 3.1); `browser-check` is left.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
@@ -1152,7 +1167,7 @@ it does because a later one needs it.
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j |
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
-| 11 | 3.1 to 3.8, in that order | | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
+| 11 | 3.1 to 3.8, in that order | 3.1 done; 3.2 next | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | | Needs everything above; what it shows gets fixed before the next row |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
@@ -1204,3 +1219,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-09 | 5.4 in part: a first harvest of every consuming repo | kit#62 | `check-installs.sh` lists the `permissions.ask` rules a repo lacks, and this repo gets them (D12; `kit-dev` 1.5.0); `work-step` runs the profile's baseline and reads it before a commit; `playwright-e2e` on caret keys and on checking that a font weight loaded (`kit-testing` 0.5.3); `watch-pr-ci` agrees with both on the baseline and on what a push approval covers (`kit-ci` 0.3.6). New step 5.11: the pre-push hook's URL fallback (D13) and a scan flag that can't be settled |
 | 2026-12-09 | 5.8 A judge that can be trusted; 5.11 Two script faults | kit#63 | `run-evals.sh` names its judge, `sonnet` (0 of 80 right plans marked wrong, against 3 of 80); two `supporting-file` cases that failed one run in nine pass 40 of 40 (`kit-testing` 0.5.4); the pre-push hook scans from the root for a URL no remote has (D13); a `trimmed:` entry settles the scan's flag on a local skill the kit took the general part of |
 | 2026-12-09 | 5.10 The listing on a smaller window | kit#64 | At 200k tokens every kit skill is listed by name only: the 1% budget goes to the built-in skills first. `skillListingBudgetFraction: 0.03` brings all of them back; the README recommends it, and this repo has it. No plugin changed |
+| 2026-12-10 | 3.1 Backend guidance; two items of 5.4 | kit#? | `work-step` reads a new `server-boundaries.md` for an API's errors, health checks, pooled connections, and stored configuration; `project-profile` offers `skillListingBudgetFraction`; both say whose directory their files are in (`kit-dev` 1.6.0). The marketplace description names guidance |
