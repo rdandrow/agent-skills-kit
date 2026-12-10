@@ -123,7 +123,7 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **Evals:** a change to what a skill makes an agent do needs its plugin's suite
   run; a change to any `description` needs the cross-plugin suite too. Every skill
   has a trigger case in its plugin's suite (`<skill>-trigger`; for `work-step`,
-  `work-step-next-item`, `work-step-bug-report`, and `work-step-feature-request`): a new skill gets one. Its request describes the situation and
+  `work-step-next-item` and `work-step-bug-report`): a new skill gets one. Its request describes the situation and
   doesn't use the skill's name: "set up the project profile" passes with any
   description at all. Write an
   eval prompt as a request ("do the next item"), not a question ("what's the next
