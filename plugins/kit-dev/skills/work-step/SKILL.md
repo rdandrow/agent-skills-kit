@@ -4,7 +4,8 @@ description: Execute one unit of planned work (the next roadmap or build-order i
 ---
 
 Read `.claude/project-profile.md` first. You need **Plan** (where the work comes from),
-**Test** (the baseline command), and **Branching** (base branch, names, PR body). If the
+**Test** (the baseline command), **Branching** (base branch, names, PR body), and, for
+an item that touches a service such as a database, **Run**. If the
 profile names a **Conventions skill**, load it too: it holds decisions that are already
 made. If the profile is missing, use the `project-profile` skill or ask.
 

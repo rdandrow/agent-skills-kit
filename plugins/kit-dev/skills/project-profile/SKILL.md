@@ -112,8 +112,10 @@ installed for this project fails silently.
      each push and PR edit for an answer, and a run that can't prompt is refused them.
 7. If anyone uses this repo on a model with a 200k-token context window, offer to set
    `"skillListingBudgetFraction": 0.03` in `.claude/settings.json`, with the user's
-   go-ahead, unless it's already that high there, in `settings.local.json`, or in
-   their own `~/.claude/settings.json`. Claude Code gives its list of skills
+   go-ahead, unless it's already that high there. A value in `settings.local.json`
+   overrides that file's, and that file's overrides the user's own
+   `~/.claude/settings.json`; the local and user files count for this user only, so
+   say so if one of them has a different value. Claude Code gives its list of skills
    1% of the window. At 200k its built-in skills filled that in each repo checked, and
    every kit skill was listed by name only, with nothing to say when to use it. At 3%
    (about 4k more tokens a session there) all of them kept their descriptions.

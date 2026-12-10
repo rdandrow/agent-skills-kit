@@ -1090,7 +1090,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     still let the `Release tags` job through).
   - The rollout of the final versions to every consuming repo, with the user's go-ahead for each: `scripts/sync-installs.sh`,
     then the `permissions.ask` rules `check-installs.sh` lists as missing (D12) and
-    `skillListingBudgetFraction` where it isn't set (step 5.10),
+    `skillListingBudgetFraction` where it isn't at least 0.03 (step 5.10),
     then `scripts/harvest-cleanup.sh` and each repo's patch, the cleanup again once
     each patch is merged (to delete the decisions files it calls spent), then the
     new source repo. This is the "waiting outside this plan" item, made the plan's last act.

@@ -47,7 +47,8 @@ next query is handed the dead connection and fails; the pool notices and replace
   connection before use can still wait between dead ones: one pool's documented option
   was instant with one dead connection, took 7.5 seconds with four, and hit the pool's
   30-second timeout with eight. Prefer whatever replaces all the dead ones at once.
-- **If you retry, retry once, and only when the server closed the connection.** Not
+- **If you retry, replace the pool's dead connections first,** or the retry can be
+  handed another one. Retry once, and only when the server closed the connection. Not
   after a timeout: the second try doubles the wait in a plain outage, and a driver may
   give timeouts the same base error class as a lost connection. And only what's safe to
   repeat: a write whose connection died may already have been committed.
@@ -68,8 +69,10 @@ second or two, and the process is still running.
   limit at all. A connect timeout doesn't cover a connection that's already open and
   has gone silent (a network partition), and a statement timeout the server enforces
   can't reach you across a dead network.
-- **The limit is the ping's own.** Set on the shared pool, a one-second query limit
-  also ends every slower query the app makes.
+- **The query's limit is the ping's own.** Set on the shared pool, a one-second query
+  limit also ends every slower query the app makes. If the wait for a slot or for
+  connecting can only be set for the whole pool, set it there, to a value that keeps
+  the check within its limit and that ordinary requests can live with too.
 - **When the limit passes, the query ends and its connection is thrown away.** Racing
   the ping against a timer isn't enough: it answers on time, but the abandoned ping
   keeps its connection, and a few checks use up the pool. Look for a client-side query
@@ -80,26 +83,29 @@ second or two, and the process is still running.
   such as a driver's cancel, or a call that tests the pool's other connections.
 - **Don't let this check restart the app.** A platform that restarts a process when
   its liveness check fails would restart every copy during a database outage, which
-  fixes nothing. Use it for monitoring, and for readiness only if the app can serve
-  nothing without the database: every copy fails it at the same moment.
+  fixes nothing. Use it for monitoring. Point liveness at an endpoint that doesn't
+  touch the database, and readiness too, unless the app can serve nothing without the
+  database: every copy fails this check at the same moment.
 
 Test each way it can fail, with a time limit on the test itself. **All three belong to
 the item:** a check that hangs on a silent connection passes the first test, so don't
 stop there and report the others as left over. In a trial of this file, an agent did,
 and committed the hang.
 
-- **Refused:** a connection string to a closed port gives 503 and no details.
+- **Refused:** a connection string to a closed port gives 503 within the limit, and no
+  details.
 - **Frozen halfway:** put a small TCP proxy in front of the test database, make one
   check that passes (the connection is now open and pooled), then have the proxy
-  stop forwarding without closing anything. Make more checks than the pool has
-  connections: **every one** gives 503 within the limit, since the first few and the
-  later ones wait on different things.
+  stop forwarding without closing anything. Start more checks than the pool has
+  connections, all at once, then one more when they're done. **Every one** gives 503
+  within the limit: the first wait on the query, the rest on a slot or on connecting.
 - **Recovery:** let the proxy forward again. Both the check and an ordinary query
   work, with no restart.
 
 Then look at the real thing once: with the app running, stop the database, see 503
 within the limit and the process still up, start it again, and see 200. Only if you
-started that database, and stop and start it the way `run-locally` steps 5 and 2 say.
+started that database, and stop it the way `run-locally` step 5 says and start it
+as `run-locally` step 2 says.
 If it was already running, the proxy tests are enough.
 
 ## Before moving on
@@ -107,4 +113,5 @@ If it was already running, the proxy tests are enough.
 Tests that need a real database follow `kit-testing:db-integration-tests` (if it's
 enabled). In step 5, the mutations worth making are the ones each rule guards
 against: map every error to 404, send the original message, remove whatever
-handles a dead connection, remove the time limit.
+handles a dead connection, remove the time limit, replace it with a bare race against
+a timer (the frozen or the recovery test must fail).
