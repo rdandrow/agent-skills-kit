@@ -4,6 +4,12 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.5.4 (2026-12-09)
+
+- `playwright-e2e` and `review-tests` say that the files they send an agent to are in
+  the skill's own directory, not the repo: some looked in the repo, found nothing, and
+  went on without them. Nothing to do.
+
 ## 0.5.3 (2026-12-09)
 
 - `playwright-e2e`: don't move a text field's caret with `Home` or `End` (on macOS they

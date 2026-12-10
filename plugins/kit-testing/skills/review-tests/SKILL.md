@@ -36,7 +36,7 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
    Save the diff to a file in the scratchpad (the coverage agent reads it there).
    List the changed source files and the changed test files. If neither tests nor
    behavior changed, say so and stop.
-2. **Go through `quick-checklist.md`** (next to this file; with e2e in scope, as
+2. **Go through `quick-checklist.md`** (in this skill's own directory, not the repo; with e2e in scope, as
    section 0 defines it, part 1 of `e2e-review.md` too) for every changed test,
    and for every changed source file ask whether a test covers the change. Read the
    repo's lint config too. A rule lint enforces is still a finding unless lint runs
@@ -61,7 +61,8 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
   step 6, if it's enabled). If no tests changed, say so and stop.
 - **Audit:** the directories the user or plan names.
 - **E2E in scope** (Playwright specs, page objects, e2e support files or config, a
-  test id or name a spec relies on): read `e2e-review.md` (next to this file) now. Its reading list
+  test id or name a spec relies on): read `e2e-review.md` (in this skill's own
+  directory, not the repo) now. Its reading list
   joins section 1, its runs section 4, its mutation notes section 2, and it adds a
   map of user flows to specs.
 
@@ -106,8 +107,8 @@ claims to check, not the test itself:
 | state logic (store, composable, reducer) | change the update logic |
 | CSS or reduced-motion behavior | delete the rule |
 
-**Procedure: read `mutation.md` (next to this file) before the first mutation.** It
-covers `mutate.sh` (next to this file) for single-line mutations, how to read its
+**Procedure: read `mutation.md` (in this skill's own directory, not the repo) before the first mutation.** It
+covers `mutate.sh` (in the same directory) for single-line mutations, how to read its
 kills, and the manual procedure for the rest. Either way, restore every file from a
 backup taken before its first mutation, never with `git checkout -- <file>`, and
 rerun the tests on the restored code before trusting anything a test built.

@@ -31,7 +31,7 @@
 #
 # Every run is a real model session billed to the account the claude CLI is logged in
 # to (or ANTHROPIC_API_KEY): three runs of each case, about twenty cents a case on the
-# default model (about two dollars for kit-dev, about five for every suite). KIT_EVAL_MAX_USD (default 5) is a hard ceiling.
+# default model (about two dollars for kit-dev, about six for every suite, judge included). KIT_EVAL_MAX_USD (default 5) is a hard ceiling.
 #
 # What the flags below mean, from `claude plugin eval --help` and the "Test plugins
 # with evals" docs page:
@@ -58,6 +58,9 @@
 # Environment:
 #   KIT_EVAL_MODEL    model under test (default: the sonnet alias, so every run uses
 #                     the same tier; give a full model id to pin it exactly)
+#   KIT_EVAL_JUDGE_MODEL  model that grades the cases with an llm grader (default: the
+#                     sonnet alias, not the CLI's own default, haiku: that one marked
+#                     right plans wrong often enough to fail a good release run)
 #   KIT_EVAL_RUNS     runs per case (default 3; a case passes only if every run does)
 #   KIT_EVAL_MAX_USD  cost ceiling in dollars (default 5)
 #   KIT_EVAL_OUT      where results go (default: a new directory under $TMPDIR); an
@@ -72,8 +75,8 @@
 # (scripts/lib/eval-stamp.sh says what that is), and the pre-push hook then stays
 # quiet about that suite for that content. No stamp is written, and the run says why,
 # for a narrowed run (any flag after -- but --keep-temp), fewer than three runs per case, a model
-# other than the default (KIT_EVAL_MODEL: a cheaper tier passing isn't the release
-# run), a partial
+# or a judge other than the default (KIT_EVAL_MODEL, KIT_EVAL_JUDGE_MODEL: a cheaper
+# tier passing, or another judge's verdict, isn't the release run), a partial
 # result, a target that isn't this checkout's own suite (a scratch copy made to
 # prove a case can fail must not vouch for the real plugin), or a suite whose files
 # changed while the run was going (the id is taken before the run and again after).
@@ -173,10 +176,10 @@ scratch_dirs() {
 	done | LC_ALL=C sort -u
 }
 scratch_before=$(scratch_dirs)
-echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-5})" >&2
+echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, judge ${KIT_EVAL_JUDGE_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-5})" >&2
 "$claude_bin" plugin eval "$dir" \
 	--scaffold --trust-plugin --no-publish --ablation none \
-	--model "${KIT_EVAL_MODEL:-sonnet}" --runs "${KIT_EVAL_RUNS:-3}" --concurrency 4 \
+	--model "${KIT_EVAL_MODEL:-sonnet}" --judge-model "${KIT_EVAL_JUDGE_MODEL:-sonnet}" --runs "${KIT_EVAL_RUNS:-3}" --concurrency 4 \
 	--max-cost-usd "${KIT_EVAL_MAX_USD:-5}" --keep-temp \
 	--output-dir "$out" --json "$out/result.json" ${tag_args[@]+"${tag_args[@]}"} "$@" </dev/null >"$out/eval.log" 2>&1
 rc=$?
@@ -268,12 +271,13 @@ stamp() {
 	[ "$extra_flags" -eq 0 ] || { echo "a narrowed run (flags after --)"; return 1; }
 	[ "${KIT_EVAL_RUNS:-3}" -ge 3 ] 2>/dev/null || { echo "fewer than three runs per case"; return 1; }
 	[ "${KIT_EVAL_MODEL:-sonnet}" = sonnet ] || { echo "not the default model (sonnet)"; return 1; }
+	[ "${KIT_EVAL_JUDGE_MODEL:-sonnet}" = sonnet ] || { echo "not the default judge (sonnet)"; return 1; }
 	[ "$(jq -r '.partial // false' "$out/result.json")" = false ] || { echo "a partial result"; return 1; }
 	[ "$id_rc" -eq 0 ] || { echo "$id_before"; return 1; }
 	id=$(own_content_id) || { echo "$id"; return 1; }
 	[ "$id" = "$id_before" ] || { echo "the suite's files changed during the run"; return 1; }
 	if ! { stamps=$(cd "$root" && eval_stamp_dir) && mkdir -p "$stamps" \
-		&& printf '%s %s model=%s runs=%s claude=%s\n' "$id" "$(date +%Y-%m-%d)" "${KIT_EVAL_MODEL:-sonnet}" \
+		&& printf '%s %s model=%s judge=%s runs=%s claude=%s\n' "$id" "$(date +%Y-%m-%d)" "${KIT_EVAL_MODEL:-sonnet}" "${KIT_EVAL_JUDGE_MODEL:-sonnet}" \
 			"${KIT_EVAL_RUNS:-3}" "$(jq -r '.claudeVersion // "?"' "$out/result.json")" >>"$stamps/$suite"; }; then
 		echo "couldn't write it"; return 1
 	fi

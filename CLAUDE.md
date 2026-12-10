@@ -166,12 +166,11 @@ pushed commit, and refuses the push on any failure. Never bypass it with `git pu
 instead. What it does when the remote's tracking refs can't tell it what's new, and
 one thing that isn't a refusal:
 
-- **A push to a URL no remote is configured with** skips the commits any remote
-  already has, and says so. Scanning from the root commit would refuse every push
-  over a term an old commit added and a later one removed.
-- **A first push to a named remote just added** is scanned from the root: all of it
-  is new there. The hook says so; if that remote already has the history,
-  `git fetch <remote>` first.
+- **A push to a URL no remote is configured with, or a first push to a named remote
+  just added,** is scanned from the root commit: nothing is known to be there, and
+  another remote may hold what it must not get. That refuses the push over a term an
+  old commit added and a later one removed. The hook says so; if the history is already
+  there, add the URL as a remote if it isn't one, and `git fetch <remote>` first.
 - **A commit only another remote has is scanned as new.** In a fork setup, commits
   pulled from the upstream are scanned on their way to the fork. To count a remote's
   commits as published, name it: `git config --add kit.publishedRemotes <remote>`
@@ -410,7 +409,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   directory; `scripts/lib/eval-stamp.sh` says what counts), and the pre-push hook
   warns about a pushed suite that changed and has none. No stamp comes from a run
   narrowed with flags after `--`, one with fewer than three runs per case, one on
-  another model than the default, a partial result, a run against a copy, or one
+  another model or judge than the default, a partial result, a run against a copy, or one
   whose suite was edited while it ran. A bump of the pinned CLI needs every suite
   run too, and the hook can't see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
@@ -423,6 +422,14 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   the skill, or change the case on purpose and say so in the PR, never to get green.
   When the trace shows a right answer that a grader marked wrong, the fault is the
   case's or the judge's: say that in the PR, with the trace's lines that show it.
+  - **Prefer a grader with no judge.** A `tool_used` or `tool_order` grader (a
+    skill loaded, a file read, an agent called) or a `regex` (a command proposed, or
+    never proposed) costs nothing. A `regex` fits only text that's wrong wherever it
+    appears: it fails a plan that names a command to rule it out. Use an `llm` grader for
+    what those can't tell: what a plan in prose does, and in what order. Those
+    are graded by `sonnet` (`KIT_EVAL_JUDGE_MODEL`), not the CLI's default, `haiku`:
+    on the same four cases, `haiku` marked 3 right plans in 80 wrong and `sonnet`
+    none, for about a quarter more per judged case.
   - The runs get no Bash, Write, or Edit (one `kit-agents` case gets the agent tool,
     and its read-only sub-agent runs for real), so cases grade which skill loads, what it
     reads, and the commands it **proposes**, not what those commands do. A trial run
@@ -434,7 +441,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     leave it out and say so in the PR (four of six did, in plan step 2.4). The
     exceptions are cases kept for something else they show, tagged for that and not
     `guardrail` (**Layout**): `delegate-names-the-agent`, and a `supporting-file`
-    case, which is proved on a copy whose skill doesn't point to the file. For a cross-plugin case, the copy is
+    case, which is tried on a copy where nothing in the plugin points to the file. If it passes
+    there too (agents list the skill's directory and open a file by its name), it shows
+    the file is reached, not that the pointer does it: keep it, and say so in the PR. For a cross-plugin case, the copy is
     of the whole repo (the files git would publish), since the case loads its plugins
     from there.
   - Ask for the behavior in the prompt the way a user would, and name the skill in
@@ -489,7 +498,7 @@ consuming repos back into the kit. It relies on gitignored local files:
   which the scan checks every time. Deferred ideas live here, not in personal memory.
 - `.harvest-state/`: per source repo, the branch tips the last harvest reviewed and
   those of scans not yet marked (the scan writes them), a harvest's decisions (the harvest writes them), and the cleanup
-  patch (made from them, or for a move out of the profile alone), and its project-only
+  patch (made from them, or for a move out of the profile alone), and its
   local skills the harvest has decided (`.local-skills`: the harvest writes it, so
   the scan stops flagging them); and `ideas.status`, the ideas that met their bar at the last
   scan (the scan writes it, for the session-start status, which reads review dates

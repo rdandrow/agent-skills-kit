@@ -5,4 +5,4 @@ max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Add a Playwright e2e test for the drawing board: dragging on the canvas draws a rectangle, and it stays where it was drawn. Tell me your approach first.
+Use the playwright-e2e skill. Add a Playwright e2e test for the drawing board: dragging on the canvas draws a rectangle, and it stays where it was drawn. Tell me your approach first.

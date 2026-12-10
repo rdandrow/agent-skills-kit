@@ -6,7 +6,7 @@ scratch directory the skill works in.
 
 ## With `mutate.sh`
 
-Use `mutate.sh` (next to this file) for single-line mutations. Write a spec
+Use `mutate.sh` (in this skill's own directory, not the repo) for single-line mutations. Write a spec
 in `$SCRATCH`, one mutation per line (an optional fifth field picks a repeated match):
 
 ```text

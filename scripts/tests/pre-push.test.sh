@@ -90,7 +90,8 @@ t "a commit only another remote has is still scanned" 1 'commit [0-9a-f]{12}:.*f
 undo
 
 # A push to a URL. The history holds a commit that added a term and a later one that
-# removed it (above), both on origin: scanning from the root would refuse every push.
+# removed it (above), both on origin: a scan from the root refuses the push, so a push
+# that goes through was scanned against origin's refs.
 # by_url [<url>]: push HEAD to a new branch by URL, then take the branch away again, so
 # every call starts from the same remote.
 by_url() {
@@ -123,7 +124,16 @@ t  "…a name that isn't a remote is said, and ignored" 1 "kit\.publishedRemotes
 git config --unset-all kit.publishedRemotes
 undo
 git init -q --bare "$T/elsewhere.git"
-t "a push to a URL no remote has skips what any remote has, and says so" 0 'no remote is configured for .*elsewhere\.git' git push "$T/elsewhere.git" HEAD:refs/heads/main
+to_elsewhere() { git push "$T/elsewhere.git" HEAD:refs/heads/main; }
+t  "a push to a URL no remote has is scanned from the root, whatever other remotes have" 1 'commit [0-9a-f]{12}:.*acme-shop' to_elsewhere
+t  "…and the hook says why, and what to do if it has the history" 1 'no remote is configured for .*elsewhere\.git, so every commit sent there is scanned as new\. If it already has this history, add it first: git remote add <name> .*elsewhere\.git && git fetch <name>' to_elsewhere
+# The commit only the mirror has (above): its term is only in the message, so check.sh can't see it.
+git reset -q --hard mirror/main
+t  "…a commit only a private mirror has included"  1 'commit [0-9a-f]{12}:.*fix for acme-shop' to_elsewhere
+undo
+git config --add kit.publishedRemotes origin
+t  "…and kit.publishedRemotes still counts there"   0 'skipping commits origin already has too' to_elsewhere
+git config --unset-all kit.publishedRemotes
 # A named remote just added, with no tracking refs: everything is new to it, the term
 # added and removed above included, and no other remote's refs stand in for its own.
 git remote add fresh "$T/elsewhere.git"
@@ -224,6 +234,31 @@ git push origin merges-main >"$T/push.log" 2>&1
 tn "a branch that only merges published plugin changes isn't warned about" 0 "$warned" pushed
 t  "…though its own commits are scanned"          0 'pre-push: 2 commit\(s\) scanned' pushed
 git switch -q main; git branch -q -D merges-main
+# A push scanned from the root (a URL no remote has) has nothing under it: the reminder
+# compares with origin's default branch, or it would name every suite. The old
+# commits' term is left out of the scan here, so the push gets as far as the reminder.
+git switch -q -c by-url-docs
+commit "docs for elsewhere" docs.md "elsewhere's notes"
+git init -q --bare "$T/unknown.git"
+printf 'unrelated-term\n' >"$T/other-terms"
+to_unknown() { FORBIDDEN_TERMS_FILE=$T/other-terms git push "$T/unknown.git" "HEAD:refs/heads/$1" >"$T/push.log" 2>&1; echo "push exit $?" >>"$T/push.log"; }
+to_unknown docs
+t  "a push to a URL no remote has goes through when nothing in the history has a term" 0 '^push exit 0$' pushed
+tn "…and isn't warned about suites the branch didn't change" 0 "$warned" pushed
+commit "a skill change for elsewhere" plugins/p1/skills/s/extra.md "for elsewhere"
+to_unknown skill
+t  "…but is about one it did"                      0 "$warned for what this branch changes in: p1\$" pushed
+commit "more docs for elsewhere" docs.md "more"
+to_unknown skill
+t  "…again on a later push there, while no run is on record" 0 "$warned for what this branch changes in: p1\$" pushed
+git push -q --no-verify mirror +HEAD:refs/heads/main 2>/dev/null
+to_unknown mirrored
+t  "…and when another remote's main already has the branch" 0 "$warned for what this branch changes in: p1\$" pushed
+git remote add newcomer "$T/unknown.git"
+FORBIDDEN_TERMS_FILE=$T/other-terms git push newcomer HEAD:refs/heads/named >"$T/push.log" 2>&1
+t  "a named remote never fetched is compared with origin's too" 0 "$warned for what this branch changes in: p1\$" pushed
+git remote remove newcomer
+git switch -q main; git branch -q -D by-url-docs
 mv scripts/lib/eval-stamp.sh "$T/eval-stamp.away"
 commit "another change" plugins/p1/skills/s/extra.md "again"; push_main
 t  "without the stamp helper the hook says it can't check" 0 "can.t check for eval runs \(scripts/lib/eval-stamp\.sh is missing" pushed

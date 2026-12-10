@@ -12,7 +12,7 @@ for this repo's command, server, port, and directory layout. Where the repo enfo
 convention with lint (`eslint-plugin-playwright` or custom rules), **the lint config
 wins** over this skill. If the repo has a local e2e conventions skill, load it too.
 For a surface drawn in pixels (a canvas, WebGL, a game), where there is nothing to
-locate, read `non-dom-surfaces.md` (next to this file) as well.
+locate, read `non-dom-surfaces.md` (in this skill's own directory, not the repo) as well.
 If the profile is missing or those lines aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 ## Which flows get a spec

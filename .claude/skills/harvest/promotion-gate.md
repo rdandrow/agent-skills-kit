@@ -79,8 +79,9 @@ are evidence you gather and put to the user as a proposal (section
   being dropped, not for every skill.
 
 Every step can run now. G7 is followed up by the scan: it flags the local skill a
-covered candidate line names, and any local skill with the name of a kit skill the
-repo loads, until the repo deletes it.
+covered candidate line names, until the repo deletes it or trims it (section 4), and
+any local skill with the name of a kit skill the repo loads, until it's deleted or
+renamed.
 
 A second repo showing the same need is extra evidence for G1 and G3. It isn't
 required.
@@ -141,13 +142,18 @@ the full format is in `scripts/harvest-scan.sh`'s header):
   name). The flag stays until it's gone.
 - `⚠ local skill <name>: the kit took it (KC-<n> [covered kit#<PR>])`: the original
   of something the kit now holds, under whatever name. Tell the user to delete it
-  once the repo has that release. The flag stays until it's gone. (This is why a
+  once the repo has that release, or to trim it to what only that repo needs. The flag
+  stays until it's gone, or, for a trimmed one, until you list it as
+  `trimmed: KC-<n> <why>` (below), once you've read that the general part is out. An
+  older `project-only:` entry doesn't settle it: replace it. (This is why a
   covered line that names a local skill keeps the path when it shrinks.)
 - `● local skill <name>: no harvest has decided it`: read it, and sort it like any
   candidate (section 1). Then add its name to
   `.harvest-state/<repo id>.local-skills` (the flag prints the path), one name per
   line with the decision after it, and it isn't flagged again: `project-only: <why>`
-  for one that's only that repo's (a deploy procedure, a conventions skill), or
+  for one that's only that repo's (a deploy procedure, a conventions skill),
+  `trimmed: KC-<n> <why>` for what's left of one the kit took (the ID is the covered
+  line's; a later take needs its own ID added), or
   `proposed: <idea name>` for kit material, with its block in `.harvest-ideas` as
   for any proposal. Nothing has to be written in the consuming repo for this.
 
