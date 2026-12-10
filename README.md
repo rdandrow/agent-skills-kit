@@ -6,7 +6,7 @@
 settings and a project profile.**
 
 Reusable [Claude Code](https://claude.com/claude-code) skills for the everyday dev
-loop: run the app, execute a planned work item test-first, check that tests can be
+loop: run the app, fix a bug or build a planned item test-first, check that tests can be
 trusted, verify changes in a browser, and keep CI and dependencies healthy.
 
 Without shared workflows, each repo writes its own agent instructions. They drift

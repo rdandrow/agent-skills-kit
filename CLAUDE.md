@@ -419,7 +419,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
   a case: from about forty cents for `kit-browser` to about three dollars for `kit-dev`, and
-  about six dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
+  about seven dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
   do. A run that failed leaves its trace (what the agent said and did) in the
   results directory, under `failed-traces/`: read it before deciding whose fault
   the failure is. Most often the change altered what the skill makes an agent do: fix
@@ -459,7 +459,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     run `scripts/run-evals.sh cross-plugin` and put its output in the test plan: the
     description decides which skill loads, and that suite is where a neighbour in
     another plugin is checked. A new skill gets a case there when its nearest
-    neighbour is in another plugin (the promotion gate's G6). Phrase the request as
+    neighbour is in another plugin (the promotion gate's G6), and so does a request
+    that a wording you tried took from its own skill. Phrase the request as
     a request: both of the first two cases failed when written as a question ("what's
     the next item, and how will you approach it?"), because the model answered
     without loading a skill.

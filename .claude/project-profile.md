@@ -43,7 +43,7 @@ validation.
 - **Evals:** `scripts/run-evals.sh <plugin>` before releasing that plugin (not for a
   version that changes only its `CHANGELOG.md` and `plugin.json`), and
   `scripts/run-evals.sh cross-plugin` before releasing a change to any skill's
-  description (real model runs, about twenty cents a case, about six dollars for
+  description (real model runs, about twenty cents a case, about seven dollars for
   every suite; not part of the baseline or CI), and every suite when the pinned CLI
   is bumped (**Dependencies**). `sonnet` judges the cases with an `llm` grader
   (`KIT_EVAL_JUDGE_MODEL`). A full passing run with the default model and judge leaves a stamp,
@@ -117,7 +117,7 @@ validation.
   goes through `kit-ci:dependency-upgrades` before merge.
 - **CLI pin (`@anthropic-ai/claude-code`):** it also runs the evals and loads the
   skills, so run every suite when it's bumped (`scripts/run-evals.sh <plugin>` for
-  each plugin, then `cross-plugin`; about six dollars): no plugin file changes, so
+  each plugin, then `cross-plugin`; about seven dollars): no plugin file changes, so
   the pre-push hook won't ask. It runs the checks too, so diff the old and
   new versions' full validator output. `scripts/check.sh` prints that output only on
   failure, so run the loop directly with each version's binary:

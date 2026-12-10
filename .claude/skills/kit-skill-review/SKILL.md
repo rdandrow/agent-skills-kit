@@ -105,6 +105,12 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   only here.) `check.sh` fails a plugin whose descriptions total more than its
   line in `scripts/description-budgets.tsv`: shorten another, or raise the number
   in the same PR and say why. Lower the number when a trim leaves room.
+- **A "Use when" condition no case asks for may not work.** `work-step` named "fix
+  a bug" from its first version, and Sonnet never loaded it on one (plan step 3.2).
+  Give a new wording several phrasings of the request, then the neighbours' requests
+  with every kit plugin loaded: the strongest wording tried won all of the first and
+  took flaky-test and CI requests from their own skills. A request it took gets a
+  cross-plugin case.
 - **Profile references:** a `profile's **X**` or `**Heading → Line**` must exist in
   the template and be named in the skill's opening (`check.sh` enforces it). A
   heading the template no longer has is written in backticks (`## Kit candidates`),
@@ -116,8 +122,8 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   written for a repo that uses the plugin (`check.sh` fails without it).
 - **Evals:** a change to what a skill makes an agent do needs its plugin's suite
   run; a change to any `description` needs the cross-plugin suite too. Every skill
-  has a trigger case in its plugin's suite (`<skill>-trigger`; `work-step-next-item`
-  for `work-step`): a new skill gets one. Its request describes the situation and
+  has a trigger case in its plugin's suite (`<skill>-trigger`; for `work-step`,
+  `work-step-next-item` and `work-step-bug-report`): a new skill gets one. Its request describes the situation and
   doesn't use the skill's name: "set up the project profile" passes with any
   description at all. Write an
   eval prompt as a request ("do the next item"), not a question ("what's the next
