@@ -418,7 +418,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   run too, and the hook can't see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about twenty cents
-  a case: from about forty cents for `kit-browser` to about two dollars for `kit-dev`, and
+  a case: from about forty cents for `kit-browser` to about three dollars for `kit-dev`, and
   about six dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
   do. A run that failed leaves its trace (what the agent said and did) in the
   results directory, under `failed-traces/`: read it before deciding whose fault
