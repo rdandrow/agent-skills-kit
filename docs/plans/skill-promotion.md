@@ -475,10 +475,14 @@ listing on a smaller window, and two script faults. Suggested order:
   the tool to the changed files and called the planted equivalent mutant equivalent,
   and none of the three saw that a file scoring 100% had a test pinning a bug the
   repo's spec contradicts (the same fault one repo met with a policy). With the
-  section, five of six runs that read it caught it, and the one that didn't went
-  looking for the spec only after a rewording. A guardrail case fails three of three
+  section's first wording, three of the four runs that read it caught it; the fourth
+  raised the question and asked the user without reading the spec. After that
+  sentence was reworded (find where the behavior is written down, read it, ask only
+  when nothing written settles it), two of two caught it. A guardrail case fails three of three
   on the released kit and on a copy with the rule reversed. The CI check on changed
   files in the idea is left out: it hasn't been built where the idea came from.
+  `kit-testing` 0.6.0, minor: the skill asks for a new check (the tests' expected
+  values against what's written down, on a mutation tool's run).
 - [ ] **3.5** Test-only switches that fail closed: likely part of `work-step`, as a
   section or a supporting file next to it (step 5.9 left it room).
 - [ ] **3.6** Test-evidence reports (back in the ideas file since step 0.4).
@@ -1223,7 +1227,7 @@ it does because a later one needs it.
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j |
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
-| 11 | 3.1 to 3.8, in that order | 3.1 to 3.4, 3.7 and 3.8 done (3.7 and 3.8 ahead of 3.5 and 3.6: they rode with 3.4); 3.5 next | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
+| 11 | 3.1 to 3.8, in that order | 3.1 to 3.4, 3.7 and 3.8 done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file); 3.5 next | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | | Needs everything above; what it shows gets fixed before the next row |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
