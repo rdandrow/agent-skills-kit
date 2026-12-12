@@ -1,7 +1,8 @@
 # Running mutations (`review-tests` step 2)
 
 The procedure for the mutations step 2 asks for: `mutate.sh` for one-line changes,
-how to read what it reports, and the manual procedure for the rest. `$SCRATCH` is the
+how to read what it reports, the manual procedure for the rest, and how to run and
+read a mutation tool. `$SCRATCH` is the
 scratch directory the skill works in.
 
 ## With `mutate.sh`
@@ -34,8 +35,11 @@ the error is the kill.
 
 **Build output after a mutation session.** Restoring the source doesn't restore what a
 test built (one repo's screenshots showed the last mutation's broken logo). The script
-reruns each test command on the restored code (exit 3 if it isn't green); after
-mutations **by hand**, rerun the build or suite yourself before trusting output.
+reruns each test command on the restored code (exit 3 if it isn't green), which
+rebuilds what those commands build. If output you'll trust comes from a build no test
+command in the spec runs (a production build a server serves, a generated file), run
+that build yourself after the script. After mutations **by hand**, rerun the build or
+suite yourself before trusting output.
 
 The script matches one exact, single-line string, so **neither old nor new text can
 contain a TAB**: drop leading indentation (with a match number if the rest is no
@@ -55,3 +59,28 @@ For a mutation the script can't express (several lines, several files at once):
 
 When builds are slow (e2e against a production build), batch related mutations into
 one run, restoring each from its own backup.
+
+## With a mutation tool
+
+When the profile's **Mutation testing** line names a tool (Stryker, Infection,
+`pest --mutate`, mutmut, ...):
+
+- **Scope it** to the source files or classes the branch changed
+  (`git diff --name-only <base>...HEAD`), or to one module or namespace for an audit.
+  Then check that the report lists only those: a flag can override the scope (in one
+  repo, a "mutate everything" flag ignored the class filter and mutated the whole app).
+- **Confirm it runs against this test framework** before trusting its score. Most
+  need a coverage driver (PCOV or Xdebug for PHP tools); the profile's line says how
+  it's installed.
+- **Each survivor is a missing test or an equivalent mutant**, one no input can tell
+  from the original (a guard whose fall-through returns the same value). Say which,
+  and why. The fix for an equivalent mutant is often to delete the dead code.
+  Survivors in auth, policy, or middleware code are findings; elsewhere, judge case by
+  case.
+- **A kill, or a score of 100%, shows that a test can fail, not that it expects the
+  right thing.** A test that pins a bug kills the mutants that would fix it. Before
+  reporting a file as well covered, find where its behavior is written down (the
+  plan, the repo's docs or specs, the issue: step 1), read it, and check each test's
+  expected values against it, even when only mutation testing was asked for. Ask the
+  user only when nothing written settles it. In one repo a policy scored 100% while
+  its test asserted a bug.

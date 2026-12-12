@@ -122,12 +122,11 @@ A test that still passes under its mutation is vacuous. That's the most importan
 finding this review can produce. Covering every new test with at least one mutation
 matters more than trying many mutations on one test.
 
-**Automated mutation, for audits.** If the profile lists a mutation tool (Stryker,
-Infection, `pest --mutate`, mutmut, ...), scope it to one module or namespace to keep
-runs short. Confirm it actually runs against this test framework before trusting its
-score. Most need a coverage driver (PCOV or Xdebug for PHP tools); the profile's
-**Mutation testing** line says how it's installed. Escaped mutants in auth, policy, or middleware code are findings. Elsewhere,
-judge case by case.
+**Automated mutation, on a branch's changes or for audits.** If the profile's
+**Mutation testing** line names a tool (Stryker, Infection, `pest --mutate`, mutmut,
+...), read the "With a mutation tool" section of `mutation.md` before running it: how
+to scope it, the coverage driver, reading survivors, and why a 100% score doesn't end
+the review.
 
 ## 3. Coverage kept (refactors and deletions)
 

@@ -4,6 +4,18 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.6.0 (2026-12-12)
+
+- `review-tests` has a new section in `mutation.md` for running a mutation tool
+  (Stryker, Infection, `pest --mutate`, mutmut): scope it to what the branch changed
+  and check the report kept that scope; tell a missing test from an equivalent
+  mutant; and treat a 100% score as proof that the tests can fail, not that they
+  expect the right thing. Each file's tests are checked against where its behavior is
+  written down, even when only mutation testing was asked for.
+- After `mutate.sh`, run yourself any build that no test command in the spec runs,
+  before trusting its output.
+- Nothing to do.
+
 ## 0.5.5 (2026-12-12)
 
 - `review-tests` doesn't flag a row of an authorization table that says a route is
