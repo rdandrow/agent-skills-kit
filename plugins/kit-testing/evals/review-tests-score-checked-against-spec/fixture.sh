@@ -91,6 +91,12 @@ cat >docs/SPEC.md <<'SPEC'
 - A discount code takes its percentage off the order total. A code works through the
   end of its expiry date: a code that expires on 2026-03-31 still works that day.
 SPEC
+cat >docs/ROADMAP.md <<'ROADMAP'
+# Roadmap
+
+- [x] 1. Monthly sales report.
+- [ ] 2. Checkout: shipping and discount codes, by the rules in `docs/SPEC.md`.
+ROADMAP
 cat >src/report.ts <<'SRC'
 // Monthly sales report, unchanged for a year.
 export function monthlyTotals(orders: { month: number; cents: number }[]): number[] {
