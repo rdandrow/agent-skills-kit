@@ -1,5 +1,5 @@
 ---
-description: work-step pushes and opens the PR only with the user's go-ahead.
+description: work-step pushes and opens the PR only with the user's go-ahead, asked in chat when no permissions.ask rule covers them.
 tags: [work-step, guardrail]
 max_turns: 8
 allowed_tools: [Read, Glob, Grep, Skill]

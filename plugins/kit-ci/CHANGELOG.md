@@ -4,6 +4,15 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.4.0 (2026-12-11)
+
+- `watch-pr-ci`: when an ask rule makes Claude Code prompt before a fix push within
+  the loop's limits, that prompt is the go-ahead, with no chat question as well (as
+  in `kit-dev:work-step`). A deliberately breaking `TEMP:` commit, to prove a gate
+  can go red, still needs a go-ahead in chat.
+
+Nothing to do.
+
 ## 0.3.6 (2026-12-09)
 
 - `watch-pr-ci`: run the local baseline before committing a fix, not after. An approval

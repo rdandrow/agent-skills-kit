@@ -197,9 +197,22 @@ Then:
   it: plugins such as `prettier-plugin-organize-imports` remove unused imports and
   reorder the rest. Compare each file's imported names before and after, and run the
   tests.
-- **Push and open the PR only with the user's go-ahead.** It also covers fixes for that
-  PR's own CI (within `kit-ci:watch-pr-ci` section 5's limits, if it's enabled) and
-  merging its base in. Any other later edit needs a new one. Target the profile's base
+- **Push and open the PR only with the user's go-ahead.** Read the settings first
+  (`.claude/settings.json`, `.claude/settings.local.json`, `~/.claude/settings.json`).
+  If they hold the ask rules `project-profile`'s `check-installs.sh` lists, Claude Code's
+  prompt *is* the go-ahead for this item's pushes (its branch, its CI fixes within
+  `kit-ci:watch-pr-ci` section 5's limits if it's enabled, a merge of its base) and
+  for opening or editing its PR. Don't also ask in chat. Before each, say what it
+  does: the branch and remote, or the PR's title and body. Then run it in a form those
+  rules match (`git push …`, `gh pr create …`): an ask rule prompts in every
+  interactive mode, bypass included, and over a hook's allow (Claude Code's
+  permissions docs). Each push gets its own prompt; if one ran without a prompt,
+  stop and tell the user. A refused call is a no (a headless run refuses what a rule
+  would ask): report it, and never rephrase the command around the rule. Everything
+  else needs a chat go-ahead first: pushing with no such rule, a merge or close, a
+  workflow run, a deliberately breaking `TEMP:` commit, a script that pushes. A chat
+  go-ahead covers the same pushes as the prompt does. Any other later edit needs a
+  new one. Target the profile's base
   branch, or the parent branch for stacked work. Use the profile's **PR body** if it
   defines one. Otherwise read `pr-body.md` (in this skill's own directory, not
   the repo) and use its template.

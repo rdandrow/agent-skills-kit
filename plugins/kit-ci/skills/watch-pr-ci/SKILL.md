@@ -86,8 +86,10 @@ one, its path written into each command (a variable doesn't outlive one); never 
   fixes for its checks or a merge of its base; any other edit needs a new go-ahead.
   Approval for one PR doesn't extend to another, or to the default branch.
 - If the repo's settings make Claude Code ask before a push or a PR edit
-  (`permissions.ask`), this loop waits at each one for an answer. Tell the user before
-  they leave it running.
+  (`permissions.ask`), this loop waits at each one for an answer. For a push within
+  the limits above, that prompt is the go-ahead, with no chat question as well
+  (`kit-dev:work-step` step 7, if it's enabled); it never stretches them. Tell the
+  user before they leave it running.
 - Never make a check pass by weakening it: no lowered budgets, skipped or `.only`
   tests, added retries, longer timeouts, `continue-on-error`, deleted assertions,
   inline suppressions (`eslint-disable`, `@ts-ignore`, `@phpstan-ignore`), new
@@ -101,4 +103,5 @@ one, its path written into each command (a variable doesn't outlive one); never 
 When a PR adds or changes a check, prove it can fail. Push one clearly labelled
 `TEMP:` commit that breaks the behavior the gate guards, watch it go red with this
 skill, then `git revert` it and watch it go green. Record both run links in the PR's
-test plan. Do this only with push approval.
+test plan. Do this only with a go-ahead in chat: the push prompt doesn't show that
+the commit breaks the build.

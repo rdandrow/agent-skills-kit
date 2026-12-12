@@ -4,6 +4,20 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.7.0 (2026-12-11)
+
+- `work-step` no longer asks twice before a push or a PR. When the ask rules
+  `check-installs.sh` lists are in the settings (the repo's or your own), it says
+  what it's about to push, or the PR's title and body, and runs the command:
+  Claude Code's prompt is your go-ahead. That covers the item's own branch, its CI
+  fixes, a merge of its base, and opening or editing its PR. Without the rules it
+  asks in chat first, as before, and a merge, a workflow run, or a deliberately
+  breaking commit always gets a chat question. A headless run refuses what a rule
+  would ask, and `work-step` reports that.
+- `project-profile` says what adding the rules changes for `work-step`.
+
+Optional: to get the single prompt, add the rules `check-installs.sh` lists.
+
 ## 1.6.1 (2026-12-10)
 
 - `work-step` loads on a plain bug report ("fix this bug", "X is wrong, can you fix

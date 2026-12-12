@@ -1,6 +1,6 @@
 {
   "name": "kit-ci",
-  "version": "0.3.6",
+  "version": "0.4.0",
   "description": "CI and maintenance: GitHub Actions, watching PR checks, Lighthouse CI, dependency upgrades, quality gates.",
   "author": { "name": "rdandrow" },
   "repository": "https://github.com/rdandrow/agent-skills-kit",

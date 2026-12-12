@@ -110,6 +110,8 @@ installed for this project fails silently.
      `git -C` command with the word `push` later in it matches (`stash push`).
    - A session watching CI unattended (`kit-ci:watch-pr-ci`, if it's enabled) waits at
      each push and PR edit for an answer, and a run that can't prompt is refused them.
+   - With them, `work-step` stops asking in chat before its own pushes and PR: the
+     prompt is the go-ahead (`work-step` step 7).
 7. If anyone uses this repo on a model with a 200k-token context window, offer to set
    `"skillListingBudgetFraction": 0.03` in `.claude/settings.json`, with the user's
    go-ahead, unless it's already that high there. A value in `settings.local.json`
