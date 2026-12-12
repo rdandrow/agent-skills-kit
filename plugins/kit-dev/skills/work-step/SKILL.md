@@ -197,7 +197,15 @@ Then:
   it: plugins such as `prettier-plugin-organize-imports` remove unused imports and
   reorder the rest. Compare each file's imported names before and after, and run the
   tests.
-- **Push and open the PR only with the user's go-ahead.** It also covers fixes for that
+- **Push and open the PR only with the user's go-ahead.** When a `permissions.ask`
+  rule in `.claude/settings.json` (or `settings.local.json`) matches the command, as
+  the ones `project-profile`'s `check-installs.sh` lists do, Claude Code's prompt *is*
+  the go-ahead. Say in one line what you're pushing and where, run the command in
+  the form the rule matches (`git push …`, `gh pr create …`), and don't also ask in
+  chat: asking twice was the complaint. With no such rule, ask in chat and wait. A
+  refused call is a no (a headless run refuses what a rule would ask): report it,
+  and never rephrase the command so the rule doesn't match. A chat go-ahead also
+  covers fixes for that
   PR's own CI (within `kit-ci:watch-pr-ci` section 5's limits, if it's enabled) and
   merging its base in. Any other later edit needs a new one. Target the profile's base
   branch, or the parent branch for stacked work. Use the profile's **PR body** if it

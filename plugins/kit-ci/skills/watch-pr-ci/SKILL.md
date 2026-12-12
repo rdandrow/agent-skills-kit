@@ -86,8 +86,9 @@ one, its path written into each command (a variable doesn't outlive one); never 
   fixes for its checks or a merge of its base; any other edit needs a new go-ahead.
   Approval for one PR doesn't extend to another, or to the default branch.
 - If the repo's settings make Claude Code ask before a push or a PR edit
-  (`permissions.ask`), this loop waits at each one for an answer. Tell the user before
-  they leave it running.
+  (`permissions.ask`), this loop waits at each one for an answer: that prompt is the
+  go-ahead for that push, with no chat question as well (`kit-dev:work-step` step 7,
+  if it's enabled). Tell the user before they leave it running.
 - Never make a check pass by weakening it: no lowered budgets, skipped or `.only`
   tests, added retries, longer timeouts, `continue-on-error`, deleted assertions,
   inline suppressions (`eslint-disable`, `@ts-ignore`, `@phpstan-ignore`), new

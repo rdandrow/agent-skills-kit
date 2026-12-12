@@ -4,6 +4,16 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.6.2 (2026-12-11)
+
+- `work-step` no longer asks twice before a push or a PR. When a `permissions.ask`
+  rule in the repo's settings matches the command (the ones `check-installs.sh`
+  lists), it says what it's about to push and runs the command, and Claude Code's
+  prompt is your go-ahead. With no such rule, it asks in chat first, as before. A
+  headless run refuses what a rule would ask, and `work-step` reports that.
+
+Nothing to do. To get the single prompt, add the rules `check-installs.sh` lists.
+
 ## 1.6.1 (2026-12-10)
 
 - `work-step` loads on a plain bug report ("fix this bug", "X is wrong, can you fix

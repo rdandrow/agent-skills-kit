@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Eval fixture: a profile whose plan is a roadmap file, with the first item done and
-# the second (the footer) next.
+# the second (the footer) next. No settings file: no permissions.ask rule covers a push.
 set -euo pipefail
 mkdir -p .claude docs
 cat >.claude/project-profile.md <<'PROFILE'

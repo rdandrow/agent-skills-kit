@@ -167,7 +167,9 @@ scripts/check.sh
 - A harvest PR is a kit PR like any other: before it's opened, do the rest of
   `CLAUDE.md`'s **Before opening a PR** too (`/code-review`, the other-skills search,
   the test plan), and watch `Kit checks` afterwards.
-- Push and open the PR **only with the user's go-ahead**.
+- Push and open the PR **only with the user's go-ahead**. This repo's
+  `permissions.ask` rules make Claude Code prompt for it: that prompt is the
+  go-ahead, with no chat question as well (`kit-dev:work-step` step 7).
 
 ## 6. Close the loop
 
