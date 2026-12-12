@@ -4,6 +4,14 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.5.5 (2026-12-12)
+
+- `review-tests` doesn't flag a row of an authorization table that says a route is
+  public on purpose, and its negative cases include the same role in another tenant,
+  to agree with `kit-dev:work-step`'s `server-boundaries.md`.
+
+Nothing to do.
+
 ## 0.5.4 (2026-12-09)
 
 - `playwright-e2e` and `review-tests` say that the files they send an agent to are in

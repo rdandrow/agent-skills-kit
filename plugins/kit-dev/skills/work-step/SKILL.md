@@ -70,10 +70,10 @@ branch naming.
 Use this where there's logic or behavior. Layout, styling, and copy are usually
 covered by the a11y, visual, and performance gates instead.
 
-**If the item touches how a server reports errors, a health check, a database
-connection pool, or configuration read from the database,** read
-`server-boundaries.md` (in this skill's own directory, not the repo) first: what to
-build there, and the failure tests that are part of the item.
+**If the item adds an endpoint or changes who may call one, or touches how a server
+reports errors, a health check, a database connection pool, or configuration read
+from the database,** read `server-boundaries.md` (in this skill's own directory, not
+the repo) before writing tests: what to build there, and the tests that are part of it.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and

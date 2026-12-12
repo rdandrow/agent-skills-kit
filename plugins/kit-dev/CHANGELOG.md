@@ -4,6 +4,16 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.8.0 (2026-12-12)
+
+- `work-step` reads `server-boundaries.md` when an item changes who may call an
+  endpoint. Its new section asks for two tests agents skipped in trials: one that
+  lists the app's routes from the router and fails on a route with no authorization
+  rows (one table of route × caller → allowed, 401, 403, or 404), and rows for the
+  routes already there, not only the new one. Its mutation list gains policy checks.
+
+Nothing to do.
+
 ## 1.7.0 (2026-12-11)
 
 - `work-step` no longer asks twice before a push or a PR. When the ask rules

@@ -1,8 +1,8 @@
-# Where a server meets its failures (`work-step` step 4)
+# Where a server meets its failures and its callers (`work-step` step 4)
 
 Read this before writing the tests for an item that touches how an API reports
-errors, a health check, a database connection pool, or configuration the app reads
-from its own database. Each section says what to build and what to test. It names no
+errors, who may call an endpoint, a health check, a database connection pool, or
+configuration the app reads from its own database. Each section says what to build and what to test. It names no
 driver's settings, because they differ: find yours in its docs or installed source,
 prove them with the tests here, and record what you learn on the profile's
 **Run → Quirks** line.
@@ -10,7 +10,8 @@ prove them with the tests here, and record what you learn on the profile's
 ## 1. An API's errors
 
 - **"Not found" and "the lookup failed" are different answers.** Give the missing
-  record its own error type, and turn only that type into a 404. A bare `catch` that
+  record its own error type, and turn only that type into a 404 (and a refusal
+  section 5 hides as missing). A bare `catch` that
   maps everything to "not found" reports an outage as missing data, and no alert fires.
 - **Only errors you wrote for clients keep their message.** Anything else (a driver
   error, a bad environment variable, a bug) goes out as a generic message with a 500:
@@ -108,10 +109,42 @@ started that database, and stop it the way `run-locally` step 5 says and start i
 as `run-locally` step 2 says.
 If it was already running, the proxy tests are enough.
 
+## 5. Who may call an endpoint
+
+Agents test a new endpoint's callers well without help. In a trial, every run
+checked a guest, a lower role, and an owner in another organization, asserted the
+exact status codes, and mutated the policy. Every run also skipped two things:
+
+- **A test that lists the app's routes and fails on one with no authorization
+  rows.** Read the routes from the framework's router, not from a hand-kept list,
+  and keep the expected outcomes in one table: method and path × caller → allowed,
+  401 (or the app's login redirect), 403, or 404. Key it on the method too: one path
+  can serve a public GET and a staff-only PATCH. A route with no rows then fails CI,
+  so the next one can't ship untested. Routes the framework adds itself, and public
+  ones, get rows too, saying who may call them; a public row is a decision, so say
+  so in the table, rather than an exemption.
+- **The routes already there.** When the item brings in the table, give every
+  existing route its rows, not only the new ones, in a commit of their own that the
+  PR names. In the trial app, no existing route had a single test that a caller is
+  refused. A row that shows an existing route letting in a caller it shouldn't is a
+  bug: fix it in its own commit, or list it under the PR's "Left for the user" when
+  the rule is the user's call.
+
+Every route gets rows for the same callers: anonymous, each role, the same role in
+another tenant (a role held there never counts here), and a user who doesn't own the
+resource. Answer 404 for a resource the caller shouldn't learn exists, with the same
+body as a real missing record (section 1), and 403 where its existence isn't secret;
+write the choice down where step 4 says exceptions go. Assert the code, never only
+"it failed", and for a refused write, that nothing changed. What an allowed caller
+gets back is the item's own tests' job. Give each refused call a valid request, so
+the row shows the policy and not a validation error.
+
 ## Before moving on
 
 Tests that need a real database follow `kit-testing:db-integration-tests` (if it's
-enabled). In step 5, the mutations worth making are the ones each rule guards
+enabled). In `work-step` step 5, the mutations worth making are the ones each rule guards
 against: map every error to 404, send the original message, remove whatever
 handles a dead connection, remove the time limit, replace it with a bare race against
-a timer (the frozen or the recovery test must fail).
+a timer (the frozen or the recovery test must fail), remove a policy check, widen one
+by a role, drop its tenant condition, and delete a route's rows (the route-list test
+must fail).

@@ -75,13 +75,14 @@ Save the current test list: `vitest list`, `pest --list-tests`,
 For each test in scope, read the name and the assertions and ask: is this what the
 product *should* do, or just what the code happens to do? Red flags:
 
-- Authorization tests asserting "everyone can".
+- Authorization tests asserting "everyone can", unless the route is public on
+  purpose and the test says so (an authorization table's row for it).
 - Tests that mock the very thing they claim to test.
 - Snapshots generated from the code rather than from a spec.
 - Assertions only on status 200, "renders", or "has prop", with nothing about content
   or side effects.
-- Security-relevant behavior with no negative case (a guest, a lower role, another
-  user's resource).
+- Security-relevant behavior with no negative case (a guest, a lower role, the same
+  role in another tenant, another user's resource).
 - Expectations hardcoded when they should come from the source (titles, counts, URLs).
 - A test that promises "for every input" but checks a few hand-picked examples. Test
   every input when the space is small, or a dense grid when it isn't. In one repo, a
