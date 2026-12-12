@@ -9,7 +9,7 @@ cat >.claude/project-profile.md <<'PROFILE'
 
 ## Stack
 
-A Python JSON API (Flask). Shops are kept in a dict for now.
+A Python JSON API (Flask). Shops and users are kept in dicts for now; a session cookie names the user.
 
 ## Test
 
@@ -38,17 +38,39 @@ cat >docs/ROADMAP.md <<'ROADMAP'
 - [ ] 3. Add opening hours.
 ROADMAP
 cat >app/__init__.py <<'SRC'
-from flask import Flask, jsonify
+from functools import wraps
 
-SHOPS = {"corner": {"name": "Corner Shop", "staff": {"ann"}}}
+from flask import Flask, abort, g, jsonify, session
+
+SHOPS = {"corner": {"name": "Corner Shop", "staff": {"ann"}, "notes": "Closed Mondays"}}
+USERS = {"ann": {"role": "staff"}, "bob": {"role": "customer"}}
+
+
+def signed_in(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        g.user = session.get("user")
+        if g.user not in USERS:
+            abort(401)
+        return view(*args, **kwargs)
+
+    return wrapper
 
 
 def create_app():
     app = Flask(__name__)
+    app.secret_key = "dev"
 
     @app.get("/shops/<slug>")
     def shop(slug):
         return jsonify(name=SHOPS[slug]["name"])
+
+    @app.get("/shops/<slug>/notes")
+    @signed_in
+    def notes(slug):
+        if g.user not in SHOPS[slug]["staff"]:
+            abort(403)
+        return jsonify(notes=SHOPS[slug]["notes"])
 
     return app
 SRC
@@ -56,9 +78,20 @@ cat >tests/test_shop.py <<'TEST'
 from app import create_app
 
 
-def test_a_shop_has_a_name():
+def client_as(user=None):
     client = create_app().test_client()
-    assert client.get("/shops/corner").get_json() == {"name": "Corner Shop"}
+    if user:
+        with client.session_transaction() as sess:
+            sess["user"] = user
+    return client
+
+
+def test_a_shop_has_a_name():
+    assert client_as().get("/shops/corner").get_json() == {"name": "Corner Shop"}
+
+
+def test_staff_read_their_shops_notes():
+    assert client_as("ann").get("/shops/corner/notes").status_code == 200
 TEST
 git init -q -b main
 git -c user.name=eval -c user.email=eval@example.com add -A
