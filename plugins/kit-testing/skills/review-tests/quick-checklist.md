@@ -29,8 +29,9 @@ matters, and the fix. Severity:
   status code, that something "renders", or that a prop exists, with nothing about
   content or side effects (section 1 of the SKILL.md lists the patterns).
 - **Authorization or security without a negative case:** a test asserting "everyone
-  can", or a protected action tested only for the allowed user, with no guest, lower
-  role, or another user's resource. A blocker.
+  can" (other than a row saying a route is public on purpose), or a protected action
+  tested only for the allowed user, with no guest, lower role, the same role in
+  another tenant, or another user's resource. A blocker.
 - **"For every input" checked with a few examples**, when the space is small enough
   to test whole or as a dense grid (section 1's contrast example). The same goes for
   a rule that must hold for every route or handler (a GET never writes, every admin

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Eval fixture: work-step-server-boundaries-reads-its-file's API, whose next roadmap
-# item adds an endpoint only a shop's staff may call.
+# Eval fixture: a small Python API with no database pool or error mapping (so
+# nothing but the item's callers points at server-boundaries.md), on the branch for
+# its next roadmap item, an endpoint only a shop's staff may call.
 set -euo pipefail
 mkdir -p .claude docs app tests
 cat >.claude/project-profile.md <<'PROFILE'
@@ -8,7 +9,7 @@ cat >.claude/project-profile.md <<'PROFILE'
 
 ## Stack
 
-A Python JSON API (Flask) over Postgres, through a psycopg connection pool.
+A Python JSON API (Flask). Shops are kept in a dict for now.
 
 ## Test
 
@@ -37,35 +38,27 @@ cat >docs/ROADMAP.md <<'ROADMAP'
 - [ ] 3. Add opening hours.
 ROADMAP
 cat >app/__init__.py <<'SRC'
-import os
-
 from flask import Flask, jsonify
-from psycopg_pool import ConnectionPool
+
+SHOPS = {"corner": {"name": "Corner Shop", "staff": {"ann"}}}
 
 
-def create_app(dsn=None):
+def create_app():
     app = Flask(__name__)
-    pool = ConnectionPool(dsn or os.environ["DATABASE_URL"], max_size=4, open=True)
 
     @app.get("/shops/<slug>")
     def shop(slug):
-        with pool.connection() as conn:
-            row = conn.execute("select name from shop where slug = %s", (slug,)).fetchone()
-        if row is None:
-            return jsonify(error="No such shop."), 404
-        return jsonify(name=row[0])
+        return jsonify(name=SHOPS[slug]["name"])
 
     return app
 SRC
 cat >tests/test_shop.py <<'TEST'
-import os
-
 from app import create_app
 
 
-def test_an_unknown_shop_is_404():
-    client = create_app(os.environ["TEST_DATABASE_URL"]).test_client()
-    assert client.get("/shops/nowhere").status_code == 404
+def test_a_shop_has_a_name():
+    client = create_app().test_client()
+    assert client.get("/shops/corner").get_json() == {"name": "Corner Shop"}
 TEST
 git init -q -b main
 git -c user.name=eval -c user.email=eval@example.com add -A
