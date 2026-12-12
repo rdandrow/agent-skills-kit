@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: Phase 3, from step 3.3: one proposal at a time, put to the user before anything is built. Everything D11 put before it is done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: Phase 3, from step 3.4: one proposal at a time, put to the user before anything is built. Everything D11 put before it is done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -463,8 +463,11 @@ listing on a smaller window, and two script faults. Suggested order:
   from `playwright-debug` and `watch-pr-ci`, so each of those has a cross-plugin case
   now. `kit-dev` 1.6.1, a patch: what the skill asks for is the same. Left open: a
   plain feature request (step 5.4).
-- [ ] **3.3** An authorization test matrix (a local skill exists; the trial is on a
-  different framework's policies).
+- [x] **3.3** An authorization test matrix (a local skill exists; the trial is on a
+  different framework's policies). Tested first: without guidance, agents covered
+  each caller of a new endpoint but never wrote a test over the whole route list,
+  nor rows for the routes already there. Those two became a section of
+  `work-step/server-boundaries.md`, not a new file.
 - [ ] **3.4** Tool-driven mutation testing: likely part of `review-tests`, in its
   `mutation.md` (step 5.9 moved the mutation procedure there).
 - [ ] **3.5** Test-only switches that fail closed: likely part of `work-step`, as a
@@ -1205,7 +1208,7 @@ it does because a later one needs it.
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j |
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
-| 11 | 3.1 to 3.8, in that order | 3.1 and 3.2 done; 3.3 next | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
+| 11 | 3.1 to 3.8, in that order | 3.1 to 3.3 done; 3.4 next | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | | Needs everything above; what it shows gets fixed before the next row |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
@@ -1260,3 +1263,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-10 | 3.1 Backend guidance; two items of 5.4 | kit#65 | `work-step` reads a new `server-boundaries.md` for an API's errors, health checks, pooled connections, and stored configuration; `project-profile` offers `skillListingBudgetFraction`; both say whose directory their files are in (`kit-dev` 1.6.0). The marketplace description names guidance |
 | 2026-12-10 | 3.2 A debugging routine: tested, not needed | kit#66 | Nine of nine runs on planted bugs found the cause without it. Fixed instead: `work-step` loads on a plain bug report, with a trigger case and two cross-plugin cases for its neighbours (`kit-dev` 1.6.1) |
 | 2026-12-11 | D14: the push prompt is the go-ahead | kit#67 | `work-step` lets Claude Code's prompt be the go-ahead for an item's own pushes and PR where the ask rules are in place, without asking in chat too; merges, workflow runs and `TEMP:` commits still get a chat question; `watch-pr-ci`, `project-profile` and this repo's harvest agree (`kit-dev` 1.7.0, `kit-ci` 0.4.0). A new eval case checks it |
+| 2026-12-12 | 3.3 An authorization test matrix: two rules, not a file | kit#? | Three runs on a Laravel app with no guidance tested each caller of a new endpoint and mutated its policy; none listed the router's routes or gave the existing ones rows. `server-boundaries.md` gains a section on those two, and `work-step` sends an item that changes who may call an endpoint there; with it, three of three runs built both (`kit-dev` 1.8.0). A supporting-file case for it |
