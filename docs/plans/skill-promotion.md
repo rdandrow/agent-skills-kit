@@ -1168,9 +1168,12 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
 - **D13 (2026-12-09, user):** the pre-push hook scans from the root for a push to a
   URL no remote is configured with, in place of skipping what any remote has. This
   changes the URL fallback step 5.2's result kept. Step 5.11 built it.
-- **D14 (2026-12-11, user):** where a `permissions.ask` rule matches a push or PR
-  command, Claude Code's prompt is the go-ahead, and the agent doesn't also ask in
-  chat. Without a matching rule it asks in chat, as before. Why: the user found
+- **D14 (2026-12-11, user):** where the ask rules `check-installs.sh` lists are in
+  the settings, Claude Code's prompt is the go-ahead for a work item's own pushes
+  (its branch, its CI fixes, a merge of its base) and for opening or editing its PR,
+  and the agent doesn't also ask in chat. Without the rules it asks in chat, as
+  before. A merge or close, a workflow run, a deliberately breaking `TEMP:` commit,
+  and a script that pushes keep the chat go-ahead. Why: the user found
   answering both a double ask. The prompt holds in every interactive mode, auto and
   bypass included; a headless or `dontAsk` run refuses the call instead (the
   permission-modes docs).
@@ -1256,4 +1259,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-09 | 5.10 The listing on a smaller window | kit#64 | At 200k tokens every kit skill is listed by name only: the 1% budget goes to the built-in skills first. `skillListingBudgetFraction: 0.03` brings all of them back; the README recommends it, and this repo has it. No plugin changed |
 | 2026-12-10 | 3.1 Backend guidance; two items of 5.4 | kit#65 | `work-step` reads a new `server-boundaries.md` for an API's errors, health checks, pooled connections, and stored configuration; `project-profile` offers `skillListingBudgetFraction`; both say whose directory their files are in (`kit-dev` 1.6.0). The marketplace description names guidance |
 | 2026-12-10 | 3.2 A debugging routine: tested, not needed | kit#66 | Nine of nine runs on planted bugs found the cause without it. Fixed instead: `work-step` loads on a plain bug report, with a trigger case and two cross-plugin cases for its neighbours (`kit-dev` 1.6.1) |
-| 2026-12-11 | D14: the push prompt is the go-ahead | kit#? | `work-step` runs a push or PR command that a `permissions.ask` rule covers and lets Claude Code's prompt be the go-ahead, without asking in chat too; `watch-pr-ci` and this repo's harvest agree (`kit-dev` 1.6.2, `kit-ci` 0.3.7). A new eval case checks it |
+| 2026-12-11 | D14: the push prompt is the go-ahead | kit#? | `work-step` lets Claude Code's prompt be the go-ahead for an item's own pushes and PR where the ask rules are in place, without asking in chat too; merges, workflow runs and `TEMP:` commits still get a chat question; `watch-pr-ci`, `project-profile` and this repo's harvest agree (`kit-dev` 1.7.0, `kit-ci` 0.4.0). A new eval case checks it |
