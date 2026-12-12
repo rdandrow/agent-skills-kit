@@ -14,7 +14,8 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
   written down, even when only mutation testing was asked for.
 - After `mutate.sh`, run yourself any build that no test command in the spec runs,
   before trusting its output.
-- Nothing to do.
+
+Nothing to do.
 
 ## 0.5.5 (2026-12-12)
 

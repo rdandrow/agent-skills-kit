@@ -110,9 +110,10 @@ claims to check, not the test itself:
 
 **Procedure: read `mutation.md` (in this skill's own directory, not the repo) before the first mutation.** It
 covers `mutate.sh` (in the same directory) for single-line mutations, how to read its
-kills, and the manual procedure for the rest. Either way, restore every file from a
-backup taken before its first mutation, never with `git checkout -- <file>`, and
-rerun the tests on the restored code before trusting anything a test built.
+kills, the manual procedure for the rest, and a mutation tool's run. Either way,
+restore every file from a backup taken before its first mutation, never with
+`git checkout -- <file>`, and rerun the tests, and any build no test runs, on the
+restored code before trusting what they built.
 
 For **content-derived expectations**, do a control run first: change only the content
 (flip a flag, edit a title) and confirm everything still passes, which proves the
@@ -124,8 +125,8 @@ matters more than trying many mutations on one test.
 
 **Automated mutation, on a branch's changes or for audits.** If the profile's
 **Mutation testing** line names a tool (Stryker, Infection, `pest --mutate`, mutmut,
-...), read the "With a mutation tool" section of `mutation.md` before running it: how
-to scope it, the coverage driver, reading survivors, and why a 100% score doesn't end
+...), or you're handed a report from one, read the "With a mutation tool" section of `mutation.md` before running it or
+reading a run's report: how to scope it, the coverage driver, reading survivors, and why a 100% score doesn't end
 the review.
 
 ## 3. Coverage kept (refactors and deletions)
@@ -204,7 +205,8 @@ replace the one an earlier run added), and post it with
 ## Test review (`review-tests`)
 - Intent: N tests checked; <questionable tests and resolution>
 - Mutation: K tests checked; <mutations>; <vacuous tests found and fixed>
-- Mutation tool (if run): <scope>, score X%, <escaped mutants and resolution>
+- Mutation tool (if run): <scope>, score X%; <each survivor: missing test or
+  equivalent, and resolution>; <what the tests' expected values were checked against>
 - Coverage: N old → M new; <mapping, or "no tests removed">
 - Flakiness: <repeat results>
 - E2E (if in scope): the three lines from `e2e-review.md`
