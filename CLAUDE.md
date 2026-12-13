@@ -140,8 +140,9 @@ named.
    another or raise the number in the same PR and say why. Keep each on one line
    (`check.sh` refuses a block scalar: it would be counted as nothing), as plain YAML,
    not wrapped in quotes: `check.sh` refuses `: ` in it (a strict parser, such as
-   Ruby's, refuses the whole frontmatter), ` #` (it starts a comment), and other YAML
-   syntax. Reword it instead. A change to a description
+   Ruby's, refuses the whole frontmatter), ` #` (it starts a comment; a tab counts as
+   the space in both), a trailing colon, and a first character YAML reads as syntax
+   (a quote, a bracket, a comma, `- `, and the like). Reword it instead. A change to a description
    needs its trigger case run (**Releasing**). The hard limit is 1024 characters.
 6. Keep each SKILL.md under ~250 lines. Move long reference material into supporting
    files next to it. `scripts/check.sh` warns past 250.

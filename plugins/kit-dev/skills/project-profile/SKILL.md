@@ -83,7 +83,7 @@ installed for this project fails silently.
    plugin that is `BEHIND` it gives the path of that plugin's `CHANGELOG.md`, and
    an entry above the installed version may ask something of this repo.
 2. The fix commands can reorder `.claude/settings.json` (and `settings.local.json`,
-   if the repo has one). Copy them to the scratchpad (or a `mktemp -d` if there isn't one) first, and if the parsed content is unchanged afterwards, copy it back (never
+   if the repo has one). Copy them to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command: a variable doesn't outlive one) first, and if the parsed content is unchanged afterwards, copy it back (never
    `git checkout` it, which would also discard the user's uncommitted edits).
 3. Rerun the check until it exits 0, then tell the user to `/reload-plugins` in open
    sessions.

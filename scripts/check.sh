@@ -29,7 +29,7 @@ check_frontmatter() { # <file> <expected name>
 		|| err "$1: description (and when_to_use) must each be on one line: a block scalar or a continued value isn't counted by the length limit or the budget"
 	# Plain YAML: Claude Code reads an unquoted value with ": " in it, but a strict
 	# parser (Ruby's) refuses the whole frontmatter, and " #" starts a comment that
-	# cuts the value short. A leading quote or other indicator is YAML syntax, not
+	# cuts the value short (a tab counts as the space in both). A leading quote or other indicator is YAML syntax, not
 	# text: reword rather than wrap the value in quotes, which the budget would count.
 	local key why
 	while IFS='	' read -r key why; do
@@ -39,10 +39,11 @@ check_frontmatter() { # <file> <expected name>
 			k = $1; sub(/:$/, "", k)
 			v = $0; sub(/^[a-z_]+: /, "", v)
 			c = substr(v, 1, 1); why = ""
-			if (index(v, ": ")) why = "it holds \": \", which makes a strict YAML parser refuse the whole frontmatter"
-			else if (index(v, " #")) why = "it holds \" #\", which starts a comment and cuts the value short"
+			if (v == "") next
+			if (v ~ /:[ \t]/) why = "it holds \": \", which makes a strict YAML parser refuse the whole frontmatter"
+			else if (v ~ /[ \t]#/) why = "it holds \" #\", which starts a comment and cuts the value short"
 			else if (v ~ /:$/) why = "it ends with \":\", which makes a strict YAML parser refuse the whole frontmatter"
-			else if (index("[]{}>|*&!%@`#\"" q, c)) why = "it starts with " c ", which YAML reads as syntax"
+			else if (index("[]{},>|*&!%@`#\"" q, c)) why = "it starts with " c ", which YAML reads as syntax"
 			else if (index("-?:", c) && (length(v) == 1 || substr(v, 2, 1) == " ")) why = "it starts with " c ", which YAML reads as syntax"
 			if (why != "") printf "%s\t%s\n", k, why
 		}' <<<"$fm")
