@@ -2,24 +2,28 @@
 
 [![CI](https://github.com/rdandrow/agent-skills-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/rdandrow/agent-skills-kit/actions/workflows/ci.yml)
 
-**Shared, versioned workflows for coding agents. A repo opts in with a few lines of
-settings and a project profile.**
+**Shared, versioned workflows and engineering guidance for coding agents. A repo opts
+in with a few lines of settings and a project profile.**
 
 Reusable [Claude Code](https://claude.com/claude-code) skills for the everyday dev
 loop: run the app, fix a bug or build a planned item test-first, check that tests can be
-trusted, verify changes in a browser, and keep CI and dependencies healthy.
+trusted, verify changes in a browser, and keep CI and dependencies healthy. Some skills
+also carry guidance on how the code itself is built: how an API reports its errors,
+what a health check should test, who may call an endpoint, and how a switch meant only
+for tests stays off in production.
 
-Without shared workflows, each repo writes its own agent instructions. They drift
+Without shared skills, each repo writes its own agent instructions. They drift
 apart, a lesson learned in one never reaches the others, and nothing checks that the
 instructions still match the tools they describe. The kit splits each skill into two
 parts:
 
-- **The workflow lives here**, as a shared, versioned plugin.
+- **The workflow or guidance lives here**, as a shared, versioned plugin.
 - **The facts live in each repo**, in `.claude/project-profile.md`: commands, ports,
   base branch, where the plan lives, and tooling quirks.
 
-That way, one improvement to a workflow reaches every repo, and nothing project-specific
-leaks between them.
+That way, one improvement to a skill reaches every repo, and nothing project-specific
+leaks between them. What one application framework does (how it routes, when an auth
+library runs its hooks) stays in the repo that uses it.
 
 ## Plugins
 
@@ -31,8 +35,36 @@ leaks between them.
 | `kit-ci` | `watch-pr-ci`, `ci-github-actions`, `lighthouse-ci`, `dependency-upgrades`, `quality-gates` | The repo uses GitHub Actions or Dependabot, or adopts or tightens a linter, type checker, or formatter |
 | `kit-agents` | `delegate` skill, plus read-only sub-agents `codebase-auditor`, `coverage-assessor`, `docs-researcher` | You want focused audits, coverage mapping, or docs research handed to sub-agents, with the findings verified before use |
 
+Guidance sits inside these skills, in a section or in a file next to the skill that
+the skill opens when the work needs it. For example, `work-step`'s
+[`server-boundaries.md`](plugins/kit-dev/skills/work-step/server-boundaries.md)
+covers an API's errors, configuration read from the database, pooled connections,
+health checks, who may call an endpoint, and switches meant only for tests.
+
 Skills and agents are namespaced by plugin (`kit-dev:run-locally`,
-`kit-agents:codebase-auditor`), so they never clash with a repo's own.
+`kit-agents:codebase-auditor`), so their names never clash with a repo's own. A local
+skill that does the same job still loads alongside the kit's, though, even when it has
+the same name: `check-installs.sh` (below) lists each local skill that has a kit
+skill's name, so you can delete it or keep it on purpose.
+
+## Requirements
+
+- **macOS or Linux.** The shipped scripts are bash and are tested on both, including
+  macOS's bash 3.2 and BSD tools. Windows is untested: use WSL.
+- **Claude Code**, with plugin support (`claude plugin`).
+- **git**, and for any repo hosted on GitHub, the **GitHub CLI** (`gh`), signed in:
+  skills open PRs, watch CI, and read Dependabot PRs with it.
+- **`python3`** for `kit-dev`'s `check-installs.sh`.
+
+What each plugin needs beyond that:
+
+| Plugin | Needs |
+|---|---|
+| `kit-dev` | `lsof` and `curl` for `run-locally` (find what's listening, wait for the app to answer). `jq` only to check a Homebrew service |
+| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests` |
+| `kit-browser` | Playwright in the repo, or browser MCP tools (with neither, it says it did no visual check). `gh` to publish screenshots to a PR; macOS `sips`, if present, turns PNGs into smaller JPEGs first |
+| `kit-ci` | `gh` for the GitHub Actions and Dependabot skills. The repo's Lighthouse CI setup for `lighthouse-ci` |
+| `kit-agents` | Nothing more |
 
 ## Use it in a repo
 
@@ -51,12 +83,14 @@ Skills and agents are namespaced by plugin (`kit-dev:run-locally`,
        "kit-dev@agent-skills-kit": true,
        "kit-testing@agent-skills-kit": true,
        "kit-browser@agent-skills-kit": true,
-       "kit-ci@agent-skills-kit": true
+       "kit-ci@agent-skills-kit": true,
+       "kit-agents@agent-skills-kit": true
      }
    }
    ```
 
-   Enabling a plugin doesn't install it. Accept the install prompt, run `/plugin`, or
+   This enables all five: leave out the ones the **Plugins** table says you don't
+   need. Enabling a plugin doesn't install it. Accept the install prompt, run `/plugin`, or
    run `claude plugin install <plugin>@agent-skills-kit --scope project` for each one.
    An enabled plugin that isn't installed fails silently (`Unknown skill: ...`).
 2. Create the profile by asking Claude to "set up the project profile". The
@@ -97,18 +131,38 @@ To install for yourself only (every repo), use
    flag a skill recommends is checked against the tool's own help, docs, or source, or
    marked "unverified" in the skill text, and changes to what a skill does get a trial
    run before they ship.
+4. **Everything comes from real work, and a section comes before a new skill.** A
+   workflow or a piece of guidance enters the kit only after an incident, a local
+   skill in use, or a request made during real work. It goes into an existing skill
+   when one fits: every skill's description is loaded into every session of every
+   repo that enables its plugin, so each plugin has a description budget that
+   `scripts/check.sh` holds it to.
 
 ## How the kit learns
 
 1. Work happens in a project. Before each PR (`kit-dev:work-step`) and at the end of
    a session (`kit-dev:wrap-up`), each
    lesson is recorded in one place: the project's profile, its `CLAUDE.md`, personal memory, or
-   the project's `.claude/kit-candidates.md` if the lesson would help any repo.
+   the project's `.claude/kit-candidates.md` if the lesson would help any repo. A
+   procedure that would work elsewhere with different facts (a debugging routine, a
+   test matrix) becomes a local skill in the project, with a candidate line pointing
+   to it.
 2. In this repo, the `harvest` skill (in `.claude/skills/`) scans the project repos
    across all branches for changes to local skills, profiles, Kit candidates, and
-   `CLAUDE.md`. It
-   brings the general lessons back into the kit without project names, and opens a PR.
-3. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each
+   `CLAUDE.md`, and sorts each one. A lesson for one project, or about one
+   application framework, stays there. A lesson that fits an existing kit skill
+   becomes a section of it, or a file next to it. Only a candidate no kit skill can
+   hold goes through the **promotion gate**
+   ([`promotion-gate.md`](.claude/skills/harvest/promotion-gate.md)): where it came
+   from, whether it's in scope, the profile lines it would read, why it isn't a
+   section of a skill that exists, and which descriptions in its plugin get shorter
+   to pay for its own. The user decides on that proposal. Once they agree, the skill
+   gets a trial run on a different stack and an eval that checks a plain request
+   loads it. One project's evidence is enough: the trial stands in for waiting until
+   a second project asks.
+3. The harvest brings what it takes back into the kit without project names, and
+   opens a PR. Every candidate leaves with a decision: taken, declined, or deferred
+   until something named happens, with a date to look again. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each
    project: the harvest's decision on each Kit candidates line (covered, deferred
    until something the harvest named, or declined), IDs for older lines, and any template lines the profile lacks. The
    project applies it with `kit-dev:project-profile` (**Apply a harvest report**).
