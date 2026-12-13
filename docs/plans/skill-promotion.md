@@ -1123,6 +1123,35 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   older than the take, and would have hidden a skill the kit took later. The hook's
   eval reminder now compares with `origin`'s default branch when the remote has none
   here: a scan from the root left it nothing to compare with.
+- [ ] **5.12 Faster loops for kit work** (added 2026-12-13, from step 5.4's first PR,
+  kit#72, where these cost the most time; the user agreed the same day). Script work,
+  no plugin change, so no version bump; each script gets its cases and prove.sh.
+  - **`scripts/run-evals.sh --unstamped`:** run every suite whose content at `HEAD`
+    has no stamp, the suites the pre-push hook warns about, then print one summary:
+    each suite's pass line and cost, and the total. The hook and the flag get the
+    list from one function in `scripts/lib/eval-stamp.sh`, so they can't disagree.
+    With nothing unstamped it says so and exits 0. Today the hook's warning prints
+    one `run-evals.sh <suite>` line per suite, and kit#72 ran five by hand in a
+    loop. Places that state how to run evals: `run-evals.sh`'s header, the
+    pre-push hook's warning, CLAUDE.md **Releasing**, the profile's **Test → Evals**
+    and **Dependencies → CLI pin** lines, `kit-script-review`, and the gate
+    (`promotion-gate.md`).
+  - **A case filter for the script tests:** `scripts/tests/run.sh <file> --case
+    '<glob>'` runs only the cases whose names match. Then a prove.sh break can run
+    the cases about the rule it breaks, not all of `check.test.sh` (about two
+    minutes a break; kit#72's 19 breaks took four rounds). A filter that matches no
+    case exits 2, so prove.sh's unbroken run can't pass with nothing run. Places:
+    `run.sh`'s and `lib.sh`'s headers, `prove.sh`'s header example,
+    `kit-script-review` section 5, CLAUDE.md (**Before opening a PR**, its script
+    paragraph), the profile's **Test → Unit / one test** line.
+  - **A worktree for a kit branch in one command:** create it in a directory the
+    caller names (the session's scratchpad; never a fixed `/tmp` path), copy
+    `.forbidden-terms` in from the main clone, and run `npm ci`. Branch work moved
+    into scratchpad worktrees after another session's checkout switch took a
+    commit, and each time those steps were typed by hand. The profile's **Run →
+    Worktree setup** line names it.
+  - **Done when:** each runs in a trial on this repo, and the next PR that needs
+    them uses them.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover:
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
@@ -1161,6 +1190,13 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `project-profile` offers a consuming repo a `CLAUDE.md` line that sends every
     behavior change through `work-step`, after a trial on Sonnet shows it works.
     Left: the trial and that offer, in this step's eval-reliability PR.
+  - **Compare a hand-written validator with the real tool** (found 2026-12-13,
+    kit#72): two review rounds each found more gaps in `check.sh`'s plain-YAML
+    check, and feeding the same 32 values to Ruby's YAML found the last one in a
+    minute. When an app's own code checks something a real tool parses (YAML, a URL,
+    a date), its tests should feed the same inputs to both and compare. A short
+    section in `kit-testing:review-tests` (a patch), in this step's eval-reliability
+    PR. The user agreed on 2026-12-13.
   - **Descriptions that aren't strict YAML** (found 2026-12-10, step 3.2's review): an
     unquoted value with `: ` in it. Claude Code reads it, but a strict parser (Ruby's)
     refuses the whole frontmatter. Six: `browser-check`, `ci-github-actions`,
@@ -1292,6 +1328,7 @@ it does because a later one needs it.
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | next | Needs everything above; what it shows gets fixed before the next row |
+| 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command | | Scripts only. Before 5.4's third PR, whose eval runs it speeds up; it may also go ahead of 5.4's second PR |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.

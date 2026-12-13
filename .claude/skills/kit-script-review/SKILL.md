@@ -15,6 +15,10 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 
 - **bash 3.2:** no associative arrays (`declare -A`), no `${var,,}`, no `mapfile`, no
   `|&`, no negative array indexes. `local -a x=()` and `read -r -a` are fine.
+- **Run `/bin/bash -n <script>` after each edit** (macOS's bash 3.2; a newer bash
+  in `PATH` accepts what 3.2 refuses). An apostrophe inside an awk program's single
+  quotes ends it; this list says so, and kit#72 hit it anyway: "Ruby's" in an
+  awk message string. The syntax check showed it in a second.
 - **bash 3.2 reads an apostrophe in a comment inside `$( … )` or `<( … )` as an open
   quote** ("bad substitution: no closing `)`"). A newer bash, and `bash -n` run with
   one, accept it, so only the macOS system bash shows it. Keep comments out of
