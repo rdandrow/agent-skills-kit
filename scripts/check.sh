@@ -31,22 +31,28 @@ check_frontmatter() { # <file> <expected name>
 	# parser (Ruby's) refuses the whole frontmatter, and " #" starts a comment that
 	# cuts the value short (a tab counts as the space in both). A leading quote or other indicator is YAML syntax, not
 	# text: reword rather than wrap the value in quotes, which the budget would count.
-	local key why
-	while IFS='	' read -r key why; do
-		[ -n "$key" ] && err "$1: $key isn't plain YAML: $why. Reword it; don't wrap it in quotes"
-	done < <(awk -v q="'" '
+	# A value of one word can be a number, a boolean, a date, or null to YAML ("true",
+	# "~", "123"), and no description is one word. The awk output is captured first: a
+	# loop fed by a process substitution would never see awk fail, and the check
+	# would pass.
+	local key why plain
+	plain=$(awk -v q="'" '
 		/^(description|when_to_use):/ {
 			k = $1; sub(/:.*$/, "", k)
-			v = $0; sub(/^[a-z_]+:[ \t]*/, "", v)
-			if (v !~ /[^ \t]/) next
+			v = $0; sub(/^[a-z_]+:[ \t]*/, "", v); sub(/[ \t]+$/, "", v)
+			if (v == "") next
 			c = substr(v, 1, 1); why = ""
 			if (v ~ /:[ \t]/) why = "it holds a colon followed by a space or tab, which makes a strict YAML parser refuse the whole frontmatter"
 			else if (v ~ /[ \t]#/) why = "it holds a # after a space or tab, which starts a comment and cuts the value short"
 			else if (v ~ /:$/) why = "it ends with a colon, which makes a strict YAML parser refuse the whole frontmatter"
 			else if (index("[]{},:>|*&!%@`#\"" q, c)) why = "its first character, " c ", is YAML syntax"
 			else if (index("-?", c) && (length(v) == 1 || substr(v, 2, 1) ~ /[ \t]/)) why = "its first character, " c ", is YAML syntax"
+			else if (v !~ /[ \t]/) why = "it is one word, which YAML can read as a number, a boolean, a date, or null instead of text"
 			if (why != "") printf "%s\t%s\n", k, why
-		}' <<<"$fm")
+		}' <<<"$fm") || { err "$1: the plain-YAML check couldn't run (awk failed)"; return 0; }
+	while IFS='	' read -r key why; do
+		[ -n "$key" ] && err "$1: $key isn't plain YAML: $why. Reword it; don't wrap it in quotes"
+	done <<<"$plain"
 	return 0
 }
 

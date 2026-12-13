@@ -20,9 +20,12 @@ validation.
 - **Status / stop:** n/a
 - **Services:** n/a
 - **Production build:** n/a
-- **Worktree setup:** copy `.forbidden-terms` in from the main clone (gitignored, and
-  `check.sh` fails without it), then `npm ci` (the pinned CLI, for the evals and
-  `claude plugin validate`)
+- **Worktree setup:** `npm ci` (the pinned CLI, for the evals and
+  `claude plugin validate`). `check.sh`, the pre-push hook, and the evals need nothing
+  gitignored copied in: from a linked worktree `scan-terms.sh` reads the main clone's
+  `.forbidden-terms`, and the eval stamps are in the shared git directory. The
+  harvest scripts (scan, cleanup, sync) read their local files from the checkout
+  they run in: run those from the main clone
 - **Quirks:** to try plugin changes in a consuming repo before release, run
   `/plugin marketplace add ~/code/agent-skills-kit` there, then `/reload-plugins`.
 

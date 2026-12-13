@@ -9,7 +9,8 @@ tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the 
 - `browser-check`'s description is now strict YAML (it had an unquoted `: `, which a
   strict parser such as Ruby's refuses), with the same triggers.
 - It says what "the scratchpad" means when a session has none (a `mktemp -d`), and
-  that `without-browser-tools.md` is in the skill's own directory, not the repo.
+  that `without-browser-tools.md` and `scratch-check.template.ts` are in the skill's
+  own directory, not the repo.
 
 Nothing to do.
 

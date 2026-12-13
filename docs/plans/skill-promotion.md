@@ -1139,20 +1139,29 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - **A case filter for the script tests:** `scripts/tests/run.sh <file> --case
     '<glob>'` runs only the cases whose names match. Then a prove.sh break can run
     the cases about the rule it breaks, not all of `check.test.sh` (about two
-    minutes a break; kit#72's 19 breaks took four rounds). A filter that matches no
+    minutes a break; kit#72's 19 breaks took three rounds). A filter that matches no
     case exits 2, so prove.sh's unbroken run can't pass with nothing run. Places:
     `run.sh`'s and `lib.sh`'s headers, `prove.sh`'s header example,
     `kit-script-review` section 5, CLAUDE.md (**Before opening a PR**, its script
     paragraph), the profile's **Test → Unit / one test** line.
   - **A worktree for a kit branch in one command:** create it in a directory the
-    caller names (the session's scratchpad; never a fixed `/tmp` path), copy
-    `.forbidden-terms` in from the main clone, and run `npm ci`. Branch work moved
+    caller names (the session's scratchpad; never a fixed `/tmp` path) and run
+    `npm ci`. Nothing gitignored is copied: from a linked worktree `scan-terms.sh`
+    reads the main clone's `.forbidden-terms` (this said to copy it until kit#72's
+    audit ran `check.sh` in a worktree without one, and it passed). That covers
+    `check.sh`, the hook, and the evals; the harvest scripts still run from the
+    main clone. Branch work moved
     into scratchpad worktrees after another session's checkout switch took a
     commit, and each time those steps were typed by hand. The profile's **Run →
     Worktree setup** line names it.
   - **Done when:** each runs in a trial on this repo, and the next PR that needs
     them uses them.
-- [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover:
+- [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
+  **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
+  items (temp locations, where a supporting file is, strict-YAML descriptions:
+  kit#72); the second is the README from nothing; the third, the eval-reliability
+  PR, is the push-prompt case, D15's trial and offer, and the validator section.
+  The harvest of the other repos is in none of them: it waits for 5.5's rollout.
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
     them were updated early at the user's request. It's repeated here, when they have
@@ -1192,9 +1201,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     Left: the trial and that offer, in this step's eval-reliability PR.
   - **Compare a hand-written validator with the real tool** (found 2026-12-13,
     kit#72): two review rounds each found more gaps in `check.sh`'s plain-YAML
-    check, and feeding the same 32 values to Ruby's YAML found the last one in a
-    minute. When an app's own code checks something a real tool parses (YAML, a URL,
-    a date), its tests should feed the same inputs to both and compare. A short
+    check, and feeding the same 32 values to Ruby's YAML found another in a
+    minute. An audit then compared the value Ruby returned with the text, not only
+    whether it parsed, and found one more: `true`, `~`, and `123` parse, as
+    something other than text. When an app's own code checks something a real tool parses (YAML, a URL,
+    a date), its tests should feed the same inputs to both and compare what each returns. A short
     section in `kit-testing:review-tests` (a patch), in this step's eval-reliability
     PR. The user agreed on 2026-12-13.
   - **Descriptions that aren't strict YAML** (found 2026-12-10, step 3.2's review): an
@@ -1205,10 +1216,10 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     cross-plugin suite and each trigger case too). Not at each plugin's next bump, as
     this said at first: bumps for other work skipped it (the user decided at step
     3.5). **Done (see the Progress log, 2026-12-13):** the six, and this repo's consistency-checker agent;
-    `check.sh` refuses `: `, ` #`, a trailing colon, a leading indicator, and quotes,
-    in a description or `when_to_use`.
+    `check.sh` refuses `: `, ` #`, a trailing colon, a leading indicator, quotes, and
+    a value of one word, in a description or `when_to_use`.
   - **`work-step-push-prompt-is-the-go-ahead` fails one run in three** (steps 3.3
-    to 3.5, three PRs running). Twice the trace was a right plan the judge marked
+    to 3.5, three PRs running; for this step's eval-reliability PR). Twice the trace was a right plan the judge marked
     wrong; at step 3.5 it was a wrong one: it never read the settings and asked for a
     go-ahead in chat before the push. Find out how often each happens (more runs on
     the released text), then fix the skill's wording or the grader, whichever the
@@ -1327,7 +1338,7 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | next | Needs everything above; what it shows gets fixed before the next row |
+| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | in progress: the first of its three PRs is kit#72; next, the README from nothing | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command | | Scripts only. Before 5.4's third PR, whose eval runs it speeds up; it may also go ahead of 5.4's second PR |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
@@ -1385,4 +1396,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-12 | 3.4, 3.7, 3.8: a mutation tool's score, a declined flag, dated ideas | kit#69 | Three runs with Stryker and the released kit scoped it well and named the equivalent mutant, but none saw a 100%-scoring file whose test pins a bug the spec contradicts. `mutation.md` gains a section on running a mutation tool, with a guardrail case (`kit-testing` 0.6.0). `mutate.sh` gets no post-restore flag; every deferred idea has a condition and a review date |
 | 2026-12-12 | 3.5, 3.6: test-only switches that fail closed; test reports declined | kit#70 | Three runs with the released kit made test-only switches opt-in but none had the test setup mark a test run, and one refused a switch only on one production value. `server-boundaries.md` gains a section on that check, and `work-step` sends such an item there; with it, three of three built it (`kit-dev` 1.9.0). A supporting-file case for it. Test-evidence reports: no script or skill; `ci-github-actions` says the summary step runs on a failed run too (`kit-ci` 0.5.0) |
 | 2026-12-12 | 4.3 README | kit#71 | Requirements (each plugin's tools), all five plugins in the settings example, the name-clash claim narrowed to names, workflows and guidance in the opening, the sort and the gate in **How the kit learns**, and a fourth principle. README only: no plugin version changes |
-| 2026-12-13 | 5.4 in part: strict-YAML descriptions, scratch fallbacks; D15 | kit#72 | Six descriptions reworded with the same triggers, and `check.sh` refuses one that a strict YAML parser would; every "scratchpad" in the plugin skills says what to use without one; `browser-check` says where its supporting file is (`kit-browser` 0.1.14, `kit-ci` 0.5.1, `kit-dev` 1.9.1, `kit-testing` 0.6.1). D15 decided: a small change is to reach `work-step` through a `CLAUDE.md` line `project-profile` will offer, not the description (built in a later PR of this step) |
+| 2026-12-13 | 5.4 in part: strict-YAML descriptions, scratch fallbacks; D15 | kit#72 | Six skill descriptions and this repo's consistency-checker agent's reworded with the same triggers, and `check.sh` refuses one that a strict YAML parser would, or would read as something other than text; every "scratchpad" in the plugin skills says what to use without one; `browser-check` says where its two supporting files are (`kit-browser` 0.1.14, `kit-ci` 0.5.1, `kit-dev` 1.9.1, `kit-testing` 0.6.1). D15 decided: a small change is to reach `work-step` through a `CLAUDE.md` line `project-profile` will offer, not the description (built in a later PR of this step) |

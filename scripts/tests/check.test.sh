@@ -207,6 +207,16 @@ edit "$skill" 's/^description: \(.*\)$/description: -	\1/'
 bump kit-ci 9.9.9;                                 planted "a dash and a tab is a list item too" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, -, is YAML syntax"
 edit "$agent" 's/^description: \(.*\)$/description: Note: \1/'
 bump kit-agents 9.9.9;                             planted "an agent's description is held to it too" 1 "\.md: description isn't plain YAML: it holds a colon followed by a space or tab"
+edit "$skill" 's/^description: .*$/description: true/'
+bump kit-ci 9.9.9;                                 planted "a one-word description is refused: YAML reads true, ~, or 123 as something other than text" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it is one word, which YAML can read as a number, a boolean, a date, or null"
+edit "$skill" 's/^description: .*$/description: 2026-12-13   /'
+bump kit-ci 9.9.9;                                 planted "…and blanks after the word don't hide that it's one" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it is one word"
+# An awk that fails only for the plain-YAML program (the one given q), so the rest of
+# check.sh runs as usual: the check must say it couldn't run, not pass.
+mkdir -p "$T/bin-awk"
+for tool in "$T"/bin/*; do [ "$(basename "$tool")" = awk ] || ln -s "$(readlink "$tool")" "$T/bin-awk/$(basename "$tool")"; done
+printf '#!/bin/sh\ncase "$*" in *"q="*) exit 3 ;; esac\nexec "%s" "$@"\n' "$(readlink "$T/bin/awk")" >"$T/bin-awk/awk" && chmod +x "$T/bin-awk/awk"
+t "an awk that fails doesn't pass the plain-YAML check" 1 "SKILL.md: the plain-YAML check couldn't run \(awk failed\)" check PATH="$T/bin-awk"
 edit "$budgets" '/^kit-ci	/d';                        planted "a plugin with no budget line"       1 "kit-ci: no line in scripts/description-budgets\.tsv \(its descriptions total [0-9]+"
 edit "$budgets" 's/^kit-ci	.*/kit-ci	lots/';         planted "a budget that isn't a number"       1 "the budget for kit-ci must be a whole number, not 'lots'"
 edit "$budgets" 's/^kit-ci	\(.*\)$/kit-ci	99999\
