@@ -4,7 +4,7 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
-## 1.9.0 (2026-12-12)
+## 1.9.0 (2026-12-13)
 
 - `work-step` reads `server-boundaries.md` when an item adds a switch that's on only
   in tests (a fake mail sender, a rate limit turned off). Its new section asks for

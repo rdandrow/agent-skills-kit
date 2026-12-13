@@ -4,7 +4,7 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
-## 0.5.0 (2026-12-12)
+## 0.5.0 (2026-12-13)
 
 - `ci-github-actions`: the step that writes the job summary runs when tests fail too
   (`if: ${{ !cancelled() }}`) and says so when its report file is missing, and the

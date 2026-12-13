@@ -88,6 +88,13 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   mutations are what a review needs" still got a run planned three times in three.
   "A branch review doesn't run it just because the profile names one: leave it out
   of the plan" got none. State the case that's ruled out, and trial that case.
+- **A rule that stops or refuses on a value is tried on a setup that already holds
+  another one.** "An unknown marker value stops the app at startup" would have
+  stopped every install whose variable already said `staging`; it now stops only
+  with a test-only switch set (plan step 3.5).
+- **What a trial showed is the reason for a rule, not the rule.** "In a trial,
+  agents made each switch opt-in" told the reader what had happened, and nothing
+  asked for it: state the rule, then the trial in a clause (plan step 3.5).
 - **A rule that depends on tooling not built yet says so where the rule is**, and
   the sentences around it don't assume the tooling.
 - **Something measured (a size, a count, a cost) is measured at the point the text
