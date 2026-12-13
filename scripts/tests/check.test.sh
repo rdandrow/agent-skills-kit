@@ -164,6 +164,22 @@ bump kit-ci 9.9.9;                                 planted "a description writte
 edit "$skill" 's/^description: \(.*\) Use when \(.*\)$/description: \1\
   Use when \2/'
 bump kit-ci 9.9.9;                                 planted "…and so is one continued on the next line" 1 "lighthouse-ci/SKILL.md: description \(and when_to_use\) must each be on one line"
+edit "$skill" 's/^description: \(.*\)$/description: Run the gate: \1/'
+bump kit-ci 9.9.9;                                 planted "a description with \": \" in it isn't strict YAML" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it holds \": \", which makes a strict YAML parser refuse the whole frontmatter"
+edit "$skill" 's/^description: \(.*\)$/description: \1 #1 choice/'
+bump kit-ci 9.9.9;                                 planted "…nor one with \" #\", which starts a comment" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it holds \" #\", which starts a comment and cuts the value short"
+edit "$skill" 's/^description: \(.*\)$/description: "\1"/'
+bump kit-ci 9.9.9;                                 planted "a quoted description is refused: reword, don't quote" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it starts with \", which YAML reads as syntax"
+edit "$skill" 's/^description: \(.*\)$/description: \1 Mind the gaps:/'
+bump kit-ci 9.9.9;                                 planted "…and so is one ending with a colon" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it ends with \":\", which makes a strict YAML parser refuse"
+edit "$skill" 's/^description: \(.*\)$/description: \1\
+when_to_use: Also when: the budget moves./'
+bump kit-ci 9.9.9;                                 planted "a when_to_use line is held to the same rule" 1 "lighthouse-ci/SKILL.md: when_to_use isn't plain YAML: it holds \": \""
+edit "$skill" 's/^description: \(.*\)$/description: \1 See kit-ci:watch-pr-ci, at 10:30 or so./'
+edit "$budgets" 's/^kit-ci	.*/kit-ci	99999/'
+bump kit-ci 9.9.9;                                 planted "a colon with no space after it is plain YAML" 0 "kit checks passed"
+edit "$agent" 's/^description: \(.*\)$/description: Note: \1/'
+bump kit-agents 9.9.9;                             planted "an agent's description is held to it too" 1 "\.md: description isn't plain YAML: it holds \": \""
 edit "$budgets" '/^kit-ci	/d';                        planted "a plugin with no budget line"       1 "kit-ci: no line in scripts/description-budgets\.tsv \(its descriptions total [0-9]+"
 edit "$budgets" 's/^kit-ci	.*/kit-ci	lots/';         planted "a budget that isn't a number"       1 "the budget for kit-ci must be a whole number, not 'lots'"
 edit "$budgets" 's/^kit-ci	\(.*\)$/kit-ci	99999\

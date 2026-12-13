@@ -4,6 +4,15 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
 
+## 0.1.14 (2026-12-13)
+
+- `browser-check`'s description is now strict YAML (it had an unquoted `: `, which a
+  strict parser such as Ruby's refuses), with the same triggers.
+- It says what "the scratchpad" means when a session has none (a `mktemp -d`), and
+  that `without-browser-tools.md` is in the skill's own directory, not the repo.
+
+Nothing to do.
+
 ## 0.1.13 (2026-12-09)
 
 - `browser-check`: what to do when the repo has no Playwright CLI, when browser tools

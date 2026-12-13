@@ -1,6 +1,6 @@
 ---
 name: browser-check
-description: Look at the running app in a real browser to verify a user-visible change: screenshots at desktop and phone width in light and dark mode, console and network errors, logged-in pages, scripted interactions, before/after diffs against the base branch, and screenshots as PR evidence. Use for any user-visible change, for dependency or build-tooling PRs that could affect the UI, when browser MCP tools hang or return "interrupted", and whenever "check it in the browser" or "does it look right" comes up.
+description: Look at the running app in a real browser to verify a user-visible change (screenshots at desktop and phone width in light and dark mode, console and network errors, logged-in pages, scripted interactions, before/after diffs against the base branch, screenshots as PR evidence). Use for any user-visible change, for dependency or build-tooling PRs that could affect the UI, when browser MCP tools hang or return "interrupted", and whenever "check it in the browser" or "does it look right" comes up.
 ---
 
 Read the **Browser** and **Run** sections of `.claude/project-profile.md`. They cover the
@@ -25,7 +25,7 @@ The Playwright CLI is the reliable path. Browser MCP tools are faster when they 
 but treat them as best-effort.
 
 **No Playwright CLI in the repo, browser tools that come and go, or none at all?**
-Read `without-browser-tools.md` (next to this file) before choosing: it has the path
+Read `without-browser-tools.md` (in this skill's own directory, not the repo) before choosing: it has the path
 for each, including the MCP run-code tool that section 1 falls back to with no CLI.
 With no browser tools at all, say plainly that you did no visual check yourself.
 
@@ -79,8 +79,8 @@ means that step was skipped.
    and lint rules.** Some repos forbid importing `@playwright/test` directly, or raw
    locators, in spec files. A copied template then fails lint and CI. If the repo has
    e2e page objects and fixtures, build the scratch check on them
-   (`kit-testing:playwright-e2e`, if it's enabled). If not, copy `scratch-check.template.ts` (next to
-   this file) into the configured `testDir` as `_scratch-<name>.spec.ts`, so the config
+   (`kit-testing:playwright-e2e`, if it's enabled). If not, copy `scratch-check.template.ts` (in this
+   skill's own directory, not the repo) into the configured `testDir` as `_scratch-<name>.spec.ts`, so the config
    discovers it. Either way, keep the `_scratch-` prefix, ideally gitignored, and run
    the repo's lint on it once.
 2. Run only that file, in one project. `npx playwright test <path> --list` shows the
@@ -88,7 +88,9 @@ means that step was skipped.
    `--project=<name>`, or the check runs once per project, needing browsers that may
    not be installed and writing over its own screenshots. A name the config doesn't
    define fails with "Project(s) … not found", and a config without projects needs
-   no flag. Point output at the scratchpad for throwaway runs.
+   no flag. Point output at the scratchpad for throwaway runs (this session's
+   scratchpad directory, or a `mktemp -d` if there isn't one; "the scratchpad"
+   means the same below).
 3. Use role- and label-based locators. Don't guess names: the accessibility tree in
    `error-context.md` next to a failure shows the real ones.
 4. **Pass `animations: 'disabled'` to every screenshot** taken after opening something

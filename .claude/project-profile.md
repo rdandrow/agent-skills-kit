@@ -121,7 +121,8 @@ validation.
   the pre-push hook won't ask. It runs the checks too, so diff the old and
   new versions' full validator output. `scripts/check.sh` prints that output only on
   failure, so run the loop directly with each version's binary:
-  `for t in . plugins/*/; do echo "== $t"; <claude> plugin validate "$t" 2>&1; done > $SCRATCH/<ver>.txt`,
+  `for t in . plugins/*/; do echo "== $t"; <claude> plugin validate "$t" 2>&1; done > $SCRATCH/<ver>.txt`
+  (`$SCRATCH` as CLAUDE.md's **Before opening a PR** step 3 defines it),
   then `diff` the two files.
 - **Held packages:** none. One pin nothing bumps: `actionlint` in `ci.yml`
   (`ACTIONLINT_VERSION` and `ACTIONLINT_SHA256`, from the release's checksums file).

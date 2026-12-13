@@ -4,6 +4,16 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.5.1 (2026-12-13)
+
+- The descriptions of `ci-github-actions`, `lighthouse-ci`, and `watch-pr-ci` are now
+  strict YAML (each had an unquoted `: `, which a strict parser such as Ruby's
+  refuses), with the same triggers.
+- `quality-gates` says where scratch configs go when a session has no scratchpad
+  (a `mktemp -d`).
+
+Nothing to do.
+
 ## 0.5.0 (2026-12-13)
 
 - `ci-github-actions`: the step that writes the job summary runs when tests fail too

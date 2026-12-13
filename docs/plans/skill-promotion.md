@@ -1139,7 +1139,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `playwright-debug`'s unzip, `work-step`'s and `project-profile`'s backups,
     `quality-gates`' scratch configs), and CLAUDE.md and this repo's profile use
     `$SCRATCH` without defining it. Give each the same fallback, or point to the
-    one owner.
+    one owner. **Done (kit#?):** each gives a `mktemp -d` as the fallback;
+    CLAUDE.md defines `$SCRATCH` at its first use, and the profile points there.
   - **A kit skill listed by name only** (found 2026-12-09, step 5.10):
     `project-profile`'s **Check installs** says nothing about it. With `kit-dev`'s
     next bump, have it offer `skillListingBudgetFraction` (the README has the text),
@@ -1150,13 +1151,16 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `browser-check` (`without-browser-tools.md`) and `project-profile` (its templates
     and scripts) still say "next to this file", the wording that sent agents to the
     repo. Change them with those plugins' next bump. `kit-dev`'s two are done (1.6.0,
-    with step 3.1); `browser-check` is left.
+    with step 3.1); `browser-check` is left. **Done (kit#?).**
   - **A small feature request doesn't load `work-step` on Sonnet** (found 2026-12-10,
     step 3.2): "add a currency column to the report" went from 0 of 3 to 3 of 3 with
     the 1.6.1 description, but a one-line rule ("charge at least 50 cents") stayed at 0
     of 3: the agent just makes the edit. Decide first whether a change that small
     should load the whole workflow. If so, find a wording, and check it as step 3.2
-    did: the neighbours' requests too.
+    did: the neighbours' requests too. **Decided (D15):** not by the description.
+    `project-profile` offers a consuming repo a `CLAUDE.md` line that sends every
+    behavior change through `work-step`, after a trial on Sonnet shows it works.
+    Left: the trial and that offer, in this step's eval-reliability PR.
   - **Descriptions that aren't strict YAML** (found 2026-12-10, step 3.2's review): an
     unquoted value with `: ` in it. Claude Code reads it, but a strict parser (Ruby's)
     refuses the whole frontmatter. Six: `browser-check`, `ci-github-actions`,
@@ -1164,7 +1168,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     here, in one PR, then have `check.sh` refuse one (a description change: the
     cross-plugin suite and each trigger case too). Not at each plugin's next bump, as
     this said at first: bumps for other work skipped it (the user decided at step
-    3.5).
+    3.5). **Done (kit#?):** the six, and this repo's consistency-checker agent;
+    `check.sh` refuses `: `, ` #`, a trailing colon, a leading indicator, and quotes,
+    in a description or `when_to_use`.
   - **`work-step-push-prompt-is-the-go-ahead` fails one run in three** (steps 3.3
     to 3.5, three PRs running). Twice the trace was a right plan the judge marked
     wrong; at step 3.5 it was a wrong one: it never read the settings and asked for a
@@ -1249,6 +1255,12 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   answering both a double ask. The prompt holds in every interactive mode, auto and
   bypass included; a headless or `dontAsk` run refuses the call instead (the
   permission-modes docs).
+- **D15 (2026-12-13, user):** a one-line behavior change that doesn't load
+  `work-step` on Sonnet (step 5.4) isn't fixed by widening its description, which
+  every session pays for and which took neighbours' requests at step 3.2. Instead
+  `project-profile` offers a consuming repo a `CLAUDE.md` line sending every behavior
+  change, however small, through `work-step`: always loaded, on every model. A trial
+  on Sonnet comes first.
 
 ## 7. Order
 
@@ -1336,3 +1348,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-12 | 3.4, 3.7, 3.8: a mutation tool's score, a declined flag, dated ideas | kit#69 | Three runs with Stryker and the released kit scoped it well and named the equivalent mutant, but none saw a 100%-scoring file whose test pins a bug the spec contradicts. `mutation.md` gains a section on running a mutation tool, with a guardrail case (`kit-testing` 0.6.0). `mutate.sh` gets no post-restore flag; every deferred idea has a condition and a review date |
 | 2026-12-12 | 3.5, 3.6: test-only switches that fail closed; test reports declined | kit#70 | Three runs with the released kit made test-only switches opt-in but none had the test setup mark a test run, and one refused a switch only on one production value. `server-boundaries.md` gains a section on that check, and `work-step` sends such an item there; with it, three of three built it (`kit-dev` 1.9.0). A supporting-file case for it. Test-evidence reports: no script or skill; `ci-github-actions` says the summary step runs on a failed run too (`kit-ci` 0.5.0) |
 | 2026-12-12 | 4.3 README | kit#71 | Requirements (each plugin's tools), all five plugins in the settings example, the name-clash claim narrowed to names, workflows and guidance in the opening, the sort and the gate in **How the kit learns**, and a fourth principle. README only: no plugin version changes |
+| 2026-12-13 | 5.4 in part: strict-YAML descriptions, scratch fallbacks; D15 | kit#? | Six descriptions reworded with the same triggers, and `check.sh` refuses one that a strict YAML parser would; every "scratchpad" in the skills says what to use without one; `browser-check` says where its supporting file is (`kit-browser` 0.1.14, `kit-ci` 0.5.1, `kit-dev` 1.9.1, `kit-testing` 0.6.1). D15 decided: a small change is to reach `work-step` through a `CLAUDE.md` line `project-profile` will offer, not the description (built in a later PR of this step) |

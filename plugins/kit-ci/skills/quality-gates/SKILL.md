@@ -23,7 +23,7 @@ typescript-eslint 8.74, TypeScript 6.0, PHPStan 2.4, and mypy 2.4.
 
 Run the candidate config or level over the whole repo **from a separate file or flag**,
 leaving the committed config untouched (ESLint `-c <file>`, PHPStan `-c <file>` or
-`--level <n>`, mypy `--config-file <file>`; scratch configs in the scratchpad). Never
+`--level <n>`, mypy `--config-file <file>`; scratch configs in the scratchpad, or a `mktemp -d` if there isn't one). Never
 edit the real config to measure and `git checkout --` it back: that also throws away
 other uncommitted edits. Count what it reports, by rule (ESLint `--format json`, PHPStan `--error-format=json`,
 mypy's `[code]` suffixes). Report:

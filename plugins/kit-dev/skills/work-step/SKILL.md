@@ -118,7 +118,7 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   the unit gates, then the commit: e2e had a failure, and the commit went in with it.
 - **Mutation check:** break exactly what you added (revert the implementation, blank a
   field, remove an integration) and confirm a test or the build fails. Then put it
-  back. Copy the file to the scratchpad first and restore it from the copy. Never use
+  back. Copy it to the scratchpad (or a `mktemp -d`) first, restore from the copy. Never use
   `git checkout -- <file>`, which throws away uncommitted work. A test that still
   passes is vacuous, so fix the test. If the test or build command writes build
   output, run it once more after restoring: otherwise what's on disk was built from

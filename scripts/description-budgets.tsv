@@ -4,7 +4,7 @@
 # here, in the same PR. Lowering one after a trim keeps the gain.
 # <plugin><TAB><total>
 kit-agents	1737
-kit-browser	502
-kit-ci	1852
+kit-browser	499
+kit-ci	1849
 kit-dev	1976
 kit-testing	1783

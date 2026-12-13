@@ -109,7 +109,8 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   last free lines of three skills, and the next lesson for any of them had to wait
   for a split.)
 - **Description:** key use first, every "Use when" condition and quoted phrase
-  kept, no inventory of what the skill covers, on one line. When shortening one,
+  kept, no inventory of what the skill covers, on one line, as plain YAML (no `: `
+  or ` #`, not wrapped in quotes: `check.sh` refuses them). When shortening one,
   diff the old and new "Use when" clauses condition by condition: a trim that was
   meant to cut inventory also cut two conditions (work that can run in parallel; a
   tool returning "interrupted") that no trigger case asked for. (The budget is for
