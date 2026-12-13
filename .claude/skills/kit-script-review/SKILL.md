@@ -50,6 +50,11 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   Never print the normal green line.
 - **Validate inputs a later step trusts:** numbers (`bar: two` read as 0), regexes
   (`grep -E` exits 2 on a bad one: test it first), and every argument, not only `$1`.
+- **A check that stands in for a parser is run beside the real one** on each
+  whitespace variant: a tab for each space, several spaces, nothing at all. Two
+  review rounds found gaps in `check.sh`'s plain-YAML check (a tab before `#`,
+  spaces before the value, `-` and a tab) that feeding the same lines to Ruby's
+  YAML would have shown in a minute.
 - **Two readers of one file must agree before anything is deleted.** When one tool
   finds a section and another reads its lines, a difference between them (CRLF, a
   trailing form feed, a looser regex) makes the first delete what the second never

@@ -43,8 +43,8 @@ check_frontmatter() { # <file> <expected name>
 			if (v ~ /:[ \t]/) why = "it holds a colon followed by a space or tab, which makes a strict YAML parser refuse the whole frontmatter"
 			else if (v ~ /[ \t]#/) why = "it holds a # after a space or tab, which starts a comment and cuts the value short"
 			else if (v ~ /:$/) why = "it ends with a colon, which makes a strict YAML parser refuse the whole frontmatter"
-			else if (index("[]{},>|*&!%@`#\"" q, c)) why = "its first character, " c ", is YAML syntax"
-			else if (index("-?:", c) && (length(v) == 1 || substr(v, 2, 1) ~ /[ \t]/)) why = "its first character, " c ", is YAML syntax"
+			else if (index("[]{},:>|*&!%@`#\"" q, c)) why = "its first character, " c ", is YAML syntax"
+			else if (index("-?", c) && (length(v) == 1 || substr(v, 2, 1) ~ /[ \t]/)) why = "its first character, " c ", is YAML syntax"
 			if (why != "") printf "%s\t%s\n", k, why
 		}' <<<"$fm")
 	return 0

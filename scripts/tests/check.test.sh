@@ -193,6 +193,8 @@ bump kit-ci 9.9.9;                                 planted "…or a dash and a s
 edit "$skill" 's/^description: \(.*\)$/description: -lhci \1/'
 edit "$budgets" 's/^kit-ci	.*/kit-ci	99999/'
 bump kit-ci 9.9.9;                                 planted "a dash with no space after it is plain text" 0 "kit checks passed"
+edit "$skill" 's/^description: \(.*\)$/description: :lhci \1/'
+bump kit-ci 9.9.9;                                 planted "…but a leading colon is refused even with none (Ruby refuses it)" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, :, is YAML syntax"
 edit "$skill" 's/^description: .*$/description: /'
 bump kit-ci 9.9.9;                                 planted "an empty description is refused as missing" 1 "lighthouse-ci/SKILL.md: missing description"
 edit "$skill" 's/^description: .*$/description: /'
