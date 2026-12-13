@@ -565,7 +565,9 @@ listing on a smaller window, and two script faults. Suggested order:
   on a proposal, one repo's evidence with a trial on another stack, and capture of a
   procedure as a local skill. **Principles** gains a fourth: real work first, and a
   section before a new skill. The Plugins table needed no change: every skill and
-  agent in it exists, and no Phase 3 step added a skill. No plugin changed.
+  agent in it exists, and no Phase 3 step added a skill. `jq` is listed only for
+  `run-locally`'s Homebrew check, not as a shared requirement: no shipped script needs
+  it (`gh -q` has its own). No plugin changed.
 
 ### Phase 5: A stable V1
 

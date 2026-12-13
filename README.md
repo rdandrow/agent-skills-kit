@@ -62,8 +62,8 @@ What each plugin needs beyond that:
 | Plugin | Needs |
 |---|---|
 | `kit-dev` | `lsof` and `curl` for `run-locally` (find what's listening, wait for the app to answer). `jq` only to check a Homebrew service |
-| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests`. `lsof` for `playwright-debug` (an old server still answering) |
-| `kit-browser` | Playwright in the repo, or browser MCP tools (with neither, it says it did no visual check). `gh` to publish screenshots to a PR; macOS `sips`, if present, turns PNGs into smaller JPEGs first |
+| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests`. `lsof` and `curl` for `playwright-debug` (an old server still answering) |
+| `kit-browser` | Playwright in the repo, or browser MCP tools (with neither, it says it did no visual check). `gh` to publish screenshots to a PR; macOS `sips`, if present, turns PNGs into smaller JPEGs first. `curl` on the path with no browser tools |
 | `kit-ci` | `gh` for the GitHub Actions and Dependabot skills. The repo's Lighthouse CI setup for `lighthouse-ci` |
 | `kit-agents` | Nothing more |
 
@@ -161,7 +161,7 @@ To install for yourself only (every repo), use
    to pay for its own (or, if the user agrees, how far the plugin's budget rises). The user decides on that proposal. Once they agree, the skill
    gets a trial run on a different stack and an eval that checks a plain request
    loads it. One project's evidence is enough: the trial stands in for waiting until
-   a second project asks.
+   a second project asks. A new skill gets its own PR.
 3. The harvest brings what it takes back into the kit without project names, and
    opens a PR. Every candidate leaves with a decision: covered (taken into the kit),
    declined, or deferred until something named happens, with a date to look again. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each
