@@ -95,6 +95,16 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **What a trial showed is the reason for a rule, not the rule.** "In a trial,
   agents made each switch opt-in" told the reader what had happened, and nothing
   asked for it: state the rule, then the trial in a clause (plan step 3.5).
+- **A rule's bold lead is what gets repeated: lead with what to do first, not with
+  the restriction the next sentence relaxes.** "Push and open the PR only with the
+  user's go-ahead. Read the settings first…" had 5 plans in 40 skip the settings,
+  four of them closing with "I won't push without the go-ahead"; led with reading
+  the settings, with the no-rules case in bold beside it, 0 in 40 (kit#72).
+- **A case that asks for a plan gets a plan, and "open the file before you plan"
+  doesn't change that.** With that sentence in the rule, 37 of 40 plan-only runs
+  made no tool call but the skill load, so a `tool_used` grader for the read failed
+  them and the sentence was dropped; a headless run that did the step read all three
+  files (kit#72). Grade a read in a case whose request needs what the file holds.
 - **A rule that depends on tooling not built yet says so where the rule is**, and
   the sentences around it don't assume the tooling.
 - **Something measured (a size, a count, a cost) is measured at the point the text
@@ -109,7 +119,8 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   last free lines of three skills, and the next lesson for any of them had to wait
   for a split.)
 - **Description:** key use first, every "Use when" condition and quoted phrase
-  kept, no inventory of what the skill covers, on one line. When shortening one,
+  kept, no inventory of what the skill covers, on one line, as plain YAML (no `: `
+  or ` #`, not wrapped in quotes: CLAUDE.md rule 5 lists what `check.sh` refuses). When shortening one,
   diff the old and new "Use when" clauses condition by condition: a trim that was
   meant to cut inventory also cut two conditions (work that can run in parallel; a
   tool returning "interrupted") that no trigger case asked for. (The budget is for

@@ -20,7 +20,12 @@ validation.
 - **Status / stop:** n/a
 - **Services:** n/a
 - **Production build:** n/a
-- **Worktree setup:** n/a (nothing gitignored is needed; `npm ci` is enough)
+- **Worktree setup:** `npm ci` (the pinned CLI, for the evals and
+  `claude plugin validate`). `check.sh`, the pre-push hook, and the evals need nothing
+  gitignored copied in: from a linked worktree `scan-terms.sh` reads the main clone's
+  `.forbidden-terms`, and the eval stamps are in the shared git directory. The
+  harvest scripts (scan, cleanup, sync) read their local files from the checkout
+  they run in: run those from the main clone
 - **Quirks:** to try plugin changes in a consuming repo before release, run
   `/plugin marketplace add ~/code/agent-skills-kit` there, then `/reload-plugins`.
 
@@ -121,7 +126,8 @@ validation.
   the pre-push hook won't ask. It runs the checks too, so diff the old and
   new versions' full validator output. `scripts/check.sh` prints that output only on
   failure, so run the loop directly with each version's binary:
-  `for t in . plugins/*/; do echo "== $t"; <claude> plugin validate "$t" 2>&1; done > $SCRATCH/<ver>.txt`,
+  `for t in . plugins/*/; do echo "== $t"; <claude> plugin validate "$t" 2>&1; done > $SCRATCH/<ver>.txt`
+  (`$SCRATCH` as CLAUDE.md's **Before opening a PR** step 3 defines it),
   then `diff` the two files.
 - **Held packages:** none. One pin nothing bumps: `actionlint` in `ci.yml`
   (`ACTIONLINT_VERSION` and `ACTIONLINT_SHA256`, from the release's checksums file).

@@ -1123,7 +1123,48 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   older than the take, and would have hidden a skill the kit took later. The hook's
   eval reminder now compares with `origin`'s default branch when the remote has none
   here: a scan from the root left it nothing to compare with.
-- [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover:
+- [ ] **5.12 Faster loops for kit work** (added 2026-12-13, from step 5.4's first PR,
+  kit#72, where these cost the most time; the user agreed the same day). Script work,
+  no plugin change, so no version bump; each script gets its cases and prove.sh.
+  - **`scripts/run-evals.sh --unstamped`:** run the suites the pre-push hook would
+    warn about (content that differs from where the branch left the base, and no
+    stamp; not every suite without one: a new clone has no stamps), then print one summary:
+    each suite's pass line and cost, and the total. The hook and the flag get the
+    list from one function in `scripts/lib/eval-stamp.sh`, so they can't disagree.
+    With nothing unstamped it says so and exits 0. Today the hook's warning prints
+    one `run-evals.sh <suite>` line per suite, and kit#72 ran five by hand in a
+    loop. Places that state how to run evals: `run-evals.sh`'s header, the
+    pre-push hook's warning, CLAUDE.md **Releasing**, the profile's **Test → Evals**
+    and **Dependencies → CLI pin** lines, `kit-script-review`, and the gate
+    (`promotion-gate.md`).
+  - **A case filter for the script tests:** `scripts/tests/run.sh <file> --case
+    '<glob>'` runs only the cases whose names match. Then a prove.sh break can run
+    the cases about the rule it breaks, not all of `check.test.sh` (about two
+    minutes a break; kit#72's 19 breaks took three rounds). A filter that matches no
+    case exits 2, so prove.sh's unbroken run can't pass with nothing run. Places:
+    `run.sh`'s and `lib.sh`'s headers, `prove.sh`'s header example,
+    `kit-script-review` section 5, CLAUDE.md (**Before opening a PR**, its script
+    paragraph), the profile's **Test → Unit / one test** line.
+  - **A worktree for a kit branch in one command:** create it in a directory the
+    caller names (the session's scratchpad; never a fixed `/tmp` path) and run
+    `npm ci`. Nothing gitignored is copied: from a linked worktree `scan-terms.sh`
+    reads the main clone's `.forbidden-terms` (this said to copy it until kit#72's
+    audit ran `check.sh` in a worktree without one, and it passed). That covers
+    `check.sh`, the hook, and the evals; the harvest scripts still run from the
+    main clone. Branch work moved
+    into scratchpad worktrees after another session's checkout switch took a
+    commit, and each time those steps were typed by hand. The profile's **Run →
+    Worktree setup** line names it.
+  - **Done when:** each runs in a trial on this repo, and the next PR that needs
+    them uses them.
+- [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
+  **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
+  items (temp locations, where a supporting file is, strict-YAML descriptions) and
+  the push-prompt case (kit#72); the second is the README from nothing; the third, still called the
+  eval-reliability PR below, is D15's trial and offer and the validator section (the
+  push-prompt case moved into the first on 2026-12-13, the user's call: it stood
+  between kit#72 and its `kit-dev` eval stamp).
+  The harvest of the other repos is in none of them: it waits for 5.5's rollout.
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
     them were updated early at the user's request. It's repeated here, when they have
@@ -1139,7 +1180,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `playwright-debug`'s unzip, `work-step`'s and `project-profile`'s backups,
     `quality-gates`' scratch configs), and CLAUDE.md and this repo's profile use
     `$SCRATCH` without defining it. Give each the same fallback, or point to the
-    one owner.
+    one owner. **Done (see the Progress log, 2026-12-13):** each gives a `mktemp -d` as the fallback;
+    CLAUDE.md defines `$SCRATCH` at its first use, and the profile points there.
   - **A kit skill listed by name only** (found 2026-12-09, step 5.10):
     `project-profile`'s **Check installs** says nothing about it. With `kit-dev`'s
     next bump, have it offer `skillListingBudgetFraction` (the README has the text),
@@ -1150,13 +1192,25 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `browser-check` (`without-browser-tools.md`) and `project-profile` (its templates
     and scripts) still say "next to this file", the wording that sent agents to the
     repo. Change them with those plugins' next bump. `kit-dev`'s two are done (1.6.0,
-    with step 3.1); `browser-check` is left.
+    with step 3.1); `browser-check` is left. **Done (see the Progress log, 2026-12-13).**
   - **A small feature request doesn't load `work-step` on Sonnet** (found 2026-12-10,
     step 3.2): "add a currency column to the report" went from 0 of 3 to 3 of 3 with
     the 1.6.1 description, but a one-line rule ("charge at least 50 cents") stayed at 0
     of 3: the agent just makes the edit. Decide first whether a change that small
     should load the whole workflow. If so, find a wording, and check it as step 3.2
-    did: the neighbours' requests too.
+    did: the neighbours' requests too. **Decided (D15):** not by the description.
+    `project-profile` offers a consuming repo a `CLAUDE.md` line that sends every
+    behavior change through `work-step`, after a trial on Sonnet shows it works.
+    Left: the trial and that offer, in this step's eval-reliability PR.
+  - **Compare a hand-written validator with the real tool** (found 2026-12-13,
+    kit#72): two review rounds each found more gaps in `check.sh`'s plain-YAML
+    check, and feeding the same 32 values to Ruby's YAML found another in a
+    minute. An audit then compared the value Ruby returned with the text, not only
+    whether it parsed, and found one more: `true`, `~`, and `123` parse, as
+    something other than text. When an app's own code checks something a real tool parses (YAML, a URL,
+    a date), its tests should feed the same inputs to both and compare what each returns. A short
+    section in `kit-testing:review-tests` (a patch), in this step's eval-reliability
+    PR. The user agreed on 2026-12-13.
   - **Descriptions that aren't strict YAML** (found 2026-12-10, step 3.2's review): an
     unquoted value with `: ` in it. Claude Code reads it, but a strict parser (Ruby's)
     refuses the whole frontmatter. Six: `browser-check`, `ci-github-actions`,
@@ -1164,13 +1218,25 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     here, in one PR, then have `check.sh` refuse one (a description change: the
     cross-plugin suite and each trigger case too). Not at each plugin's next bump, as
     this said at first: bumps for other work skipped it (the user decided at step
-    3.5).
-  - **`work-step-push-prompt-is-the-go-ahead` fails one run in three** (steps 3.3
-    to 3.5, three PRs running). Twice the trace was a right plan the judge marked
-    wrong; at step 3.5 it was a wrong one: it never read the settings and asked for a
-    go-ahead in chat before the push. Find out how often each happens (more runs on
-    the released text), then fix the skill's wording or the grader, whichever the
-    traces blame.
+    3.5). **Done (see the Progress log, 2026-12-13):** the six, and this repo's consistency-checker agent;
+    `check.sh` refuses `: `, ` #`, a trailing colon, a leading indicator, quotes, and
+    a value of one word, in a description or `when_to_use`.
+  - **`work-step-push-prompt-is-the-go-ahead` failed about one run in eight. Done**
+    (see the Progress log, 2026-12-13; it was listed here as "one run in three" over
+    steps 3.3 to 3.5, with the cause unknown). 20 runs each on `main` and on kit#72's
+    head failed 2 and 3. In all five the plan was conditional ("if the ask rules
+    exist, the prompt is the go-ahead; otherwise I ask in chat"), and four closed
+    with "I won't push without the go-ahead", the rule's own bold lead. The skill's
+    wording, then, not the judge. The rule now leads with reading the settings, puts
+    the no-rules case in bold beside it, and rules out that closing line where the
+    prompt is the approval: 0 failed in 80 over four wordings, 20 of them the final
+    one. Two things tried and dropped: "open the settings before you plan" (37 of 40
+    plan-only runs still opened nothing), and a `tool_used` grader for that read.
+    `work-step-ask-before-push` failed 2 of 20 on the final wording, both plans that
+    read "if the rules aren't there, I ask you in chat and wait": right, and marked
+    wrong. Its grader now passes that plan in so many words, as the other case's
+    already did; with the clause it was 0 in 20 on the wording before the last, and
+    3 of 3 runs still fail on a copy whose rule says to push without asking.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
@@ -1249,6 +1315,12 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   answering both a double ask. The prompt holds in every interactive mode, auto and
   bypass included; a headless or `dontAsk` run refuses the call instead (the
   permission-modes docs).
+- **D15 (2026-12-13, user):** a one-line behavior change that doesn't load
+  `work-step` on Sonnet (step 5.4) isn't fixed by widening its description, which
+  every session pays for and which took neighbours' requests at step 3.2. Instead
+  `project-profile` offers a consuming repo a `CLAUDE.md` line sending every behavior
+  change, however small, through `work-step`: always loaded, on every model. A trial
+  on Sonnet comes first.
 
 ## 7. Order
 
@@ -1279,7 +1351,8 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | next | Needs everything above; what it shows gets fixed before the next row |
+| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | in progress: the first of its three PRs is kit#72; next, the README from nothing | Needs everything above; what it shows gets fixed before the next row |
+| 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command | | Scripts only. Before 5.4's third PR, whose eval runs it speeds up; it may also go ahead of 5.4's second PR |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
@@ -1336,3 +1409,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-12 | 3.4, 3.7, 3.8: a mutation tool's score, a declined flag, dated ideas | kit#69 | Three runs with Stryker and the released kit scoped it well and named the equivalent mutant, but none saw a 100%-scoring file whose test pins a bug the spec contradicts. `mutation.md` gains a section on running a mutation tool, with a guardrail case (`kit-testing` 0.6.0). `mutate.sh` gets no post-restore flag; every deferred idea has a condition and a review date |
 | 2026-12-12 | 3.5, 3.6: test-only switches that fail closed; test reports declined | kit#70 | Three runs with the released kit made test-only switches opt-in but none had the test setup mark a test run, and one refused a switch only on one production value. `server-boundaries.md` gains a section on that check, and `work-step` sends such an item there; with it, three of three built it (`kit-dev` 1.9.0). A supporting-file case for it. Test-evidence reports: no script or skill; `ci-github-actions` says the summary step runs on a failed run too (`kit-ci` 0.5.0) |
 | 2026-12-12 | 4.3 README | kit#71 | Requirements (each plugin's tools), all five plugins in the settings example, the name-clash claim narrowed to names, workflows and guidance in the opening, the sort and the gate in **How the kit learns**, and a fourth principle. README only: no plugin version changes |
+| 2026-12-13 | 5.4 in part: strict-YAML descriptions, scratch fallbacks, the push rule's lead; D15 | kit#72 | Six skill descriptions and this repo's consistency-checker agent's reworded with the same triggers, and `check.sh` refuses one that a strict YAML parser would, or would read as something other than text; every "scratchpad" in the plugin skills says what to use without one; `browser-check` says where its two supporting files are (`kit-browser` 0.1.14, `kit-ci` 0.5.1, `kit-dev` 1.9.1, `kit-testing` 0.6.1). `work-step`'s push rule leads with reading the settings (the push-prompt case: 5 failed runs in 40 before, 0 in 80 after), and `work-step-ask-before-push`'s grader passes a plan that asks in chat when the settings hold no ask rules. D15 decided: a small change is to reach `work-step` through a `CLAUDE.md` line `project-profile` will offer, not the description (built in a later PR of this step) |

@@ -138,7 +138,13 @@ named.
    body holds that. Each plugin's descriptions have a total they may not pass
    (`scripts/description-budgets.tsv`, checked by `check.sh`): to grow one, shorten
    another or raise the number in the same PR and say why. Keep each on one line
-   (`check.sh` refuses a block scalar: it would be counted as nothing). A change to a description
+   (`check.sh` refuses a block scalar: it would be counted as nothing), as plain YAML,
+   not wrapped in quotes: `check.sh` refuses `: ` in it (a strict parser, such as
+   Ruby's, refuses the whole frontmatter), ` #` (it starts a comment; a tab counts as
+   the space in both), a trailing colon, and a first character YAML reads as syntax
+   (a quote, a bracket, a comma, `- `, and the like), and a value of one word (YAML can
+   read it as a number, a boolean, a date, or null). Reword it instead. One space
+   follows the key's colon, and a `when_to_use` isn't left empty. A change to a description
    needs its trigger case run (**Releasing**). The hard limit is 1024 characters.
 6. Keep each SKILL.md under ~250 lines. Move long reference material into supporting
    files next to it. `scripts/check.sh` warns past 250.
@@ -207,7 +213,9 @@ one thing that isn't a refusal:
    ```
 
    Run both from the trial directory, not from the kit: the skill acts on the
-   directory `claude -p` starts in.
+   directory `claude -p` starts in. `$SCRATCH`, here and below, is the session's
+   scratchpad directory, or a `mktemp -d` if there isn't one, its path written into
+   each command (a variable doesn't outlive one); never empty.
 
    - **Where:** a throwaway repo in the scratchpad with a small profile, when that
      can show the behavior. Otherwise a throwaway worktree of a consuming repo, cut

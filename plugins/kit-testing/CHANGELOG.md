@@ -4,6 +4,15 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.6.1 (2026-12-13)
+
+- `db-integration-tests`' description is now strict YAML (it had an unquoted `: `,
+  which a strict parser such as Ruby's refuses), with the same triggers.
+- `playwright-debug` says where to unzip a trace when a session has no scratchpad
+  (a `mktemp -d`).
+
+Nothing to do.
+
 ## 0.6.0 (2026-12-12)
 
 - `review-tests` has a new section in `mutation.md` for running a mutation tool

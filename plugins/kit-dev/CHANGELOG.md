@@ -4,6 +4,19 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.9.1 (2026-12-13)
+
+- `wrap-up`'s description is now strict YAML (it had an unquoted `: `, which a strict
+  parser such as Ruby's refuses), with the same triggers.
+- `work-step`'s mutation check and `project-profile`'s settings backup say where the
+  copy goes when a session has no scratchpad (a `mktemp -d`).
+- `work-step`'s push rule leads with reading the settings, with the no-rules case
+  (ask in chat first) beside it. About one plan in eight had closed by saying the
+  push would wait for approval when the permission prompt was the approval. What it
+  does at the push is unchanged.
+
+Nothing to do.
+
 ## 1.9.0 (2026-12-13)
 
 - `work-step` reads `server-boundaries.md` when an item adds a switch that's on only

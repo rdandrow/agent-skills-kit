@@ -15,6 +15,12 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 
 - **bash 3.2:** no associative arrays (`declare -A`), no `${var,,}`, no `mapfile`, no
   `|&`, no negative array indexes. `local -a x=()` and `read -r -a` are fine.
+- **Run `/bin/bash -n <script>` after each edit** (macOS's bash 3.2; a newer bash
+  in `PATH` accepts what 3.2 refuses). An apostrophe inside an awk program's single
+  quotes ends it; this list says so, and kit#72 hit it anyway: "Ruby's" in an
+  awk message string. The syntax check showed it in a second. It doesn't show the
+  next trap (a substitution's body is parsed only when it runs: `-n` exits 0), so
+  run the script's test file too.
 - **bash 3.2 reads an apostrophe in a comment inside `$( … )` or `<( … )` as an open
   quote** ("bad substitution: no closing `)`"). A newer bash, and `bash -n` run with
   one, accept it, so only the macOS system bash shows it. Keep comments out of
@@ -48,8 +54,21 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **A check that can't run must not pass.** A missing tool, an unreadable file, or a
   failed refresh exits non-zero, or prints a status that says it's stale ("ok (cache)").
   Never print the normal green line.
+- **A loop fed by `< <(cmd)` never sees `cmd` fail**, so a check written that way
+  passes when its awk can't run. Capture the output first (`out=$(cmd) || err …`),
+  then loop over `<<<"$out"`. (`check.sh`'s plain-YAML check, found by kit#72's audit;
+  its case swaps in an awk that fails for that one program. `check.sh` has more
+  loops of this shape, over `git ls-files`, `sed`, `jq`, and `find`: change each
+  with the next edit to its check.)
 - **Validate inputs a later step trusts:** numbers (`bar: two` read as 0), regexes
   (`grep -E` exits 2 on a bad one: test it first), and every argument, not only `$1`.
+- **A check that stands in for a parser is run beside the real one** on each
+  whitespace variant: a tab for each space, several spaces, nothing at all. Two
+  review rounds found gaps in `check.sh`'s plain-YAML check (a tab before `#`,
+  spaces before the value, `-` and a tab) that feeding the same lines to Ruby's
+  YAML would have shown in a minute. Compare the value the parser returns with
+  the text, too, not only whether it parses: `true`, `~`, and `123` parse, as
+  something other than text.
 - **Two readers of one file must agree before anything is deleted.** When one tool
   finds a section and another reads its lines, a difference between them (CRLF, a
   trailing form feed, a looser regex) makes the first delete what the second never

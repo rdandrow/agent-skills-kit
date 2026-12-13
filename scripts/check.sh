@@ -8,15 +8,15 @@ fail=0
 err() { echo "✘ $*"; fail=1; }
 
 # Frontmatter shared by skills and agents: present, `name` matches, and a description
-# under the 1024-character limit, written on one line. Sets $fm for the caller's extra
-# checks.
+# under the 1024-character limit, written on one line as plain YAML. Sets $fm for the
+# caller's extra checks.
 check_frontmatter() { # <file> <expected name>
 	fm=""
 	head -1 "$1" | grep -qx -- '---' || { err "$1: missing frontmatter"; return 1; }
 	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$1")
 	grep -qx "name: $2" <<<"$fm" || err "$1: frontmatter name must be '$2'"
 	desc=$(sed -n 's/^description: //p' <<<"$fm")
-	[ -n "$desc" ] || err "$1: missing description"
+	[[ $desc =~ [^[:space:]] ]] || err "$1: missing description"
 	[ ${#desc} -le 1024 ] || err "$1: description is ${#desc} chars (max 1024)"
 	# One line each: the length limit above and the budget below read only the text
 	# after "description: ", so a block scalar (">-", "|") or a value continued on the
@@ -27,6 +27,38 @@ check_frontmatter() { # <file> <expected name>
 		{ key = 0 }
 		END { exit bad }' <<<"$fm" \
 		|| err "$1: description (and when_to_use) must each be on one line: a block scalar or a continued value isn't counted by the length limit or the budget"
+	# Plain YAML: Claude Code reads an unquoted value with ": " in it, but a strict
+	# parser (Ruby's) refuses the whole frontmatter, and " #" starts a comment that
+	# cuts the value short (a tab counts as the space in both). A leading quote or other indicator is YAML syntax, not
+	# text: reword rather than wrap the value in quotes, which the budget would count.
+	# A value of one word can be a number, a boolean, a date, or null to YAML ("true",
+	# "~", "123"), and no description is one word. The awk output is captured first: a
+	# loop fed by a process substitution would never see awk fail, and the check
+	# would pass. The key takes one space after its colon: with none a strict parser
+	# refuses the frontmatter, and with a tab the budget below counts nothing. An
+	# empty when_to_use is null. Not caught: a value that starts with a date and a
+	# time ("2026-12-13 10:30:00"), which YAML reads as a timestamp.
+	local key kind why plain
+	plain=$(awk -v q="'" '
+		/^(description|when_to_use):/ {
+			k = $1; sub(/:.*$/, "", k)
+			v = $0; sub(/^[a-z_]+:[ \t]*/, "", v); sub(/[ \t]+$/, "", v)
+			c = substr(v, 1, 1); why = ""; kind = "reword"
+			if (v == "") { if (k == "description") next; kind = "-"; why = "it is empty, which YAML reads as null: remove the line" }
+			else if ($0 !~ /^[a-z_]+: /) { kind = "-"; why = "its key is not followed by a space: the budget counts nothing for the line, and with no blank at all a strict YAML parser refuses the whole frontmatter" }
+			else if (v ~ /:[ \t]/) why = "it holds a colon followed by a space or tab, which makes a strict YAML parser refuse the whole frontmatter"
+			else if (v ~ /[ \t]#/) why = "it holds a # after a space or tab, which starts a comment and cuts the value short"
+			else if (v ~ /:$/) why = "it ends with a colon, which makes a strict YAML parser refuse the whole frontmatter"
+			else if (index("[]{},:>|*&!%@`#\"" q, c)) why = "its first character, " c ", is YAML syntax"
+			else if (index("-?", c) && (length(v) == 1 || substr(v, 2, 1) ~ /[ \t]/)) why = "its first character, " c ", is YAML syntax"
+			else if (v !~ /[ \t]/) why = "it is one word, which YAML can read as a number, a boolean, a date, or null instead of text"
+			if (why != "") printf "%s\t%s\t%s\n", k, kind, why
+		}' <<<"$fm") || { err "$1: the plain-YAML check couldn't run (awk failed)"; return 0; }
+	while IFS='	' read -r key kind why; do
+		[ -n "$key" ] || continue
+		[ "$kind" = reword ] && why="$why. Reword it; don't wrap it in quotes"
+		err "$1: $key isn't plain YAML: $why"
+	done <<<"$plain"
 	return 0
 }
 

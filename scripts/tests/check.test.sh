@@ -164,6 +164,72 @@ bump kit-ci 9.9.9;                                 planted "a description writte
 edit "$skill" 's/^description: \(.*\) Use when \(.*\)$/description: \1\
   Use when \2/'
 bump kit-ci 9.9.9;                                 planted "…and so is one continued on the next line" 1 "lighthouse-ci/SKILL.md: description \(and when_to_use\) must each be on one line"
+edit "$skill" 's/^description: \(.*\)$/description: Run the gate: \1/'
+bump kit-ci 9.9.9;                                 planted "a description with \": \" in it isn't strict YAML" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it holds a colon followed by a space or tab, which makes a strict YAML parser refuse the whole frontmatter"
+edit "$skill" 's/^description: \(.*\)$/description: \1 #1 choice/'
+bump kit-ci 9.9.9;                                 planted "…nor one with \" #\", which starts a comment" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it holds a # after a space or tab, which starts a comment and cuts the value short"
+edit "$skill" 's/^description: \(.*\)$/description: "\1"/'
+bump kit-ci 9.9.9;                                 planted "a quoted description is refused: reword, don't quote" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, \", is YAML syntax"
+edit "$skill" 's/^description: \(.*\)$/description: \1 Mind the gaps:/'
+bump kit-ci 9.9.9;                                 planted "…and so is one ending with a colon" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it ends with a colon, which makes a strict YAML parser refuse"
+edit "$skill" 's/^description: \(.*\)$/description: \1\
+when_to_use: Also when: the budget moves./'
+bump kit-ci 9.9.9;                                 planted "a when_to_use line is held to the same rule" 1 "lighthouse-ci/SKILL.md: when_to_use isn't plain YAML: it holds a colon followed by a space or tab"
+edit "$skill" 's/^description: \(.*\)$/description: \1 See kit-ci:watch-pr-ci, at 10:30 or so./'
+edit "$budgets" 's/^kit-ci	.*/kit-ci	99999/'
+bump kit-ci 9.9.9;                                 planted "a colon with no space after it is plain YAML" 0 "kit checks passed"
+edit "$skill" 's/^description: \(.*\)$/description: \1	#1 choice/'
+bump kit-ci 9.9.9;                                 planted "a tab before # starts a comment too" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it holds a # after a space or tab"
+edit "$skill" 's/^description: \(.*\)$/description: Run it:	\1/'
+bump kit-ci 9.9.9;                                 planted "…and a tab after a colon is a mapping too" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it holds a colon followed by a space or tab"
+edit "$skill" "s/^description: \\(.*\\)\$/description: 'Run' \\1/"
+bump kit-ci 9.9.9;                                 planted "a description starting with a single quote" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, ', is YAML syntax"
+edit "$skill" 's/^description: \(.*\)$/description: [lhci] \1/'
+bump kit-ci 9.9.9;                                 planted "…or a bracket" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, \[, is YAML syntax"
+edit "$skill" 's/^description: \(.*\)$/description: , \1/'
+bump kit-ci 9.9.9;                                 planted "…or a comma" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, ,, is YAML syntax"
+edit "$skill" 's/^description: \(.*\)$/description: - \1/'
+bump kit-ci 9.9.9;                                 planted "…or a dash and a space, a list item" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, -, is YAML syntax"
+edit "$skill" 's/^description: \(.*\)$/description: -lhci \1/'
+edit "$budgets" 's/^kit-ci	.*/kit-ci	99999/'
+bump kit-ci 9.9.9;                                 planted "a dash with no space after it is plain text" 0 "kit checks passed"
+edit "$skill" 's/^description: \(.*\)$/description: :lhci \1/'
+bump kit-ci 9.9.9;                                 planted "…but a leading colon is refused even with none (Ruby refuses it)" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, :, is YAML syntax"
+edit "$skill" 's/^description: .*$/description: /'
+bump kit-ci 9.9.9;                                 planted "an empty description is refused as missing" 1 "lighthouse-ci/SKILL.md: missing description"
+edit "$skill" 's/^description: .*$/description: /'
+bump kit-ci 9.9.9;                                 tn "…and not also as YAML (BSD awk finds an empty string at index 1)" 1 "isn't plain YAML" check; restore
+edit "$skill" 's/^description: .*$/description:    /'
+bump kit-ci 9.9.9;                                 planted "…and so is one of spaces alone" 1 "lighthouse-ci/SKILL.md: missing description"
+edit "$skill" 's/^description: \(.*\)$/description:   [lhci] \1/'
+bump kit-ci 9.9.9;                                 planted "extra spaces before the value don't hide its first character" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, \[, is YAML syntax"
+edit "$skill" 's/^description: \(.*\)$/description: -	\1/'
+bump kit-ci 9.9.9;                                 planted "a dash and a tab is a list item too" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, -, is YAML syntax"
+edit "$agent" 's/^description: \(.*\)$/description: Note: \1/'
+bump kit-agents 9.9.9;                             planted "an agent's description is held to it too" 1 "\.md: description isn't plain YAML: it holds a colon followed by a space or tab"
+edit "$skill" 's/^description: .*$/description: true/'
+bump kit-ci 9.9.9;                                 planted "a one-word description is refused: YAML reads true, ~, or 123 as something other than text" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it is one word, which YAML can read as a number, a boolean, a date, or null"
+edit "$skill" 's/^description: .*$/description: 2026-12-13   /'
+bump kit-ci 9.9.9;                                 planted "…and blanks after the word don't hide that it's one" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it is one word"
+edit "$skill" 's/^description: \(.*\)$/description: \1\
+when_to_use:Also when the budget moves./'
+bump kit-ci 9.9.9;                                 planted "a key with no space after its colon (a strict parser refuses the frontmatter)" 1 "lighthouse-ci/SKILL.md: when_to_use isn't plain YAML: its key is not followed by a space"
+edit "$skill" 's/^description: \(.*\)$/description: \1\
+when_to_use:	Also when the budget moves./'
+bump kit-ci 9.9.9;                                 planted "…or with a tab there, which the budget would count as nothing" 1 "lighthouse-ci/SKILL.md: when_to_use isn't plain YAML: its key is not followed by a space"
+edit "$skill" 's/^description: \(.*\)$/description: \1\
+when_to_use: /'
+bump kit-ci 9.9.9;                                 planted "an empty when_to_use is null, not text" 1 "lighthouse-ci/SKILL.md: when_to_use isn't plain YAML: it is empty, which YAML reads as null: remove the line$"
+edit "$skill" 's/^description: \(.*\)$/description: ? \1/'
+bump kit-ci 9.9.9;                                 planted "a question mark and a space is a mapping key" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, \?, is YAML syntax"
+edit "$skill" 's/^description: \(.*\)$/description: \&lhci \1/'
+bump kit-ci 9.9.9;                                 planted "an ampersand first is an anchor" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, &, is YAML syntax"
+# An awk that fails only for the plain-YAML program (the one given q), so the rest of
+# check.sh runs as usual: the check must say it couldn't run, not pass.
+mkdir -p "$T/bin-awk"
+for tool in "$T"/bin/*; do [ "$(basename "$tool")" = awk ] || ln -s "$(readlink "$tool")" "$T/bin-awk/$(basename "$tool")"; done
+printf '#!/bin/sh\ncase "$*" in *"q="*) exit 3 ;; esac\nexec "%s" "$@"\n' "$(readlink "$T/bin/awk")" >"$T/bin-awk/awk" && chmod +x "$T/bin-awk/awk"
+t "an awk that fails doesn't pass the plain-YAML check" 1 "SKILL.md: the plain-YAML check couldn't run \(awk failed\)" check PATH="$T/bin-awk"
 edit "$budgets" '/^kit-ci	/d';                        planted "a plugin with no budget line"       1 "kit-ci: no line in scripts/description-budgets\.tsv \(its descriptions total [0-9]+"
 edit "$budgets" 's/^kit-ci	.*/kit-ci	lots/';         planted "a budget that isn't a number"       1 "the budget for kit-ci must be a whole number, not 'lots'"
 edit "$budgets" 's/^kit-ci	\(.*\)$/kit-ci	99999\

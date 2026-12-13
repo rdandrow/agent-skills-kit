@@ -53,8 +53,10 @@ do. Don't set `trace: 'on'` in the config, because it slows every run.
   Playwright 1.65; `npx playwright trace --help` shows whether your version has it).
   `trace open` extracts into `.playwright-cli/` in the current directory: run
   `trace close` when done and delete that directory if it's left behind. Without the
-  command, unzip the archive in the scratchpad and read its `*.trace` and `*.network`
-  files, which are JSON lines.
+  command, unzip the archive in the scratchpad (this session's scratchpad directory,
+  or a `mktemp -d` if there isn't one, its printed path written into each command;
+  `<scratchpad>` below means the same) and read
+  its `*.trace` and `*.network` files, which are JSON lines.
 - **The viewers are for the user's own terminal, not an agent shell.**
   `npx playwright show-report` starts a server and never returns;
   `npx playwright show-trace <trace.zip>` opens a viewer window; `--debug` and `--ui`
