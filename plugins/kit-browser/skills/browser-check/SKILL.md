@@ -89,7 +89,8 @@ means that step was skipped.
    not be installed and writing over its own screenshots. A name the config doesn't
    define fails with "Project(s) … not found", and a config without projects needs
    no flag. Point output at the scratchpad for throwaway runs (this session's
-   scratchpad directory, or a `mktemp -d` if there isn't one; "the scratchpad"
+   scratchpad directory, or a `mktemp -d` if there isn't one, its printed path written
+   into each command; "the scratchpad"
    means the same below).
 3. Use role- and label-based locators. Don't guess names: the accessibility tree in
    `error-context.md` next to a failure shows the real ones.

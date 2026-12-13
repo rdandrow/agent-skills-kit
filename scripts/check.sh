@@ -16,7 +16,7 @@ check_frontmatter() { # <file> <expected name>
 	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$1")
 	grep -qx "name: $2" <<<"$fm" || err "$1: frontmatter name must be '$2'"
 	desc=$(sed -n 's/^description: //p' <<<"$fm")
-	[ -n "$desc" ] || err "$1: missing description"
+	[[ $desc =~ [^[:space:]] ]] || err "$1: missing description"
 	[ ${#desc} -le 1024 ] || err "$1: description is ${#desc} chars (max 1024)"
 	# One line each: the length limit above and the budget below read only the text
 	# after "description: ", so a block scalar (">-", "|") or a value continued on the
@@ -33,18 +33,18 @@ check_frontmatter() { # <file> <expected name>
 	# text: reword rather than wrap the value in quotes, which the budget would count.
 	local key why
 	while IFS='	' read -r key why; do
-		[ -n "$key" ] && err "$1: $key isn't plain YAML: $why. Reword it (a period, a comma, or parentheses); don't wrap it in quotes"
+		[ -n "$key" ] && err "$1: $key isn't plain YAML: $why. Reword it; don't wrap it in quotes"
 	done < <(awk -v q="'" '
-		/^(description|when_to_use): / {
-			k = $1; sub(/:$/, "", k)
-			v = $0; sub(/^[a-z_]+: /, "", v)
+		/^(description|when_to_use):/ {
+			k = $1; sub(/:.*$/, "", k)
+			v = $0; sub(/^[a-z_]+:[ \t]*/, "", v)
+			if (v !~ /[^ \t]/) next
 			c = substr(v, 1, 1); why = ""
-			if (v == "") next
-			if (v ~ /:[ \t]/) why = "it holds \": \", which makes a strict YAML parser refuse the whole frontmatter"
-			else if (v ~ /[ \t]#/) why = "it holds \" #\", which starts a comment and cuts the value short"
-			else if (v ~ /:$/) why = "it ends with \":\", which makes a strict YAML parser refuse the whole frontmatter"
-			else if (index("[]{},>|*&!%@`#\"" q, c)) why = "it starts with " c ", which YAML reads as syntax"
-			else if (index("-?:", c) && (length(v) == 1 || substr(v, 2, 1) == " ")) why = "it starts with " c ", which YAML reads as syntax"
+			if (v ~ /:[ \t]/) why = "it holds a colon followed by a space or tab, which makes a strict YAML parser refuse the whole frontmatter"
+			else if (v ~ /[ \t]#/) why = "it holds a # after a space or tab, which starts a comment and cuts the value short"
+			else if (v ~ /:$/) why = "it ends with a colon, which makes a strict YAML parser refuse the whole frontmatter"
+			else if (index("[]{},>|*&!%@`#\"" q, c)) why = "its first character, " c ", is YAML syntax"
+			else if (index("-?:", c) && (length(v) == 1 || substr(v, 2, 1) ~ /[ \t]/)) why = "its first character, " c ", is YAML syntax"
 			if (why != "") printf "%s\t%s\n", k, why
 		}' <<<"$fm")
 	return 0
