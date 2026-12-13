@@ -4,6 +4,16 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.5.0 (2026-12-12)
+
+- `ci-github-actions`: the step that writes the job summary runs when tests fail too
+  (`if: ${{ !cancelled() }}`), says so when its report file is missing, and the
+  test tool is set to write its report on a failed run (Vitest's coverage doesn't
+  unless `coverage.reportOnFailure` is on).
+
+Nothing to do. A workflow whose summary step skips failed runs is worth fixing the
+next time it's touched.
+
 ## 0.4.0 (2026-12-11)
 
 - `watch-pr-ci`: when an ask rule makes Claude Code prompt before a fix push within
