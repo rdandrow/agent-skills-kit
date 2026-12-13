@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: Phase 3, from step 3.4: one proposal at a time, put to the user before anything is built. Everything D11 put before it is done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: Phase 3, from step 3.5: one proposal at a time, put to the user before anything is built. Everything D11 put before it is done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -468,15 +468,39 @@ listing on a smaller window, and two script faults. Suggested order:
   each caller of a new endpoint but never wrote a test over the whole route list,
   nor rows for the routes already there. Those two became a section of
   `work-step/server-boundaries.md`, not a new file.
-- [ ] **3.4** Tool-driven mutation testing: likely part of `review-tests`, in its
+- [x] **3.4** Tool-driven mutation testing: likely part of `review-tests`, in its
   `mutation.md` (step 5.9 moved the mutation procedure there).
+  **Result:** a section of `mutation.md`, not a skill. Tested first, with Stryker on
+  a small TypeScript branch: with the kit as released, three of three runs scoped
+  the tool to the changed files and called the planted equivalent mutant equivalent,
+  and none of the three saw that a file scoring 100% had a test pinning a bug the
+  repo's spec contradicts (the same fault one repo met with a policy). With the
+  section's first wording, three of the four runs that read it caught it; the fourth
+  raised the question and asked the user without reading the spec. After that
+  sentence was reworded (find where the behavior is written down, read it, ask only
+  when nothing written settles it), two of two caught it. A guardrail case fails three of three
+  on the released kit and on a copy with the rule reversed. The CI check on changed
+  files in the idea is left out: it hasn't been built where the idea came from.
+  The tool is run only when the user or the plan asks for mutation testing, or for
+  an audit: asked for a plain full review in a repo whose profile names a tool, three
+  of three runs planned a run of it, with the released wording's successor and with a
+  first fix that said when to run it; none of three did once the skill said a branch
+  review leaves it out, and two of two still ran it, scoped, when asked.
+  `kit-testing` 0.6.0, minor: the skill asks for a new check (the tests' expected
+  values against what's written down, on a mutation tool's run).
 - [ ] **3.5** Test-only switches that fail closed: likely part of `work-step`, as a
   section or a supporting file next to it (step 5.9 left it room).
 - [ ] **3.6** Test-evidence reports (back in the ideas file since step 0.4).
-- [ ] **3.7** `mutate.sh`'s post-restore command: decide on merit, as a script option.
-- [ ] **3.8** Give the remaining deferred ideas their condition and review date:
+- [x] **3.7** `mutate.sh`'s post-restore command: decide on merit, as a script option.
+  **Result:** declined (the user agreed). The script already reruns each test
+  command after its restore, which rebuilds what those commands build; for any other
+  build, one sentence in `mutation.md` says to run it.
+- [x] **3.8** Give the remaining deferred ideas their condition and review date:
   writing e2e tests for a change, pruning dead code (prototype locally first), two
   read-only agents, and guardrail hooks.
+  **Result:** each has a `waiting-on:` and a `review-by:` in the ideas file now, as
+  do the others that lacked one. Writing e2e tests for a change was already settled
+  in step 5.6, as a section of `playwright-e2e`.
 
 ### Phase 4: Review after shipping
 
@@ -1208,7 +1232,7 @@ it does because a later one needs it.
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j |
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
-| 11 | 3.1 to 3.8, in that order | 3.1 to 3.3 done; 3.4 next | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
+| 11 | 3.1 to 3.8, in that order | 3.1 to 3.4, 3.7 and 3.8 done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file); 3.5 next | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | | Needs everything above; what it shows gets fixed before the next row |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
@@ -1264,3 +1288,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-10 | 3.2 A debugging routine: tested, not needed | kit#66 | Nine of nine runs on planted bugs found the cause without it. Fixed instead: `work-step` loads on a plain bug report, with a trigger case and two cross-plugin cases for its neighbours (`kit-dev` 1.6.1) |
 | 2026-12-11 | D14: the push prompt is the go-ahead | kit#67 | `work-step` lets Claude Code's prompt be the go-ahead for an item's own pushes and PR where the ask rules are in place, without asking in chat too; merges, workflow runs and `TEMP:` commits still get a chat question; `watch-pr-ci`, `project-profile` and this repo's harvest agree (`kit-dev` 1.7.0, `kit-ci` 0.4.0). A new eval case checks it |
 | 2026-12-12 | 3.3 An authorization test matrix: two rules, not a file | kit#68 | Three runs on a Laravel app with no guidance tested each caller of a new endpoint and mutated its policy; none listed the router's routes or gave the existing ones rows. `server-boundaries.md` gains a section on those two, and `work-step` sends an item that changes who may call an endpoint there; with it, three of three runs built both (`kit-dev` 1.8.0). A supporting-file case for it |
+| 2026-12-12 | 3.4, 3.7, 3.8: a mutation tool's score, a declined flag, dated ideas | kit#69 | Three runs with Stryker and the released kit scoped it well and named the equivalent mutant, but none saw a 100%-scoring file whose test pins a bug the spec contradicts. `mutation.md` gains a section on running a mutation tool, with a guardrail case (`kit-testing` 0.6.0). `mutate.sh` gets no post-restore flag; every deferred idea has a condition and a review date |
