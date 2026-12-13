@@ -44,8 +44,9 @@ health checks, who may call an endpoint, and switches meant only for tests.
 Skills and agents are namespaced by plugin (`kit-dev:run-locally`,
 `kit-agents:codebase-auditor`), so their names never clash with a repo's own. A local
 skill that does the same job still loads alongside the kit's, though, even when it has
-the same name: `check-installs.sh` (below) lists each local skill that has a kit
-skill's name, so you can delete it or keep it on purpose.
+the same name: `check-installs.sh` (below) lists each local skill named like a skill
+in an enabled kit plugin. Delete it, or rename it if it holds a workflow only that
+repo has.
 
 ## Requirements
 
@@ -61,7 +62,7 @@ What each plugin needs beyond that:
 | Plugin | Needs |
 |---|---|
 | `kit-dev` | `lsof` and `curl` for `run-locally` (find what's listening, wait for the app to answer). `jq` only to check a Homebrew service |
-| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests` |
+| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests`. `lsof` for `playwright-debug` (an old server still answering) |
 | `kit-browser` | Playwright in the repo, or browser MCP tools (with neither, it says it did no visual check). `gh` to publish screenshots to a PR; macOS `sips`, if present, turns PNGs into smaller JPEGs first |
 | `kit-ci` | `gh` for the GitHub Actions and Dependabot skills. The repo's Lighthouse CI setup for `lighthouse-ci` |
 | `kit-agents` | Nothing more |
@@ -134,9 +135,10 @@ To install for yourself only (every repo), use
 4. **Everything comes from real work, and a section comes before a new skill.** A
    workflow or a piece of guidance enters the kit only after an incident, a local
    skill in use, or a request made during real work. It goes into an existing skill
-   when one fits: every skill's description is loaded into every session of every
-   repo that enables its plugin, so each plugin has a description budget that
-   `scripts/check.sh` holds it to.
+   when one fits: every skill's description takes a share of the skill listing in
+   every session of every repo that enables its plugin, and a full listing drops
+   descriptions (see the 200k note above). So each plugin has a description budget
+   that `scripts/check.sh` holds it to.
 
 ## How the kit learns
 
@@ -156,13 +158,13 @@ To install for yourself only (every repo), use
    ([`promotion-gate.md`](.claude/skills/harvest/promotion-gate.md)): where it came
    from, whether it's in scope, the profile lines it would read, why it isn't a
    section of a skill that exists, and which descriptions in its plugin get shorter
-   to pay for its own. The user decides on that proposal. Once they agree, the skill
+   to pay for its own (or, if the user agrees, how far the plugin's budget rises). The user decides on that proposal. Once they agree, the skill
    gets a trial run on a different stack and an eval that checks a plain request
    loads it. One project's evidence is enough: the trial stands in for waiting until
    a second project asks.
 3. The harvest brings what it takes back into the kit without project names, and
-   opens a PR. Every candidate leaves with a decision: taken, declined, or deferred
-   until something named happens, with a date to look again. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each
+   opens a PR. Every candidate leaves with a decision: covered (taken into the kit),
+   declined, or deferred until something named happens, with a date to look again. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each
    project: the harvest's decision on each Kit candidates line (covered, deferred
    until something the harvest named, or declined), IDs for older lines, and any template lines the profile lacks. The
    project applies it with `kit-dev:project-profile` (**Apply a harvest report**).
