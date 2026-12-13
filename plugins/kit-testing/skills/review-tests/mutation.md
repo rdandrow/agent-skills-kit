@@ -62,8 +62,9 @@ one run, restoring each from its own backup.
 
 ## With a mutation tool
 
-When the profile's **Mutation testing** line names a tool (Stryker, Infection,
-`pest --mutate`, mutmut, ...), or you're reading a report from one:
+When you run the tool the profile's **Mutation testing** line names (Stryker,
+Infection, `pest --mutate`, mutmut, ...), which step 2 asks for when the user or the
+plan does, or for an audit, and when you're reading a report from one:
 
 - **Scope it** to the source files or classes the branch changed
   (`git diff --name-only --diff-filter=d <base>...HEAD`, with `<base>` named as step 0

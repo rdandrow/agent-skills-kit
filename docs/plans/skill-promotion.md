@@ -481,6 +481,11 @@ listing on a smaller window, and two script faults. Suggested order:
   when nothing written settles it), two of two caught it. A guardrail case fails three of three
   on the released kit and on a copy with the rule reversed. The CI check on changed
   files in the idea is left out: it hasn't been built where the idea came from.
+  The tool is run only when the user or the plan asks for mutation testing, or for
+  an audit: asked for a plain full review in a repo whose profile names a tool, three
+  of three runs planned a run of it, with the released wording's successor and with a
+  first fix that said when to run it; none of three did once the skill said a branch
+  review leaves it out, and two of two still ran it, scoped, when asked.
   `kit-testing` 0.6.0, minor: the skill asks for a new check (the tests' expected
   values against what's written down, on a mutation tool's run).
 - [ ] **3.5** Test-only switches that fail closed: likely part of `work-step`, as a

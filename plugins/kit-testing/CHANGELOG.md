@@ -11,7 +11,10 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
   and check the report kept that scope; tell a missing test from an equivalent
   mutant; and treat a 100% score as proof that the tests can fail, not that they
   expect the right thing. Each file's tests are checked against where its behavior is
-  written down, even when only mutation testing was asked for.
+  written down, even when only mutation testing was asked for. The tool is run only
+  when the user or the plan asks for mutation testing, or for an audit: a branch
+  review doesn't run it just because the profile names one. The section also applies
+  to a report you hand over.
 - After `mutate.sh`, run yourself any build that no test command in the spec runs,
   before trusting its output.
 

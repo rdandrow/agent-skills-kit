@@ -123,11 +123,14 @@ A test that still passes under its mutation is vacuous. That's the most importan
 finding this review can produce. Covering every new test with at least one mutation
 matters more than trying many mutations on one test.
 
-**Automated mutation, on a branch's changes or for audits.** If the profile's
-**Mutation testing** line names a tool (Stryker, Infection, `pest --mutate`, mutmut,
-...), or you're handed a report from one, read the "With a mutation tool" section of `mutation.md` before running it or
-reading a run's report: how to scope it, the coverage driver, reading survivors, and why a 100% score doesn't end
-the review.
+**Automated mutation: only when asked for, or for an audit.** A branch review doesn't
+run the tool on the profile's **Mutation testing** line (Stryker, Infection,
+`pest --mutate`, mutmut, ...) just because the profile names one: the manual
+mutations above are the review, so leave the tool out of the plan and the commands.
+Run it only when the user or the plan asks for mutation testing, or for an audit.
+Before running it, and when you're handed a report from one, read the "With a
+mutation tool" section of `mutation.md`: how to scope it, the coverage driver,
+reading survivors, and why a 100% score doesn't end the review.
 
 ## 3. Coverage kept (refactors and deletions)
 
@@ -205,7 +208,7 @@ replace the one an earlier run added), and post it with
 ## Test review (`review-tests`)
 - Intent: N tests checked; <questionable tests and resolution>
 - Mutation: K tests checked; <mutations>; <vacuous tests found and fixed>
-- Mutation tool (if run): <scope>, score X%; <each survivor: missing test or
+- Mutation tool (if run, or a report was handed in): <scope>, score X%; <each survivor: missing test or
   equivalent, and resolution>; <what the tests' expected values were checked against>
 - Coverage: N old → M new; <mapping, or "no tests removed">
 - Flakiness: <repeat results>

@@ -83,6 +83,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **A format the text introduces is checked against what reads it.** A note after
   `#` on a line of an idea's block, as the gate's own example showed, was counted
   as repo names by the scan. Write the example, then feed it to the parser.
+- **Saying when to do something doesn't stop it the rest of the time.** "Run the
+  mutation tool when the user or the plan asks, or for an audit; otherwise the manual
+  mutations are what a review needs" still got a run planned three times in three.
+  "A branch review doesn't run it just because the profile names one: leave it out
+  of the plan" got none. State the case that's ruled out, and trial that case.
 - **A rule that depends on tooling not built yet says so where the rule is**, and
   the sentences around it don't assume the tooling.
 - **Something measured (a size, a count, a cost) is measured at the point the text
