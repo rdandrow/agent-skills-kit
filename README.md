@@ -53,8 +53,9 @@ repo has.
 - **macOS or Linux.** The shipped scripts are bash and are tested on both, including
   macOS's bash 3.2 and BSD tools. Windows is untested: use WSL.
 - **Claude Code**, with plugin support (`claude plugin`).
-- **git**, and for any repo hosted on GitHub, the **GitHub CLI** (`gh`), signed in:
-  skills open PRs, watch CI, and read Dependabot PRs with it.
+- **A repo on GitHub**, with **git** and the **GitHub CLI** (`gh`), signed in:
+  `work-step` lists and opens PRs with it, and other skills watch CI and read
+  Dependabot PRs. The skills name no other host's tools, so another host is untested.
 - **`python3`** for `kit-dev`'s `check-installs.sh`.
 
 What each plugin needs beyond that:
@@ -158,15 +159,17 @@ To install for yourself only (every repo), use
    ([`promotion-gate.md`](.claude/skills/harvest/promotion-gate.md)): where it came
    from, whether it's in scope, the profile lines it would read, why it isn't a
    section of a skill that exists, and which descriptions in its plugin get shorter
-   to pay for its own (or, if the user agrees, how far the plugin's budget rises). The user decides on that proposal. Once they agree, the skill
-   gets a trial run on a different stack and an eval that checks a plain request
-   loads it. One project's evidence is enough: the trial stands in for waiting until
-   a second project asks. A new skill gets its own PR.
+   to pay for its own (or, if the user agrees, how far the plugin's budget rises).
+   The user decides on that proposal. Once they agree, the skill gets a trial run on
+   a different stack and an eval that checks a plain request loads it. One project's
+   evidence is enough: the trial stands in for waiting until a second project asks.
+   A new skill gets its own PR.
 3. The harvest brings what it takes back into the kit without project names, and
    opens a PR. Every candidate leaves with a decision: covered (taken into the kit),
-   declined, or deferred until something named happens, with a date to look again. After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each
-   project: the harvest's decision on each Kit candidates line (covered, deferred
-   until something the harvest named, or declined), IDs for older lines, and any template lines the profile lacks. The
+   declined, or deferred until something named happens, with a date to look again.
+   After that PR merges, `scripts/harvest-cleanup.sh` writes a patch for each
+   project: that decision on each Kit candidates line, IDs for older lines, and any
+   template lines the profile lacks. The
    project applies it with `kit-dev:project-profile` (**Apply a harvest report**).
    Candidates used to be a section of the profile; the same patch moves them into
    `.claude/kit-candidates.md`, once per project. Update the project's `kit-dev` to
