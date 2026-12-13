@@ -10,6 +10,10 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   parser such as Ruby's refuses), with the same triggers.
 - `work-step`'s mutation check and `project-profile`'s settings backup say where the
   copy goes when a session has no scratchpad (a `mktemp -d`).
+- `work-step`'s push rule leads with reading the settings, with the no-rules case
+  (ask in chat first) beside it. About one plan in eight had closed by saying the
+  push would wait for approval when the permission prompt was the approval. What it
+  does at the push is unchanged.
 
 Nothing to do.
 
