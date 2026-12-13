@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 12 (4.3, the README). Phase 3 is done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 13 (5.4, use it before calling it done). Phase 3 and step 4.3 are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -537,7 +537,7 @@ listing on a smaller window, and two script faults. Suggested order:
   removing it. The user decides; nothing is removed automatically (D6).
 - **4.2** About 30 days after a promoted skill ships, report where it ran and
   whether its local original is gone.
-- [ ] **4.3 README.** Also, from the Phase 5 audit: a **Requirements** section
+- [x] **4.3 README.** Also, from the Phase 5 audit: a **Requirements** section
   (macOS or Linux, with Windows only through WSL; a GitHub repo and `gh`; bash,
   `python3`, `jq`; and what each plugin needs beyond that, such as `lsof` and `curl`
   for `run-locally`): today it states none. The settings example enables four
@@ -555,6 +555,19 @@ listing on a smaller window, and two script faults. Suggested order:
   around the Plugins table. The marketplace description says the same: update it in
   the PR that ships the first guidance skill (3.1), not last. (Done with 3.1, though
   that became a supporting file.)
+  **Result:** the README now has a **Requirements** section (the system, the tools
+  every plugin shares, and a table of what each plugin needs beyond them), a settings
+  example that enables all five plugins and says to leave out the ones not needed,
+  and the name-clash sentence limited to names, with what `check-installs.sh` lists.
+  The tagline and opening say the kit holds workflows and guidance, and the lines
+  after the **Plugins** table say where guidance sits (a section, or a file next to
+  a skill). **How the kit learns** describes the sort, the gate, the user's decision
+  on a proposal, one repo's evidence with a trial on another stack, and capture of a
+  procedure as a local skill. **Principles** gains a fourth: real work first, and a
+  section before a new skill. The Plugins table needed no change: every skill and
+  agent in it exists, and no Phase 3 step added a skill. `jq` is listed only for
+  `run-locally`'s Homebrew check, not as a shared requirement: no shipped script needs
+  it (`gh -q` has its own). No plugin changed.
 
 ### Phase 5: A stable V1
 
@@ -1265,8 +1278,8 @@ it does because a later one needs it.
 | 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j |
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
-| 12 | 4.3 README | next | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | | Needs everything above; what it shows gets fixed before the next row |
+| 12 | 4.3 README | done | After the building, so it describes what was built |
+| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | next | Needs everything above; what it shows gets fixed before the next row |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
@@ -1322,3 +1335,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-12 | 3.3 An authorization test matrix: two rules, not a file | kit#68 | Three runs on a Laravel app with no guidance tested each caller of a new endpoint and mutated its policy; none listed the router's routes or gave the existing ones rows. `server-boundaries.md` gains a section on those two, and `work-step` sends an item that changes who may call an endpoint there; with it, three of three runs built both (`kit-dev` 1.8.0). A supporting-file case for it |
 | 2026-12-12 | 3.4, 3.7, 3.8: a mutation tool's score, a declined flag, dated ideas | kit#69 | Three runs with Stryker and the released kit scoped it well and named the equivalent mutant, but none saw a 100%-scoring file whose test pins a bug the spec contradicts. `mutation.md` gains a section on running a mutation tool, with a guardrail case (`kit-testing` 0.6.0). `mutate.sh` gets no post-restore flag; every deferred idea has a condition and a review date |
 | 2026-12-12 | 3.5, 3.6: test-only switches that fail closed; test reports declined | kit#70 | Three runs with the released kit made test-only switches opt-in but none had the test setup mark a test run, and one refused a switch only on one production value. `server-boundaries.md` gains a section on that check, and `work-step` sends such an item there; with it, three of three built it (`kit-dev` 1.9.0). A supporting-file case for it. Test-evidence reports: no script or skill; `ci-github-actions` says the summary step runs on a failed run too (`kit-ci` 0.5.0) |
+| 2026-12-12 | 4.3 README | kit#71 | Requirements (each plugin's tools), all five plugins in the settings example, the name-clash claim narrowed to names, workflows and guidance in the opening, the sort and the gate in **How the kit learns**, and a fourth principle. README only: no plugin version changes |
