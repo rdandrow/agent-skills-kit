@@ -1126,8 +1126,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
 - [ ] **5.12 Faster loops for kit work** (added 2026-12-13, from step 5.4's first PR,
   kit#72, where these cost the most time; the user agreed the same day). Script work,
   no plugin change, so no version bump; each script gets its cases and prove.sh.
-  - **`scripts/run-evals.sh --unstamped`:** run every suite whose content at `HEAD`
-    has no stamp, the suites the pre-push hook warns about, then print one summary:
+  - **`scripts/run-evals.sh --unstamped`:** run the suites the pre-push hook would
+    warn about (content that differs from where the branch left the base, and no
+    stamp; not every suite without one: a new clone has no stamps), then print one summary:
     each suite's pass line and cost, and the total. The hook and the flag get the
     list from one function in `scripts/lib/eval-stamp.sh`, so they can't disagree.
     With nothing unstamped it says so and exits 0. Today the hook's warning prints

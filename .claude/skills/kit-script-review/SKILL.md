@@ -18,7 +18,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **Run `/bin/bash -n <script>` after each edit** (macOS's bash 3.2; a newer bash
   in `PATH` accepts what 3.2 refuses). An apostrophe inside an awk program's single
   quotes ends it; this list says so, and kit#72 hit it anyway: "Ruby's" in an
-  awk message string. The syntax check showed it in a second.
+  awk message string. The syntax check showed it in a second. It doesn't show the
+  next trap (a substitution's body is parsed only when it runs: `-n` exits 0), so
+  run the script's test file too.
 - **bash 3.2 reads an apostrophe in a comment inside `$( … )` or `<( … )` as an open
   quote** ("bad substitution: no closing `)`"). A newer bash, and `bash -n` run with
   one, accept it, so only the macOS system bash shows it. Keep comments out of
@@ -55,7 +57,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **A loop fed by `< <(cmd)` never sees `cmd` fail**, so a check written that way
   passes when its awk can't run. Capture the output first (`out=$(cmd) || err …`),
   then loop over `<<<"$out"`. (`check.sh`'s plain-YAML check, found by kit#72's audit;
-  its case swaps in an awk that fails for that one program.)
+  its case swaps in an awk that fails for that one program. `check.sh` has more
+  loops of this shape, over `git ls-files`, `sed`, `jq`, and `find`: change each
+  with the next edit to its check.)
 - **Validate inputs a later step trusts:** numbers (`bar: two` read as 0), regexes
   (`grep -E` exits 2 on a bad one: test it first), and every argument, not only `$1`.
 - **A check that stands in for a parser is run beside the real one** on each

@@ -211,6 +211,19 @@ edit "$skill" 's/^description: .*$/description: true/'
 bump kit-ci 9.9.9;                                 planted "a one-word description is refused: YAML reads true, ~, or 123 as something other than text" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it is one word, which YAML can read as a number, a boolean, a date, or null"
 edit "$skill" 's/^description: .*$/description: 2026-12-13   /'
 bump kit-ci 9.9.9;                                 planted "…and blanks after the word don't hide that it's one" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: it is one word"
+edit "$skill" 's/^description: \(.*\)$/description: \1\
+when_to_use:Also when the budget moves./'
+bump kit-ci 9.9.9;                                 planted "a key with no space after its colon (a strict parser refuses the frontmatter)" 1 "lighthouse-ci/SKILL.md: when_to_use isn't plain YAML: its key is not followed by a space"
+edit "$skill" 's/^description: \(.*\)$/description: \1\
+when_to_use:	Also when the budget moves./'
+bump kit-ci 9.9.9;                                 planted "…or with a tab there, which the budget would count as nothing" 1 "lighthouse-ci/SKILL.md: when_to_use isn't plain YAML: its key is not followed by a space"
+edit "$skill" 's/^description: \(.*\)$/description: \1\
+when_to_use: /'
+bump kit-ci 9.9.9;                                 planted "an empty when_to_use is null, not text" 1 "lighthouse-ci/SKILL.md: when_to_use isn't plain YAML: it is empty, which YAML reads as null: remove the line$"
+edit "$skill" 's/^description: \(.*\)$/description: ? \1/'
+bump kit-ci 9.9.9;                                 planted "a question mark and a space is a mapping key" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, \?, is YAML syntax"
+edit "$skill" 's/^description: \(.*\)$/description: \&lhci \1/'
+bump kit-ci 9.9.9;                                 planted "an ampersand first is an anchor" 1 "lighthouse-ci/SKILL.md: description isn't plain YAML: its first character, &, is YAML syntax"
 # An awk that fails only for the plain-YAML program (the one given q), so the rest of
 # check.sh runs as usual: the check must say it couldn't run, not pass.
 mkdir -p "$T/bin-awk"

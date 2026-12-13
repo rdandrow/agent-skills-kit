@@ -143,7 +143,8 @@ named.
    Ruby's, refuses the whole frontmatter), ` #` (it starts a comment; a tab counts as
    the space in both), a trailing colon, and a first character YAML reads as syntax
    (a quote, a bracket, a comma, `- `, and the like), and a value of one word (YAML can
-   read it as a number, a boolean, a date, or null). Reword it instead. A change to a description
+   read it as a number, a boolean, a date, or null). Reword it instead. One space
+   follows the key's colon, and a `when_to_use` isn't left empty. A change to a description
    needs its trigger case run (**Releasing**). The hard limit is 1024 characters.
 6. Keep each SKILL.md under ~250 lines. Move long reference material into supporting
    files next to it. `scripts/check.sh` warns past 250.
