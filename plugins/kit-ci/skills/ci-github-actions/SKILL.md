@@ -66,7 +66,10 @@ can fail.
   Restoring a browser cache takes about as long as downloading, and OS deps can't be
   cached.
 - Write human-readable results (coverage, scores) to `$GITHUB_STEP_SUMMARY` from a
-  small, unit-tested script, not inline shell.
+  small, unit-tested script, not inline shell. A failed run is when the summary is
+  read, so give its step `if: ${{ !cancelled() }}`, have it say so when the report
+  file is missing, and check that the tool writes its report when a test fails
+  (Vitest's coverage doesn't unless `coverage.reportOnFailure` is on).
 
 ## Guard files that must never be tracked
 

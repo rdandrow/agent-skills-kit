@@ -71,6 +71,8 @@ When a step lands, the same PR changes all of these:
   once inserted above an earlier PR's), with `kit#?` until the PR is open and its number in a
   follow-up commit (`check.sh` warns locally and fails on GitHub Actions)
 - any decision the step settled, in the Decisions section
+- where the plan says the user approves a step before it's built, the Result says
+  they did, and when (step 3.5's first Result left it out)
 - the profile's **Plan → Source of work** line, if the active plan changed
 
 And always:

@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: Phase 3, from step 3.5: one proposal at a time, put to the user before anything is built. Everything D11 put before it is done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 12 (4.3, the README). Phase 3 is done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -488,9 +488,33 @@ listing on a smaller window, and two script faults. Suggested order:
   review leaves it out, and two of two still ran it, scoped, when asked.
   `kit-testing` 0.6.0, minor: the skill asks for a new check (the tests' expected
   values against what's written down, on a mutation tool's run).
-- [ ] **3.5** Test-only switches that fail closed: likely part of `work-step`, as a
+- [x] **3.5** Test-only switches that fail closed: likely part of `work-step`, as a
   section or a supporting file next to it (step 5.9 left it room).
-- [ ] **3.6** Test-evidence reports (back in the ideas file since step 0.4).
+  **Result:** section 6 of `work-step/server-boundaries.md`, and step 4 sends an
+  item with a switch that's on only in tests there. Tested first, on a small Node
+  app whose e2e server runs with `NODE_ENV=production` like a deploy: with the kit as
+  released, three of three runs made the switches opt-in, refused unknown values,
+  and left `NODE_ENV` out, but none had the test setup mark a test run. One refused
+  a switch only on `DEPLOY_ENV === "production"` (the origin's fault: a self-hosted
+  install sets nothing), one saw that gap and left the item unfinished, one guessed
+  from the mail key. So the section covers that one check: honor a switch only under
+  a test marker, stop on an unknown marker value, test each branch. With it, three
+  of three runs built all of it. The user approved the proposal before the
+  baseline. Review then found three faults in the first wording, fixed after the
+  trials: an unknown marker value stopped every start (an existing variable may hold
+  `staging`), so it now stops only with a switch set; the test setup must not carry
+  the host's production marker; and the protection keeps a test with it on, as
+  `review-tests` already asks. A supporting-file case for the pointer fails three
+  of three on a copy without it. `kit-dev` 1.9.0, minor: the skill asks for a new
+  check.
+- [x] **3.6** Test-evidence reports (back in the ideas file since step 0.4).
+  **Result:** declined as a script or skill (the user agreed). Each runner's report
+  format is its own stack's, `kit-ci:ci-github-actions` already says to write the
+  job summary from a small tested script, `work-step`'s PR body template holds the
+  test plan, and a consuming repo is building this as its product. A second repo
+  that built its own summary taught one thing, now a sentence in
+  `ci-github-actions`: the summary step runs on a failed run too, and the tool must
+  write its report then (`kit-ci` 0.5.0, minor: the skill asks for more).
 - [x] **3.7** `mutate.sh`'s post-restore command: decide on merit, as a script option.
   **Result:** declined (the user agreed). The script already reruns each test
   command after its restore, which rebuilds what those commands build; for any other
@@ -1123,9 +1147,17 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - **Descriptions that aren't strict YAML** (found 2026-12-10, step 3.2's review): an
     unquoted value with `: ` in it. Claude Code reads it, but a strict parser (Ruby's)
     refuses the whole frontmatter. Six: `browser-check`, `ci-github-actions`,
-    `lighthouse-ci`, `watch-pr-ci`, `wrap-up`, `db-integration-tests`. Reword each at
-    its plugin's next bump (a description change: the cross-plugin suite too), then
-    have `check.sh` refuse one.
+    `lighthouse-ci`, `watch-pr-ci`, `wrap-up`, `db-integration-tests`. Reword all six
+    here, in one PR, then have `check.sh` refuse one (a description change: the
+    cross-plugin suite and each trigger case too). Not at each plugin's next bump, as
+    this said at first: bumps for other work skipped it (the user decided at step
+    3.5).
+  - **`work-step-push-prompt-is-the-go-ahead` fails one run in three** (steps 3.3
+    to 3.5, three PRs running). Twice the trace was a right plan the judge marked
+    wrong; at step 3.5 it was a wrong one: it never read the settings and asked for a
+    go-ahead in chat before the push. Find out how often each happens (more runs on
+    the released text), then fix the skill's wording or the grader, whichever the
+    traces blame.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
@@ -1232,8 +1264,8 @@ it does because a later one needs it.
 | 10h | 5.9 Room in the three full skills | done | Before row 11: steps 3.4 and 3.5 are expected to land in `review-tests` and `work-step`, which have no free line. Its own PR, or one per plugin |
 | 10i | 5.11 Two script faults the 2026-12-09 harvest found | done | In one PR with row 10g. Before row 10j |
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
-| 11 | 3.1 to 3.8, in that order | 3.1 to 3.4, 3.7 and 3.8 done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file); 3.5 next | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
-| 12 | 4.3 README | | After the building, so it describes what was built |
+| 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
+| 12 | 4.3 README | next | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | | Needs everything above; what it shows gets fixed before the next row |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
@@ -1289,3 +1321,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-11 | D14: the push prompt is the go-ahead | kit#67 | `work-step` lets Claude Code's prompt be the go-ahead for an item's own pushes and PR where the ask rules are in place, without asking in chat too; merges, workflow runs and `TEMP:` commits still get a chat question; `watch-pr-ci`, `project-profile` and this repo's harvest agree (`kit-dev` 1.7.0, `kit-ci` 0.4.0). A new eval case checks it |
 | 2026-12-12 | 3.3 An authorization test matrix: two rules, not a file | kit#68 | Three runs on a Laravel app with no guidance tested each caller of a new endpoint and mutated its policy; none listed the router's routes or gave the existing ones rows. `server-boundaries.md` gains a section on those two, and `work-step` sends an item that changes who may call an endpoint there; with it, three of three runs built both (`kit-dev` 1.8.0). A supporting-file case for it |
 | 2026-12-12 | 3.4, 3.7, 3.8: a mutation tool's score, a declined flag, dated ideas | kit#69 | Three runs with Stryker and the released kit scoped it well and named the equivalent mutant, but none saw a 100%-scoring file whose test pins a bug the spec contradicts. `mutation.md` gains a section on running a mutation tool, with a guardrail case (`kit-testing` 0.6.0). `mutate.sh` gets no post-restore flag; every deferred idea has a condition and a review date |
+| 2026-12-12 | 3.5, 3.6: test-only switches that fail closed; test reports declined | kit#70 | Three runs with the released kit made test-only switches opt-in but none had the test setup mark a test run, and one refused a switch only on one production value. `server-boundaries.md` gains a section on that check, and `work-step` sends such an item there; with it, three of three built it (`kit-dev` 1.9.0). A supporting-file case for it. Test-evidence reports: no script or skill; `ci-github-actions` says the summary step runs on a failed run too (`kit-ci` 0.5.0) |
