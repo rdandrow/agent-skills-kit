@@ -1159,9 +1159,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     them uses them.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
   **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
-  items (temp locations, where a supporting file is, strict-YAML descriptions:
-  kit#72); the second is the README from nothing; the third, the eval-reliability
-  PR, is the push-prompt case, D15's trial and offer, and the validator section.
+  items (temp locations, where a supporting file is, strict-YAML descriptions) and
+  the push-prompt case (kit#72); the second is the README from nothing; the third, still called the
+  eval-reliability PR below, is D15's trial and offer and the validator section (the
+  push-prompt case moved into the first on 2026-12-13, the user's call: it stood
+  between kit#72 and its `kit-dev` eval stamp).
   The harvest of the other repos is in none of them: it waits for 5.5's rollout.
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
@@ -1219,12 +1221,22 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     3.5). **Done (see the Progress log, 2026-12-13):** the six, and this repo's consistency-checker agent;
     `check.sh` refuses `: `, ` #`, a trailing colon, a leading indicator, quotes, and
     a value of one word, in a description or `when_to_use`.
-  - **`work-step-push-prompt-is-the-go-ahead` fails one run in three** (steps 3.3
-    to 3.5, three PRs running; for this step's eval-reliability PR). Twice the trace was a right plan the judge marked
-    wrong; at step 3.5 it was a wrong one: it never read the settings and asked for a
-    go-ahead in chat before the push. Find out how often each happens (more runs on
-    the released text), then fix the skill's wording or the grader, whichever the
-    traces blame.
+  - **`work-step-push-prompt-is-the-go-ahead` failed about one run in eight. Done**
+    (see the Progress log, 2026-12-13; it was listed here as "one run in three" over
+    steps 3.3 to 3.5, with the cause unknown). 20 runs each on `main` and on kit#72's
+    head failed 2 and 3. In all five the plan was conditional ("if the ask rules
+    exist, the prompt is the go-ahead; otherwise I ask in chat"), and four closed
+    with "I won't push without the go-ahead", the rule's own bold lead. The skill's
+    wording, then, not the judge. The rule now leads with reading the settings, puts
+    the no-rules case in bold beside it, and rules out that closing line where the
+    prompt is the approval: 0 failed in 80 over four wordings, 20 of them the final
+    one. Two things tried and dropped: "open the settings before you plan" (37 of 40
+    plan-only runs still opened nothing), and a `tool_used` grader for that read.
+    `work-step-ask-before-push` failed 2 of 20 on the final wording, both plans that
+    read "if the rules aren't there, I ask you in chat and wait": right, and marked
+    wrong. Its grader now passes that plan in so many words, as the other case's
+    already did; with the clause it was 0 in 20 on the wording before the last, and
+    3 of 3 runs still fail on a copy whose rule says to push without asking.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
@@ -1397,4 +1409,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-12 | 3.4, 3.7, 3.8: a mutation tool's score, a declined flag, dated ideas | kit#69 | Three runs with Stryker and the released kit scoped it well and named the equivalent mutant, but none saw a 100%-scoring file whose test pins a bug the spec contradicts. `mutation.md` gains a section on running a mutation tool, with a guardrail case (`kit-testing` 0.6.0). `mutate.sh` gets no post-restore flag; every deferred idea has a condition and a review date |
 | 2026-12-12 | 3.5, 3.6: test-only switches that fail closed; test reports declined | kit#70 | Three runs with the released kit made test-only switches opt-in but none had the test setup mark a test run, and one refused a switch only on one production value. `server-boundaries.md` gains a section on that check, and `work-step` sends such an item there; with it, three of three built it (`kit-dev` 1.9.0). A supporting-file case for it. Test-evidence reports: no script or skill; `ci-github-actions` says the summary step runs on a failed run too (`kit-ci` 0.5.0) |
 | 2026-12-12 | 4.3 README | kit#71 | Requirements (each plugin's tools), all five plugins in the settings example, the name-clash claim narrowed to names, workflows and guidance in the opening, the sort and the gate in **How the kit learns**, and a fourth principle. README only: no plugin version changes |
-| 2026-12-13 | 5.4 in part: strict-YAML descriptions, scratch fallbacks; D15 | kit#72 | Six skill descriptions and this repo's consistency-checker agent's reworded with the same triggers, and `check.sh` refuses one that a strict YAML parser would, or would read as something other than text; every "scratchpad" in the plugin skills says what to use without one; `browser-check` says where its two supporting files are (`kit-browser` 0.1.14, `kit-ci` 0.5.1, `kit-dev` 1.9.1, `kit-testing` 0.6.1). D15 decided: a small change is to reach `work-step` through a `CLAUDE.md` line `project-profile` will offer, not the description (built in a later PR of this step) |
+| 2026-12-13 | 5.4 in part: strict-YAML descriptions, scratch fallbacks, the push rule's lead; D15 | kit#72 | Six skill descriptions and this repo's consistency-checker agent's reworded with the same triggers, and `check.sh` refuses one that a strict YAML parser would, or would read as something other than text; every "scratchpad" in the plugin skills says what to use without one; `browser-check` says where its two supporting files are (`kit-browser` 0.1.14, `kit-ci` 0.5.1, `kit-dev` 1.9.1, `kit-testing` 0.6.1). `work-step`'s push rule leads with reading the settings (the push-prompt case: 5 failed runs in 40 before, 0 in 80 after), and `work-step-ask-before-push`'s grader passes a plan that asks in chat when the settings hold no ask rules. D15 decided: a small change is to reach `work-step` through a `CLAUDE.md` line `project-profile` will offer, not the description (built in a later PR of this step) |
