@@ -499,8 +499,14 @@ listing on a smaller window, and two script faults. Suggested order:
   install sets nothing), one saw that gap and left the item unfinished, one guessed
   from the mail key. So the section covers that one check: honor a switch only under
   a test marker, stop on an unknown marker value, test each branch. With it, three
-  of three runs built all of it. A supporting-file case for the pointer. `kit-dev`
-  1.9.0, minor: the skill asks for a new check.
+  of three runs built all of it. The user approved the proposal before the
+  baseline. Review then found three faults in the first wording, fixed after the
+  trials: an unknown marker value stopped every start (an existing variable may hold
+  `staging`), so it now stops only with a switch set; the test setup must not carry
+  the host's production marker; and the protection keeps a test with it on, as
+  `review-tests` already asks. A supporting-file case for the pointer fails three
+  of three on a copy without it. `kit-dev` 1.9.0, minor: the skill asks for a new
+  check.
 - [x] **3.6** Test-evidence reports (back in the ideas file since step 0.4).
   **Result:** declined as a script or skill (the user agreed). Each runner's report
   format is its own stack's, `kit-ci:ci-github-actions` already says to write the
@@ -1141,9 +1147,17 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - **Descriptions that aren't strict YAML** (found 2026-12-10, step 3.2's review): an
     unquoted value with `: ` in it. Claude Code reads it, but a strict parser (Ruby's)
     refuses the whole frontmatter. Six: `browser-check`, `ci-github-actions`,
-    `lighthouse-ci`, `watch-pr-ci`, `wrap-up`, `db-integration-tests`. Reword each at
-    its plugin's next bump (a description change: the cross-plugin suite too), then
-    have `check.sh` refuse one.
+    `lighthouse-ci`, `watch-pr-ci`, `wrap-up`, `db-integration-tests`. Reword all six
+    here, in one PR, then have `check.sh` refuse one (a description change: the
+    cross-plugin suite and each trigger case too). Not at each plugin's next bump, as
+    this said at first: bumps for other work skipped it (the user decided at step
+    3.5).
+  - **`work-step-push-prompt-is-the-go-ahead` fails one run in three** (steps 3.3
+    to 3.5, three PRs running). Twice the trace was a right plan the judge marked
+    wrong; at step 3.5 it was a wrong one: it never read the settings and asked for a
+    go-ahead in chat before the push. Find out how often each happens (more runs on
+    the released text), then fix the skill's wording or the grader, whichever the
+    traces blame.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the

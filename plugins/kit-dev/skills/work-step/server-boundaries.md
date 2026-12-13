@@ -143,24 +143,32 @@ the row shows the policy and not a validation error.
 ## 6. A switch for tests only
 
 A fake mail sender, a rate limit turned off, a login that skips its email: a switch
-that changes what the app does under test must never be on in a real install. In a
-trial, agents made each switch opt-in, refused a value they didn't know, and left
-`NODE_ENV` out of it (a test server often runs a production build). What they got
-wrong was the check that refuses a switch in a real install:
+that changes what the app does under test must never be on in a real install.
 
-- **It fails closed: a real install unless something says otherwise.** Honor a
-  switch only when a marker that the test setup sets says this is a test run (say
-  `APP_ENV=test`, set in the e2e runner's config and the CI job), and refuse it
-  otherwise. Don't look for production by one value (`DEPLOY_ENV === "production"`):
-  a self-hosted install, a renamed environment, or a new host sets nothing, and the
-  check opens. In the trial, one run did exactly that, and another saw the gap and
-  left the item unfinished. Where the host marks its production deploys, that marker
-  still wins over the test marker.
-- **An unknown marker value stops the app at startup.** Read it as neither test nor
-  production, and say which variable and value.
+- **Each switch is off unless set to one exact value** (`1`, `off`), and any other
+  value stops the app at startup. Don't key it on the stack's production mode
+  (`NODE_ENV` and the like): a test server often runs a production build.
+- **The check that allows it fails closed: a real install unless something says
+  otherwise.** Honor a switch only when a marker that the test setup sets says this
+  is a test run (say `APP_ENV=test`, set in the e2e runner's config and the CI job),
+  and refuse it otherwise. Don't look for production by one value
+  (`DEPLOY_ENV === "production"`): a self-hosted install, a renamed environment, or
+  a new host sets nothing, and the check opens. In a trial, agents got the switch
+  itself right and this check wrong: one did exactly that, one saw the gap and left
+  the item unfinished. Where the host marks its production deploys, that marker
+  wins over the test marker, so the test setup must not carry it (a start script
+  shared with deploys may export it).
+- **A marker value the check doesn't know counts as a real install.** With a switch
+  set, stop at startup and name the variable and its value. With none set, start as
+  usual: an existing variable may already hold values like `staging`. A variable
+  only the test setup sets avoids the question.
 - **One test per branch:** no marker at all (the switch is refused), each known
   value, an unknown value, the test marker under the host's production marker, and
-  the test marker with `NODE_ENV=production`, the way the test server runs.
+  the test marker with the stack's production mode on, the way the test server runs.
+- **The protection still has a test with it on:** for each thing a switch turns off,
+  one test runs with the switch off and expects the protection (N+1 attempts, then
+  a 429; the real sender called). `kit-testing:review-tests` (if it's enabled)
+  reports a missing one, in its `e2e-review.md`.
 
 ## Before moving on
 

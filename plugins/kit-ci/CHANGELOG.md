@@ -7,9 +7,9 @@ tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git h
 ## 0.5.0 (2026-12-12)
 
 - `ci-github-actions`: the step that writes the job summary runs when tests fail too
-  (`if: ${{ !cancelled() }}`), says so when its report file is missing, and the
-  test tool is set to write its report on a failed run (Vitest's coverage doesn't
-  unless `coverage.reportOnFailure` is on).
+  (`if: ${{ !cancelled() }}`) and says so when its report file is missing, and the
+  agent checks that the test tool writes its report on a failed run (Vitest's
+  coverage doesn't unless `coverage.reportOnFailure` is on).
 
 Nothing to do. A workflow whose summary step skips failed runs is worth fixing the
 next time it's touched.
