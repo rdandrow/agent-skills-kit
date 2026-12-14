@@ -1,0 +1,231 @@
+---
+name: audit-pr
+description: Audit a pull request or branch that another session or person wrote, as a second read for what its own review missed, with its test plan's claims checked again on a clean copy and findings counted once reproduced. Use when asked to "audit this PR" or "this branch", "double-check this PR before I merge", or to check another agent's work.
+---
+
+Read `.claude/project-profile.md` first: **Audit** (gates, the lenses this repo has
+added, its probes, where the report goes), **Test** (the baseline), **Plan** (the conventions skill), **Branching**
+(base branch, **Audit fixes**), **CI** (required checks), and **Run** (worktree
+setup, and how to start the app for a check in the browser). If the profile has no
+**Audit** section, go on without it and say so in the report; use the
+`project-profile` skill to add it afterwards, or ask the user. If the profile is
+missing, use that skill first.
+
+An audit is a second read by a session that didn't write the code. `/code-review` and
+the author's own tests read what the author thought to check; the audit looks where
+that's weakest, runs again what the PR claims, and counts a finding only once it's
+reproduced.
+In one repo an audit with nothing to go on skimmed the tests and skipped both e2e
+suites without saying so; in another, the first audit found no bug in the code but a
+false sentence added after the last review round.
+
+Rules that hold throughout:
+
+- **The PR is read-only until the user says to fix or to post the report.** No
+  push, no comment, no edit of the body. Findings go to the user. Nothing billed (a paid service, a model or
+  eval run) without asking first, with its cost.
+- **Never work in another session's checkout.** `git worktree list` shows them: the
+  author's may have uncommitted work, and the main checkout may be in use. Use a
+  worktree of your own in the scratchpad (or a `mktemp -d`, its path written into
+  each command; `<scratch>` below).
+- **A finding counts once you made it happen** (section 6). A sub-agent's finding is
+  a lead until you have.
+- `/code-review` at `high` at most for a script or code change, never `max` or
+  `ultra` unless the user asks.
+
+## 1. Get the PR without touching anyone's checkout
+
+`<remote>` is the one the PR targets (`git remote -v`; not always `origin`), and
+`<owner/name>` its repo: pass it to every `gh` call, or `gh` may read a fork's PR of
+the same number.
+
+```sh
+git fetch <remote>
+gh pr view <n> --repo <owner/name> --json title,baseRefName,headRefName,headRefOid,isCrossRepository,commits,files,statusCheckRollup
+gh pr view <n> --repo <owner/name> --json body,comments > <scratch>/pr-<n>-text.json   # not read yet
+git fetch <remote> pull/<n>/head
+git rev-parse FETCH_HEAD        # must equal headRefOid: if not, the PR moved; view it again
+git worktree add --detach <scratch>/wt-<n> <headRefOid>
+git diff <remote>/<baseRefName>...<headRefOid> > <scratch>/pr-<n>.diff
+```
+
+Below, `<head>` is that commit and `<base>` is `<remote>/<baseRefName>`: the parent
+branch for a stacked PR, or the audit covers the parent's work as this PR's. For a
+branch with no PR, skip the `gh` calls, the `pull/<n>/head` fetch, and its
+comparison: `git fetch <remote> <branch>`, `<head>` is the commit
+`<remote>/<branch>` names, `<base>` the profile's **Base branch** on the remote, the
+branch's name is `<headRefName>` (and, with each `/` made `-`, stands in for `<n>`),
+the fork check in section 8 doesn't apply, and its claims are whatever description
+the user points you to. Make no local branch: other worktrees share them, and
+another session may be auditing the same PR. Set the worktree up as **Run →
+Worktree setup** says.
+
+Read the earlier audit reports, where **Audit → Report** says they go, and nothing
+else from the saved file yet. They say what was already checked:
+
+```sh
+jq -r '.comments[].body | select(test("(^|\n)[#* ]*Audit report"))' <scratch>/pr-<n>-text.json   # a report under a line of other text too
+jq -r .body <scratch>/pr-<n>-text.json | awk '/^#+ *Audit report/{p=1; print; next} p && /^## /{p=0} p'
+```
+ **Don't read the rest of the body or the author's review notes until
+section 4**: an auditor handed conclusions tends to confirm them.
+
+## 2. Read the diff
+
+Load the conventions skill **Plan → Conventions skill** names, and any the repo's
+`CLAUDE.md` lists for the areas the diff touches: they say what the code is meant to
+do, and record the traps met before. Then read the whole diff yourself, source before
+tests. Delegate only side questions (`kit-agents:delegate`, if it's enabled): the
+read is the audit.
+
+## 3. Look through each lens
+
+Go through all of these, then each line of **Audit → Lenses**. For each, write down
+what you checked, even when it held: that's half the report.
+
+1. **Paths no test takes.** List what a person can now do (each button, menu item,
+   shortcut, command, endpoint, and each place it can be reached from) and find the
+   test for each (`kit-agents:coverage-assessor`, if it's enabled). Run an untested
+   one by hand.
+2. **State that outlives its screen.** Whatever is kept outside a view (a message, a
+   selection, a load on the way, a registered listener): what happens to it when the
+   view changes, unmounts, or comes back? And what did a view register that's gone
+   when another one needs it?
+3. **Awaits.** For each `await` in an action: a second call before it resolves; state
+   read before it, used after; what it does if the thing it acted on is gone.
+4. **Seams between modules.** Where one module depends on the exact form of another's
+   output (a format, an escape, an order, an id), feed the consumer the producer's
+   edge cases, not only the samples the tests share.
+5. **Claims about the platform.** A permission, a sandboxed API, how a browser, OS,
+   or tool treats an input, what a default is. Probe it; don't take the comment's
+   word.
+6. **No-ops and identity.** Actions that should change nothing; equality by content
+   against equality by reference; work done on every key press against large data.
+7. **Untrusted text.** Anything a person or a file supplies that's shown, exported,
+   or matched by a pattern: long input, markup, text shaped like the app's own
+   markers (`kit-testing:review-tests`' `untrusted-input.md`, if it's enabled).
+8. **The tests themselves.** Run `kit-testing:review-tests` in full mode on the
+   branch's tests (if it's enabled), in its Branch scope, sections 0 to 5 only: its
+   section 6 commits fixes and edits the PR body, and here its findings go in the
+   audit's report. Its "audit" is of a whole test suite, and its mutation tool runs
+   only if the user asks. Say plainly if this was skipped.
+9. **Docs the diff made false.** "Only", "not yet", "the one place that" in comments,
+   skills, the README, and the profile, near what the diff changed.
+
+## 4. Check the PR's claims again
+
+Now read the rest of the saved body and comments (the author's review notes among
+them), and list, one line each with how you'll check it:
+
+- every sentence that says something was run, passed, agreed, or covered
+- every sentence the diff adds to a file people or agents follow (docs, skills, the
+  profile) that states a fact about the code or a tool: "X fails without Y"
+
+| The PR says | Check |
+|---|---|
+| The gates pass | Check what's on the gates' ports first (`run-locally` step 1): a server the author left up gets tested in place of the clean copy, and isn't yours to stop, so ask. Then run **Test → Baseline (all gates)** and **Audit → Gates** in the worktree. Name each gate you didn't run |
+| CI is green | The required checks (**CI → Required checks**) passed on a run for `<head>`, not an earlier commit (`kit-ci:watch-pr-ci` step 1, if it's enabled) |
+| Checked against the tool | Run the comparison again and widen it: inputs the author didn't list, and the value the tool returns, not only whether it accepts the input |
+| A review finding was fixed | For the ones that changed behavior, find the fix in `<head>` |
+| A fact the diff states | Put the repo in the state the sentence describes and run the thing. (One PR said a check fails in a fresh worktree without a copied file; it passed) |
+| A changelog or release note | It names everything in the diff a user of it would notice |
+
+## 5. Which commits did each review cover?
+
+`git log --format='%h %ci %s' <base>..<head>`, beside what the test plan says was
+reviewed, trialled, or run. For each, find the commit it ended at: every commit after
+it is uncovered, so list what each touches. A code change or a new stated fact in an
+uncovered commit is a finding by itself. The commit that fixed the last review round's
+findings is always uncovered: say so, and say what it changed.
+
+## 6. Confirm before reporting
+
+A finding is **confirmed** when you made it happen: a failing test, a scratch probe
+that prints the wrong result, a command run in the state the PR describes, or the
+running app (`run-locally`, and `kit-browser:browser-check` if it's enabled).
+
+- Probe with the cheapest thing that can show it: a scratch script that imports the
+  module (kept in `<scratch>`, not the repo), then a throwaway test, then the app.
+  **Audit → Probes** says what this repo offers.
+- A suspicion you couldn't reproduce goes in the report as **not confirmed**, with
+  what you tried. Don't fix it.
+- A probe that shows the code is right goes under **checked and held**.
+
+## 7. Report, then stop
+
+Mark any finding the author's review notes already had. Then report in this form,
+to the user:
+
+```
+## Audit report: <branch> at <short sha> (<date>)
+
+**Findings** (<n>): each with its severity, what's wrong, how it was shown (the
+command or probe and what it printed), and the fix proposed.
+**Checked and held**: each lens and claim, and what was run or read for it.
+**Not confirmed**: suspicions, with what was tried.
+**Not checked**: lenses, gates, or claims skipped, and why.
+```
+
+- **High:** merging would ship a bug users meet, leak something, or a required check
+  didn't really pass.
+- **Medium:** a path no test takes that's wrong, a false sentence in a file people or
+  agents follow, a required step not done on the final commit.
+- **Low:** a gap nothing realistic reaches, wording, numbers that disagree.
+
+Every line says how it's known: "reproduced in the browser", "probe script", "read
+only". "Read only" is the weakest, and should be the shortest list. Don't write "no
+issues found": write what was checked.
+
+**End with one list of decisions**: each finding with "fix", "leave", or "follow-up"
+proposed; each billed run the fixing would start, with its cost; and the push and the
+report's posting, named in full (**Audit → Report** says where it goes). Then stop.
+Posting it, like fixing, waits for the user.
+
+## 8. If the user says to fix
+
+- **Where:** **Branching → Audit fixes** says. "Report only": don't fix; tell the
+  user the profile says so. Otherwise the fixes go on the audited PR's own branch
+  (the default, also for `n/a` or no line), or on a branch of their own with a PR
+  into it when the line says so.
+- **Check the branch hasn't moved.** `git fetch <remote>`, then
+  `git rev-parse <remote>/<headRefName>` must still be `<head>`: if the author pushed
+  since, stop and tell the user (the audit covers an older commit). For a PR from a
+  fork (`isCrossRepository` true), the branch isn't on `<remote>`: stop and ask
+  where the fixes go.
+- **A worktree of your own,** since the author's usually has the branch checked out:
+  `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes <head>`. If the
+  name is taken, another session is fixing this PR: stop and tell the user.
+- **Test first, one commit per finding:** the failing test, then the fix, then
+  reproduce again the way you confirmed it. The message says what was wrong and how
+  it showed. A finding that needs a product decision, changes a data model, or
+  belongs to later work goes back to the user as **not fixed**, with the choice.
+- **Feed each finding back** where the next author reads it, in a commit before the
+  review below, so it goes out with the one push (written after it, it's lost with
+  the worktree): a trap in the
+  conventions skill for that area; a kind of bug no lens above led to, as a line in
+  **Audit → Lenses** with the finding behind it (or where that line says new ones go); and a lesson for any repo, as a Kit
+  candidate (`wrap-up` step 3's table; its "commit only with the go-ahead" is met
+  by the user's "fix", and the push still waits for its own).
+- **Review the fixes** as `work-step` step 6 does, with `<head>` as the base: the
+  fix commits are this audit's own code.
+- **Run the gates** (section 4's first row) on the last commit, and read each result.
+- **Push** as `work-step` step 7 says (the settings decide what the go-ahead is):
+  first say what goes where (`git push <remote> audit-<n>-fixes:<headRefName>`, or
+  `audit-<n>-fixes` itself for a branch of its own, then its PR into
+  `<headRefName>`, opened as `work-step` step 7 says, but with that base) and that
+  the author's worktree will be behind the remote.
+- **Watch CI** for the pushed commit on the branch it went to (`kit-ci:watch-pr-ci`,
+  if it's enabled, with that commit and branch in place of `HEAD` and the local
+  branch), or say it wasn't watched. Its re-push loop and its body edit need the
+  user's go-ahead here: the report goes where **Audit → Report** says.
+- **Update the report** with the commits, then post it where **Audit → Report** says,
+  with the user's go-ahead. Changing the PR body starts from the body it has now
+  (`work-step` step 7, with `--repo <owner/name>` on each `gh` call).
+
+## 9. Clean up what you made
+
+`git worktree remove --force` each worktree you added, `git branch -D
+audit-<n>-fixes` once it's pushed, and the scratch files and directories your probes
+left. Nothing else: no `git worktree prune`, which also drops other sessions'
+entries, and no other worktree or branch, stale or not. In your last message, say
+what you removed.

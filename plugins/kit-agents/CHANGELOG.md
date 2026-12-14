@@ -4,6 +4,11 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the git history.
 
+## 0.1.8 (2026-12-14)
+
+- `delegate`: an audit of a PR or branch another session wrote, and its fixes,
+  follow `kit-dev:audit-pr` (new in kit-dev 1.11.0). Nothing to do.
+
 ## 0.1.7 (2026-12-08)
 
 - `delegate`: a claim about how a platform (a browser, a runtime, a parser) treats

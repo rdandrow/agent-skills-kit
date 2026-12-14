@@ -29,7 +29,7 @@ library runs its hooks) stays in the repo that uses it.
 
 | Plugin | Skills | Enable when |
 |---|---|---|
-| `kit-dev` | `project-profile`, `run-locally`, `work-step`, `wrap-up`, `add-package` | Always. It's the base the others build on |
+| `kit-dev` | `project-profile`, `run-locally`, `work-step`, `wrap-up`, `add-package`, `audit-pr` | Always. It's the base the others build on |
 | `kit-testing` | `review-tests`, `playwright-e2e`, `playwright-debug`, `db-integration-tests` | The repo has tests, Playwright e2e tests, or tests against a real database |
 | `kit-browser` | `browser-check` | The repo has a UI |
 | `kit-ci` | `watch-pr-ci`, `ci-github-actions`, `lighthouse-ci`, `dependency-upgrades`, `quality-gates` | The repo uses GitHub Actions or Dependabot, or adopts or tightens a linter, type checker, or formatter |

@@ -1,6 +1,6 @@
 ---
 name: kit-pr-audit
-description: Audit an open pull request in this repo from a session that didn't write it, by re-deriving what its test plan claims instead of reading the diff again. It runs the checks on a clean copy of the PR head, matches the eval stamps and review rounds to the final commit, tests each fact the diff states, and reports findings by severity without changing the PR. Use when asked to "audit this PR", "audit kit#N", "double-check that PR before I merge", or to check another session's PR.
+description: This repo's checks on top of kit-dev:audit-pr for auditing a kit PR. They re-derive its test plan (the eval stamps, the forbidden-terms scan, review rounds matched to the final commit) and set the order for fixing one without spending twice. Use with kit-dev:audit-pr when asked to "audit this PR", "audit kit#N", "double-check that PR before I merge", or to check another session's PR here.
 ---
 
 A PR here arrives with a test plan written by the session that did the work.
@@ -9,6 +9,18 @@ and each fact the diff states, is run again from a clean copy by a session with 
 of the author's context. The first audit (kit#72) found no bug in the diff's code. It
 found a false sentence in the last commit, added after the last review round, and a
 plan that leaned on a split only the PR body defined.
+
+**Load `kit-dev:audit-pr` first** (enabled here from `main`; for a PR that changes
+it, or before kit-dev 1.11.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
+from the PR's head instead: `git fetch origin pull/<n>/head`, then
+`git show FETCH_HEAD:plugins/kit-dev/skills/audit-pr/SKILL.md`). It holds the workflow:
+the worktree, the lenses, confirming a finding, the report's form, fixing, and
+cleanup, with this repo's facts in the profile's **Audit** section. This skill adds
+what a kit PR claims and how an audit here fixes and spends: sections 2 to 5 below
+are `audit-pr`'s sections 4 and 5 for a kit PR, section 6 here is its section 7 (the
+report), section 7 its section 9 (cleanup), and the fix section replaces its section
+8, except for section 8's checks before the worktree (the branch hasn't moved, not a
+fork), which the fix section's step 1 runs. Where the two differ, this one wins in this repo.
 
 Three rules hold throughout:
 
@@ -25,21 +37,12 @@ Three rules hold throughout:
 
 ## 1. Get the PR without touching anyone's checkout
 
-```sh
-git fetch origin
-gh pr view <n> --json title,body,baseRefName,headRefName,headRefOid,commits,files,statusCheckRollup
-git fetch origin pull/<n>/head
-git rev-parse FETCH_HEAD        # must equal headRefOid: if not, the PR moved; view it again
-git worktree add --detach <scratch>/wt-<n> <headRefOid>
-git diff origin/<baseRefName>...<headRefOid> > <scratch>/pr-<n>.diff
-```
-
-Below, `<head>` is that commit id and `<base>` is `origin/<baseRefName>`: the parent
-branch for a stacked PR, not `main`, or the audit covers the parent's work as this
-PR's. No local branch is made: branches are shared by every worktree of the clone,
-and another session may be auditing the same PR. Set the worktree up as the
-profile's **Run → Worktree setup** line says. Read the whole diff and the whole body
-before checking anything.
+`kit-dev:audit-pr` section 1, with `origin` as the remote; set the worktree up as the
+profile's **Run → Worktree setup** line says. `<head>` and `<base>` below are the ones
+it names, and `<owner/name>` is `rdandrow/agent-skills-kit`. An earlier audit's report here is
+the body's part headed "Audit report" (a comment, for a PR whose body was never a test
+plan): read that part now, as `audit-pr` section 1 says, and the rest in section 2
+below, after `audit-pr` sections 2 and 3.
 
 ## 2. List the claims
 
@@ -56,7 +59,7 @@ One line each, with how it will be checked:
 | The PR says | Check |
 |---|---|
 | `check.sh` passes | Run it in the worktree, in the background (it takes minutes). It also covers versions, changelog entries, and budgets |
-| CI is green | `statusCheckRollup` shows `Kit checks` passed, on a run for `<head>` |
+| CI is green | `statusCheckRollup` (from `gh pr view <n> --repo <owner/name> --json statusCheckRollup`) shows `Kit checks` passed, on a run for `<head>` |
 | No consuming repo is named | `scripts/scan-terms.sh` on each of these, saved to a file: the diff, the body, and `git log -p --format='%an %ae %cn %ce%n%B' <base>..<head>` (every commit's message, identities, and added lines: a name one commit adds and a later one removes is still published). Pipe the title and `headRefName` to it with `-` |
 | The evals passed and are stamped | The command below. Stamps exist only in the clone that ran the evals: for a PR built on another machine, say it can't be checked here. A bump of the pinned CLI needs every suite whatever the command prints (the profile's **Dependencies** section) |
 | "Checked against the tool" | Run the comparison again and widen it: inputs the author didn't list, and the **value** the tool returns, not only whether it accepts the input (Ruby parses `true` and `~`, as something other than text) |
@@ -64,6 +67,7 @@ One line each, with how it will be checked:
 | The diff adds a "read this file" pointer to a step that has one | List the older pointer's case for measuring too: on kit#74 the new pointer, placed first, took it from 17 of 20 to 10 |
 | prove.sh killed every break | Each new case has a break in the table. Run one again only when a case looks unable to fail: each costs about two minutes |
 | A changelog entry | It names everything in the diff that changes what a consuming repo's agent reads |
+| The sentences changed after the trial | `git diff <the commit the trial ran on> <head>` on each skill it ran: every changed sentence that alters what the trialled request does is on the body's list (kit#75's left out two) |
 | A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>` |
 | A fact the diff states | Put the repo in the state the sentence describes and run the thing. (kit#72's profile said `check.sh` fails in a worktree without a copied `.forbidden-terms`; it passed) |
 
@@ -106,9 +110,8 @@ When the diff touches `docs/plans/`, go through `kit-plan-review` section 4, the
 
 ## 6. Report, then stop
 
-List what held up first, so the user knows what was checked, and what couldn't be
-checked. Then one row per finding: severity, what's wrong, the command that showed
-it and what it printed, and the fix.
+In `audit-pr` section 7's form, with these severities: each finding with what's
+wrong, the command that showed it and what it printed, and the fix.
 
 - **High:** merging would send something wrong to consuming repos, publish a name,
   or a required check didn't really pass.
@@ -138,7 +141,8 @@ fix section below had you add, then `git branch -D audit-<n>-fixes` once it's
 pushed; and the plain directories your own runs left in the scratchpad or the temp
 root (a scratch copy of a plugin, an eval's `e-` directories once no eval is
 running). Nothing else: no `git worktree prune`, which also drops other sessions'
-entries, and no other worktree or branch, stale or not.
+entries, and no other worktree or branch, stale or not. In your last message, say
+what you removed.
 
 ## If the user says to fix the findings
 
@@ -148,8 +152,9 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
-   `git worktree add -b audit-<n>-fixes <scratch>/wt-<n>-fixes origin/<headRefName>`
-   for the edits (the one branch an audit makes: if the name is taken, another
+   `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes <head>`
+   for the edits, after `audit-pr` section 8's checks (`git fetch origin`; stop if
+   `origin/<headRefName>` isn't `<head>` or the PR is from a fork) (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
    to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>`. Set each
@@ -175,11 +180,13 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 3. **Every edit, then one review.** Load the checklists and map each rule; make all
    the fixes, with cases and `prove.sh` for a script change; check each command a
    fix adds against the tool (CLAUDE.md step 2); commit. Then `/code-review` on the
-   whole diff, with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
+   whole diff from `<base>` (not from `<head>`, as `audit-pr` has it: here the
+   author's text is in scope), with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
    in the audit's own commits and anything important; a nit in the author's text
    goes on a list for the user unless the decisions said to fix those too. Then the
    `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
    orders the two (section 4 counts a commit after it as uncovered); fix what holds.
+   A finding of a kind section 3's table doesn't check gets a row there.
    Trial a changed behavior once, after its last edit; a change the trial forces
    gets `/code-review` on that commit. A fault of a kind the
    checklists don't list goes into the matching one (`kit-skill-review`,
@@ -206,11 +213,11 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    no prompt where a rule should have asked, stop and say so.
 6. **One body edit, after CI, approved the same way.** Wait for `Kit checks` on the
    pushed commit (`kit-ci:watch-pr-ci`'s approach). Then start from the body the PR
-   has now (`gh pr view <n> --json body -q .body > <file>`: the author's session
-   may have changed it), add what the audit found, how each finding was resolved,
+   has now (`gh pr view <n> --repo <owner/name> --json body -q .body > <file>`: the author's session
+   may have changed it), add, under a heading `## Audit report: <branch> at <short sha> (<date>)`, what the audit found, how each finding was resolved,
    every measurement, the suites' final state, and the CI run; scan the file with
    `scripts/scan-terms.sh`; say what the edit adds; then
-   `gh pr edit <n> --body-file <file>`, in a command of its own. Editing the body
+   `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. Editing the body
    earlier means editing it again. A PR whose body was never a test plan gets a
    comment instead (CLAUDE.md step 7): no ask rule covers a comment, so ask in
    chat and wait.

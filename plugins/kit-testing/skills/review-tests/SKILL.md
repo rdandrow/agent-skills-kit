@@ -59,7 +59,8 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
   remote-tracking ref and its local branch (a stacked branch: its parent's two), take the one with the fewest
   commits in `git rev-list --count <candidate>..HEAD`, the remote ref on a tie (why: `kit-dev:work-step`
   step 6, if it's enabled). If no tests changed, say so and stop.
-- **Audit:** the directories the user or plan names.
+- **Audit:** the directories the user or plan names: an audit of a test suite. A
+  PR audit (`kit-dev:audit-pr`, if it's enabled) reviews its branch in Branch scope.
 - **E2E in scope** (Playwright specs, page objects, e2e support files or config, a
   test id or name a spec relies on): read `e2e-review.md` (in this skill's own
   directory, not the repo) now. Its reading list
@@ -130,11 +131,12 @@ A test that still passes under its mutation is vacuous. That's the most importan
 finding this review can produce. Covering every new test with at least one mutation
 matters more than trying many mutations on one test.
 
-**Automated mutation: only when asked for, or for an audit.** A branch review doesn't
+**Automated mutation: only when asked for, or for an Audit of a test suite.** A branch review doesn't
 run the tool on the profile's **Mutation testing** line (Stryker, Infection,
 `pest --mutate`, mutmut, ...) just because the profile names one: the manual
 mutations above are the review, so leave the tool out of the plan and the commands.
-Run it only when the user or the plan asks for mutation testing, or for an audit.
+Run it only when the user or the plan asks for mutation testing, or for an Audit
+(the scope above; a PR audit runs it only when the user asks).
 Before running it, and when you're handed a report from one, read the "With a
 mutation tool" section of `mutation.md`: how to scope it, the coverage driver,
 reading survivors, and why a 100% score doesn't end the review.

@@ -190,7 +190,7 @@ printf '\n- **Deploy target:** a line the template lacks\n' >>"$T/p.md"
 cp "$T/p.md" "$T/beta/.claude/project-profile.md"
 git -C "$T/beta" commit -qam "drift" && git -C "$T/beta" push -q origin main 2>/dev/null
 t  "a template line the profile lacks is missing"   0 'missing: Test → Scoped runs' "$sync" --dry-run
-t  "a line the template lacks is extra"             0 'extra: +Dependencies → Deploy target' "$sync" --dry-run
+t  "a line the template lacks is extra"             0 'extra: +Audit → Deploy target' "$sync" --dry-run
 t  "a profile that matches says so"                 0 'profile \(origin/main\): matches the template' "$sync" --dry-run
 tn "a profile with no candidates section has nothing to move" 0 'move:' "$sync" --dry-run
 # Kit candidates have their own file. A profile that still has the section (here with a
@@ -199,7 +199,7 @@ printf '\n## Kit candidates\n\n- **Stray label:** under the old section\n- KC-1 
 git -C "$T/beta" commit -qam "the old section" && git -C "$T/beta" push -q origin main 2>/dev/null
 t  "a profile that still has Kit candidates is reported as a move" 0 'move: +the Kit candidates section, to \.claude/kit-candidates\.md \(scripts/harvest-cleanup\.sh writes the patch; apply it once the repo.s kit-dev is 1\.0\.0 or later\)' "$sync" --dry-run
 tn "…not as an extra heading"                       0 'extra: +Kit candidates' "$sync" --dry-run
-t  "…and the other drift is still listed"           0 'extra: +Dependencies → Deploy target' "$sync" --dry-run
+t  "…and the other drift is still listed"           0 'extra: +Audit → Deploy target' "$sync" --dry-run
 # The candidates file's comment is the line format: one that isn't the template's is drift.
 cand_template=$KIT/plugins/kit-dev/skills/project-profile/kit-candidates-template.md
 cp "$cand_template" "$T/alpha/.claude/kit-candidates.md"
