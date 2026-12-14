@@ -153,5 +153,5 @@ validation.
 - **Report:** to the user first, with its decisions. Once they answer, a part of the
   PR body headed "Audit report", or a comment for a PR whose body was never a test
   plan, whether or not anything was fixed (with fixes: right after the push, and
-  CI's line after it passes: `kit-pr-audit`'s fix steps). An earlier audit's report
+  CI's line once the run finishes: `kit-pr-audit`'s fix steps). An earlier audit's report
   is in the same place.
