@@ -144,10 +144,12 @@ validation.
   `kit-pr-audit` skill adds for a kit PR: the forbidden-terms scan of the diff, the
   body, and every commit; the eval stamps for the head; the review rounds and the
   consistency check against the final commit.
-- **Lenses:** the claims table in `kit-pr-audit` section 3 (each row came from an
-  audit). An audit here spends nothing on evals or trial runs without the user's
-  answer.
+- **Lenses:** n/a. A kit PR's own checks are the claims table in `kit-pr-audit`
+  section 3, run as `audit-pr` section 4 (each row came from an audit). An audit
+  here spends nothing on evals or trial runs without the user's answer.
 - **Probes:** a throwaway repo in the scratchpad for a script or git behavior;
   `scripts/tests/prove.sh` for a script test that looks unable to fail.
-- **Report:** chat only, until the user says to fix. Then a part of the PR body, after
-  CI (`kit-pr-audit`'s fix steps), which is where an earlier audit's report is too.
+- **Report:** chat only, until the user says to fix or to post it. Then a part of the
+  PR body headed "Audit report" (after CI, when there were fixes: `kit-pr-audit`'s
+  fix steps), or a comment for a PR whose body was never a test plan. An earlier
+  audit's report is in the same place.

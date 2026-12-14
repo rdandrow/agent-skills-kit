@@ -13,7 +13,8 @@ missing, use that skill first.
 
 An audit is a second read by a session that didn't write the code. `/code-review` and
 the author's own tests read what the author thought to check; the audit looks where
-that's weakest, runs again what the PR claims, and reports only what it reproduced.
+that's weakest, runs again what the PR claims, and counts a finding only once it's
+reproduced.
 In one repo an audit with nothing to go on skimmed the tests and skipped both e2e
 suites without saying so; in another, the first audit found no bug in the code but a
 false sentence added after the last review round.
@@ -98,7 +99,8 @@ what you checked, even when it held: that's half the report.
    or matched by a pattern: long input, markup, text shaped like the app's own
    markers (`kit-testing:review-tests`' `untrusted-input.md`, if it's enabled).
 8. **The tests themselves.** Run `kit-testing:review-tests` in full mode on the
-   branch's tests (if it's enabled). Say plainly if this was skipped.
+   branch's tests (if it's enabled), in its Branch scope: its "audit" is of a whole
+   test suite, and its mutation tool runs only if the user asks. Say plainly if this was skipped.
 9. **Docs the diff made false.** "Only", "not yet", "the one place that" in comments,
    skills, the README, and the profile, near what the diff changed.
 
@@ -195,12 +197,15 @@ Posting it, like fixing, waits for the user.
 - **Push** as `work-step` step 7 says (the settings decide what the go-ahead is):
   first say what goes where (`git push <remote> audit-<n>-fixes:<headRefName>`, or
   `audit-<n>-fixes` itself for a branch of its own, then its PR into
-  `<headRefName>`, opened as `work-step` step 7 says) and that the author's worktree
-  will be behind the remote. Then watch CI
-  (`kit-ci:watch-pr-ci`, if it's enabled), or say it wasn't watched.
+  `<headRefName>`, opened as `work-step` step 7 says, but with that base) and that
+  the author's worktree will be behind the remote.
+- **Watch CI** for the pushed commit on the branch it went to (`kit-ci:watch-pr-ci`,
+  if it's enabled, with that commit and branch in place of `HEAD` and the local
+  branch), or say it wasn't watched. Its re-push loop and its body edit need the
+  user's go-ahead here: the report goes where **Audit → Report** says.
 - **Update the report** with the commits, then post it where **Audit → Report** says,
   with the user's go-ahead. Changing the PR body starts from the body it has now
-  (`work-step` step 7).
+  (`work-step` step 7, with `--repo <owner/name>` on each `gh` call).
 - **Feed each finding back** where the next author reads it: a trap in the
   conventions skill for that area; a kind of bug no lens above led to, as a line in
   **Audit → Lenses** with the finding behind it; and a lesson for any repo, as a Kit

@@ -9,11 +9,13 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 - New skill, `audit-pr`: audit a PR or branch another session or person wrote. It
   reads the diff before the PR's claims, goes through a fixed list of lenses aimed at
   what an author's own review misses, checks each claim in the test plan again on a
-  clean copy of the head, finds the commits no review covered, reports only what it
-  reproduced, and changes nothing until you say to fix.
+  clean copy of the head, finds the commits no review covered, counts a finding
+  only once it's reproduced, and changes nothing until you say to fix or to post.
 - The profile template has a new **Audit** section (**Gates**, **Lenses**,
   **Probes**, **Report**) and a **Branching → Audit fixes** line.
-- `work-step` step 1 points an audit of someone else's PR to `audit-pr`.
+- `work-step` steps 1 and 3 point an audit of someone else's PR to `audit-pr`. Where
+  its fixes go is now **Branching → Audit fixes**, with the same default as before:
+  the audited PR's own branch.
 
 To do: run `check-profile.sh` and fill in the new lines, or write `n/a`. A profile
 that already has an **Audit** section from a local `audit-pr` skill: rename its

@@ -6,8 +6,8 @@ tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the g
 
 ## 0.1.8 (2026-12-14)
 
-- `delegate`: fixes from an audit of another session's PR follow `kit-dev:audit-pr`
-  (new in kit-dev 1.11.0), not `work-step`. Nothing to do.
+- `delegate`: an audit of a PR or branch another session wrote, and its fixes,
+  follow `kit-dev:audit-pr` (new in kit-dev 1.11.0). Nothing to do.
 
 ## 0.1.7 (2026-12-08)
 

@@ -28,7 +28,8 @@ Delegate when:
 
 Do it yourself when it's a handful of tool calls, a file you already know, or a
 single command. A sub-agent costs a full context of its own, and every hand-off loses
-detail in both directions.
+detail in both directions. An audit of a PR or branch another session wrote follows
+`kit-dev:audit-pr` (if it's enabled), which delegates only side questions.
 
 ## 2. Pick the agent
 

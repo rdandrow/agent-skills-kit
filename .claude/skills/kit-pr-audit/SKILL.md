@@ -10,7 +10,9 @@ of the author's context. The first audit (kit#72) found no bug in the diff's cod
 found a false sentence in the last commit, added after the last review round, and a
 plan that leaned on a split only the PR body defined.
 
-**Load `kit-dev:audit-pr` first** (enabled here from `main`). It holds the workflow:
+**Load `kit-dev:audit-pr` first** (enabled here from `main`; for a PR that changes
+it, or before kit-dev 1.11.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
+in the PR's worktree instead). It holds the workflow:
 the worktree, the lenses, confirming a finding, the report's form, fixing, and
 cleanup, with this repo's facts in the profile's **Audit** section. This skill adds
 what a kit PR claims and how an audit here fixes and spends: sections 2 to 5 below
@@ -37,7 +39,8 @@ Three rules hold throughout:
 profile's **Run → Worktree setup** line says. `<head>` and `<base>` below are the ones
 it names, and `<owner/name>` is `rdandrow/agent-skills-kit`. An earlier audit's report here is
 the body's part headed "Audit report" (a comment, for a PR whose body was never a test
-plan): read that part now, as `audit-pr` section 1 says, and the rest in section 2.
+plan): read that part now, as `audit-pr` section 1 says, and the rest in section 2
+below, after `audit-pr` sections 2 and 3.
 
 ## 2. List the claims
 
@@ -104,9 +107,8 @@ When the diff touches `docs/plans/`, go through `kit-plan-review` section 4, the
 
 ## 6. Report, then stop
 
-List what held up first, so the user knows what was checked, and what couldn't be
-checked. Then one row per finding: severity, what's wrong, the command that showed
-it and what it printed, and the fix.
+In `audit-pr` section 7's form, with these severities: each finding with what's
+wrong, the command that showed it and what it printed, and the fix.
 
 - **High:** merging would send something wrong to consuming repos, publish a name,
   or a required check didn't really pass.
@@ -175,11 +177,13 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 3. **Every edit, then one review.** Load the checklists and map each rule; make all
    the fixes, with cases and `prove.sh` for a script change; check each command a
    fix adds against the tool (CLAUDE.md step 2); commit. Then `/code-review` on the
-   whole diff, with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
+   whole diff from `<base>` (not from `<head>`, as `audit-pr` has it: here the
+   author's text is in scope), with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
    in the audit's own commits and anything important; a nit in the author's text
    goes on a list for the user unless the decisions said to fix those too. Then the
    `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
    orders the two (section 4 counts a commit after it as uncovered); fix what holds.
+   A finding of a kind section 3's table doesn't check gets a row there.
    Trial a changed behavior once, after its last edit; a change the trial forces
    gets `/code-review` on that commit. A fault of a kind the
    checklists don't list goes into the matching one (`kit-skill-review`,
