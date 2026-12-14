@@ -43,7 +43,7 @@ Rules that apply throughout:
   unless the user named an item.
 - Check `git log --oneline -15` and `gh pr list --state all --limit 10`. An open PR may
   already cover the item. If it depends on an unmerged branch, branch from that one and
-  say in the PR that it's stacked. An audit of a PR puts its fixes on that PR's branch.
+  say in the PR that it's stacked. An audit of someone else's PR follows `audit-pr`.
 - Re-read the item's acceptance criteria (**Done when**) and anything the plan says
   about testing requirements or risks that applies to it.
 

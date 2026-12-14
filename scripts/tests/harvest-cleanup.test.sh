@@ -93,7 +93,7 @@ tn "the profile loses the section"                  0 'Kit candidates'    applie
 tn "…its lines"                                     0 'KC-|2026-11-2|an undated line' applied_profile
 tn "…and its comment"                               0 'Format: - YYYY-MM-DD' applied_profile
 profile_end() { applied_profile | tail -1; }
-t  "…and ends on its last line, with one newline"   0 '^- \*\*Tooling traps:\*\*' profile_end
+t  "…and ends on its last line, with one newline"   0 '^- \*\*Report:\*\*' profile_end
 t  "a covered line shrinks to its summary"          0 '^- KC-2 \[covered kit#30\] 2026-11-20 \(kit-dev:run-locally\): Shrunk by its summary\.$' applied
 t  "…or to its first sentence, marks and all"       0 '^- KC-4 \[covered kit#30\] 2026-11-21 \(kit-ci:lighthouse-ci\): \*\*Autodiscovery stops at 5 pages\.\*\*$' applied
 t  "a deferred line keeps its evidence, on one line" 0 '^- KC-5 \[deferred\] 2026-11-22 \(new\): an authorization matrix skill, wrapped onto a second line\. Evidence: PR #3\.$' applied

@@ -4,6 +4,22 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.11.0 (2026-12-14)
+
+- New skill, `audit-pr`: audit a PR or branch another session or person wrote. It
+  reads the diff before the PR's claims, goes through a fixed list of lenses aimed at
+  what an author's own review misses, checks each claim in the test plan again on a
+  clean copy of the head, finds the commits no review covered, reports only what it
+  reproduced, and changes nothing until you say to fix.
+- The profile template has a new **Audit** section (**Gates**, **Lenses**,
+  **Probes**, **Report**) and a **Branching → Audit fixes** line.
+- `work-step` step 1 points an audit of someone else's PR to `audit-pr`.
+
+To do: run `check-profile.sh` and fill in the new lines, or write `n/a`. A profile
+that already has an **Audit** section from a local `audit-pr` skill: rename its
+lenses line to **Lenses**, and delete the local skill once the kit's is installed
+(they share a name, so both would load).
+
 ## 1.10.0 (2026-12-13)
 
 - `work-step` has two new files it reads when they apply: `commits.md`, for a change

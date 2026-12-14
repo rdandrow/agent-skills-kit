@@ -50,6 +50,7 @@ shared configs live, the package naming scope, and a reference package to copy. 
 - **Merge method:** <!-- merge commit, squash, or rebase (affects .git-blame-ignore-revs hashes) -->
 - **Stacked PRs:** <!-- allowed? how to note them -->
 - **PR body:** <!-- required sections, e.g. what changed / how verified / screenshots -->
+- **Audit fixes:** <!-- where kit-dev:audit-pr puts fixes once the user asks for them: the audited PR's own branch (the default), a branch of their own, or report only -->
 
 ## Browser
 
@@ -74,3 +75,12 @@ shared configs live, the package naming scope, and a reference package to copy. 
 - **Upgrade policy:** <!-- grouping, cadence, how majors are scheduled -->
 - **Held packages:** <!-- pkg@version: why it's held, and the exact condition to re-check; workarounds it forced and where -->
 - **Tooling traps:** <!-- bumps that need an extra step (e.g. reinstall browsers, regenerate files) -->
+
+## Audit
+
+<!-- For kit-dev:audit-pr: auditing a PR or branch another session wrote. -->
+
+- **Gates:** <!-- what an audit runs beyond Test → Baseline (an e2e or desktop suite), and that it names each one it skipped -->
+- **Lenses:** <!-- checks this repo adds to audit-pr's own list, each with the finding that led to it; "n/a" until the first one -->
+- **Probes:** <!-- the cheapest ways to reproduce a suspected bug here: a scratch script that imports a module, and how to run it; a faked native bridge in the browser; "n/a" if none -->
+- **Report:** <!-- where the audit report goes (chat only, or a PR comment headed "Audit report") and whether posting needs the user's go-ahead -->

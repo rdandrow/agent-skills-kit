@@ -54,8 +54,8 @@ tooling quirks) in its own `.claude/project-profile.md`.
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
 - `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-skill-review`,
-  `kit-script-review`, `kit-plan-review`, the consistency checker, and `kit-pr-audit`, for
-  a second session checking a PR's test plan against a clean copy) and the `harvest` skill with its
+  `kit-script-review`, `kit-plan-review`, the consistency checker, and `kit-pr-audit`, what a
+  kit PR's audit adds to `kit-dev:audit-pr`: its test plan checked again on a clean copy) and the `harvest` skill with its
   `promotion-gate.md`, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
   work** says which one is active, if any. Load the repo's `kit-plan-review` skill before

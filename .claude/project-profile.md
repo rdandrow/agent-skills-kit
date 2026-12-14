@@ -90,6 +90,8 @@ validation.
   `Kit checks` run. **Never name a consuming repo.** This repo is
   public. No "Lessons recorded" section: this is the kit, so a lesson goes into the
   kit PR itself (a skill, a checklist, CLAUDE.md) or into `.harvest-ideas`.
+- **Audit fixes:** only when the user says to fix, on a branch of the audit's own pushed
+  to the PR's branch (the repo's `kit-pr-audit` skill, "If the user says to fix").
 
 ## Browser
 
@@ -135,3 +137,16 @@ validation.
   and change both values together.
 - **Tooling traps:** the strict "up to date" rule makes Dependabot PRs go stale after
   any merge. Refresh them with `@dependabot rebase`, never "Update branch".
+
+## Audit
+
+- **Gates:** `scripts/check.sh` in the audit's worktree, plus the checks the repo's
+  `kit-pr-audit` skill adds for a kit PR: the forbidden-terms scan of the diff, the
+  body, and every commit; the eval stamps for the head; the review rounds and the
+  consistency check against the final commit.
+- **Lenses:** the claims table in `kit-pr-audit` section 3 (each row came from an
+  audit). An audit here spends nothing on evals or trial runs without the user's
+  answer.
+- **Probes:** a throwaway repo in the scratchpad for a script or git behavior;
+  `scripts/tests/prove.sh` for a script test that looks unable to fail.
+- **Report:** chat only. Never a PR comment or a body edit until the user says to fix.

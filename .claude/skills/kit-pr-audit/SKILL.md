@@ -1,6 +1,6 @@
 ---
 name: kit-pr-audit
-description: Audit an open pull request in this repo from a session that didn't write it, by re-deriving what its test plan claims instead of reading the diff again. It runs the checks on a clean copy of the PR head, matches the eval stamps and review rounds to the final commit, tests each fact the diff states, and reports findings by severity without changing the PR. Use when asked to "audit this PR", "audit kit#N", "double-check that PR before I merge", or to check another session's PR.
+description: This repo's checks on top of kit-dev:audit-pr for auditing a kit PR. They re-derive its test plan (the eval stamps, the forbidden-terms scan, review rounds matched to the final commit) and set the order for fixing one without spending twice. Use with kit-dev:audit-pr when asked to "audit this PR", "audit kit#N", "double-check that PR before I merge", or to check another session's PR here.
 ---
 
 A PR here arrives with a test plan written by the session that did the work.
@@ -9,6 +9,13 @@ and each fact the diff states, is run again from a clean copy by a session with 
 of the author's context. The first audit (kit#72) found no bug in the diff's code. It
 found a false sentence in the last commit, added after the last review round, and a
 plan that leaned on a split only the PR body defined.
+
+**Load `kit-dev:audit-pr` first** (enabled here from `main`). It holds the workflow:
+the worktree, the lenses, confirming a finding, the report's form, fixing, and
+cleanup, with this repo's facts in the profile's **Audit** section. This skill adds
+what a kit PR claims and how an audit here fixes and spends: sections 2 to 5 below
+are `audit-pr`'s sections 4 and 5 for a kit PR, section 6 its report, and the fix
+section replaces its section 8 here. Where the two differ, this one wins in this repo.
 
 Three rules hold throughout:
 
@@ -25,21 +32,9 @@ Three rules hold throughout:
 
 ## 1. Get the PR without touching anyone's checkout
 
-```sh
-git fetch origin
-gh pr view <n> --json title,body,baseRefName,headRefName,headRefOid,commits,files,statusCheckRollup
-git fetch origin pull/<n>/head
-git rev-parse FETCH_HEAD        # must equal headRefOid: if not, the PR moved; view it again
-git worktree add --detach <scratch>/wt-<n> <headRefOid>
-git diff origin/<baseRefName>...<headRefOid> > <scratch>/pr-<n>.diff
-```
-
-Below, `<head>` is that commit id and `<base>` is `origin/<baseRefName>`: the parent
-branch for a stacked PR, not `main`, or the audit covers the parent's work as this
-PR's. No local branch is made: branches are shared by every worktree of the clone,
-and another session may be auditing the same PR. Set the worktree up as the
-profile's **Run → Worktree setup** line says. Read the whole diff and the whole body
-before checking anything.
+`kit-dev:audit-pr` section 1, with `origin` as the remote; set the worktree up as the
+profile's **Run → Worktree setup** line says. `<head>` and `<base>` below are the ones
+it names.
 
 ## 2. List the claims
 
