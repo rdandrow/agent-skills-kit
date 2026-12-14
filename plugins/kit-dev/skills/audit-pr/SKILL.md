@@ -22,9 +22,8 @@ false sentence added after the last review round.
 Rules that hold throughout:
 
 - **The PR is read-only until the user has answered the report's decisions**
-  (section 7). No push, no comment, no edit of the body before that: findings go to
-  the user first. Nothing billed (a paid service, a model or
-  eval run) without asking first, with its cost.
+  (section 7): no push, no comment, no body edit before that. Nothing billed (a
+  paid service, a model or eval run) without asking first, with its cost.
 - **Never work in another session's checkout.** `git worktree list` shows them: the
   author's may have uncommitted work, and the main checkout may be in use. Use a
   worktree of your own in the scratchpad (or a `mktemp -d`, its path written into
@@ -181,16 +180,17 @@ issues found": write what was checked.
 proposed; each billed run the fixing would start, with its cost; and the push and the
 report's posting, named in full. Then stop: fixing waits for the user's answer.
 
-**The report is posted unless the user says not to.** One left in chat goes with
-the session: the PR shows no sign it was audited, and the next audit can't read
-what this one checked. So the list says where the report will go (**Audit →
-Report**; a PR comment headed "Audit report" when that line doesn't say) and that
-it goes there once they answer, whichever way the findings go: fixed, left, or a
-follow-up. Their answer is the go-ahead for that post unless it says not to post,
-and a permission prompt on the command still asks (`work-step` step 7). With
-nothing to fix, post it as soon as they answer; with fixes, section 8 says when.
-Only a **Report** line that says chat only keeps it in chat: say that in the list,
-so the user can ask for it to be posted anyway.
+**The report is posted unless the user says not to.** Left in chat, it goes with
+the session, and the next audit can't read what this one checked. So the list says
+where it will go (**Audit → Report**; a PR comment headed "Audit report" when that
+line doesn't say) and that it goes there once they answer, whichever way the
+findings go: fixed, left, or a follow-up. Their answer is the go-ahead unless it
+says not to post. Say which kind of post it is: a body edit still stops at a
+permission prompt where the repo has the ask rules (`work-step` step 7), and
+nothing asks again before a comment. With no fix to push, post once they answer
+and any run they approved has finished; with fixes, section 8 says when. It stays
+in chat, and the list says so, when the **Report** line says chat only or asks for
+a go-ahead of its own (ask for it then), and for a branch with no PR.
 
 ## 8. If the user says to fix
 
@@ -227,18 +227,19 @@ so the user can ask for it to be posted anyway.
   the author's worktree will be behind the remote.
 - **Post the report right after the push, before waiting for CI** (section 7 says
   where, and what keeps it in chat): the findings, how each was resolved, the fix
-  commits, and a line "CI: pending on `<sha>`". A session that ends during the wait
-  then leaves the report on the PR, not only the commits. Changing the PR body
-  starts from the body it has now (`work-step` step 7, with `--repo <owner/name>`
-  on each `gh` call).
+  commits, and "CI: pending on `<sha>`" ("CI: not watched" if it won't be). A
+  session that ends in the wait then leaves the report, not only the commits.
+  **If the fixing stops before a push** (report only, a moved branch, a fork, a
+  refused push, nothing fixed), post it as it stands, with why it stopped. Changing
+  the PR body starts from the body it has now (`work-step` step 7, with
+  `--repo <owner/name>` on each `gh` call).
 - **Watch CI** for the pushed commit on the branch it went to (`kit-ci:watch-pr-ci`,
-  if it's enabled, with that commit and branch in place of `HEAD` and the local
-  branch), or say it wasn't watched. Its re-push loop and its body edit need the
-  user's go-ahead here: the report is the audit's, posted as above.
-- **Then put CI's result in the report's line,** in the report already posted, not
-  in a second one: the body part again, from the body as it is now, or for a
-  comment `gh pr comment <n> --repo <owner/name> --edit-last --body-file <file>`
-  (it edits your last comment on that PR: check that's the report).
+  if it's enabled, with that commit and branch for `HEAD` and the local branch), or
+  say it wasn't watched. Its re-push loop and body edit need the user's go-ahead here.
+- **Then add CI's result, the commit it's for, and any commit pushed since the
+  report went up:** in the body part, edited again from the body as it is now; for
+  a comment, in a second short one headed "Audit report: CI" (an edit of the first
+  can replace another comment, or the whole report with one line).
 
 ## 9. Clean up what you made
 

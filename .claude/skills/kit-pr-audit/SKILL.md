@@ -131,13 +131,16 @@ touch; a suspected cause tried on a scratch copy, about $2 a try);
 whether a suite that fails only on a case no worse than on `<head>` and `<base>`
 gets one more run; and the push and the body edit (a comment, for a PR whose body
 was never a test plan), named in full. Listing those saves a stop to discuss them;
-each is still approved when it runs (the fix section's steps 5 and 6), so tell the
-user the fixing will wait at those prompts. Then stop. Fixing is the user's call, and so is anything the list didn't name.
+the push and the body edit are still approved when they run (the fix section's
+steps 5 and 6), so tell the user the fixing will wait at those prompts, and that
+nothing asks again before a comment: their answer here approves it. Then stop. Fixing is the user's call, and so is anything the list didn't name.
 
 **The report goes on the PR unless the user says not to** (`audit-pr` section 7
-owns this rule): the list says so. With nothing to fix, or everything left, make
-the fix section's step 6 edit as soon as they answer, with the `Kit checks` run
-the audit already checked on `<head>`.
+owns this rule): the list says so. With no fix to push (every finding left or a
+follow-up PR), make the fix section's step 6 edit once they answer and any run
+they approved has finished, with the `Kit checks` run the audit already checked on
+`<head>`. If the fixing stops before its push (step 1's checks, a refused push),
+make it then, with why it stopped.
 
 ## 7. Clean up what you made
 
@@ -226,10 +229,10 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    `scripts/scan-terms.sh`; say what the edit adds; then
    `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. Then wait for
    `Kit checks` on the pushed commit (`kit-ci:watch-pr-ci`'s approach) and make the
-   same edit again, from the body as it is then, with the run in that line. A PR
-   whose body was never a test plan gets a comment instead (CLAUDE.md step 7), and
-   `gh pr comment <n> --repo <owner/name> --edit-last --body-file <file>` for CI's
-   line. No ask rule covers a comment: the user's answer to the decisions is its
-   go-ahead (`audit-pr` section 7).
+   same edit again, from the body as it is then, with the run and its commit in
+   that line, and any commit pushed since. A PR whose body was never a test plan
+   gets a comment instead (CLAUDE.md step 7), and a second short one headed
+   "Audit report: CI" for the run. No ask rule covers a comment: the user's answer
+   to the decisions is its go-ahead (`audit-pr` section 7).
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.

@@ -13,8 +13,11 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   headed "Audit report" when the line doesn't say. Before, it stayed in chat until
   you asked. When the audit pushes fixes, the report goes up right after the push
   with CI marked pending, and CI's result is added to the same report afterwards.
-  The template's **Report** comment says the same. To keep reports off the PR,
-  write "chat only" on that line; a profile that already says so needs no change.
+  The template's **Report** comment says the same. Check your profile's **Audit →
+  Report** line: your answer to the decisions now counts as the go-ahead to post.
+  To keep reports off the PR, write "chat only" there; to be asked each time, say
+  the post needs a go-ahead of its own. A line that already says either needs no
+  change. A branch with no PR still gets its report in chat.
 
 ## 1.11.1 (2026-12-14)
 
