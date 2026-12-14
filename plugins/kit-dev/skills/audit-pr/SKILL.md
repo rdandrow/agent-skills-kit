@@ -185,12 +185,12 @@ the session, and the next audit can't read what this one checked. So the list sa
 where it will go (**Audit → Report**; a PR comment headed "Audit report" when that
 line doesn't say) and that it goes there once they answer, whichever way the
 findings go: fixed, left, or a follow-up. Their answer is the go-ahead unless it
-says not to post. Say which kind of post it is: a body edit still stops at a
-permission prompt where the repo has the ask rules (`work-step` step 7), and
-nothing asks again before a comment. With no fix to push, post once they answer
-and any run they approved has finished; with fixes, section 8 says when. It stays
-in chat, and the list says so, when the **Report** line says chat only or asks for
-a go-ahead of its own (ask for it then), and for a branch with no PR.
+says not to post: `work-step` step 7's chat go-ahead, for this post and its CI
+update. Say what still asks: a body edit stops at a permission prompt where the
+repo has the ask rules, a comment at nothing. With no fix to push, post once they
+answer and any run they approved has finished; with fixes, section 8 says when. It
+stays in chat, and the list says so, when the **Report** line says chat only or
+asks for a go-ahead of its own (ask for it then), and for a branch with no PR.
 
 ## 8. If the user says to fix
 
@@ -227,15 +227,15 @@ a go-ahead of its own (ask for it then), and for a branch with no PR.
   the author's worktree will be behind the remote.
 - **Post the report right after the push, before waiting for CI** (section 7 says
   where, and what keeps it in chat): the findings, how each was resolved, the fix
-  commits, and "CI: pending on `<sha>`" ("CI: not watched" if it won't be). A
-  session that ends in the wait then leaves the report, not only the commits.
-  **If the fixing stops before a push** (report only, a moved branch, a fork, a
-  refused push, nothing fixed), post it as it stands, with why it stopped. Changing
-  the PR body starts from the body it has now (`work-step` step 7, with
-  `--repo <owner/name>` on each `gh` call).
+  commits, and "CI: pending on `<sha>`" ("CI: not watched" if it won't be): a
+  session can end in the wait. **If the fixing stops before a push** (report only,
+  a moved branch, a fork, a refused push, nothing fixed), post it as it stands,
+  with why it stopped. Changing the PR body starts from the body it has now
+  (`work-step` step 7, with `--repo <owner/name>` on each `gh` call).
 - **Watch CI** for the pushed commit on the branch it went to (`kit-ci:watch-pr-ci`,
   if it's enabled, with that commit and branch for `HEAD` and the local branch), or
-  say it wasn't watched. Its re-push loop and body edit need the user's go-ahead here.
+  say it wasn't watched. Its re-push loop needs the user's go-ahead here, and the
+  next bullet stands in for its body edit.
 - **Then add CI's result, the commit it's for, and any commit pushed since the
   report went up:** in the body part, edited again from the body as it is now; for
   a comment, in a second short one headed "Audit report: CI" (an edit of the first

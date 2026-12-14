@@ -11,7 +11,7 @@ found a false sentence in the last commit, added after the last review round, an
 plan that leaned on a split only the PR body defined.
 
 **Load `kit-dev:audit-pr` first** (enabled here from `main`; for a PR that changes
-it, or before kit-dev 1.11.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
+it, or before kit-dev 1.12.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
 from the PR's head instead: `git fetch origin pull/<n>/head`, then
 `git show FETCH_HEAD:plugins/kit-dev/skills/audit-pr/SKILL.md`). It holds the workflow:
 the worktree, the lenses, confirming a finding, the report's form, fixing, and
@@ -136,7 +136,8 @@ steps 5 and 6), so tell the user the fixing will wait at those prompts, and that
 nothing asks again before a comment: their answer here approves it. Then stop. Fixing is the user's call, and so is anything the list didn't name.
 
 **The report goes on the PR unless the user says not to** (`audit-pr` section 7
-owns this rule): the list says so. With no fix to push (every finding left or a
+owns this rule; the fix section's steps 5 and 6 say how each post is approved
+here): the list says so. With no fix to push (every finding left or a
 follow-up PR), make the fix section's step 6 edit once they answer and any run
 they approved has finished, with the `Kit checks` run the audit already checked on
 `<head>`. If the fixing stops before its push (step 1's checks, a refused push),
