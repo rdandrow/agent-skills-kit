@@ -212,8 +212,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    in ten fails a three-run suite about one time in four), and run the suite once
    more only if the decisions said to.
 5. **Before the push, read the settings: they decide what the go-ahead is**
-   (`kit-dev:work-step` step 7 owns this rule and lists the files). **Without ask
-   rules for `git push` and `gh pr edit`, ask in chat and wait.** With them, the
+   (`kit-dev:work-step` step 7 owns this rule and lists the files). **Without an ask
+   rule for `git push`, ask in chat and wait** (step 6 says how the body edit is approved). With one, the
    prompt is where the user approves. The decisions said a push was coming; they
    aren't the go-ahead. Either way, first say what goes where
    (`git push origin audit-<n>-fixes:<headRefName>`), that the author's worktree
@@ -231,7 +231,7 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    every measurement, the suites' final state, and "`Kit checks`: pending on `<sha>`"; scan the file with
    `scripts/scan-terms.sh`; say what the edit adds; then
    `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. Then wait for
-   `Kit checks` on the pushed commit (`kit-ci:watch-pr-ci`'s approach) and make the
+   `Kit checks` on the pushed commit (on `<head>`, when nothing was pushed) (`kit-ci:watch-pr-ci`'s approach) and make the
    same edit again, from the body as it is then, with the run and its commit in
    that line, and any commit pushed since. A PR whose body was never a test plan
    gets a comment instead (CLAUDE.md step 7), and a second short one headed

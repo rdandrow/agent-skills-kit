@@ -91,8 +91,8 @@ models() { KIT_EVAL_MODEL=opus KIT_EVAL_JUDGE_MODEL=haiku KIT_EVAL_RUNS=5 KIT_EV
 t  "the model, judge, runs, and ceiling come from the environment" 0 ' --model opus --judge-model haiku --runs 5 --concurrency 4 --max-cost-usd 2 ' models
 default_judge() { run "$plugin" >/dev/null 2>&1; args; }
 t  "…and the judge isn't left to the CLI's default"     0 ' --model sonnet --judge-model sonnet --runs 3 ' default_judge
-t  "…and the ceiling is 6, above kit-dev's suite"      0 ' --max-cost-usd 6 ' default_judge
-t  "…and the banner says that ceiling"                 0 'runs per case, ceiling [$]6\)' run "$plugin"
+t  "…and the ceiling is 8, above kit-dev's suite"      0 ' --max-cost-usd 8 ' default_judge
+t  "…and the banner says that ceiling"                 0 'runs per case, ceiling [$]8\)' run "$plugin"
 
 # --- targets it refuses, before any run ------------------------------------------------------
 mkdir -p "$T/neither/evals"
