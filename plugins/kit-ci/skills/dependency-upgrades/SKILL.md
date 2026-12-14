@@ -224,7 +224,7 @@ Update the profile's stack line and **Dependencies** section when a major lands.
   that are still needed.
 - **Formatter or linter bumps that rewrite files.** Merge the version bump on its own,
   then apply the reformat as a separate formatting-only change. Load `kit-dev:work-step` (if it's
-  enabled) and follow the formatting-only rules in the `commits.md` in that skill's directory:
+  enabled) only for the `commits.md` in that skill's directory, and follow its formatting-only rules:
   blame-ignore the hash that lands after merge, and exclude files that must stay as
   shipped, such as already-run migrations (for example `notPath`, `.prettierignore`).
 - **Lockfile-only churn.** A PR that rewrites most of a lockfile for a few patches

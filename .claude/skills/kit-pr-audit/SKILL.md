@@ -132,40 +132,54 @@ entries, and no other worktree or branch, stale or not.
 ## If the user says to fix the findings
 
 Kit#74's fixes took two hours: edits went in three waves, each one cost the stamps,
-and the suites were run between them. The order below does each thing once.
+and the suites were run between them. The order below does each thing once. The fix
+commits still get CLAUDE.md's **Before opening a PR** in full; this is the order.
 
-1. **Two worktrees.** The PR's branch is usually checked out in the author's
+1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
    `git worktree add -b audit-<n>-fixes <scratch>/wt-<n>-fixes origin/<headRefName>`
-   for the edits, and `git worktree add --detach <scratch>/wt-<n>-evals <head>` for
-   eval runs, so an edit never lands under a run.
+   for the edits. Eval runs that must not have an edit land under them use section
+   1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
+   to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>`. Set each
+   up as the profile's **Run → Worktree setup** line says, or the runs use another CLI.
 2. **Measure before editing.** Each case on the list:
    `scripts/run-evals.sh <plugin> -- --case '<case>' --runs 20` (the banner still
-   says 3 runs; about $2 a case; a narrowed run leaves no stamp), on `<base>` and on
-   `<head>`. Start the arms together, each with its own `KIT_EVAL_OUT`: every one
-   then warns about the others' scratch directories, and nothing else changes
-   (run-evals removes only its own). Equal rates mean the PR didn't cause it; a
-   worse head is a finding. Read the failed traces for what the failing runs share
-   before blaming the judge or the case: on kit#72 all five had skipped the same
-   instruction. Try a suspected cause on a scratch copy of the plugin
-   (`scripts/run-evals.sh <copy> -- …`) before it goes in the branch. A suite whose
-   plugin the fixes won't touch can start now, from the evals worktree.
-3. **Every edit, then one review.** Load the checklists and map each rule
-   (CLAUDE.md's **Before opening a PR**); make all the fixes, with cases and
-   `prove.sh` for a script change; commit. Then `/code-review` and the
-   `kit-consistency-checker` agent on the whole diff, started together. Verify what
-   they find. Fix what is in the audit's own commits and anything important; a nit
-   in the author's text goes on a list for the user unless the decisions said to fix
-   those too. Trial a changed behavior once, after its last edit. A fault of a kind
-   the checklists don't list goes into the matching one (`kit-skill-review`,
+   says 3 runs; about $2 a case; a narrowed run leaves no stamp), in the base
+   worktree and the head one. A case the PR adds has no run on `<base>`: compare
+   with a scratch copy of the plugin without the change it tests. Start the arms
+   together, each with its own `KIT_EVAL_OUT`: each then warns that the others'
+   scratch directories remain and prints a command to delete them. Don't run it
+   while any arm is going (run-evals removes its own; tried with two suites, both
+   stamped). Three or four at once at most: a run that failed on an error, not a
+   grader, is load, and is run again (not tried further than two). Equal rates mean
+   the PR didn't cause it; a worse head is a finding. Read the failed traces for
+   what the failing runs share before blaming the judge or the case: on kit#72 all
+   five had skipped the same instruction. Try a suspected cause on a scratch copy
+   of the plugin (`scripts/run-evals.sh <copy> -- …`) before it goes in the branch.
+   A suite whose plugin the fixes won't touch can start now, in the head worktree
+   (its stamp is for content the fixes leave as it is); the cross-plugin suite only
+   if no fix touches a description or the root `evals/`.
+3. **Every edit, then one review.** Load the checklists and map each rule; make all
+   the fixes, with cases and `prove.sh` for a script change; check each command a
+   fix adds against the tool (CLAUDE.md step 2); commit. Then `/code-review` on the
+   whole diff, with `scripts/check.sh` beside it. Verify what it finds. Fix what is
+   in the audit's own commits and anything important; a nit in the author's text
+   goes on a list for the user unless the decisions said to fix those too. Then the
+   `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
+   orders the two (section 4 counts a commit after it as uncovered); fix what holds.
+   Trial a changed behavior once, after its last edit. A fault of a kind the
+   checklists don't list goes into the matching one (`kit-skill-review`,
    `kit-script-review`, `kit-plan-review`).
-4. **Freeze, then check and run.** No edit under `plugins/` after this.
-   `scripts/check.sh` on the last commit, and beside it each suite whose plugin
-   changed (CLAUDE.md's **Releasing** says which), started together like step 2's
-   arms. An eval case that fails isn't run again in the hope of green: if step 2
-   measured it as no worse than `<base>`, say so with the odds (a case failing one
-   run in ten fails a three-run suite about one time in four), and run the suite
-   once more only if the decisions said to. Otherwise measure it as in step 2.
+4. **Freeze, then check and run.** No edit under `plugins/` or the root `evals/`
+   after this. In the fixes worktree, on its last commit: `scripts/check.sh` first,
+   alone (its script tests read the same scratch root the evals write to), then
+   each suite whose content changed (CLAUDE.md's **Releasing** says which), started
+   together like step 2's arms. An eval case that fails isn't run again in the hope
+   of green. Measure it on the frozen commit against `<head>`: step 2's numbers are
+   from before the fixes, and stale for any case whose skill a fix edited. If it's
+   no worse than `<head>` and `<base>`, say so with the odds (a case failing one run
+   in ten fails a three-run suite about one time in four), and run the suite once
+   more only if the decisions said to.
 5. **Push** as the decisions named it (`git push origin audit-<n>-fixes:<headRefName>`),
    saying what goes where and that the author's worktree will be behind the remote.
    Ask again first if anything turned up that the decisions didn't cover: an
@@ -176,5 +190,8 @@ and the suites were run between them. The order below does each thing once.
    changed it), add what the audit found, how each finding was resolved, every
    measurement, the suites' final state, and the CI run; scan the file with
    `scripts/scan-terms.sh`; then `gh pr edit <n> --body-file <file>`, in a command
-   of its own. Editing the body earlier means editing it again.
-7. Section 7's cleanup, and tell the user what is still open.
+   of its own. Editing the body earlier means editing it again. A PR whose body was
+   never a test plan gets a comment instead (CLAUDE.md step 7), with the user's
+   go-ahead.
+7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
+   tell the user what is still open.
