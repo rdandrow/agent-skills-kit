@@ -24,8 +24,8 @@ fork), which the fix section's step 1 runs. Where the two differ, this one wins 
 
 Three rules hold throughout:
 
-- **The PR is read-only until the user says otherwise.** No push, no comment, no
-  edit. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
+- **The PR is read-only until the user has answered section 6's decisions.** No
+  push, no comment, no edit before that. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
   never `max` or `ultra` unless the user asks.
 - **The audit spends nothing on evals or trial runs.** A case worth measuring, or
   a claim only a model run can check (section 3's "run the thing" doesn't cover
@@ -134,6 +134,11 @@ was never a test plan), named in full. Listing those saves a stop to discuss the
 each is still approved when it runs (the fix section's steps 5 and 6), so tell the
 user the fixing will wait at those prompts. Then stop. Fixing is the user's call, and so is anything the list didn't name.
 
+**The report goes on the PR unless the user says not to** (`audit-pr` section 7
+owns this rule): the list says so. With nothing to fix, or everything left, make
+the fix section's step 6 edit as soon as they answer, with the `Kit checks` run
+the audit already checked on `<head>`.
+
 ## 7. Clean up what you made
 
 `git worktree remove --force <scratch>/wt-<n>`, and the same for any worktree the
@@ -211,15 +216,20 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    suite still unstamped, a cost past what was named. Then run it in that form. A
    refused call is a no: never reword the command around the rule. If one ran with
    no prompt where a rule should have asked, stop and say so.
-6. **One body edit, after CI, approved the same way.** Wait for `Kit checks` on the
-   pushed commit (`kit-ci:watch-pr-ci`'s approach). Then start from the body the PR
+6. **The report goes into the body right after the push, approved the same way;
+   CI's line is filled in afterwards.** Don't hold it for CI: kit#76's sat drafted
+   through the wait, and a session that ends there leaves fixes on the PR with
+   nothing to say what they were. Start from the body the PR
    has now (`gh pr view <n> --repo <owner/name> --json body -q .body > <file>`: the author's session
    may have changed it), add, under a heading `## Audit report: <branch> at <short sha> (<date>)`, what the audit found, how each finding was resolved,
-   every measurement, the suites' final state, and the CI run; scan the file with
+   every measurement, the suites' final state, and "`Kit checks`: pending on `<sha>`"; scan the file with
    `scripts/scan-terms.sh`; say what the edit adds; then
-   `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. Editing the body
-   earlier means editing it again. A PR whose body was never a test plan gets a
-   comment instead (CLAUDE.md step 7): no ask rule covers a comment, so ask in
-   chat and wait.
+   `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. Then wait for
+   `Kit checks` on the pushed commit (`kit-ci:watch-pr-ci`'s approach) and make the
+   same edit again, from the body as it is then, with the run in that line. A PR
+   whose body was never a test plan gets a comment instead (CLAUDE.md step 7), and
+   `gh pr comment <n> --repo <owner/name> --edit-last --body-file <file>` for CI's
+   line. No ask rule covers a comment: the user's answer to the decisions is its
+   go-ahead (`audit-pr` section 7).
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.

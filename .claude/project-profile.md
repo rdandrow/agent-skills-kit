@@ -150,7 +150,8 @@ validation.
   here spends nothing on evals or trial runs without the user's answer.
 - **Probes:** a throwaway repo in the scratchpad for a script or git behavior;
   `scripts/tests/prove.sh` for a script test that looks unable to fail.
-- **Report:** chat only, until the user says to fix or to post it. Then a part of the
-  PR body headed "Audit report" (after CI, when there were fixes: `kit-pr-audit`'s
-  fix steps), or a comment for a PR whose body was never a test plan. An earlier
-  audit's report is in the same place.
+- **Report:** to the user first, with its decisions. Once they answer, a part of the
+  PR body headed "Audit report", or a comment for a PR whose body was never a test
+  plan, whether or not anything was fixed (with fixes: right after the push, and
+  CI's line after it passes: `kit-pr-audit`'s fix steps). An earlier audit's report
+  is in the same place.
