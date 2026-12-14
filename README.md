@@ -96,10 +96,12 @@ What each plugin needs beyond that:
    - **In Claude Code:** open the repo and trust the folder. On Claude Code 2.1.332,
      that added the marketplace and fetched the enabled plugins with no prompt, and
      their skills loaded. It records no install for the repo, though:
-     `check-installs.sh` (below) then lists them as `MISSING`. Run the install
-     commands it prints: they record each one at project scope. Step 2's skill runs
-     that check and those installs for you.
-   - **From a shell:** add the marketplace first, then install each plugin:
+     `check-installs.sh` (below) then lists them as `MISSING`. Its install commands
+     record each one at project scope, so the check can follow its updates. Step 2's
+     skill runs that check and those installs for you, and puts back a settings file
+     they only reordered.
+   - **From a shell,** in the repo's root (a project-scope install is recorded for the
+     directory it runs in): add the marketplace first, then install each plugin:
 
      ```sh
      claude plugin marketplace add rdandrow/agent-skills-kit
@@ -109,8 +111,9 @@ What each plugin needs beyond that:
      Without the first line, every install fails with "not found in marketplace":
      the command line doesn't read the repo's `extraKnownMarketplaces`.
 
-   `claude plugin install` rewrites `.claude/settings.json` in its own key order,
-   with the same content. An enabled plugin that isn't installed or fetched fails
+   `claude plugin install` rewrites `.claude/settings.json` (and `settings.local.json`)
+   in its own key order. Copy them first, and put them back if only the order changed,
+   so a committed file doesn't churn. An enabled plugin that isn't installed or fetched fails
    silently (`Unknown skill: ...`).
 2. Create the profile by asking Claude to "set up the project profile". The
    `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
