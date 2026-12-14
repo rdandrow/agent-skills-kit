@@ -12,8 +12,9 @@ plan that leaned on a split only the PR body defined.
 
 Two rules hold throughout:
 
-- **The PR is read-only until the user says otherwise.** No push, no comment, no
-  edit. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
+- **The PR is read-only until the user says otherwise, and the audit spends nothing
+  on evals.** No push, no comment, no edit. A case worth measuring goes on section
+  6's list with its cost, and runs only after the user answers. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
   never `max` or `ultra` unless the user asks.
 - **Never work in another session's checkout.** `git worktree list` shows them; the
   author's may have uncommitted work, and the main checkout may be in use too. Use
@@ -121,8 +122,8 @@ plugin loses its stamp: CLAUDE.md's **Releasing** has the costs); each case to
 measure and its cost, with about $4 more for a case that fails after the fixes;
 whether a suite that fails only on a case no worse than on `<head>` and `<base>`
 gets one more run; and the push and the body edit (a comment, for a PR whose body
-was never a test plan), named in full. Then
-stop. Fixing is the user's call, and so is anything the list didn't name.
+was never a test plan), named in full: listing them saves a stop to discuss them,
+and each is still approved when it runs (the fix section's step 5). Then stop. Fixing is the user's call, and so is anything the list didn't name.
 
 ## 7. Clean up what you made
 
@@ -186,10 +187,14 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    no worse than `<head>` and `<base>`, say so with the odds (a case failing one run
    in ten fails a three-run suite about one time in four), and run the suite once
    more only if the decisions said to.
-5. **Push** as the decisions named it (`git push origin audit-<n>-fixes:<headRefName>`),
-   saying what goes where and that the author's worktree will be behind the remote.
-   Ask again first if anything turned up that the decisions didn't cover: an
-   important finding left open, a suite still unstamped, a cost past what was named.
+5. **Push, approved at the push.** The decisions said a push was coming; they aren't
+   the go-ahead for it. Right before it, say what goes where
+   (`git push origin audit-<n>-fixes:<headRefName>`), that the author's worktree
+   will be behind the remote, and what is still open: an important finding left, a
+   suite still unstamped, a cost past what was named. Then run it in that form: this
+   repo's settings ask before a push and before `gh pr edit`, and that prompt is
+   where the user approves. If a call runs with no prompt, stop and say so; in a
+   session whose settings hold no such ask rule, ask in chat and wait.
 6. **One body edit, after CI.** Wait for `Kit checks` on the pushed commit
    (`kit-ci:watch-pr-ci`'s approach). Then start from the body the PR has now
    (`gh pr view <n> --json body -q .body > <file>`: the author's session may have
