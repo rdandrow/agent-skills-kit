@@ -112,8 +112,8 @@ What each plugin needs beyond that:
      the command line doesn't read the repo's `extraKnownMarketplaces`.
 
    `claude plugin install` rewrites `.claude/settings.json` in its own key order, and
-   may rewrite `settings.local.json` too (on 2.1.332, project-scope installs left that
-   one alone). Copy them first, and put them back if only the order changed, so a
+   may rewrite `settings.local.json` too, if the repo has one (on 2.1.332,
+   project-scope installs left that one alone). Copy them first, and put them back if only the order changed, so a
    committed file doesn't churn. An enabled plugin that isn't installed or fetched fails
    silently (`Unknown skill: ...`).
 2. Create the profile by asking Claude to "set up the project profile". The
