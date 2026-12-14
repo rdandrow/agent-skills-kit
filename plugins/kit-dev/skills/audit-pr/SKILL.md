@@ -105,8 +105,10 @@ what you checked, even when it held: that's half the report.
    or matched by a pattern: long input, markup, text shaped like the app's own
    markers (`kit-testing:review-tests`' `untrusted-input.md`, if it's enabled).
 8. **The tests themselves.** Run `kit-testing:review-tests` in full mode on the
-   branch's tests (if it's enabled), in its Branch scope: its "audit" is of a whole
-   test suite, and its mutation tool runs only if the user asks. Say plainly if this was skipped.
+   branch's tests (if it's enabled), in its Branch scope, sections 0 to 5 only: its
+   section 6 commits fixes and edits the PR body, and here its findings go in the
+   audit's report. Its "audit" is of a whole test suite, and its mutation tool runs
+   only if the user asks. Say plainly if this was skipped.
 9. **Docs the diff made false.** "Only", "not yet", "the one place that" in comments,
    skills, the README, and the profile, near what the diff changed.
 
@@ -121,7 +123,7 @@ them), and list, one line each with how you'll check it:
 
 | The PR says | Check |
 |---|---|
-| The gates pass | Run **Test → Baseline (all gates)** and **Audit → Gates** in the worktree. Name each gate you didn't run |
+| The gates pass | Check what's on the gates' ports first (`run-locally` step 1): a server the author left up gets tested in place of the clean copy, and isn't yours to stop, so ask. Then run **Test → Baseline (all gates)** and **Audit → Gates** in the worktree. Name each gate you didn't run |
 | CI is green | The required checks (**CI → Required checks**) passed on a run for `<head>`, not an earlier commit (`kit-ci:watch-pr-ci` step 1, if it's enabled) |
 | Checked against the tool | Run the comparison again and widen it: inputs the author didn't list, and the value the tool returns, not only whether it accepts the input |
 | A review finding was fixed | For the ones that changed behavior, find the fix in `<head>` |
@@ -197,6 +199,12 @@ Posting it, like fixing, waits for the user.
   reproduce again the way you confirmed it. The message says what was wrong and how
   it showed. A finding that needs a product decision, changes a data model, or
   belongs to later work goes back to the user as **not fixed**, with the choice.
+- **Feed each finding back** where the next author reads it, in a commit before the
+  review below, so it goes out with the one push (written after it, it's lost with
+  the worktree): a trap in the
+  conventions skill for that area; a kind of bug no lens above led to, as a line in
+  **Audit → Lenses** with the finding behind it (or where that line says new ones go); and a lesson for any repo, as a Kit
+  candidate (`wrap-up` step 3's table).
 - **Review the fixes** as `work-step` step 6 does, with `<head>` as the base: the
   fix commits are this audit's own code.
 - **Run the gates** (section 4's first row) on the last commit, and read each result.
@@ -212,10 +220,6 @@ Posting it, like fixing, waits for the user.
 - **Update the report** with the commits, then post it where **Audit → Report** says,
   with the user's go-ahead. Changing the PR body starts from the body it has now
   (`work-step` step 7, with `--repo <owner/name>` on each `gh` call).
-- **Feed each finding back** where the next author reads it: a trap in the
-  conventions skill for that area; a kind of bug no lens above led to, as a line in
-  **Audit → Lenses** with the finding behind it (or where that line says new ones go); and a lesson for any repo, as a Kit
-  candidate (`wrap-up` step 3's table).
 
 ## 9. Clean up what you made
 
