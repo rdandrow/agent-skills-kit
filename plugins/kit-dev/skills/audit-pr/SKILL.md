@@ -20,8 +20,8 @@ false sentence added after the last review round.
 
 Rules that hold throughout:
 
-- **The PR is read-only until the user says to fix.** No push, no comment, no edit
-  of the body. Findings go to the user. Nothing billed (a paid service, a model or
+- **The PR is read-only until the user says to fix or to post the report.** No
+  push, no comment, no edit of the body. Findings go to the user. Nothing billed (a paid service, a model or
   eval run) without asking first, with its cost.
 - **Never work in another session's checkout.** `git worktree list` shows them: the
   author's may have uncommitted work, and the main checkout may be in use. Use a
@@ -40,7 +40,8 @@ the same number.
 
 ```sh
 git fetch <remote>
-gh pr view <n> --repo <owner/name> --json title,body,comments,baseRefName,headRefName,headRefOid,isCrossRepository,commits,files,statusCheckRollup
+gh pr view <n> --repo <owner/name> --json title,baseRefName,headRefName,headRefOid,isCrossRepository,commits,files,statusCheckRollup
+gh pr view <n> --repo <owner/name> --json body,comments > <scratch>/pr-<n>-text.json   # not read yet
 git fetch <remote> pull/<n>/head
 git rev-parse FETCH_HEAD        # must equal headRefOid: if not, the PR moved; view it again
 git worktree add --detach <scratch>/wt-<n> <headRefOid>
@@ -51,14 +52,15 @@ Below, `<head>` is that commit and `<base>` is `<remote>/<baseRefName>`: the par
 branch for a stacked PR, or the audit covers the parent's work as this PR's. For a
 branch with no PR: `git fetch <remote> <branch>`, `<head>` is the commit
 `<remote>/<branch>` names, `<base>` the profile's **Base branch** on the remote, the
-branch's name stands in for `<n>`, and its claims are whatever description the user
-points you to. Make no local branch: other worktrees share them, and
+branch's name is `<headRefName>` (and, with each `/` made `-`, stands in for `<n>`),
+the fork check in section 8 doesn't apply, and its claims are whatever description
+the user points you to. Make no local branch: other worktrees share them, and
 another session may be auditing the same PR. Set the worktree up as **Run →
 Worktree setup** says.
 
-Read the earlier audit reports, where **Audit → Report** says they go (comments
-headed "Audit report", or that part of the body alone), for what was already
-checked. **Don't read the rest of the body or the author's review notes until
+Read the earlier audit reports, where **Audit → Report** says they go: from the
+saved file, only the comments or the part of the body headed "Audit report". They
+say what was already checked. **Don't read the rest of the body or the author's review notes until
 section 4**: an auditor handed conclusions tends to confirm them.
 
 ## 2. Read the diff
@@ -102,7 +104,8 @@ what you checked, even when it held: that's half the report.
 
 ## 4. Check the PR's claims again
 
-Now read the PR body and the author's review notes, and list, one line each with how you'll check it:
+Now read the rest of the saved body and comments (the author's review notes among
+them), and list, one line each with how you'll check it:
 
 - every sentence that says something was run, passed, agreed, or covered
 - every sentence the diff adds to a file people or agents follow (docs, skills, the

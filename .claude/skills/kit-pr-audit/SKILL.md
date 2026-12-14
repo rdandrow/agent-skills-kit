@@ -35,8 +35,9 @@ Three rules hold throughout:
 
 `kit-dev:audit-pr` section 1, with `origin` as the remote; set the worktree up as the
 profile's **Run → Worktree setup** line says. `<head>` and `<base>` below are the ones
-it names. An earlier audit's report here is a part of the PR body, not a comment:
-when you read the body (section 2), look for one, and start from what it checked.
+it names, and `<owner/name>` is `rdandrow/agent-skills-kit`. An earlier audit's report here is
+the body's part headed "Audit report" (a comment, for a PR whose body was never a test
+plan): read that part now, as `audit-pr` section 1 says, and the rest in section 2.
 
 ## 2. List the claims
 
@@ -53,7 +54,7 @@ One line each, with how it will be checked:
 | The PR says | Check |
 |---|---|
 | `check.sh` passes | Run it in the worktree, in the background (it takes minutes). It also covers versions, changelog entries, and budgets |
-| CI is green | `statusCheckRollup` shows `Kit checks` passed, on a run for `<head>` |
+| CI is green | `statusCheckRollup` (from `gh pr view <n> --repo <owner/name>`) shows `Kit checks` passed, on a run for `<head>` |
 | No consuming repo is named | `scripts/scan-terms.sh` on each of these, saved to a file: the diff, the body, and `git log -p --format='%an %ae %cn %ce%n%B' <base>..<head>` (every commit's message, identities, and added lines: a name one commit adds and a later one removes is still published). Pipe the title and `headRefName` to it with `-` |
 | The evals passed and are stamped | The command below. Stamps exist only in the clone that ran the evals: for a PR built on another machine, say it can't be checked here. A bump of the pinned CLI needs every suite whatever the command prints (the profile's **Dependencies** section) |
 | "Checked against the tool" | Run the comparison again and widen it: inputs the author didn't list, and the **value** the tool returns, not only whether it accepts the input (Ruby parses `true` and `~`, as something other than text) |
@@ -146,8 +147,9 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
-   `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes origin/<headRefName>`
-   for the edits (the one branch an audit makes: if the name is taken, another
+   `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes <head>`
+   for the edits, after `audit-pr` section 8's checks (`git fetch origin`; stop if
+   `origin/<headRefName>` isn't `<head>` or the PR is from a fork) (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
    to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>`. Set each
@@ -204,11 +206,11 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    no prompt where a rule should have asked, stop and say so.
 6. **One body edit, after CI, approved the same way.** Wait for `Kit checks` on the
    pushed commit (`kit-ci:watch-pr-ci`'s approach). Then start from the body the PR
-   has now (`gh pr view <n> --json body -q .body > <file>`: the author's session
-   may have changed it), add what the audit found, how each finding was resolved,
+   has now (`gh pr view <n> --repo <owner/name> --json body -q .body > <file>`: the author's session
+   may have changed it), add, under a heading `## Audit report: <branch> at <short sha> (<date>)`, what the audit found, how each finding was resolved,
    every measurement, the suites' final state, and the CI run; scan the file with
    `scripts/scan-terms.sh`; say what the edit adds; then
-   `gh pr edit <n> --body-file <file>`, in a command of its own. Editing the body
+   `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. Editing the body
    earlier means editing it again. A PR whose body was never a test plan gets a
    comment instead (CLAUDE.md step 7): no ask rule covers a comment, so ask in
    chat and wait.

@@ -102,7 +102,7 @@ re-brief with what went wrong instead of patching around it.
 ## 5. Act and report
 
 - Make changes yourself, under the usual workflow (`kit-dev:work-step`, if it's
-  enabled; for an audit of another session's PR, `kit-dev:audit-pr`). Sub-agents never commit, push, merge, or change settings.
+  enabled; for an audit of another session's PR, `kit-dev:audit-pr`, if it's enabled). Sub-agents never commit, push, merge, or change settings.
 - Tell the user what you **verified and how** ("opened all 6 cited lines; 4 hold, 2
   were misreads"), not just what the sub-agent said. Say which findings you dropped
   and why.
