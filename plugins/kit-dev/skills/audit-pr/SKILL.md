@@ -64,7 +64,7 @@ Read the earlier audit reports, where **Audit → Report** says they go, and not
 else from the saved file yet. They say what was already checked:
 
 ```sh
-jq -r '.comments[].body | select(test("^#* *Audit report"))' <scratch>/pr-<n>-text.json
+jq -r '.comments[].body | select(test("(^|\n)[#* ]*Audit report"))' <scratch>/pr-<n>-text.json   # a report under a line of other text too
 jq -r .body <scratch>/pr-<n>-text.json | awk '/^#+ *Audit report/{p=1; print; next} p && /^## /{p=0} p'
 ```
  **Don't read the rest of the body or the author's review notes until

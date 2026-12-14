@@ -131,7 +131,7 @@ A test that still passes under its mutation is vacuous. That's the most importan
 finding this review can produce. Covering every new test with at least one mutation
 matters more than trying many mutations on one test.
 
-**Automated mutation: only when asked for, or for an audit.** A branch review doesn't
+**Automated mutation: only when asked for, or for an Audit of a test suite.** A branch review doesn't
 run the tool on the profile's **Mutation testing** line (Stryker, Infection,
 `pest --mutate`, mutmut, ...) just because the profile names one: the manual
 mutations above are the review, so leave the tool out of the plan and the commands.

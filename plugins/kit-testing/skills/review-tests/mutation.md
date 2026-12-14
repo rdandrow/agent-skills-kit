@@ -96,11 +96,12 @@ hand.
 
 When you run the tool the profile's **Mutation testing** line names (Stryker,
 Infection, `pest --mutate`, mutmut, ...), which step 2 asks for when the user or the
-plan does, or for an audit, and when you're reading a report from one:
+plan does, or for an Audit of a test suite (not a PR audit, unless the user asks), and when
+you're reading a report from one:
 
 - **Scope it** to the source files or classes the branch changed
   (`git diff --name-only --diff-filter=d <base>...HEAD`, with `<base>` named as step 0
-  says), or to one module or namespace for an audit.
+  says), or to one module or namespace for an Audit.
   Then check that the report lists only those: a flag can override the scope (in one
   repo, a "mutate everything" flag ignored the class filter and mutated the whole app).
 - **Confirm it runs against this test framework** before trusting its score. Most
