@@ -14,8 +14,9 @@ plan that leaned on a split only the PR body defined.
 the worktree, the lenses, confirming a finding, the report's form, fixing, and
 cleanup, with this repo's facts in the profile's **Audit** section. This skill adds
 what a kit PR claims and how an audit here fixes and spends: sections 2 to 5 below
-are `audit-pr`'s sections 4 and 5 for a kit PR, section 6 its report, and the fix
-section replaces its section 8 here. Where the two differ, this one wins in this repo.
+are `audit-pr`'s sections 4 and 5 for a kit PR, section 6 here is its section 7 (the
+report), section 7 its section 9 (cleanup), and the fix section replaces its section
+8. Where the two differ, this one wins in this repo.
 
 Three rules hold throughout:
 
@@ -34,7 +35,8 @@ Three rules hold throughout:
 
 `kit-dev:audit-pr` section 1, with `origin` as the remote; set the worktree up as the
 profile's **Run → Worktree setup** line says. `<head>` and `<base>` below are the ones
-it names.
+it names. An earlier audit's report here is a part of the PR body, not a comment:
+when you read the body (section 2), look for one, and start from what it checked.
 
 ## 2. List the claims
 
@@ -133,7 +135,8 @@ fix section below had you add, then `git branch -D audit-<n>-fixes` once it's
 pushed; and the plain directories your own runs left in the scratchpad or the temp
 root (a scratch copy of a plugin, an eval's `e-` directories once no eval is
 running). Nothing else: no `git worktree prune`, which also drops other sessions'
-entries, and no other worktree or branch, stale or not.
+entries, and no other worktree or branch, stale or not. In your last message, say
+what you removed.
 
 ## If the user says to fix the findings
 
@@ -143,7 +146,7 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
-   `git worktree add -b audit-<n>-fixes <scratch>/wt-<n>-fixes origin/<headRefName>`
+   `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes origin/<headRefName>`
    for the edits (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is

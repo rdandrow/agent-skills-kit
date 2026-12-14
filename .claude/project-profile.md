@@ -90,8 +90,8 @@ validation.
   `Kit checks` run. **Never name a consuming repo.** This repo is
   public. No "Lessons recorded" section: this is the kit, so a lesson goes into the
   kit PR itself (a skill, a checklist, CLAUDE.md) or into `.harvest-ideas`.
-- **Audit fixes:** only when the user says to fix, on a branch of the audit's own pushed
-  to the PR's branch (the repo's `kit-pr-audit` skill, "If the user says to fix").
+- **Audit fixes:** the audited PR's own branch, only when the user says to fix (the
+  repo's `kit-pr-audit` skill, "If the user says to fix the findings").
 
 ## Browser
 
@@ -149,4 +149,5 @@ validation.
   answer.
 - **Probes:** a throwaway repo in the scratchpad for a script or git behavior;
   `scripts/tests/prove.sh` for a script test that looks unable to fail.
-- **Report:** chat only. Never a PR comment or a body edit until the user says to fix.
+- **Report:** chat only, until the user says to fix. Then a part of the PR body, after
+  CI (`kit-pr-audit`'s fix steps), which is where an earlier audit's report is too.

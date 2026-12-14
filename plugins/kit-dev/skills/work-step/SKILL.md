@@ -65,7 +65,7 @@ default) hides every later gate: when one gate fails, rerun with its continue fl
 
 Before step 2's baseline: fetch, then `git switch -c <name> --no-track <start>` with the
 profile's branch naming. `<start>` is `<remote>/<base>` (stacked: the parent), or its local branch when that has
-unpushed commits or there's no remote; without `--no-track` it tracks a remote start. Not for an audit (step 1).
+unpushed commits or there's no remote; without `--no-track` it tracks a remote start. Not for an audit (`audit-pr` section 8).
 
 ## 4. Test-first
 

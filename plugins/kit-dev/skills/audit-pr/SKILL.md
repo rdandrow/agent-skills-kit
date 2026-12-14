@@ -34,11 +34,13 @@ Rules that hold throughout:
 
 ## 1. Get the PR without touching anyone's checkout
 
-`<remote>` is the one the PR targets (`git remote -v`; not always `origin`).
+`<remote>` is the one the PR targets (`git remote -v`; not always `origin`), and
+`<owner/name>` its repo: pass it to every `gh` call, or `gh` may read a fork's PR of
+the same number.
 
 ```sh
 git fetch <remote>
-gh pr view <n> --json title,body,baseRefName,headRefName,headRefOid,commits,files,statusCheckRollup
+gh pr view <n> --repo <owner/name> --json title,body,comments,baseRefName,headRefName,headRefOid,isCrossRepository,commits,files,statusCheckRollup
 git fetch <remote> pull/<n>/head
 git rev-parse FETCH_HEAD        # must equal headRefOid: if not, the PR moved; view it again
 git worktree add --detach <scratch>/wt-<n> <headRefOid>
@@ -47,14 +49,17 @@ git diff <remote>/<baseRefName>...<headRefOid> > <scratch>/pr-<n>.diff
 
 Below, `<head>` is that commit and `<base>` is `<remote>/<baseRefName>`: the parent
 branch for a stacked PR, or the audit covers the parent's work as this PR's. For a
-branch with no PR, `<head>` is its fetched tip and `<base>` the profile's **Base
-branch** on the remote. Make no local branch: other worktrees share them, and
+branch with no PR: `git fetch <remote> <branch>`, `<head>` is the commit
+`<remote>/<branch>` names, `<base>` the profile's **Base branch** on the remote, the
+branch's name stands in for `<n>`, and its claims are whatever description the user
+points you to. Make no local branch: other worktrees share them, and
 another session may be auditing the same PR. Set the worktree up as **Run →
 Worktree setup** says.
 
-Read the earlier audit reports on the PR (comments headed "Audit report"), for what
-was already checked. **Don't read the PR body's claims or the author's review notes
-yet** (section 4): an auditor handed conclusions tends to confirm them.
+Read the earlier audit reports, where **Audit → Report** says they go (comments
+headed "Audit report", or that part of the body alone), for what was already
+checked. **Don't read the rest of the body or the author's review notes until
+section 4**: an auditor handed conclusions tends to confirm them.
 
 ## 2. Read the diff
 
@@ -97,7 +102,7 @@ what you checked, even when it held: that's half the report.
 
 ## 4. Check the PR's claims again
 
-Now read the PR body and list, one line each with how you'll check it:
+Now read the PR body and the author's review notes, and list, one line each with how you'll check it:
 
 - every sentence that says something was run, passed, agreed, or covered
 - every sentence the diff adds to a file people or agents follow (docs, skills, the
@@ -135,8 +140,8 @@ running app (`run-locally`, and `kit-browser:browser-check` if it's enabled).
 
 ## 7. Report, then stop
 
-Read the author's review notes now, and mark any finding they already had. Then
-report in this form, to the user:
+Mark any finding the author's review notes already had. Then report in this form,
+to the user:
 
 ```
 ## Audit report: <branch> at <short sha> (<date>)
@@ -165,11 +170,18 @@ Posting it, like fixing, waits for the user.
 
 ## 8. If the user says to fix
 
-- **Where:** **Branching → Audit fixes**; when it's empty, the audited PR's own branch
-  (`work-step` step 1 sends an audit here). The author's worktree usually has that
-  branch checked out, so make your own:
-  `git worktree add -b audit-<n>-fixes <scratch>/wt-<n>-fixes <remote>/<headRefName>`.
-  If the name is taken, another session is fixing this PR: stop and tell the user.
+- **Where:** **Branching → Audit fixes** says. "Report only": don't fix; tell the
+  user the profile says so. Otherwise the fixes go on the audited PR's own branch
+  (the default, also for `n/a` or no line), or on a branch of their own with a PR
+  into it when the line says so.
+- **Check the branch hasn't moved.** `git fetch <remote>`, then
+  `git rev-parse <remote>/<headRefName>` must still be `<head>`: if the author pushed
+  since, stop and tell the user (the audit covers an older commit). For a PR from a
+  fork (`isCrossRepository` true), the branch isn't on `<remote>`: stop and ask
+  where the fixes go.
+- **A worktree of your own,** since the author's usually has the branch checked out:
+  `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes <head>`. If the
+  name is taken, another session is fixing this PR: stop and tell the user.
 - **Test first, one commit per finding:** the failing test, then the fix, then
   reproduce again the way you confirmed it. The message says what was wrong and how
   it showed. A finding that needs a product decision, changes a data model, or
@@ -178,8 +190,10 @@ Posting it, like fixing, waits for the user.
   fix commits are this audit's own code.
 - **Run the gates** (section 4's first row) on the last commit, and read each result.
 - **Push** as `work-step` step 7 says (the settings decide what the go-ahead is):
-  first say what goes where (`git push <remote> audit-<n>-fixes:<headRefName>`) and
-  that the author's worktree will be behind the remote. Then watch CI
+  first say what goes where (`git push <remote> audit-<n>-fixes:<headRefName>`, or
+  `audit-<n>-fixes` itself for a branch of its own, then its PR into
+  `<headRefName>`, opened as `work-step` step 7 says) and that the author's worktree
+  will be behind the remote. Then watch CI
   (`kit-ci:watch-pr-ci`, if it's enabled), or say it wasn't watched.
 - **Update the report** with the commits, then post it where **Audit → Report** says,
   with the user's go-ahead. Changing the PR body starts from the body it has now
