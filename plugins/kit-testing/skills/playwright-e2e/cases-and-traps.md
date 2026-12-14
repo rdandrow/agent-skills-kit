@@ -37,8 +37,8 @@ stays.
 
 ## Names and environment
 
-- **A `<fieldset>` is named by its `<legend>` only when the legend is its first
-  child** (the HTML standard). Wrapped in a `div` for layout, it names nothing, and in
+- **A `<fieldset>` is named by its `<legend>` only when the legend is a direct
+  child** (the first one, per HTML-AAM). Wrapped in a `div` for layout, it names nothing, and in
   one repo the accessibility scan didn't report it. Find groups with
   `getByRole('group', { name })`; to put an action beside the title, use
   `aria-labelledby` on a heading row instead.

@@ -63,10 +63,10 @@ default) hides every later gate: when one gate fails, rerun with its continue fl
 
 ## 3. Branch
 
-Fetch, then cut it from the profile's base branch (`<remote>/<base>`; for stacked work,
-the parent, its local branch if it has unpushed commits), using its branch naming:
-`git switch -c <name> --no-track <start>` (else it tracks its start), then first push
-`git push -u <remote> <name>`. An audit's fixes skip this (step 1).
+Fetch, then `git switch -c <name> --no-track <start>` with the profile's branch naming,
+from `<remote>/<base>` (stacked: the parent, local if it has unpushed commits); without
+`--no-track` it tracks its start. If the start is newer than what step 2 tested, run the
+baseline again. Step 7's first push is `git push -u <remote> <name>`. Not for an audit (step 1).
 
 ## 4. Test-first
 

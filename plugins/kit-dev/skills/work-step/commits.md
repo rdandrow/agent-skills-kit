@@ -14,9 +14,12 @@ change. The rest of step 7 (messages, pushing, the PR) still applies.
   barrel (`index.ts` re-exporting each new module), has to be split with them, or an
   earlier commit's tests import names only a later commit exports. Once they're all
   committed, with nothing uncommitted, run the fast tests at each one:
-  `git rebase --exec '<unit test command>' "$(git merge-base <base> HEAD)"` stops at
-  the first commit that fails, and `git rebase --abort` puts the branch back as it
-  was. It starts where the branch forked, so nothing moves onto a newer base. Don't
+  `git rebase --rebase-merges --exec '<unit test command>' "$(git merge-base <remote>/<base> HEAD)"`
+  stops at the first commit that fails, and `git rebase --abort` puts the branch back
+  as it was. It starts where the branch forked, so nothing moves onto a newer base;
+  without `--rebase-merges` it flattens a merge commit and rewrites the branch even
+  when every commit passes (git 2.56). Check that `git rev-parse HEAD` is unchanged
+  afterwards. Don't
   check with `git stash --keep-index` before each commit: `git stash pop` conflicts on a file with
   both staged and unstaged edits (git 2.56). In one repo a commit was redone after its
   tests failed alone.
