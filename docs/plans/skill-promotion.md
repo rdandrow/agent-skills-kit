@@ -1205,7 +1205,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     checked, and stopped the app. The README's step 1 now gives both paths as they
     behaved, and `project-profile`'s **Check installs** says why such an install
     reads `MISSING` (`kit-dev` 1.11.1, a patch: wording). Not exercised: a GitHub remote
-    (`gh`), and `project-profile`'s follow-up edits (the ask rules).
+    (`gh`), `project-profile`'s follow-up edits (the ask rules), and the 200k-window
+    setting.
   - **Temp locations with no fallback** (found 2026-12-09, step 5.6 item 5): the
     skills that define `$SCRATCH` say what it falls back to, but several older
     lines say just "the scratchpad" (`browser-check`'s worktree and output dir,

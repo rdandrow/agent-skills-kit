@@ -111,9 +111,10 @@ What each plugin needs beyond that:
      Without the first line, every install fails with "not found in marketplace":
      the command line doesn't read the repo's `extraKnownMarketplaces`.
 
-   `claude plugin install` rewrites `.claude/settings.json` (and `settings.local.json`)
-   in its own key order. Copy them first, and put them back if only the order changed,
-   so a committed file doesn't churn. An enabled plugin that isn't installed or fetched fails
+   `claude plugin install` rewrites `.claude/settings.json` in its own key order, and
+   may rewrite `settings.local.json` too (on 2.1.332, project-scope installs left that
+   one alone). Copy them first, and put them back if only the order changed, so a
+   committed file doesn't churn. An enabled plugin that isn't installed or fetched fails
    silently (`Unknown skill: ...`).
 2. Create the profile by asking Claude to "set up the project profile". The
    `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
