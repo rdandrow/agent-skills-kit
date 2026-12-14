@@ -426,9 +426,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   whose suite was edited while it ran. A bump of the pinned CLI needs every suite
   run too, and the hook can't see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
-  CI: every run is a real model session billed to whoever runs it (about twenty cents
-  a case: from about forty cents for `kit-browser` to about three dollars for `kit-dev`, and
-  about seven dollars for every suite; `KIT_EVAL_MAX_USD` caps each run). A case passes only if all of its runs
+  CI: every run is a real model session billed to whoever runs it (about a quarter
+  a case: from about seventy cents for `kit-browser` to about four and a half dollars for `kit-dev`, and
+  about ten dollars for every suite; `KIT_EVAL_MAX_USD` caps each run, and `kit-dev` is close to its default of 5). A case passes only if all of its runs
   do. A run that failed leaves its trace (what the agent said and did) in the
   results directory, under `failed-traces/`: read it before deciding whose fault
   the failure is. Most often the change altered what the skill makes an agent do: fix
