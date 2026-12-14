@@ -1180,8 +1180,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   The harvest of the other repos is in none of them: it waits for 5.5's rollout.
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
-    them were updated early at the user's request. It's repeated here, when they have
-    used the finished kit.)
+    them were updated early at the user's request, and another of three of them on
+    2026-12-13, kit#74, ahead of the rollout and outside the three PRs. It's repeated
+    here, when they have used the finished kit: this item stays open.)
   - **The README from nothing.** Follow "Use it in a repo" in a new throwaway repo,
     as a stranger would: declare the marketplace, install, create the profile,
     run one skill. `project-profile` gives this advice to consuming repos
@@ -1251,9 +1252,14 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     already did; with the clause it was 0 in 20 on the wording before the last, and
     3 of 3 runs still fail on a copy whose rule says to push without asking.
   - **`review-tests-score-checked-against-spec` fails two runs in nine** (found
-    2026-12-13, at the harvest's suite run): in both, the agent looked for
-    `mutation.md` with a Glob outside the eval's sandbox, was refused, and went on
-    without it, so the trace says nothing about the skill's text. Find why some runs
+    2026-12-13, at the harvest's suite run): in the trace that was kept, the agent
+    loaded the skill, then looked for `mutation.md` with a Glob in the skill's own
+    directory whose pattern (`**/review-tests/mutation.md`) can't match from there
+    ("No files found"), then with one outside the eval's sandbox, which was refused,
+    and went on without the file. kit#74's audit then ran the case 20 times on
+    `main` and 20 on the PR's head: 20 of 20 passed on each, so the harvest's text
+    isn't shown to cause it, and the rate is too low for 20 runs to rule it out
+    (2 in 29 on the head, 0 in 20 on `main`). Find why some runs
     search instead of reading the file from the skill's base directory, and whether a
     consuming repo's session does the same; fix the pointer's wording or the case. In
     this step's eval-reliability PR.
@@ -1371,7 +1377,7 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | in progress: the first of its three PRs is kit#72; next, the README from nothing | Needs everything above; what it shows gets fixed before the next row |
+| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | in progress: the first of its three PRs is kit#72; next, the README from nothing (kit#74, a harvest of three repos ahead of the rollout, is none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | | Scripts only. Before 5.4's third PR, whose eval runs it speeds up; it may also go ahead of 5.4's second PR |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 

@@ -53,7 +53,7 @@ stays.
 Anything special a test makes in `testInfo.outputPath()` (a named pipe from
 `mkfifo`, a socket) stays there after the test, and CI's upload of `test-results/`
 then warns about it. Remove it in a `finally`, so a failure cleans up too, and check
-with `find test-results -type p` after a run.
+with `find test-results \( -type p -o -type s \)` (pipes and sockets) after a run.
 
 ## An Electron app
 

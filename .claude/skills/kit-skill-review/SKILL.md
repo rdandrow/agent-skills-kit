@@ -71,6 +71,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   this branch's change.
 - **A pattern in a command is run once to see what else it matches.**
   `git grep '^description:' plugins/` also matched agents and eval prompts.
+- **A behavior seen on one input is stated for that input, and a check command
+  covers everything the sentence before it names.** "`git stash pop` conflicts on a
+  file with staged and unstaged edits" held for edits next to each other and not for
+  ones far apart; "a named pipe, a socket" was checked with `find -type p`, which
+  finds only pipes (kit#74's audit).
 
 ## 4. Don't promise what nothing does
 

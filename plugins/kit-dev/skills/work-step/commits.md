@@ -20,8 +20,9 @@ change. The rest of step 7 (messages, pushing, the PR) still applies.
   without `--rebase-merges` it flattens a merge commit and rewrites the branch even
   when every commit passes (git 2.56). Note `git rev-parse HEAD` before it and check
   it's the same after. Don't
-  check with `git stash --keep-index` before each commit: `git stash pop` conflicts on a file with
-  both staged and unstaged edits (git 2.56). In one repo a commit was redone after its
+  check with `git stash --keep-index` before each commit: `git stash pop` conflicts on a file
+  whose staged and unstaged edits touch or sit next to each other (git 2.56; edits far
+  apart pop clean). In one repo a commit was redone after its
   tests failed alone.
 
 ## Formatting-only changes

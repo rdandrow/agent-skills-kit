@@ -74,6 +74,9 @@ When a step lands, the same PR changes all of these:
 - where the plan says the user approves a step before it's built, the Result says
   they did, and when (step 3.5's first Result left it out)
 - the profile's **Plan → Source of work** line, if the active plan changed
+- when a PR does part of a step ahead of the step's own order, or isn't one of the
+  PRs the step lists, the step's text and its order row say so, not only the
+  Progress log (kit#74: a harvest merged while step 5.4 still said it waits)
 
 And always:
 
