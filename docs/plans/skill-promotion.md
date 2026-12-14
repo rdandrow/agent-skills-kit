@@ -1250,6 +1250,13 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     wrong. Its grader now passes that plan in so many words, as the other case's
     already did; with the clause it was 0 in 20 on the wording before the last, and
     3 of 3 runs still fail on a copy whose rule says to push without asking.
+  - **`review-tests-score-checked-against-spec` fails two runs in nine** (found
+    2026-12-13, at the harvest's suite run): in both, the agent looked for
+    `mutation.md` with a Glob outside the eval's sandbox, was refused, and went on
+    without it, so the trace says nothing about the skill's text. Find why some runs
+    search instead of reading the file from the skill's base directory, and whether a
+    consuming repo's session does the same; fix the pointer's wording or the case. In
+    this step's eval-reliability PR.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
