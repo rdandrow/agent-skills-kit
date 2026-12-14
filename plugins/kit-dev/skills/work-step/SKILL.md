@@ -64,8 +64,8 @@ default) hides every later gate: when one gate fails, rerun with its continue fl
 ## 3. Branch
 
 Before step 2's baseline: fetch, then `git switch -c <name> --no-track <start>` with the
-profile's branch naming, from `<remote>/<base>` (stacked: the parent, local if it has
-unpushed commits); without `--no-track` it tracks its start. Not for an audit (step 1).
+profile's branch naming. `<start>` is `<remote>/<base>` (stacked: the parent), or its local branch when that has
+unpushed commits or there's no remote; without `--no-track` it tracks a remote start. Not for an audit (step 1).
 
 ## 4. Test-first
 
@@ -133,7 +133,7 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   to the `mutate.sh` script in that skill's directory, which does the backup, the
   exact-match check, and a byte-identical restore (`mutation.md` there explains it).
 - **No gate checks a link to a site that refuses bots** (999, 401, 403, 429): ask the
-  user to open it logged out, and keep it an unticked PR item until they have.
+  user to open it logged out, and list it under the PR's "Left for the user" until they have.
 - For user-visible changes, run the app (`run-locally`) and look at it
   (`kit-browser:browser-check` if it's enabled) at the profile's viewports and themes.
   Read the screenshots: a passing run only proves there were no errors.

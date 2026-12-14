@@ -160,7 +160,8 @@ scripts/check.sh
 ```
 
 If the branch isn't the harvest's (a resumed session that skipped section 4's first
-line), create it as section 4 says before committing anything.
+line), create it as section 4 says before committing anything. If git refuses because
+an edited file differs on `origin/main`, add `--merge` and resolve what it marks.
 
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, list what was skipped

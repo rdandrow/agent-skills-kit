@@ -10,11 +10,14 @@ change. The rest of step 7 (messages, pushing, the PR) still applies.
   (`git add -A <paths>`). If one `git add` fails (a pathspec for a file `git rm`
   already removed) and the commit runs anyway, it sweeps in every staged deletion: in
   one repo a docs commit briefly held a whole code removal.
-- **Each commit has to pass on its own.** A file shared by the parts, such as a
+- **Each commit has to pass on its own**, so here a test goes in the commit with the
+  code it drives, not in one before it. A file shared by the parts, such as a
   barrel (`index.ts` re-exporting each new module), has to be split with them, or an
   earlier commit's tests import names only a later commit exports. Once they're all
-  committed, with nothing uncommitted, run the fast tests at each one:
-  `git rebase --rebase-merges --exec '<unit test command>' "$(git merge-base <remote>/<base> HEAD)"`
+  committed, with nothing uncommitted, and before the first push (redoing a pushed
+  commit takes a force-push), run the fast tests at each one:
+  `git rebase --rebase-merges --exec '<unit test command>' "$(git merge-base <start> HEAD)"`
+  (`<start>` is what step 3 branched from: `<remote>/<base>`, or a stacked branch's parent)
   stops at the first commit that fails, and `git rebase --abort` puts the branch back
   as it was. It starts where the branch forked, so nothing moves onto a newer base;
   without `--rebase-merges` it flattens a merge commit and rewrites the branch even

@@ -10,8 +10,8 @@ background reads the mutated source, and a baseline run tests it. Run mutations 
 separate worktree with its own install (the profile's **Run → Worktree setup**) that
 holds the code under review (copy the uncommitted files in), or wait until the other
 run ends. A test you fix after a survivor goes back into the main checkout, not the
-throwaway worktree; if a baseline ran beside them, run it again after the
-restores. In one repo, 63 mutations ran beside two reviews, and a baseline was rerun
+throwaway worktree, which you then remove (`git worktree remove --force <path>`); if
+a baseline ran beside them, run it again after the restores. In one repo, 63 mutations ran beside two reviews, and a baseline was rerun
 for the same reason.
 
 ## With `mutate.sh`

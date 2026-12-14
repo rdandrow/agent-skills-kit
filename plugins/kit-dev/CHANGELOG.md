@@ -12,7 +12,7 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   step 7, unchanged), and `removing-code.md`, for proving code, a schema object, a
   database index, or a build input unused before removing it.
 - `work-step` creates the branch before the baseline, so the baseline tests the commit
-  the work starts on (step 2); fetches and creates it with `--no-track`, and pushes it
+  the work starts on (step 2); fetches and creates it with `--no-track` (from the local base when that has unpushed commits or there's no remote), and pushes it
   the first time with `-u` (steps 3 and 7); keeps mutation checks away from a tree a review or baseline reads, puts an audit's fixes
   on the audited PR's branch (step 1), measures options against a limit before
   offering them, leaves a link to a site that refuses bots for the user to open

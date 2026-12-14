@@ -59,7 +59,9 @@ with `find test-results \( -type p -o -type s \)` (pipes and sockets) after a ru
 
 - **Set `chromiumSandbox: true` in `electron.launch`:** it defaults to `false`
   (Playwright 1.65's types; on Linux, Playwright then adds `--no-sandbox`, per its
-  source).
+  source). Whether the sandbox starts on a Linux CI runner is unverified: if it can't,
+  turn it off there only (`kit-ci:ci-github-actions`, if it's enabled, on
+  runner-only workarounds).
 - **Click menu items through `electronApp.evaluate`** in the main process: in one
   repo key presses never reached a macOS menu. Stub `dialog.*` the same way.
 - **Check a blocked navigation from the main process** (the `will-navigate` event's

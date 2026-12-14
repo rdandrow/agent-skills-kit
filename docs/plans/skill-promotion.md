@@ -1124,7 +1124,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   eval reminder now compares with `origin`'s default branch when the remote has none
   here: a scan from the root left it nothing to compare with.
 - [ ] **5.12 Faster loops for kit work** (added 2026-12-13, from step 5.4's first PR,
-  kit#72, where these cost the most time; the user agreed the same day). Script work,
+  kit#72, where these cost the most time; the user agreed the same day. Its last two
+  items are deferred ideas that met their bar, added by kit#74). Script work,
   no plugin change, so no version bump; each script gets its cases and prove.sh.
   - **`scripts/run-evals.sh --unstamped`:** run the suites the pre-push hook would
     warn about (content that differs from where the branch left the base, and no
@@ -1166,8 +1167,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     unchecked until the push. Decide what a fast subset is (the lint, the
     description and budget checks, the step citations: not the script tests), and
     run it from a pre-commit hook `install-hooks.sh` installs. Places:
-    `install-hooks.sh`, CLAUDE.md **Before opening a PR** ("Once per clone"), the
-    profile's **Test** lines.
+    `install-hooks.sh`, CLAUDE.md **Before opening a PR** ("Once per clone") and its
+    **Layout** line for `check.sh` ("run it before every commit"), the README's same
+    comment, the profile's **Test** lines.
   - **Done when:** each runs in a trial on this repo, and the next PR that needs
     them uses them.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
@@ -1177,7 +1179,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   eval-reliability PR below, is D15's trial and offer and the validator section (the
   push-prompt case moved into the first on 2026-12-13, the user's call: it stood
   between kit#72 and its `kit-dev` eval stamp).
-  The harvest of the other repos is in none of them: it waits for 5.5's rollout.
+  The repeat harvest of the other repos is in none of them: it waits for 5.5's rollout.
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
     them were updated early at the user's request, and another of three of them on
@@ -1377,7 +1379,7 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | in progress: the first of its three PRs is kit#72; next, the README from nothing (kit#74, a harvest of three repos ahead of the rollout, is none of the three) | Needs everything above; what it shows gets fixed before the next row |
+| 13 | 5.4 Use it before calling it done: the README from nothing (its repeat harvest of the other repos waits for row 14's rollout) | in progress: the first of its three PRs is kit#72; next, the README from nothing (kit#74, a harvest of three repos ahead of the rollout, is none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | | Scripts only. Before 5.4's third PR, whose eval runs it speeds up; it may also go ahead of 5.4's second PR |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
@@ -1436,4 +1438,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-12 | 3.5, 3.6: test-only switches that fail closed; test reports declined | kit#70 | Three runs with the released kit made test-only switches opt-in but none had the test setup mark a test run, and one refused a switch only on one production value. `server-boundaries.md` gains a section on that check, and `work-step` sends such an item there; with it, three of three built it (`kit-dev` 1.9.0). A supporting-file case for it. Test-evidence reports: no script or skill; `ci-github-actions` says the summary step runs on a failed run too (`kit-ci` 0.5.0) |
 | 2026-12-12 | 4.3 README | kit#71 | Requirements (each plugin's tools), all five plugins in the settings example, the name-clash claim narrowed to names, workflows and guidance in the opening, the sort and the gate in **How the kit learns**, and a fourth principle. README only: no plugin version changes |
 | 2026-12-13 | 5.4 in part: strict-YAML descriptions, scratch fallbacks, the push rule's lead; D15 | kit#72 | Six skill descriptions and this repo's consistency-checker agent's reworded with the same triggers, and `check.sh` refuses one that a strict YAML parser would, or would read as something other than text; every "scratchpad" in the plugin skills says what to use without one; `browser-check` says where its two supporting files are (`kit-browser` 0.1.14, `kit-ci` 0.5.1, `kit-dev` 1.9.1, `kit-testing` 0.6.1). `work-step`'s push rule leads with reading the settings (the push-prompt case: 5 failed runs in 40 before, 0 in 80 after), and `work-step-ask-before-push`'s grader passes a plan that asks in chat when the settings hold no ask rules. D15 decided: a small change is to reach `work-step` through a `CLAUDE.md` line `project-profile` will offer, not the description (built in a later PR of this step) |
-| 2026-12-13 | A harvest of three consuming repos (part of 5.4's first item, ahead of the rollout) | kit#74 | 37 Kit candidates sorted. `work-step` gains `commits.md` (one change split into several commits; the formatting rule moved there) and `removing-code.md` (proving code, indexes, and build inputs unused), plus branch creation without tracking, links no gate checks, measuring options, audit fixes on the audited branch, and "not yet" in the phase-end audit; `run-locally` a stale dev server; `review-tests` `untrusted-input.md` and survivor reading; `playwright-e2e` `cases-and-traps.md`; `browser-check` three checks (`kit-dev` 1.10.0 and `kit-testing` 0.7.0, minor for the files they now read, as earlier supporting files were; `kit-browser` 0.1.15; `kit-ci` 0.5.2 for two citations). Step 5.12 gains two script items from ideas that met their bar |
+| 2026-12-13 | A harvest of three consuming repos (part of 5.4's first item, ahead of the rollout) | kit#74 | 37 Kit candidates sorted. `work-step` gains `commits.md` (one change split into several commits; the formatting rule moved there) and `removing-code.md` (proving code, indexes, and build inputs unused), plus branch creation without tracking, links no gate checks, measuring options, audit fixes on the audited branch, "not yet" in the phase-end audit, and (from its reviews) the branch created before the baseline, a first push with `-u`, and mutation checks kept out of a tree a review or baseline reads; `run-locally` a stale dev server; `review-tests` `untrusted-input.md` and survivor reading; `playwright-e2e` `cases-and-traps.md`; `browser-check` three checks (`kit-dev` 1.10.0 and `kit-testing` 0.7.0, minor for the files they now read, as earlier supporting files were; `kit-browser` 0.1.15; `kit-ci` 0.5.2 for two citations). Step 5.12 gains two script items from ideas that met their bar. Four supporting-file cases. An audit from a second session (`kit-pr-audit`) narrowed two facts, brought this plan's step 5.4 in step, and added a line to each review checklist |
