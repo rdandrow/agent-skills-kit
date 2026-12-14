@@ -118,27 +118,32 @@ Verify each finding yourself before it goes in the report: a sub-agent's is a le
 stopped for each: every finding with "fix", "leave", or "follow-up PR" proposed;
 the plugins the fixes touch, and what each one's suite costs to run again (a touched
 plugin loses its stamp: CLAUDE.md's **Releasing** has the costs); each case to
-measure and its cost; whether a suite that fails only on a case no worse than on
-`<base>` gets one more run; and the push and the body edit, named in full. Then
+measure and its cost, with about $4 more for a case that fails after the fixes;
+whether a suite that fails only on a case no worse than on `<head>` and `<base>`
+gets one more run; and the push and the body edit (a comment, for a PR whose body
+was never a test plan), named in full. Then
 stop. Fixing is the user's call, and so is anything the list didn't name.
 
 ## 7. Clean up what you made
 
 `git worktree remove --force <scratch>/wt-<n>`, and the same for any worktree the
 fix section below had you add, then `git branch -D audit-<n>-fixes` once it's
-pushed. Nothing else: no `git worktree prune`, which also drops other sessions'
+pushed; and the plain directories your own runs left in the scratchpad or the temp
+root (a scratch copy of a plugin, an eval's `e-` directories once no eval is
+running). Nothing else: no `git worktree prune`, which also drops other sessions'
 entries, and no other worktree or branch, stale or not.
 
 ## If the user says to fix the findings
 
 Kit#74's fixes took two hours: edits went in three waves, each one cost the stamps,
 and the suites were run between them. The order below does each thing once. The fix
-commits still get CLAUDE.md's **Before opening a PR** in full; this is the order.
+commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
    `git worktree add -b audit-<n>-fixes <scratch>/wt-<n>-fixes origin/<headRefName>`
-   for the edits. Eval runs that must not have an edit land under them use section
+   for the edits (the one branch an audit makes: if the name is taken, another
+   session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
    to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>`. Set each
    up as the profile's **Run → Worktree setup** line says, or the runs use another CLI.
@@ -162,12 +167,13 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this is the order
 3. **Every edit, then one review.** Load the checklists and map each rule; make all
    the fixes, with cases and `prove.sh` for a script change; check each command a
    fix adds against the tool (CLAUDE.md step 2); commit. Then `/code-review` on the
-   whole diff, with `scripts/check.sh` beside it. Verify what it finds. Fix what is
+   whole diff, with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
    in the audit's own commits and anything important; a nit in the author's text
    goes on a list for the user unless the decisions said to fix those too. Then the
    `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
    orders the two (section 4 counts a commit after it as uncovered); fix what holds.
-   Trial a changed behavior once, after its last edit. A fault of a kind the
+   Trial a changed behavior once, after its last edit; a change the trial forces
+   gets `/code-review` on that commit. A fault of a kind the
    checklists don't list goes into the matching one (`kit-skill-review`,
    `kit-script-review`, `kit-plan-review`).
 4. **Freeze, then check and run.** No edit under `plugins/` or the root `evals/`
@@ -191,7 +197,6 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this is the order
    measurement, the suites' final state, and the CI run; scan the file with
    `scripts/scan-terms.sh`; then `gh pr edit <n> --body-file <file>`, in a command
    of its own. Editing the body earlier means editing it again. A PR whose body was
-   never a test plan gets a comment instead (CLAUDE.md step 7), with the user's
-   go-ahead.
+   never a test plan gets a comment instead (CLAUDE.md step 7).
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.
