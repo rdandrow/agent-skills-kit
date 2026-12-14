@@ -31,7 +31,7 @@
 #
 # Every run is a real model session billed to the account the claude CLI is logged in
 # to (or ANTHROPIC_API_KEY): three runs of each case, about a quarter a case on the
-# default model (about four and a half dollars for kit-dev, about ten for every suite, judge included). KIT_EVAL_MAX_USD (default 5) is a hard ceiling.
+# default model (about five dollars for kit-dev, about ten for every suite, judge included). KIT_EVAL_MAX_USD (default 5) is a hard ceiling: kit-dev needs 6.
 #
 # What the flags below mean, from `claude plugin eval --help` and the "Test plugins
 # with evals" docs page:
