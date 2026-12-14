@@ -16,7 +16,10 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   the body, or in a second short comment). The same goes for a report with nothing
   fixed, posted while CI is still running.
   The template's **Report** comment says the same. Check your profile's **Audit →
-  Report** line: your answer to the decisions now counts as the go-ahead to post.
+  Report** line: your answer to the decisions now counts as the go-ahead to post
+  (never to push: a push is still approved as before). Where your settings have the
+  ask rule for PR edits, an edit of the PR body still stops at Claude Code's prompt;
+  a comment doesn't.
   To keep reports off the PR, write "chat only" there; to be asked each time, say
   the post needs a go-ahead of its own. A line that already says either needs no
   change. A branch with no PR still gets its report in chat.

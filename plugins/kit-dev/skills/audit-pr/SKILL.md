@@ -184,13 +184,13 @@ report's posting, named in full. Then stop: fixing waits for the user's answer.
 the session, and the next audit can't read it. So the list says where it will go
 (**Audit → Report**; a PR comment headed "Audit report" when that line doesn't say)
 and that it goes there once they answer, whichever way the findings go: fixed, left,
-or a follow-up. Their answer is the go-ahead unless it says not to post: `work-step`
-step 7's chat go-ahead, for this post and its CI update. Say what still asks: a body
-edit stops at a prompt where the repo has the ask rules, a comment at nothing. With
-no fix to push, post once they answer and any run they approved has finished, with
-CI on `<head>` (if pending, section 8's last bullet); with fixes, section 8 says
-when. It stays in chat (the list says so) when the **Report** line says chat only or
-asks for its own go-ahead (ask for it then), and for a branch with no PR.
+or a follow-up. Their answer is the go-ahead for this post and its CI update, unless
+it says not to post; it isn't one for a push (section 8). Say what still asks: a
+body edit stops at a prompt where the repo has the ask rules, a comment at nothing.
+With no fix to push, post once they answer and any run they approved has finished,
+with CI on `<head>` (if pending, section 8's last bullet); with fixes, section 8
+says when. It stays in chat (the list says so) when the **Report** line says chat
+only or asks for its own go-ahead (ask for it then), and for a branch with no PR.
 
 ## 8. If the user says to fix
 

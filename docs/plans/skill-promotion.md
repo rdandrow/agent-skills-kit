@@ -1132,6 +1132,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     stamp; not every suite without one: a new clone has no stamps), then print one summary:
     each suite's pass line and cost, and the total. The hook and the flag get the
     list from one function in `scripts/lib/eval-stamp.sh`, so they can't disagree.
+    `scripts/audit-claims.sh` (kit#77) makes the same comparison for a PR's head:
+    it becomes that function's third caller.
     With nothing unstamped it says so and exits 0. Today the hook's warning prints
     one `run-evals.sh <suite>` line per suite, and kit#72 ran five by hand in a
     loop. Places that state how to run evals: `run-evals.sh`'s header, the
