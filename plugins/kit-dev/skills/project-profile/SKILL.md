@@ -70,8 +70,11 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 
 Do this when setting the kit up, after a kit release, and whenever a kit skill is
 missing (`Unknown skill: kit-dev:work-step`) or seems out of date. `enabledPlugins` in
-`.claude/settings.json` doesn't install anything, and an enabled plugin that isn't
-installed for this project fails silently.
+`.claude/settings.json` installs nothing by itself, and an enabled plugin nothing
+installed fails silently. Trusting the folder may fetch the enabled plugins from a
+marketplace the settings declare, and their skills load, but no install is recorded
+for this project: the check below calls them `MISSING` until the project-scope
+install records them.
 
 1. Run `check-installs.sh` (in this skill's own directory) from the repo. It refreshes the
    catalog, then reports each enabled plugin as `ok`, `BEHIND`, `MISSING`,

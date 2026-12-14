@@ -71,8 +71,7 @@ What each plugin needs beyond that:
 ## Use it in a repo
 
 1. Declare the marketplace and the plugins you want in the repo's committed
-   `.claude/settings.json`. Anyone who opens the repo in Claude Code is prompted to
-   install them:
+   `.claude/settings.json`:
 
    ```json
    {
@@ -92,9 +91,31 @@ What each plugin needs beyond that:
    ```
 
    This enables all five: leave out the ones the **Plugins** table says you don't
-   need. Enabling a plugin doesn't install it. Accept the install prompt, run `/plugin`, or
-   run `claude plugin install <plugin>@agent-skills-kit --scope project` for each one.
-   An enabled plugin that isn't installed fails silently (`Unknown skill: ...`).
+   need. Then install them, in one of two ways:
+
+   - **In Claude Code:** open the repo and trust the folder. On Claude Code 2.1.332,
+     that added the marketplace and fetched the enabled plugins with no prompt, and
+     their skills loaded. It records no install for the repo, though:
+     `check-installs.sh` (below) then lists them as `MISSING`. Its install commands
+     record each one at project scope, so the check can follow its updates. Step 2's
+     skill runs that check and those installs for you, and puts back a settings file
+     they only reordered.
+   - **From a shell,** in the repo's root (a project-scope install is recorded for the
+     directory it runs in): add the marketplace first, then install each plugin:
+
+     ```sh
+     claude plugin marketplace add rdandrow/agent-skills-kit
+     claude plugin install <plugin>@agent-skills-kit --scope project
+     ```
+
+     Without the first line, every install fails with "not found in marketplace":
+     the command line doesn't read the repo's `extraKnownMarketplaces`.
+
+   `claude plugin install` rewrites `.claude/settings.json` in its own key order, and
+   may rewrite `settings.local.json` too, if the repo has one (on 2.1.332,
+   project-scope installs left that one alone). Copy them first, and put them back if only the order changed, so a
+   committed file doesn't churn. An enabled plugin that isn't installed or fetched fails
+   silently (`Unknown skill: ...`).
 2. Create the profile by asking Claude to "set up the project profile". The
    `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
    any existing local skills.

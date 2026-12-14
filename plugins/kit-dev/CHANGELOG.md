@@ -4,6 +4,12 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.11.1 (2026-12-14)
+
+- `project-profile`'s **Check installs** says that trusting the folder can fetch
+  the enabled plugins without recording an install for the repo, so the check calls
+  them `MISSING` until the project-scope install. Nothing to do.
+
 ## 1.11.0 (2026-12-14)
 
 - New skill, `audit-pr`: audit a PR or branch another session or person wrote. It
