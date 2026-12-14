@@ -4,6 +4,22 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.10.0 (2026-12-13)
+
+- `work-step` has two new files it reads when they apply: `commits.md`, for a change
+  split into several commits (check what's staged after `git rm`; run each commit's
+  tests with `git rebase --exec`) and for formatting-only changes (moved there from
+  step 7, unchanged), and `removing-code.md`, for proving code, a schema object, a
+  database index, or a build input unused before removing it.
+- `work-step` also fetches and creates a branch with `--no-track` (step 3), keeps mutation checks away from a tree a review or baseline reads, puts an audit's fixes
+  on the audited PR's branch (step 1), measures options against a limit before
+  offering them, leaves a link to a site that refuses bots for the user to open
+  (step 5), and greps for "not yet" and "today" in the phase-end audit.
+- `run-locally`: when a dev server keeps serving stale data after a change it loads at
+  startup, check the production build first.
+
+Nothing to do.
+
 ## 1.9.1 (2026-12-13)
 
 - `wrap-up`'s description is now strict YAML (it had an unquoted `: `, which a strict

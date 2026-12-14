@@ -90,6 +90,11 @@ the repo's own conventions skill.
   stored baseline is per platform (`playwright-e2e`, **Files, clipboard, and
   screenshots**), and fonts differ between them: pin the font before any pixel check
   that includes text.
+- For "it's the same in both color schemes", open the page once in each scheme
+  (`colorScheme` in the config or `test.use`, then a fresh page): `page.emulateMedia`
+  under a surface that's already drawn changes nothing, so the test can't fail. In one
+  repo a dark-export spec survived a themed-background mutation until it reopened the
+  page.
 
 ## Fonts
 

@@ -152,7 +152,7 @@ harvest has decided (`●`). Decide each before the harvest ends (`promotion-gat
 ## 5. Check, commit, PR
 
 ```sh
-git switch -c chore/harvest-<YYYY-MM-DD>
+git fetch origin && git switch -c chore/harvest-<YYYY-MM-DD> --no-track origin/main
 scripts/check.sh
 ```
 

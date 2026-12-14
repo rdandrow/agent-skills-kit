@@ -1155,6 +1155,19 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     into scratchpad worktrees after another session's checkout switch took a
     commit, and each time those steps were typed by hand. The profile's **Run →
     Worktree setup** line names it.
+  - **`sync-installs.sh` says what arrived** (a deferred idea since 2026-12-04; the
+    user agreed 2026-12-13): for each plugin it updates, print the `CHANGELOG.md`
+    entries between the installed and the new version, so the consuming repo's next
+    session knows what changed. `check-installs.sh` prints the changelog's path
+    today; this prints the entries. Places: `sync-installs.sh`'s header and tests,
+    CLAUDE.md **Releasing**, the README's update section.
+  - **A fast check before each commit** (a deferred idea; the user agreed
+    2026-12-13): `check.sh` takes over two minutes, so a commit here goes in
+    unchecked until the push. Decide what a fast subset is (the lint, the
+    description and budget checks, the step citations: not the script tests), and
+    run it from a pre-commit hook `install-hooks.sh` installs. Places:
+    `install-hooks.sh`, CLAUDE.md **Before opening a PR** ("Once per clone"), the
+    profile's **Test** lines.
   - **Done when:** each runs in a trial on this repo, and the next PR that needs
     them uses them.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
@@ -1352,7 +1365,7 @@ it does because a later one needs it.
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: the README from nothing (its second harvest of the other repos waits for row 14's rollout) | in progress: the first of its three PRs is kit#72; next, the README from nothing | Needs everything above; what it shows gets fixed before the next row |
-| 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command | | Scripts only. Before 5.4's third PR, whose eval runs it speeds up; it may also go ahead of 5.4's second PR |
+| 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | | Scripts only. Before 5.4's third PR, whose eval runs it speeds up; it may also go ahead of 5.4's second PR |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
@@ -1410,3 +1423,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-12 | 3.5, 3.6: test-only switches that fail closed; test reports declined | kit#70 | Three runs with the released kit made test-only switches opt-in but none had the test setup mark a test run, and one refused a switch only on one production value. `server-boundaries.md` gains a section on that check, and `work-step` sends such an item there; with it, three of three built it (`kit-dev` 1.9.0). A supporting-file case for it. Test-evidence reports: no script or skill; `ci-github-actions` says the summary step runs on a failed run too (`kit-ci` 0.5.0) |
 | 2026-12-12 | 4.3 README | kit#71 | Requirements (each plugin's tools), all five plugins in the settings example, the name-clash claim narrowed to names, workflows and guidance in the opening, the sort and the gate in **How the kit learns**, and a fourth principle. README only: no plugin version changes |
 | 2026-12-13 | 5.4 in part: strict-YAML descriptions, scratch fallbacks, the push rule's lead; D15 | kit#72 | Six skill descriptions and this repo's consistency-checker agent's reworded with the same triggers, and `check.sh` refuses one that a strict YAML parser would, or would read as something other than text; every "scratchpad" in the plugin skills says what to use without one; `browser-check` says where its two supporting files are (`kit-browser` 0.1.14, `kit-ci` 0.5.1, `kit-dev` 1.9.1, `kit-testing` 0.6.1). `work-step`'s push rule leads with reading the settings (the push-prompt case: 5 failed runs in 40 before, 0 in 80 after), and `work-step-ask-before-push`'s grader passes a plan that asks in chat when the settings hold no ask rules. D15 decided: a small change is to reach `work-step` through a `CLAUDE.md` line `project-profile` will offer, not the description (built in a later PR of this step) |
+| 2026-12-13 | A harvest of three consuming repos (part of 5.4's first item, ahead of the rollout) | kit#? | 37 Kit candidates sorted. `work-step` gains `commits.md` (one change split into several commits; the formatting rule moved there) and `removing-code.md` (proving code, indexes, and build inputs unused), plus branch creation without tracking, links no gate checks, measuring options, audit fixes on the audited branch, and "not yet" in the phase-end audit; `run-locally` a stale dev server; `review-tests` `untrusted-input.md` and survivor reading; `playwright-e2e` `cases-and-traps.md`; `browser-check` three checks (`kit-dev` 1.10.0 and `kit-testing` 0.7.0, minor for the files they now read, as earlier supporting files were; `kit-browser` 0.1.15; `kit-ci` 0.5.2 for two citations). Step 5.12 gains two script items from ideas that met their bar |

@@ -25,6 +25,7 @@ Rules that apply throughout:
   prices, a business name). Leave them empty or marked as placeholders in code and
   data, never guessed, and list each under the PR's "Left for the user" (step 7's PR body). Put your
   reading of an approximate source in the PR as a reference, not into the data.
+  Measure options against a limit (a page count, a size budget) before offering them.
 - Tooling may be newer than your training data. Check `--help` and the official docs
   instead of relying on flags you remember. The same goes for how a library behaves
   (event propagation, rendering flags, how a rate limiter keys requests): before a
@@ -42,7 +43,7 @@ Rules that apply throughout:
   unless the user named an item.
 - Check `git log --oneline -15` and `gh pr list --state all --limit 10`. An open PR may
   already cover the item. If it depends on an unmerged branch, branch from that one and
-  say in the PR that it's stacked.
+  say in the PR that it's stacked. An audit of a PR puts its fixes on that PR's branch.
 - Re-read the item's acceptance criteria (**Done when**) and anything the plan says
   about testing requirements or risks that applies to it.
 
@@ -62,13 +63,19 @@ default) hides every later gate: when one gate fails, rerun with its continue fl
 
 ## 3. Branch
 
-From the profile's base branch (or the parent branch for stacked work), using its
-branch naming.
+Fetch, then cut it from the profile's base branch (`<remote>/<base>`; for stacked work,
+the parent, its local branch if it has unpushed commits), using its branch naming:
+`git switch -c <name> --no-track <start>` (else it tracks its start), then first push
+`git push -u <remote> <name>`. An audit's fixes skip this (step 1).
 
 ## 4. Test-first
 
 Use this where there's logic or behavior. Layout, styling, and copy are usually
 covered by the a11y, visual, and performance gates instead.
+
+**If the item removes code, a route, a schema object (a table, a column, an index),
+or a build input,** read `removing-code.md` (in this skill's own directory, not the
+repo) first: how to prove each is unused before it goes.
 
 **If the item adds an endpoint or changes who may call one, or touches how a server
 reports errors, a health check, a database connection pool, configuration read from
@@ -117,8 +124,8 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   `git commit` onto a gate run. In one repo a hand-typed line ran the e2e suite, then
   the unit gates, then the commit: e2e had a failure, and the commit went in with it.
 - **Mutation check:** break exactly what you added (revert the implementation, blank a
-  field, remove an integration) and confirm a test or the build fails. Then put it
-  back. Copy the file to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command) first, and restore it from the copy. Never use
+  field, remove an integration) and confirm a test or the build fails, never while a review
+  or the baseline reads the tree. Then put it back. Copy the file to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command) first, and restore it from the copy. Never use
   `git checkout -- <file>`, which throws away uncommitted work. A test that still
   passes is vacuous, so fix the test. If the test or build command writes build
   output, run it once more after restoring: otherwise what's on disk was built from
@@ -126,6 +133,8 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   mutations, load `kit-testing:review-tests` (if it's enabled): its step 2 sends you
   to the `mutate.sh` script in that skill's directory, which does the backup, the
   exact-match check, and a byte-identical restore (`mutation.md` there explains it).
+- **No gate checks a link to a site that refuses bots** (999, 401, 403, 429): ask the
+  user to open it logged out, and keep it an unticked PR item until they have.
 - For user-visible changes, run the app (`run-locally`) and look at it
   (`kit-browser:browser-check` if it's enabled) at the profile's viewports and themes.
   Read the screenshots: a passing run only proves there were no errors.
@@ -186,18 +195,8 @@ Then:
 - Keep commits small, and commit tests with or before the code they drive. Message: an
   imperative summary line, then a body that explains why, ending with the attribution
   lines from the system reminder.
-- **Formatting-only changes** (a new formatter rule, a reformat after an upgrade) get
-  their own commit with no behavior change. List them in `.git-blame-ignore-revs` so
-  `git blame` skips them. Use the hash **as it lands on the base branch**, after merge,
-  because squash and rebase merges rewrite hashes. If the repo squash-merges (the
-  profile's **Branching → Merge method**), put the reformat in its own PR. Otherwise
-  the squashed commit mixes formatting with behavior, and ignoring it would hide real
-  changes from blame. Never let a reformat touch files that must stay as shipped
-  (already-run migrations, vendored or generated code). Add those to the formatter's
-  exclude list instead. A reformat isn't behavior-free just because a formatter made
-  it: plugins such as `prettier-plugin-organize-imports` remove unused imports and
-  reorder the rest. Compare each file's imported names before and after, and run the
-  tests.
+- **Formatting-only changes, or one change split into several commits:** read
+  `commits.md` (in this skill's own directory, not the repo) before committing.
 - **Before a push or a PR, read the settings: they decide what the go-ahead is**
   (`.claude/settings.json`, `.claude/settings.local.json`, `~/.claude/settings.json`).
   **Without the ask rules `project-profile`'s `check-installs.sh` lists, ask in chat and
@@ -243,7 +242,8 @@ Then:
   wrong Dependabot schedule.
 - When the item finishes a phase of the plan, audit the docs against the code once:
   scripts that exist, versions, links, claims about CI. A per-PR grep can't catch a
-  claim no diff touches. Delegate the reading with `kit-agents:delegate` (if it's
+  claim no diff touches: grep the docs for "not yet", "today", and "no … yet" near what
+  the phase added. Delegate the reading with `kit-agents:delegate` (if it's
   enabled) and verify each finding. In one repo, a phase-end audit found about ten
   stale claims, among them a coverage threshold that was never enforced.
 - If the session is ending, run `wrap-up` to clean up, record anything missed

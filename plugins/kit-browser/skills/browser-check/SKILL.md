@@ -105,6 +105,22 @@ means that step was skipped.
 8. Delete scratch checks when you're done. If one is worth keeping as a regression
    test, give it a real name and location, and say so in the PR.
 
+**After a style change, check each control in combined states** (selected and
+hovered, open and hovered), by computed style as well as a screenshot: in one repo,
+narrowing a hover rule raised its specificity above the pressed state's, and the
+selected tool's icon vanished on hover. No screenshot had the pointer on it.
+
+**At the narrow viewport, measure what must show its content**
+(`scrollHeight <= clientHeight` for each such panel): a layout can collapse only
+there, with the wide screenshot fine (`kit-testing:playwright-e2e`'s
+`cases-and-traps.md`, if it's enabled, has the case).
+
+**A path only a native shell starts** (a menu command, a file dialog) can be checked
+on the page's side in a plain browser: give the page a fake of the bridge object
+before it loads (`page.addInitScript` setting a `Proxy`: the real members for what's
+under test, no-ops for the rest, and the command listener kept on `window`), then
+call the listener. It doesn't replace the shell's own tests.
+
 **Logged-in pages:** use the profile's **URLs / accounts** approach, usually a
 seeded or throwaway local-only test account created by a helper script. Never use a
 person's real account, and never put passwords or TOTP secrets in the profile or in

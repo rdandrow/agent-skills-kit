@@ -5,6 +5,13 @@ how to read what it reports, the manual procedure for the rest, and how to run a
 read a mutation tool. `$SCRATCH` is the
 scratch directory the skill works in.
 
+**Not in a working tree something else is reading.** A `/code-review` running in the
+background reads the mutated source, and a baseline run tests it. Run mutations in a
+separate worktree with its own install (the profile's **Run → Worktree setup**), or
+wait until the other run ends; if a baseline ran beside them, run it again after the
+restores. In one repo, 63 mutations ran beside two reviews, and a baseline was rerun
+for the same reason.
+
 ## With `mutate.sh`
 
 Use `mutate.sh` (in this skill's own directory, not the repo) for single-line mutations. Write a spec
@@ -60,6 +67,29 @@ For a mutation the script can't express (several lines, several files at once):
 When builds are slow (e2e against a production build), batch related mutations into
 one run, restoring each from its own backup.
 
+A loop of your own over several mutations: run its command once and read the whole
+output before looping, since a loop that keeps only pass or fail counts shows an
+error as an empty result. Under zsh, a command kept in a plain variable
+(`V="npx vitest run"; $V file`) isn't split into words, so every run fails with
+"command not found": use an array (`V=(npx vitest run)`; `"${V[@]}" file`), or
+`mutate.sh`. In one repo, 11 mutations reported nothing until a command was run by
+hand.
+
+## What a survivor means
+
+- **Check that the mutated code runs on the path the test takes** before calling the
+  test vacuous. A desktop test of "the menu's Undo reaches a text field" survived a
+  mutation of the view's undo handler, because in a text field Undo goes to the
+  field's own history and never calls it; mutating where the listener is registered
+  failed the test.
+- **A test that something must *not* happen** (a write that mustn't clear a cache, an
+  event that mustn't fire) needs the mutation that makes it happen every time. Check
+  that the test's own setup really does the write: an API that silently does nothing
+  (an ORM's mass assignment dropping an attribute it doesn't allow, a setter on a
+  frozen object) makes the guard pass against the right code and the mutation alike.
+  In one repo such a guard survived an "invalidate on every update" mutation until
+  the test wrote the attribute the way the app does.
+
 ## With a mutation tool
 
 When you run the tool the profile's **Mutation testing** line names (Stryker,
@@ -86,3 +116,13 @@ plan does, or for an audit, and when you're reading a report from one:
   expected values against it, even when only mutation testing was asked for. Ask the
   user only when nothing written settles it. In one repo a policy scored 100% while
   its test asserted a bug.
+- **A timed-out mutant counts as detected** in Stryker's score and Infection's MSI
+  (their docs), so a high timeout count can make the score look better than the tests
+  are. Pest's `--mutate` documents no timeout state: unverified there.
+- **A declaration** (a constant, a property's default value) can show as uncovered
+  whatever the tests do, since a coverage driver may never count it as a line that
+  ran (seen with PCOV; other drivers unverified). Skip those, and expect a file full
+  of them to score low.
+- **In CI**, run it on the files the PR adds or changes and write the score to the
+  job summary, as a report, not a required check, until the user decides on a
+  minimum. In one repo each PR's mutation summary is triaged with this section.
