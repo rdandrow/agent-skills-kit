@@ -204,7 +204,8 @@ Posting it, like fixing, waits for the user.
   the worktree): a trap in the
   conventions skill for that area; a kind of bug no lens above led to, as a line in
   **Audit → Lenses** with the finding behind it (or where that line says new ones go); and a lesson for any repo, as a Kit
-  candidate (`wrap-up` step 3's table).
+  candidate (`wrap-up` step 3's table; its "commit only with the go-ahead" is met
+  by the user's "fix", and the push still waits for its own).
 - **Review the fixes** as `work-step` step 6 does, with `<head>` as the base: the
   fix commits are this audit's own code.
 - **Run the gates** (section 4's first row) on the last commit, and read each result.
