@@ -10,12 +10,15 @@ of the author's context. The first audit (kit#72) found no bug in the diff's cod
 found a false sentence in the last commit, added after the last review round, and a
 plan that leaned on a split only the PR body defined.
 
-Two rules hold throughout:
+Three rules hold throughout:
 
-- **The PR is read-only until the user says otherwise, and the audit spends nothing
-  on evals.** No push, no comment, no edit. A case worth measuring goes on section
-  6's list with its cost, and runs only after the user answers. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
+- **The PR is read-only until the user says otherwise.** No push, no comment, no
+  edit. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
   never `max` or `ultra` unless the user asks.
+- **The audit spends nothing on evals or trial runs.** A case worth measuring, or
+  a claim only a model run can check (section 3's "run the thing" doesn't cover
+  those), goes on section 6's list with its cost, and runs only after the user
+  answers. Saying "fix" doesn't lift this for a run the list didn't name.
 - **Never work in another session's checkout.** `git worktree list` shows them; the
   author's may have uncommitted work, and the main checkout may be in use too. Use
   a worktree of your own in this session's scratchpad directory (`<scratch>` below).
@@ -115,15 +118,18 @@ it and what it printed, and the fix.
 
 Verify each finding yourself before it goes in the report: a sub-agent's is a lead.
 
-**End with one list of decisions**, so the user answers once and the fixing isn't
-stopped for each: every finding with "fix", "leave", or "follow-up PR" proposed;
+**End with one list of decisions**, so the user decides once what is fixed and
+what is spent: every finding with "fix", "leave", or "follow-up PR" proposed;
 the plugins the fixes touch, and what each one's suite costs to run again (a touched
 plugin loses its stamp: CLAUDE.md's **Releasing** has the costs); each case to
 measure and its cost, with about $4 more for a case that fails after the fixes;
+any other run the fixing may start (an unstamped suite of a plugin the fixes won't
+touch; a suspected cause tried on a scratch copy, about $2 a try);
 whether a suite that fails only on a case no worse than on `<head>` and `<base>`
 gets one more run; and the push and the body edit (a comment, for a PR whose body
-was never a test plan), named in full: listing them saves a stop to discuss them,
-and each is still approved when it runs (the fix section's step 5). Then stop. Fixing is the user's call, and so is anything the list didn't name.
+was never a test plan), named in full. Listing those saves a stop to discuss them;
+each is still approved when it runs (the fix section's steps 5 and 6), so tell the
+user the fixing will wait at those prompts. Then stop. Fixing is the user's call, and so is anything the list didn't name.
 
 ## 7. Clean up what you made
 
@@ -162,7 +168,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    what the failing runs share before blaming the judge or the case: on kit#72 all
    five had skipped the same instruction. Try a suspected cause on a scratch copy
    of the plugin (`scripts/run-evals.sh <copy> -- …`) before it goes in the branch.
-   A suite whose plugin the fixes won't touch can start now, in the head worktree
+   Only runs the decisions named: ask before any other. A suite whose plugin the
+   fixes won't touch can start now, in the head worktree
    (its stamp is for content the fixes leave as it is); the cross-plugin suite only
    if no fix touches a description or the root `evals/`.
 3. **Every edit, then one review.** Load the checklists and map each rule; make all
@@ -187,21 +194,25 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    no worse than `<head>` and `<base>`, say so with the odds (a case failing one run
    in ten fails a three-run suite about one time in four), and run the suite once
    more only if the decisions said to.
-5. **Push, approved at the push.** The decisions said a push was coming; they aren't
-   the go-ahead for it. Right before it, say what goes where
+5. **Before the push, read the settings: they decide what the go-ahead is**
+   (`kit-dev:work-step` step 7 owns this rule and lists the files). **Without ask
+   rules for `git push` and `gh pr edit`, ask in chat and wait.** With them, the
+   prompt is where the user approves. The decisions said a push was coming; they
+   aren't the go-ahead. Either way, first say what goes where
    (`git push origin audit-<n>-fixes:<headRefName>`), that the author's worktree
    will be behind the remote, and what is still open: an important finding left, a
-   suite still unstamped, a cost past what was named. Then run it in that form: this
-   repo's settings ask before a push and before `gh pr edit`, and that prompt is
-   where the user approves. If a call runs with no prompt, stop and say so; in a
-   session whose settings hold no such ask rule, ask in chat and wait.
-6. **One body edit, after CI.** Wait for `Kit checks` on the pushed commit
-   (`kit-ci:watch-pr-ci`'s approach). Then start from the body the PR has now
-   (`gh pr view <n> --json body -q .body > <file>`: the author's session may have
-   changed it), add what the audit found, how each finding was resolved, every
-   measurement, the suites' final state, and the CI run; scan the file with
-   `scripts/scan-terms.sh`; then `gh pr edit <n> --body-file <file>`, in a command
-   of its own. Editing the body earlier means editing it again. A PR whose body was
-   never a test plan gets a comment instead (CLAUDE.md step 7).
+   suite still unstamped, a cost past what was named. Then run it in that form. A
+   refused call is a no: never reword the command around the rule. If one ran with
+   no prompt where a rule should have asked, stop and say so.
+6. **One body edit, after CI, approved the same way.** Wait for `Kit checks` on the
+   pushed commit (`kit-ci:watch-pr-ci`'s approach). Then start from the body the PR
+   has now (`gh pr view <n> --json body -q .body > <file>`: the author's session
+   may have changed it), add what the audit found, how each finding was resolved,
+   every measurement, the suites' final state, and the CI run; scan the file with
+   `scripts/scan-terms.sh`; say what the edit adds; then
+   `gh pr edit <n> --body-file <file>`, in a command of its own. Editing the body
+   earlier means editing it again. A PR whose body was never a test plan gets a
+   comment instead (CLAUDE.md step 7): no ask rule covers a comment, so ask in
+   chat and wait.
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.
