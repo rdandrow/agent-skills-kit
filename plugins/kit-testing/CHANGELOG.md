@@ -4,6 +4,12 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.7.1 (2026-12-14)
+
+- `review-tests`: its Audit scope is an audit of a test suite. A PR audit
+  (`kit-dev:audit-pr`, new in kit-dev 1.11.0) reviews the branch in Branch scope,
+  and runs the mutation tool only when you ask. Nothing to do.
+
 ## 0.7.0 (2026-12-13)
 
 - `review-tests` reads a new `untrusted-input.md` when the change handles text a user

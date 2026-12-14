@@ -12,13 +12,15 @@ plan that leaned on a split only the PR body defined.
 
 **Load `kit-dev:audit-pr` first** (enabled here from `main`; for a PR that changes
 it, or before kit-dev 1.11.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
-in the PR's worktree instead). It holds the workflow:
+from the PR's head instead: `git fetch origin pull/<n>/head`, then
+`git show FETCH_HEAD:plugins/kit-dev/skills/audit-pr/SKILL.md`). It holds the workflow:
 the worktree, the lenses, confirming a finding, the report's form, fixing, and
 cleanup, with this repo's facts in the profile's **Audit** section. This skill adds
 what a kit PR claims and how an audit here fixes and spends: sections 2 to 5 below
 are `audit-pr`'s sections 4 and 5 for a kit PR, section 6 here is its section 7 (the
 report), section 7 its section 9 (cleanup), and the fix section replaces its section
-8. Where the two differ, this one wins in this repo.
+8, except for section 8's checks before the worktree (the branch hasn't moved, not a
+fork), which the fix section's step 1 runs. Where the two differ, this one wins in this repo.
 
 Three rules hold throughout:
 
@@ -57,7 +59,7 @@ One line each, with how it will be checked:
 | The PR says | Check |
 |---|---|
 | `check.sh` passes | Run it in the worktree, in the background (it takes minutes). It also covers versions, changelog entries, and budgets |
-| CI is green | `statusCheckRollup` (from `gh pr view <n> --repo <owner/name>`) shows `Kit checks` passed, on a run for `<head>` |
+| CI is green | `statusCheckRollup` (from `gh pr view <n> --repo <owner/name> --json statusCheckRollup`) shows `Kit checks` passed, on a run for `<head>` |
 | No consuming repo is named | `scripts/scan-terms.sh` on each of these, saved to a file: the diff, the body, and `git log -p --format='%an %ae %cn %ce%n%B' <base>..<head>` (every commit's message, identities, and added lines: a name one commit adds and a later one removes is still published). Pipe the title and `headRefName` to it with `-` |
 | The evals passed and are stamped | The command below. Stamps exist only in the clone that ran the evals: for a PR built on another machine, say it can't be checked here. A bump of the pinned CLI needs every suite whatever the command prints (the profile's **Dependencies** section) |
 | "Checked against the tool" | Run the comparison again and widen it: inputs the author didn't list, and the **value** the tool returns, not only whether it accepts the input (Ruby parses `true` and `~`, as something other than text) |

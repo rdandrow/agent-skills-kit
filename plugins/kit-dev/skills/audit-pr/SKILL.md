@@ -1,6 +1,6 @@
 ---
 name: audit-pr
-description: Audit a pull request or branch that another session or person wrote, as a second read for what its own review missed, with its test plan's claims checked again on a clean copy and a report of only what was reproduced. Use when asked to "audit this PR" or "this branch", "double-check this PR before I merge", or to check another agent's work.
+description: Audit a pull request or branch that another session or person wrote, as a second read for what its own review missed, with its test plan's claims checked again on a clean copy and findings counted once reproduced. Use when asked to "audit this PR" or "this branch", "double-check this PR before I merge", or to check another agent's work.
 ---
 
 Read `.claude/project-profile.md` first: **Audit** (gates, the lenses this repo has
@@ -51,7 +51,8 @@ git diff <remote>/<baseRefName>...<headRefOid> > <scratch>/pr-<n>.diff
 
 Below, `<head>` is that commit and `<base>` is `<remote>/<baseRefName>`: the parent
 branch for a stacked PR, or the audit covers the parent's work as this PR's. For a
-branch with no PR: `git fetch <remote> <branch>`, `<head>` is the commit
+branch with no PR, skip the `gh` calls, the `pull/<n>/head` fetch, and its
+comparison: `git fetch <remote> <branch>`, `<head>` is the commit
 `<remote>/<branch>` names, `<base>` the profile's **Base branch** on the remote, the
 branch's name is `<headRefName>` (and, with each `/` made `-`, stands in for `<n>`),
 the fork check in section 8 doesn't apply, and its claims are whatever description
@@ -59,9 +60,14 @@ the user points you to. Make no local branch: other worktrees share them, and
 another session may be auditing the same PR. Set the worktree up as **Run →
 Worktree setup** says.
 
-Read the earlier audit reports, where **Audit → Report** says they go: from the
-saved file, only the comments or the part of the body headed "Audit report". They
-say what was already checked. **Don't read the rest of the body or the author's review notes until
+Read the earlier audit reports, where **Audit → Report** says they go, and nothing
+else from the saved file yet. They say what was already checked:
+
+```sh
+jq -r '.comments[].body | select(test("^#* *Audit report"))' <scratch>/pr-<n>-text.json
+jq -r .body <scratch>/pr-<n>-text.json | awk '/^#+ *Audit report/{p=1; print; next} p && /^## /{p=0} p'
+```
+ **Don't read the rest of the body or the author's review notes until
 section 4**: an auditor handed conclusions tends to confirm them.
 
 ## 2. Read the diff
@@ -208,7 +214,7 @@ Posting it, like fixing, waits for the user.
   (`work-step` step 7, with `--repo <owner/name>` on each `gh` call).
 - **Feed each finding back** where the next author reads it: a trap in the
   conventions skill for that area; a kind of bug no lens above led to, as a line in
-  **Audit → Lenses** with the finding behind it; and a lesson for any repo, as a Kit
+  **Audit → Lenses** with the finding behind it (or where that line says new ones go); and a lesson for any repo, as a Kit
   candidate (`wrap-up` step 3's table).
 
 ## 9. Clean up what you made
