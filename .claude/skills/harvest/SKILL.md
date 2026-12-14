@@ -123,6 +123,9 @@ harvest has decided (`●`). Decide each before the harvest ends (`promotion-gat
 
 ## 4. Write the kit changes
 
+Before the first edit, branch from the remote's `main`, so nothing lands on a stale
+local one: `git fetch origin && git switch -c chore/harvest-<YYYY-MM-DD> --no-track origin/main`.
+
 - Generalize. Remove names, paths, ports, and exact scripts. Point to a profile line
   instead.
 - **Keep the evidence, made anonymous.** "A leftover preview server made an e2e test
@@ -152,9 +155,13 @@ harvest has decided (`●`). Decide each before the harvest ends (`promotion-gat
 ## 5. Check, commit, PR
 
 ```sh
-git switch -c chore/harvest-<YYYY-MM-DD>
+git branch --show-current     # chore/harvest-<YYYY-MM-DD>, from section 4
 scripts/check.sh
 ```
+
+If the branch isn't the harvest's (a resumed session that skipped section 4's first
+line), create it as section 4 says before committing anything. If git refuses because
+an edited file differs on `origin/main`, add `--merge` and resolve what it marks.
 
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, list what was skipped

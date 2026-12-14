@@ -115,7 +115,7 @@ planted "a template line renamed under the fixtures that use it" 1 "fixture\.sh:
 # Step citations: "`<skill>` step N" must name a "## N." heading that skill has.
 ws=plugins/kit-dev/skills/work-step/SKILL.md
 edit "$ws" 's/^## 7\. Commit and PR$/## 8. Commit and PR/'
-bump kit-dev 9.9.9;                                planted "a renumbered step breaks another plugin's citation of it" 1 "plugins/kit-ci/skills/quality-gates/SKILL.md: cites \`kit-dev:work-step\` step 7 but plugins/kit-dev/skills/work-step/SKILL.md has no \"## 7\.\" heading"
+bump kit-dev 9.9.9;                                planted "a renumbered step breaks another plugin's citation of it" 1 "plugins/kit-ci/skills/watch-pr-ci/SKILL.md: cites \`kit-dev:work-step\` step 7 but plugins/kit-dev/skills/work-step/SKILL.md has no \"## 7\.\" heading"
 edit "$ws" 's/^## 7\. Commit and PR$/## 8. Commit and PR/'
 bump kit-dev 9.9.9;                                planted "…and this repo's own skills that cite it" 1 "\.claude/skills/kit-skill-review/SKILL.md: cites \`kit-dev:work-step\` step 7 but"
 edit "$ws" 's/^## 6\. Review before pushing$/## 9. Review before pushing/'

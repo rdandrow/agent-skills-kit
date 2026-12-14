@@ -65,6 +65,9 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
   directory, not the repo) now. Its reading list
   joins section 1, its runs section 4, its mutation notes section 2, and it adds a
   map of user flows to specs.
+- **Untrusted text in scope** (code that redacts, masks, parses, or exports text a
+  user or another system supplies): read `untrusted-input.md` (in this skill's own
+  directory, not the repo) now. Its checks join sections 1 and 2.
 
 Save the current test list: `vitest list`, `pest --list-tests`,
 `playwright test --list`, `pytest --collect-only -q`, or the profile's equivalent →
@@ -84,6 +87,10 @@ product *should* do, or just what the code happens to do? Red flags:
 - Security-relevant behavior with no negative case (a guest, a lower role, the same
   role in another tenant, another user's resource).
 - Expectations hardcoded when they should come from the source (titles, counts, URLs).
+- A test that something is blocked that checks only that it failed. Assert what
+  blocked it: a request to another site fails under cross-origin rules too, so one
+  passed with the content security policy removed until it read the
+  `securitypolicyviolation` event.
 - A test that promises "for every input" but checks a few hand-picked examples. Test
   every input when the space is small, or a dense grid when it isn't. In one repo, a
   contrast test claimed every brand color met WCAG AA and passed with 6 samples; an
@@ -110,8 +117,8 @@ claims to check, not the test itself:
 
 **Procedure: read `mutation.md` (in this skill's own directory, not the repo) before the first mutation.** It
 covers `mutate.sh` (in the same directory) for single-line mutations, how to read its
-kills, the manual procedure for the rest, and a mutation tool's run. Either way,
-restore every file from a backup taken before its first mutation, never with
+kills, the manual procedure for the rest, and a mutation tool's run. Either way, run
+them where no review or baseline is reading the tree, restore every file from a backup taken before its first mutation, never with
 `git checkout -- <file>`, and rerun the tests, and any build no test runs, on the
 restored code before trusting what they built.
 
@@ -168,6 +175,10 @@ for i in $(seq 10); do <single-test command> || break; done   # runners without 
 
 Write the paths in, or use an array (`files=(a b); <cmd> "${files[@]}"`): under zsh an
 unquoted `$FILES` isn't split, and one loop reported 0 of 10 green on passing tests.
+Run the loop's command once with its output before looping, and check it ran the
+number of tests you expect: in a Vitest workspace, a file filter outside the
+`--project` named finds no test files and exits 1, so the `|| break` loop stops on its
+first run and reports a failure for tests that pass.
 
 If the suite runs in parallel, also run it serially once (and the reverse), since
 isolation bugs often show up in only one mode. Then run it once in **shuffled order**

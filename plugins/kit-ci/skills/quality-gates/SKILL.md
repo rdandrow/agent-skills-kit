@@ -124,8 +124,8 @@ ignore comments or baseline entries to suppress an error.
 
 ## 7. Formatters
 
-A formatter's first run touches most files. Follow `kit-dev:work-step` step 7's rules
-for formatting-only changes (if it's enabled): its own commit (its own PR when the
+A formatter's first run touches most files. Load `kit-dev:work-step` (if it's enabled) only for the `commits.md`
+in that skill's directory, and follow its formatting-only rules: its own commit (its own PR when the
 repo squash-merges), listed in `.git-blame-ignore-revs` by the hash that lands on the
 base branch, with files that must stay as shipped excluded. Check that the formatter's
 plugins don't change behavior: organize-imports plugins remove unused imports and

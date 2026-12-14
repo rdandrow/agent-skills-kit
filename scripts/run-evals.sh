@@ -30,8 +30,8 @@
 # with --case, never --tag: a second tag adds cases.
 #
 # Every run is a real model session billed to the account the claude CLI is logged in
-# to (or ANTHROPIC_API_KEY): three runs of each case, about twenty cents a case on the
-# default model (about three dollars for kit-dev, about seven for every suite, judge included). KIT_EVAL_MAX_USD (default 5) is a hard ceiling.
+# to (or ANTHROPIC_API_KEY): three runs of each case, about a quarter a case on the
+# default model (about four and a half dollars for kit-dev, about ten for every suite, judge included). KIT_EVAL_MAX_USD (default 5) is a hard ceiling.
 #
 # What the flags below mean, from `claude plugin eval --help` and the "Test plugins
 # with evals" docs page:

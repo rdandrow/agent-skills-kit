@@ -71,6 +71,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   this branch's change.
 - **A pattern in a command is run once to see what else it matches.**
   `git grep '^description:' plugins/` also matched agents and eval prompts.
+- **A behavior seen on one input is stated for that input, and a check command
+  covers everything the sentence before it names.** "`git stash pop` conflicts on a
+  file with staged and unstaged edits" held for edits next to each other and not for
+  ones far apart; "a named pipe, a socket" was checked with `find -type p`, which
+  finds only pipes (kit#74's audit).
 
 ## 4. Don't promise what nothing does
 
@@ -163,6 +168,9 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   one (CLAUDE.md, **Releasing**).
 - **Say where a supporting file is** as "in this skill's own directory, not the repo",
   not "next to this file": agents looked for it in the repo, and went on without it.
+  When sending the reader to another plugin's skill's file, say to load that skill
+  only for the file, and that it's in that skill's directory, not
+  "`<plugin>:<skill>`'s `<file>`" (kit#74's audit).
 - **A new supporting file a skill must open gets a `supporting-file` case:** a
   request the file is for, graded by a `tool_used` Read of its path (no judge), with
   a fixture that holds what the request names. Try it on a copy where nothing points to
@@ -171,6 +179,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   branch" or "committed" needs a fixture that runs `git init` and commits it. And
   name the skill in the prompt (its trigger case checks loading): three such cases loaded no skill in any run, first with
   the work missing, then with it there and plain enough to do without one.
+- **A new "read this file" pointer goes after the ones a step already has, and the
+  older pointer's case is measured (20 runs) with it in place.** A pointer to
+  `removing-code.md` put ahead of `work-step`'s `server-boundaries.md` one took that
+  case from 17 of 20 to 10 of 20, while the suite's three runs had passed; moved after
+  it, 19 of 20 (kit#74's audit).
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 

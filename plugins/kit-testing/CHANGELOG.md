@@ -4,6 +4,22 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.7.0 (2026-12-13)
+
+- `review-tests` reads a new `untrusted-input.md` when the change handles text a user
+  or another system supplies (redaction, parsing, export), checks that a test of
+  something blocked asserts what blocked it, and runs a repeat loop's command once
+  before looping.
+- `mutation.md`: don't mutate a working tree a review or a baseline is reading; what a
+  survivor means (does the mutated code run on the test's path; "must not happen"
+  tests); timeouts count as detected in Stryker and Infection; declarations show as
+  uncovered; a mutation report in CI.
+- `playwright-e2e` reads a new `cases-and-traps.md` for responsive images, the narrow
+  viewport, switched views, form groups, the user agent, files a test creates, and
+  Electron; `non-dom-surfaces.md` opens a page per color scheme.
+
+Nothing to do.
+
 ## 0.6.1 (2026-12-13)
 
 - `db-integration-tests`' description is now strict YAML (it had an unquoted `: `,

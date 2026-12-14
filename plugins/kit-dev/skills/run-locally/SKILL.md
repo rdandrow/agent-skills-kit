@@ -162,6 +162,12 @@ In your final message, say what you stopped and what you left running.
   the dev server instead of the last build). If a test runner or build writes or
   deletes that file, the app quietly falls back to stale built assets. Confirm the page
   is actually served by the dev server before trusting a visual check.
+- **A change to something it loads at startup** (a content schema, generated types)
+  that a dev server you started keeps serving stale after a restart and a cache clear: check
+  the production build (step 4) before spending more time on the dev server. If the
+  build is right, review against the served build and record the dev-server gap in the
+  profile's **Run → Quirks**. In one repo, ten minutes of restarts went on a content
+  schema change that the build had picked up all along.
 
 ## Updating the profile
 
