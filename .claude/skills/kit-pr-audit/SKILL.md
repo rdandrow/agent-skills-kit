@@ -132,15 +132,16 @@ whether a suite that fails only on a case no worse than on `<head>` and `<base>`
 gets one more run; and the push and the body edit (a comment, for a PR whose body
 was never a test plan), named in full. Listing those saves a stop to discuss them;
 the push and the body edit are still approved when they run (the fix section's
-steps 5 and 6), so tell the user the fixing will wait at those prompts, and that
-nothing asks again before a comment: their answer here approves it. Then stop. Fixing is the user's call, and so is anything the list didn't name.
+steps 5 and 6), so tell the user the fixing will wait at those prompts; with no ask
+rule for it (a comment, or a body edit in a clone without the rules), their answer
+here approves the post. Then stop. Fixing is the user's call, and so is anything the list didn't name.
 
 **The report goes on the PR unless the user says not to** (`audit-pr` section 7
 owns this rule; the fix section's steps 5 and 6 say how each post is approved
 here): the list says so. With no fix to push (every finding left or a
 follow-up PR), make the fix section's step 6 edit once they answer and any run
-they approved has finished, with the `Kit checks` run the audit already checked on
-`<head>`. If the fixing stops before its push (step 1's checks, a refused push),
+they approved has finished, with the `Kit checks` run on `<head>`: if it hadn't
+finished, write it as pending and make step 6's second edit once it has. If the fixing stops before its push (step 1's checks, a refused push),
 make it then, with why it stopped.
 
 ## 7. Clean up what you made
@@ -220,8 +221,9 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    suite still unstamped, a cost past what was named. Then run it in that form. A
    refused call is a no: never reword the command around the rule. If one ran with
    no prompt where a rule should have asked, stop and say so.
-6. **The report goes into the body right after the push, approved the same way;
-   CI's line is filled in afterwards.** Don't hold it for CI: kit#76's sat drafted
+6. **The report goes into the body right after the push; CI's line is filled in
+   afterwards.** An ask rule for `gh pr edit` prompts for each edit; without one,
+   the answer to section 6's decisions approved them, unless it said not to post. Don't hold it for CI: kit#76's sat drafted
    through the wait, and a session that ends there leaves fixes on the PR with
    nothing to say what they were. Start from the body the PR
    has now (`gh pr view <n> --repo <owner/name> --json body -q .body > <file>`: the author's session
