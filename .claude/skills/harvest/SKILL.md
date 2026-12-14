@@ -159,6 +159,9 @@ git branch --show-current     # chore/harvest-<YYYY-MM-DD>, from section 4
 scripts/check.sh
 ```
 
+If the branch isn't the harvest's (a resumed session that skipped section 4's first
+line), create it as section 4 says before committing anything.
+
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, list what was skipped
   and why, also without names, and the **Checked against the tool** list and **Trial run** summary from

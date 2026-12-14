@@ -18,8 +18,8 @@ change. The rest of step 7 (messages, pushing, the PR) still applies.
   stops at the first commit that fails, and `git rebase --abort` puts the branch back
   as it was. It starts where the branch forked, so nothing moves onto a newer base;
   without `--rebase-merges` it flattens a merge commit and rewrites the branch even
-  when every commit passes (git 2.56). Check that `git rev-parse HEAD` is unchanged
-  afterwards. Don't
+  when every commit passes (git 2.56). Note `git rev-parse HEAD` before it and check
+  it's the same after. Don't
   check with `git stash --keep-index` before each commit: `git stash pop` conflicts on a file with
   both staged and unstaged edits (git 2.56). In one repo a commit was redone after its
   tests failed alone.

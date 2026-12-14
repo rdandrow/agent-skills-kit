@@ -49,8 +49,8 @@ Rules that apply throughout:
 
 ## 2. Baseline
 
-Check what's listening on the ports the baseline uses (`run-locally` step 1): a
-leftover server there can get tested instead of a fresh build. Stop one you started.
+Branch first (step 3), so this tests the commit the work starts on. Check what's on the
+baseline's ports (`run-locally` step 1): a leftover server can get tested instead. Stop one you started.
 One you didn't start is the user's: ask before going on, and never stop it yourself.
 Then run the profile's **Baseline (all gates)** command. If it isn't green, fix that first, in its own
 commit, before starting the item.
@@ -63,10 +63,9 @@ default) hides every later gate: when one gate fails, rerun with its continue fl
 
 ## 3. Branch
 
-Fetch, then `git switch -c <name> --no-track <start>` with the profile's branch naming,
-from `<remote>/<base>` (stacked: the parent, local if it has unpushed commits); without
-`--no-track` it tracks its start. If the start is newer than what step 2 tested, run the
-baseline again. Step 7's first push is `git push -u <remote> <name>`. Not for an audit (step 1).
+Before step 2's baseline: fetch, then `git switch -c <name> --no-track <start>` with the
+profile's branch naming, from `<remote>/<base>` (stacked: the parent, local if it has
+unpushed commits); without `--no-track` it tracks its start. Not for an audit (step 1).
 
 ## 4. Test-first
 
@@ -206,7 +205,8 @@ Then:
   also ask in chat, and don't close a plan by saying the push waits for the user's
   approval, since the prompt is where they give it. Before each push or PR command, say
   what it does: the branch and remote, or the PR's title and body. Then run it in a form
-  those rules match (`git push …`, `gh pr create …`): an ask rule prompts in every
+  those rules match (`git push -u <remote> <name>` the first time, then `git push …`;
+  `gh pr create …`): an ask rule prompts in every
   interactive mode, bypass included, and over a hook's allow (Claude Code's permissions
   docs). Each push gets its own prompt; if one ran without a prompt, stop and tell the
   user. A refused call is a no (a headless run refuses what a rule would ask): report

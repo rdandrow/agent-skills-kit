@@ -8,8 +8,9 @@ scratch directory the skill works in.
 **Not in a working tree something else is reading.** A `/code-review` running in the
 background reads the mutated source, and a baseline run tests it. Run mutations in a
 separate worktree with its own install (the profile's **Run → Worktree setup**) that
-holds the code under review (commit it first, or copy the uncommitted files in), or
-wait until the other run ends; if a baseline ran beside them, run it again after the
+holds the code under review (copy the uncommitted files in), or wait until the other
+run ends. A test you fix after a survivor goes back into the main checkout, not the
+throwaway worktree; if a baseline ran beside them, run it again after the
 restores. In one repo, 63 mutations ran beside two reviews, and a baseline was rerun
 for the same reason.
 

@@ -177,8 +177,8 @@ Write the paths in, or use an array (`files=(a b); <cmd> "${files[@]}"`): under 
 unquoted `$FILES` isn't split, and one loop reported 0 of 10 green on passing tests.
 Run the loop's command once with its output before looping, and check it ran the
 number of tests you expect: in a Vitest workspace, a file filter outside the
-`--project` named finds no test files and exits 1, so the loop above stops at once
-and the passing tests look flaky.
+`--project` named finds no test files and exits 1, so the `|| break` loop stops on its
+first run and reports a failure for tests that pass.
 
 If the suite runs in parallel, also run it serially once (and the reverse), since
 isolation bugs often show up in only one mode. Then run it once in **shuffled order**

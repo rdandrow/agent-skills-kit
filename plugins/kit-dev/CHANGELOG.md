@@ -8,10 +8,12 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 
 - `work-step` has two new files it reads when they apply: `commits.md`, for a change
   split into several commits (check what's staged after `git rm`; run each commit's
-  tests with `git rebase --exec`) and for formatting-only changes (moved there from
+  tests with `git rebase --rebase-merges --exec` from where the branch forked) and for formatting-only changes (moved there from
   step 7, unchanged), and `removing-code.md`, for proving code, a schema object, a
   database index, or a build input unused before removing it.
-- `work-step` also fetches and creates a branch with `--no-track` (step 3), keeps mutation checks away from a tree a review or baseline reads, puts an audit's fixes
+- `work-step` creates the branch before the baseline, so the baseline tests the commit
+  the work starts on (step 2); fetches and creates it with `--no-track`, and pushes it
+  the first time with `-u` (steps 3 and 7); keeps mutation checks away from a tree a review or baseline reads, puts an audit's fixes
   on the audited PR's branch (step 1), measures options against a limit before
   offering them, leaves a link to a site that refuses bots for the user to open
   (step 5), and greps for "not yet" and "today" in the phase-end audit.
