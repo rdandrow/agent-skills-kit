@@ -168,6 +168,8 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   one (CLAUDE.md, **Releasing**).
 - **Say where a supporting file is** as "in this skill's own directory, not the repo",
   not "next to this file": agents looked for it in the repo, and went on without it.
+  For another skill's file, say to load that skill and that the file is in its
+  directory, not "`<plugin>:<skill>`'s `<file>`" (kit#74's audit).
 - **A new supporting file a skill must open gets a `supporting-file` case:** a
   request the file is for, graded by a `tool_used` Read of its path (no judge), with
   a fixture that holds what the request names. Try it on a copy where nothing points to

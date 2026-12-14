@@ -112,8 +112,8 @@ selected tool's icon vanished on hover. No screenshot had the pointer on it.
 
 **At the narrow viewport, measure what must show its content**
 (`scrollHeight <= clientHeight` for each such panel): a layout can collapse only
-there, with the wide screenshot fine (`kit-testing:playwright-e2e`'s
-`cases-and-traps.md`, if it's enabled, has the case).
+there, with the wide screenshot fine (load `kit-testing:playwright-e2e`, if it's enabled:
+the `cases-and-traps.md` in that skill's directory has the case).
 
 **A path only a native shell starts** (a menu command, a file dialog) can be checked
 on the page's side in a plain browser: give the page a fake of the bridge object
