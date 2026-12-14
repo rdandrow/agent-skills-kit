@@ -176,6 +176,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   branch" or "committed" needs a fixture that runs `git init` and commits it. And
   name the skill in the prompt (its trigger case checks loading): three such cases loaded no skill in any run, first with
   the work missing, then with it there and plain enough to do without one.
+- **A new "read this file" pointer goes after the ones a step already has, and the
+  older pointer's case is measured (20 runs) with it in place.** A pointer to
+  `removing-code.md` put ahead of `work-step`'s `server-boundaries.md` one took that
+  case from 17 of 20 to 10 of 20, while the suite's three runs had passed; moved after
+  it, 19 of 20 (kit#74's audit).
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 
