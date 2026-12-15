@@ -58,8 +58,11 @@ One line each, with how it will be checked:
 
 Start with `scripts/audit-claims.sh <n>`, from the worktree: in seconds it runs the
 rows marked **script** the same way every time, and exits 1 when one needs a look.
-Run it here, not at section 1: it marks each commit by whether the body names it,
+Run it here, not at section 1: it marks each commit by whether the body mentions it,
 which is the author's claim. A line it prints is a lead: open what a ✘ points to.
+When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
+`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (it reads the PR from
+git and GitHub, not from its own files): a PR isn't checked by the copy it edits.
 
 | The PR says | Check |
 |---|---|
@@ -79,7 +82,7 @@ which is the author's claim. A line it prints is a lead: open what a ✘ points 
 ## 4. Which commits did each review cover?
 
 The script's commit list (`git log --format='%h %ci %s' <base>..<head>`, each
-marked by whether the body names its hash), beside the test plan's review rounds,
+marked by whether the body mentions its hash), beside the test plan's review rounds,
 consistency check, trial run, and eval runs. For each, find the commit it ended at.
 Every commit after it is uncovered: list what it touches. A script change or a new
 fact in an uncovered commit is a finding by itself, whatever the commit turns out to
@@ -183,8 +186,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    if no fix touches a description or the root `evals/`.
 3. **Map, every edit, then one review.** Before the first edit, give the topics the
    fixes change to the `kit-consistency-checker` agent with no diff (CLAUDE.md's
-   "map it"; here for any fix to a rule, crossing plugins or not), and change every
-   place it lists in the same commit: on kit#77 a fix to one fix step contradicted
+   "map it"; here for any fix to a rule, crossing plugins or not), open each
+   place it lists, and change the ones that state the rule in the same commit: on kit#77 a fix to one fix step contradicted
    the step before it, and only the review found it. Load the checklists; make all
    the fixes, with cases and `prove.sh` for a script change; check each command a
    fix adds against the tool (CLAUDE.md step 2). For a changed script, run
@@ -230,9 +233,9 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    nothing to say what they were. Start from the body the PR
    has now (`gh pr view <n> --repo <owner/name> --json body -q .body > <file>`: the author's session
    may have changed it), add, under a heading `## Audit report: <branch> at <short sha> (<date>)`, what the audit found, how each finding was resolved,
-   every measurement, the suites' final state, and "`Kit checks`: pending on `<sha>`"; scan the file with
+   every measurement, the suites' final state, and `Kit checks` on that commit: its run if it has finished (nothing was pushed, and CI was done), or "pending on `<sha>`"; scan the file with
    `scripts/scan-terms.sh`; say what the edit adds; then
-   `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. Then wait for
+   `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait for
    `Kit checks` on the pushed commit (on `<head>`, when nothing was pushed) (`kit-ci:watch-pr-ci`'s approach) and make the
    same edit again, from the body as it is then, with the run and its commit in
    that line, and any commit pushed since. A PR whose body was never a test plan

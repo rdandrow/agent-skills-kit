@@ -86,8 +86,8 @@ t  "…a check that isn't required is listed, not judged" 0 '· Script tests \(m
 t  "…a status context is read too"                      0 '· legacy/status: PENDING \(not required\)'     clean 7
 t  "…the changed suite is stamped"                      0 '✔ alpha: stamped 2026-01-02 model=sonnet'     clean 7
 t  "…a suite the branch left alone is unchanged"        0 '· cross-plugin: unchanged since the base'      clean 7
-t  "…a commit the body names is marked"                 0 "· $named [0-9-]+ change the skill \\[named in the body\\]" clean 7
-t  "…and one it doesn't name"                           0 'drop the note \[NOT named in the body\]'       clean 7
+t  "…a commit the body mentions is marked"                 0 "· $named [0-9-]+ change the skill \\[mentioned in the body\\]" clean 7
+t  "…and one it doesn't mention"                        0 'drop the note \[NOT mentioned in the body\]'       clean 7
 tn "…the body is never printed"                         0 'bodyonlyword'                                 clean 7
 asked() { clean 7 >/dev/null; cat "$STUB_GH_ARGS"; }
 t  "…the stub is asked for that PR in that repo"        0 '^pr view 7 --repo acme/kit --json '           asked
@@ -98,6 +98,8 @@ t  "…and nothing in the checkout changes"               0 '^feature/change mai
 t  "a term a commit added and a later one removed: the commits scan finds it" 1 '✘ every commit \(message, identities, added lines\):' run 7
 t  "…while the diff is clean"                           1 '✔ the diff'                                   run 7
 t  "a term in the body"                                 1 '✘ the body:'                                  with ".body = \"about $other\"" 7
+t  "…its line is shown under the label, not a scratch path" 1 '^      body:1:about ' with ".body = \"about $other\"" 7
+tn "…so no scratch directory is named"                   1 'kit-audit-claims\.'                           with ".body = \"about $other\"" 7
 t  "a term in the title"                                1 '✘ the title and the branch name:'             with ".title = \"$other again\"" 7
 pr_json; rm -rf "$KIT_EVAL_STAMPS"
 t  "no stamp for the changed suite"                     1 '✘ alpha: NO STAMP for the head'               clean 7
@@ -110,6 +112,14 @@ t  "a PR from a fork"                                   1 '✘ from a fork: its 
 t  "the PR moved since the stub was asked: it stops there" 1 '✘ the PR moved: gh says 0123456789abcdef0123456789abcdef01234567' with '.headRefOid = "0123456789abcdef0123456789abcdef01234567"' 7
 tn "…before any other check"                            1 'Names|Evals|CI on'                            with '.headRefOid = "0123456789abcdef0123456789abcdef01234567"' 7
 
+# --- which commits the body mentions -----------------------------------------------------------
+# shellcheck disable=SC2016  # $named below is jq's variable, not the shell's
+{
+t  "a hash inside a longer run of hex isn't a mention"  0 'change the skill \[NOT mentioned in the body\]' with '.body = ("run 99" + $named + "55 ok")' 7
+t  "nor is one in an earlier audit's report"            0 'change the skill \[NOT mentioned in the body\]' with '.body = ("## Test plan\nfine\n\n## Audit report: b at " + $named + "\nfixed\n")' 7
+t  "…while one after that report's part is"             0 'change the skill \[mentioned in the body\]'  with '.body = ("## Audit report: b\nfixed\n\n## Later\nsee " + $named + "\n")' 7
+}
+
 # --- what a fix would cost ---------------------------------------------------------------------
 pr_json
 t  "a plugin file costs its suite, by its case count"   0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/SKILL\.md' clean 7 --touch plugins/alpha/skills/a/SKILL.md
@@ -119,13 +129,23 @@ t  "…and then no suite loses its stamp"                 0 'no suite loses its 
 t  "a plugin with no suite costs nothing"               0 'no eval run: plugins/beta/skills/b/SKILL\.md' clean 7 --touch plugins/beta/skills/b/SKILL.md
 t  "a root eval file costs the cross-plugin suite"      0 '[$] cross-plugin: about [$]0\.50 \(2 cases\): evals/x-case/prompt\.md' clean 7 --touch ./evals/x-case/prompt.md
 t  "two files of one plugin are one run"                0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/SKILL\.md, plugins/alpha/evals/one-case/prompt\.md' clean 7 --touch plugins/alpha/skills/a/SKILL.md plugins/alpha/evals/one-case/prompt.md
+t  "an absolute path inside the repo is read the same"  0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/SKILL\.md' clean 7 --touch "$kit/plugins/alpha/skills/a/SKILL.md"
+t  "a plugin's directory costs its suite"               0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha$' clean 7 --touch plugins/alpha/
+t  "a changelog deeper in a plugin isn't the free one"  0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/CHANGELOG\.md' clean 7 --touch plugins/alpha/skills/a/CHANGELOG.md
+t  "package.json: every suite, if the pin changes"      0 'changes the pinned CLI, every suite: about [$]0\.75 \(3 cases\)' clean 7 --touch package.json
+tn "…and no such line without it"                       0 'pinned CLI'                                   clean 7 --touch scripts/x.sh
 tn "without --touch, no cost section"                   0 'A fix that edits'                             clean 7
 
 # --- when it can't run: exit 2 -----------------------------------------------------------------
 t  "no PR number"                                       2 'usage: audit-claims.sh <pr number>'           run
 t  "a PR that isn't a number"                           2 'usage: audit-claims.sh <pr number>'           run seven
 t  "--touch with no path"                               2 '--touch needs at least one path'              run 7 --touch
+t  "a --touch path outside the repo"                    2 '--touch: /somewhere/else\.md is outside this repo' run 7 --touch /somewhere/else.md
+t  "a --touch path with .. in it"                       2 "give paths from the repo root, without '\.\.': \.\./kit/plugins/alpha/x" run 7 --touch ../kit/plugins/alpha/x
 t  "an unknown option"                                  2 'unknown option: --fix'                        run --fix 7
+missing_gh() { KIT_AUDIT_GH=$T/not-there run 7; }
+t  "no gh to run"                                       2 'gh is needed \(.*/not-there not found\)'     missing_gh
+tn "…and it stops there, before trying to run it"       2 'pr view 7 failed'                             missing_gh
 no_gh() { STUB_GH_RC=1 run 7; }
 t  "the stub fails: its message is shown"               2 'pr view 7 failed: stub: no such pull request' no_gh
 t  "a PR with no pull ref on the remote"                2 'git fetch origin pull/8/head failed'          clean 8
@@ -138,10 +158,12 @@ t  "a remote that isn't GitHub, and no KIT_AUDIT_REPO"  2 'cannot read <owner/na
 hub_remote() {
 	git -C "$kit" remote add hub "https://github.com/acme/other-kit.git"
 	env -u KIT_AUDIT_REPO KIT_AUDIT_REMOTE=hub GIT_ALLOW_PROTOCOL=file "$claims" 7 2>&1 | tail -1
+	echo "exit ${PIPESTATUS[0]}"
 	git -C "$kit" remote remove hub
 	cat "$STUB_GH_ARGS"
 }
 t  "a GitHub remote: <owner/name> is read from its URL"  0 '^pr view 7 --repo acme/other-kit --json '     hub_remote
 t  "…and the fetch that fails is said"                  0 'git fetch hub failed'                         hub_remote
+t  "…with exit 2"                                       0 '^exit 2$'                                     hub_remote
 
 done_testing

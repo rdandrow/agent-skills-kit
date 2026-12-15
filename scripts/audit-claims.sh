@@ -16,12 +16,16 @@
 #   - each eval suite: unchanged since the branch left its base, stamped for the head,
 #     or no stamp. Stamps live in the clone that ran the evals: "no stamp" on a PR
 #     built on another machine means "cannot be checked here"
-#   - the commits, each marked by whether the body names its short hash: one the body
-#     never names is one no review round or run in the test plan claims
+#   - the commits, each marked by whether the body mentions its short hash (outside
+#     an earlier "Audit report" part, which names the commits an audit pushed): one
+#     it never mentions is one no review round or run in the test plan claims
 #   - with --touch: the suites that lose their stamp if a fix edits those files, and
-#     about what each costs to run again (a quarter a case, three runs each)
+#     about what each costs to run again (a quarter a case, three runs each). Paths
+#     are from the repo root, or absolute inside it; a directory counts as a file in
+#     it. package.json and its lock file are flagged: a new CLI pin needs every suite
 #
-# The body is read to scan it and to look for hashes, never printed. The commit marks
+# The body is read to scan it and to look for hashes, and printed only where the
+# names scan finds a term in it (that line). The commit marks
 # still pass on what the author claimed, so run this at the audit's claims step
 # (kit-pr-audit section 3), after the diff has been read, not when the PR is fetched.
 # The stamp comparison is the pre-push hook's: with where the branch left its base.
@@ -55,6 +59,26 @@ while [ $# -gt 0 ]; do
 	esac
 done
 case "$pr" in ""|*[!0-9]*) die "usage: audit-claims.sh <pr number> [--touch <path>...]" ;; esac
+# --touch paths, made relative to the repo root: one read wrong would be called free.
+root_phys=$(cd "$root" && pwd -P)
+touch_rel=()
+for p in ${touch_paths[@]+"${touch_paths[@]}"}; do
+	case "$p" in /*)
+		# Doubled slashes and symlinked parents (macOS temp paths have both) still match.
+		given=$p
+		p=$(printf '%s\n' "$p" | sed 's#//*#/#g')
+		if d=$(cd "$(dirname "$p")" 2>/dev/null && pwd -P); then p=$d/$(basename "$p"); fi
+		case "$p" in
+			"$root_phys"/*) p=${p#"$root_phys"/} ;;
+			"$root"/*) p=${p#"$root"/} ;;
+			*) die "--touch: $given is outside this repo ($root)" ;;
+		esac ;;
+	esac
+	while [ "${p#./}" != "$p" ]; do p=${p#./}; done
+	p=${p%/}
+	case "/$p/" in *"/../"*|"//") die "--touch: give paths from the repo root, without '..': $p" ;; esac
+	touch_rel+=("$p")
+done
 
 gh_bin=${KIT_AUDIT_GH:-gh}
 remote=${KIT_AUDIT_REMOTE:-origin}
@@ -132,7 +156,7 @@ scan() { # <label> <file>
 	"$here/scan-terms.sh" "$2" >"$tmp/scan.out" 2>&1; rc=$?
 	case $rc in
 		0) ok "$1" ;;
-		1) bad "$1:"; sed 's/^/      /' "$tmp/scan.out" ;;
+		1) bad "$1:"; sed -e "s#^$tmp/##" -e 's/^/      /' "$tmp/scan.out" ;;
 		*) cat "$tmp/scan.out" >&2; die "the names scan could not run on $1" ;;
 	esac
 }
@@ -161,31 +185,35 @@ done
 
 echo "Commits ($base..${head:0:7}), newest first:"
 git -C "$root" log --format='%h%x09%ci%x09%s' "$base..$head" >"$tmp/log.tsv" || die "git log failed"
+# An earlier audit's report names the commits that audit pushed: not the author's claim.
+awk '/^#+ *Audit report/ { skip = 1; next } skip && /^## / { skip = 0 } !skip' "$tmp/body" >"$tmp/body.claims"
 while IFS=$(printf '\t') read -r short when subject; do
 	[ -n "$short" ] || continue
-	if grep -qF -- "${short:0:7}" "$tmp/body"; then mark="named in the body"; else mark="NOT named in the body"; fi
+	if grep -Eq -- "(^|[^0-9a-f])${short:0:7}" "$tmp/body.claims"; then mark="mentioned in the body"; else mark="NOT mentioned in the body"; fi
 	echo "  · $short ${when%% *} $subject [$mark]"
 done <"$tmp/log.tsv"
 
-if [ ${#touch_paths[@]} -gt 0 ]; then
+if [ ${#touch_rel[@]} -gt 0 ]; then
 	echo "A fix that edits these files costs:"
 	dollars() { printf '%d.%02d' $(($1 / 100)) $(($1 % 100)); }
 	count_cases() { git -C "$root" ls-tree -d --name-only "$head:$1/" 2>/dev/null | grep -c . || true; }
 	: >"$tmp/cost" ; : >"$tmp/free"
-	skill_edit=0
-	for p in "${touch_paths[@]}"; do
-		p=${p#./}
+	skill_edit=0 pin_edit=0
+	for p in "${touch_rel[@]}"; do
 		case "$p" in
-			plugins/*/CHANGELOG.md|plugins/*/.claude-plugin/plugin.json) echo "$p" >>"$tmp/free" ;;
-			plugins/*/*)
-				plugin=${p#plugins/}; plugin=${plugin%%/*}
-				if git -C "$root" cat-file -e "$head:plugins/$plugin/evals" 2>/dev/null; then
+			plugins/?*)
+				rest=${p#plugins/}; plugin=${rest%%/*}
+				case "$rest" in */*) rest=${rest#*/} ;; *) rest="" ;; esac
+				if [ "$rest" = CHANGELOG.md ] || [ "$rest" = .claude-plugin/plugin.json ]; then
+					echo "$p" >>"$tmp/free"
+				elif git -C "$root" cat-file -e "$head:plugins/$plugin/evals" 2>/dev/null; then
 					printf '%s\t%s\n' "$plugin" "$p" >>"$tmp/cost"
 				else
 					echo "$p" >>"$tmp/free"
 				fi
-				case "$p" in plugins/*/skills/*/SKILL.md) skill_edit=1 ;; esac ;;
-			evals/*) printf '%s\t%s\n' cross-plugin "$p" >>"$tmp/cost" ;;
+				case "$rest" in ""|skills|skills/*) skill_edit=1 ;; esac ;;
+			evals|evals/*) printf '%s\t%s\n' cross-plugin "$p" >>"$tmp/cost" ;;
+			package.json|package-lock.json) pin_edit=1; echo "$p" >>"$tmp/free" ;;
 			*) echo "$p" >>"$tmp/free" ;;
 		esac
 	done
@@ -201,6 +229,13 @@ if [ ${#touch_paths[@]} -gt 0 ]; then
 		echo "  · if a fix changes a skill's description line, cross-plugin too: about \$$(dollars $((n * CASE_CENTS))) ($n cases)"
 	fi
 	[ -s "$tmp/cost" ] || echo "  · no suite loses its stamp"
+	if [ "$pin_edit" = 1 ]; then
+		n=$(count_cases evals)
+		for s in $(cd "$root" && eval_suites "$head"); do
+			[ "$s" = cross-plugin ] || n=$((n + $(count_cases "plugins/$s/evals")))
+		done
+		echo "  \$ if a fix changes the pinned CLI, every suite: about \$$(dollars $((n * CASE_CENTS))) ($n cases)"
+	fi
 fi
 
 exit $status
