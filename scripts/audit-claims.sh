@@ -28,7 +28,8 @@
 # names scan finds a term in it (that line). The commit marks
 # still pass on what the author claimed, so run this at the audit's claims step
 # (kit-pr-audit section 3), after the diff has been read, not when the PR is fetched.
-# The stamp comparison is the pre-push hook's: with where the branch left its base.
+# The stamps are compared with where the branch left the PR's base. The pre-push hook
+# compares with the remote's default branch: the same thing, except for a stacked PR.
 #
 # Environment (for the tests, mostly):
 #   KIT_AUDIT_GH      the gh to run (default: gh on PATH)
@@ -190,7 +191,7 @@ awk '/^#+ *Audit report/ { skip = 1; next } skip && /^## / { skip = 0 } !skip' "
 while IFS=$(printf '\t') read -r short when subject; do
 	[ -n "$short" ] || continue
 	if grep -Eq -- "(^|[^0-9a-f])${short:0:7}" "$tmp/body.claims"; then mark="mentioned in the body"; else mark="NOT mentioned in the body"; fi
-	echo "  · $short ${when%% *} $subject [$mark]"
+	echo "  · $short ${when% *} $subject [$mark]"
 done <"$tmp/log.tsv"
 
 if [ ${#touch_rel[@]} -gt 0 ]; then

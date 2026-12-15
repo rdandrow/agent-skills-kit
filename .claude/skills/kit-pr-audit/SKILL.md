@@ -61,8 +61,9 @@ rows marked **script** the same way every time, and exits 1 when one needs a loo
 Run it here, not at section 1: it marks each commit by whether the body mentions it,
 which is the author's claim. A line it prints is a lead: open what a ✘ points to.
 When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
-`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (it reads the PR from
-git and GitHub, not from its own files): a PR isn't checked by the copy it edits.
+`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`git worktree add
+--detach <scratch>/wt-<n>-base <base>`, the one fix step 1 names; the script reads
+the PR from git and GitHub, not its own files): a PR isn't checked by the copy it edits.
 
 | The PR says | Check |
 |---|---|
@@ -143,8 +144,8 @@ make it then, with why it stopped.
 
 ## 7. Clean up what you made
 
-`git worktree remove --force <scratch>/wt-<n>`, and the same for any worktree the
-fix section below had you add, then `git branch -D audit-<n>-fixes` once it's
+`git worktree remove --force <scratch>/wt-<n>`, and the same for a base worktree
+section 3 had you add and any the fix section below did, then `git branch -D audit-<n>-fixes` once it's
 pushed; and the plain directories your own runs left in the scratchpad or the temp
 root (a scratch copy of a plugin, an eval's `e-` directories once no eval is
 running). Nothing else: no `git worktree prune`, which also drops other sessions'
@@ -184,11 +185,12 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    fixes won't touch can start now, in the head worktree
    (its stamp is for content the fixes leave as it is); the cross-plugin suite only
    if no fix touches a description or the root `evals/`.
-3. **Map, every edit, then one review.** Before the first edit, give the topics the
-   fixes change to the `kit-consistency-checker` agent with no diff (CLAUDE.md's
-   "map it"; here for any fix to a rule, crossing plugins or not), open each
-   place it lists, and change the ones that state the rule in the same commit: on kit#77 a fix to one fix step contradicted
-   the step before it, and only the review found it. Load the checklists; make all
+3. **Map, every edit, then one review.** Load the checklists. Then, before the first
+   edit, do CLAUDE.md's "map it", with the topics the fixes change given to the
+   `kit-consistency-checker` agent with no diff (here for any fix to a rule,
+   crossing plugins or not): open each place it lists, and change the ones that
+   state the rule in the same commit. On kit#77 a fix to one fix step contradicted
+   the step before it, and only the review found it. Make all
    the fixes, with cases and `prove.sh` for a script change; check each command a
    fix adds against the tool (CLAUDE.md step 2). For a changed script, run
    `scripts/tests/run.sh <its name>` and `shellcheck` on it before any full check:

@@ -86,7 +86,8 @@ t  "…a check that isn't required is listed, not judged" 0 '· Script tests \(m
 t  "…a status context is read too"                      0 '· legacy/status: PENDING \(not required\)'     clean 7
 t  "…the changed suite is stamped"                      0 '✔ alpha: stamped 2026-01-02 model=sonnet'     clean 7
 t  "…a suite the branch left alone is unchanged"        0 '· cross-plugin: unchanged since the base'      clean 7
-t  "…a commit the body mentions is marked"                 0 "· $named [0-9-]+ change the skill \\[mentioned in the body\\]" clean 7
+t  "…a commit the body mentions is marked"                 0 "· $named [0-9-]+ [0-9:]+ change the skill \\[mentioned in the body\\]" clean 7
+t  "…with its time, to set beside the review rounds"   0 "· $named [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} change" clean 7
 t  "…and one it doesn't mention"                        0 'drop the note \[NOT mentioned in the body\]'       clean 7
 tn "…the body is never printed"                         0 'bodyonlyword'                                 clean 7
 asked() { clean 7 >/dev/null; cat "$STUB_GH_ARGS"; }
