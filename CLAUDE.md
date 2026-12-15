@@ -51,7 +51,8 @@ tooling quirks) in its own `.claude/project-profile.md`.
   before a push, which the pre-push hook does again on the pushed commit.
 - `scripts/kit-worktree.sh <dir> <branch>`: a worktree for a kit branch in one
   command (fetch, `git worktree add --no-track`, `npm ci`), in a directory you name
-  under the scratchpad. Do branch work there: another session may be using the
+  under the scratchpad (a branch only origin has is checked out at origin's commit
+  instead, tracking it). Do branch work there: another session may be using the
   main checkout. `--detach <commit>` gives one with no branch, for an eval run.
 - `scripts/lib/`: helpers two or more scripts source, one copy of each (`repo.sh`
   for the scripts that read source repos; `eval-stamp.sh` for `run-evals.sh`,
@@ -204,7 +205,8 @@ one thing that isn't a refusal:
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
    the local `.forbidden-terms`), so local runs and the pre-push hook are the only
-   places that check runs. A missing `.forbidden-terms` fails the check.
+   places that check runs. A missing `.forbidden-terms` fails the check, so without it
+   every commit (the pre-commit hook) and every push is refused.
 2. **Check it against the tool.** Before any review, check every command, flag, and
    tool behavior the branch recommends or runs against the tool itself: its `--help`
    (from the version the text is about), its official docs, or its source. A review
@@ -265,7 +267,12 @@ one thing that isn't a refusal:
    says the same for any repo: the base's remote-tracking ref, not the local name): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
-   it, then fix confirmed findings in follow-up commits on the branch.
+   it, then fix confirmed findings in follow-up commits on the branch. The review
+   reads the checkout the session started in: when the branch is in another
+   worktree, give the range as `origin/main...<branch>` and name the worktree's path
+   in the same argument, or it reviews whatever the session's checkout has (one read
+   a branch that had already merged). Make no edit in that worktree while a review
+   reads it.
 5. **Search the other skills for the same topic.** Each review reads one diff, so it
    misses a contradiction with a skill the branch didn't touch (one skill once said to
    symlink a dependency directory into a worktree while another forbade it). For each
@@ -355,7 +362,8 @@ after it passes on a push to `main`, **`Release tags`** (below). `Kit checks` ru
 - each plan's Progress log: a PR number in every row (`kit#?` until the PR is open:
   see **Layout**)
 
-With `CI` set, a missing tool is an error. Locally it's a warning. On GitHub Actions
+With `CI` set, a missing tool is an error, and so is `scripts/check.sh --fast` (CI
+runs the whole check). Locally a missing tool is a warning. On GitHub Actions
 a Progress log placeholder is an error too. To use the pinned
 CLI locally instead of your global one, run `npm ci`.
 
@@ -434,7 +442,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. For a
   branch that changes several suites, `scripts/run-evals.sh --unstamped` runs each
   one the pre-push hook would warn about, in turn, and ends with one summary (each
-  suite's pass line and cost, and the total); `--dry-run` after it lists them first. The one
+  suite's pass line and cost, and the total); `--dry-run` after it lists them first.
+  It compares with the default branch of the remote the branch is pushed to, so for
+  a stacked PR it also names what the parent changed: `scripts/audit-claims.sh <pr>`
+  compares with the PR's own base. The one
   exception is a version that changes only the plugin's `CHANGELOG.md` and
   `plugin.json`: nothing an agent reads changed, so say that instead. A full passing
   run leaves a stamp (the id of the content it covered, in the clone's git
@@ -443,7 +454,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   narrowed with flags after `--`, one with fewer than three runs per case, one on
   another model or judge than the default, a partial result, a run against a copy, or one
   whose suite was edited while it ran. A bump of the pinned CLI needs every suite
-  run too, and the hook can't see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
+  run too, and neither the hook nor `--unstamped` can see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about a quarter
   a case: from about seventy cents for `kit-browser` to about five dollars for `kit-dev`, and
@@ -515,9 +526,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   for all of them at once: it refreshes the catalog, runs the update or install for
   each plugin that needs it from each repo's root, puts back a settings file the CLI
   only reordered, and reports each repo's profile lines that differ from the template
-  (and a Kit candidates section still to move out of the profile). It ends with what
-  arrived: each updated plugin's `CHANGELOG.md` entries between the version a repo
-  had and the one it has now, to pass on to that repo's next session.
+  (and a Kit candidates section still to move out of the profile). After the repos it
+  prints what arrived: each updated plugin's `CHANGELOG.md` entries above the oldest
+  version a repo had, with each repo's old and new version, to pass on to that
+  repo's next session.
   Run `--dry-run` first. It changes the repos' plugin installs, so run it only when
   the user says to.
 

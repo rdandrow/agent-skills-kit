@@ -22,7 +22,8 @@ validation.
 - **Production build:** n/a
 - **Worktree setup:** `scripts/kit-worktree.sh <dir> <branch> [<start>]` (or
   `<dir> --detach <commit>`), with `<dir>` a new directory under the scratchpad: it
-  fetches, adds the worktree (a new branch from `origin/main`, untracked), and runs
+  fetches, adds the worktree (a new branch from `origin/main`, untracked; a branch only origin
+  has, at origin's commit and tracking it), and runs
   `npm ci` (the pinned CLI, for the evals and
   `claude plugin validate`). A worktree that already exists (one an audit made with
   `git worktree add`) needs only `npm ci` in it: the script refuses a directory with

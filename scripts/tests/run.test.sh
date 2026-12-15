@@ -62,5 +62,7 @@ rm "$k/scripts/tests/skips.test.sh"
 printf '#!/usr/bin/env bash\nexit 7\n' >"$k/scripts/tests/broken.test.sh"
 t  "a file that can't run: exit 2, named"           2 "✘ broken couldn.t run \\(exit 7\\)" run broken
 t  "…and under a filter it isn't taken for a match"  2 "✘ broken couldn.t run \\(exit 7\\)" run broken --case 'x*'
+t  "…nor is the pattern blamed: the file stopped before its cases" 2 "^✘ no case ran under --case 'x\\*': a file couldn.t run \\(above\\), so nothing was tested\$" run broken --case 'x*'
+tn "…in those words only"                           2 'no case matches --case' run broken --case 'x*'
 
 done_testing

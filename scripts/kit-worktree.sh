@@ -14,7 +14,8 @@
 #             and it never tracks the base. A branch that already exists is checked out
 #             as it is, and one that only origin has (a PR pushed from another clone,
 #             a Dependabot branch) becomes a local branch at origin's, tracking it:
-#             naming a <start> for either is refused, since it wouldn't be used.
+#             naming a <start> for either is refused, since it wouldn't be used. A
+#             name origin had and has deleted (a stale tracking ref) is a new branch.
 #   --detach  no branch: for an eval run, a measurement, or reading a PR's head, where
 #             nothing is committed.
 #
@@ -49,7 +50,7 @@ fi
 case "$dir" in -*) usage ;; esac
 case "$branch$start" in -*) usage ;; esac
 case "$dir" in /*) ;; *) die "<dir> must be an absolute path (the scratchpad, or a mktemp -d): $dir" ;; esac
-dir=${dir%/}   # the npm log goes beside the worktree, not into it
+while [ "${dir%/}" != "$dir" ]; do dir=${dir%/}; done   # the npm log goes beside the worktree, not into it
 [ -n "$dir" ] || usage
 if [ -e "$dir" ]; then
 	[ -d "$dir" ] || die "$dir exists and isn't a directory"
@@ -68,9 +69,12 @@ if [ "$detach" -eq 0 ]; then
 	if git -C "$root" rev-parse -q --verify "refs/heads/$branch" >/dev/null; then
 		exists=1
 		[ -z "$start" ] || die "the branch $branch already exists, so <start> ($start) wouldn't be used: leave it out to check the branch out as it is"
-	elif git -C "$root" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null; then
+	elif git -C "$root" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null \
+		&& git -C "$root" ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
 		# A branch of that name cut from the base would lack origin's commits, and its
-		# push would be refused, or forced over them.
+		# push would be refused, or forced over them. origin is asked, not only the
+		# tracking ref: the fetch above doesn't prune, and a branch origin has deleted
+		# would start the work from its old commit.
 		remote_only=1
 		[ -z "$start" ] || die "origin has a branch $branch, so <start> ($start) wouldn't be used: leave it out to work on origin's"
 		start=origin/$branch

@@ -54,8 +54,12 @@ theirs=$(git -C "$T/other" rev-parse --short theirs)
 t  "a branch only origin has: a local branch at origin's commit" 0 "^✔ worktree: $w/n, on theirs, a new local branch at origin/theirs, which it tracks \\($theirs\\)\$" "$wt" "$w/n" theirs
 t  "…with that branch's files"                      0 '^pr$'              cat "$w/n/pr.md"
 t  "…tracking origin's"                             0 '^origin/theirs$'   upstream "$w/n"
-git -C "$c" worktree remove --force "$w/n" && git -C "$c" branch -q -D theirs || exit 2
+# (Tolerant: under run.sh --case the case above may not have run.)
+git -C "$c" worktree remove --force "$w/n" >/dev/null 2>&1; git -C "$c" branch -q -D theirs >/dev/null 2>&1
 t  "…and a start named for one is refused"          2 "origin has a branch theirs, so <start> \\(main\\) wouldn.t be used" "$wt" "$w/n" theirs main
+# origin deletes the branch; the clone's tracking ref for it stays (no prune).
+git -C "$T/other" push -q origin :theirs 2>/dev/null || exit 2
+t  "a branch origin has deleted is a new branch from the base, whatever the stale tracking ref says" 0 "^✔ worktree: $w/q, on the new branch theirs, cut from origin/main \\($newer\\)\$" "$wt" "$w/q" theirs
 echo "a file" >"$w/file"
 t  "a path that is a file is refused"               2 "$w/file exists and isn.t a directory" "$wt" "$w/file" feature/h
 mkdir -p "$T/loose/scripts" && cp "$wt" "$T/loose/scripts/"
@@ -74,8 +78,8 @@ t  "an option where the branch goes"                2 '^usage: kit-worktree\.sh'
 failing() { STUB_NPM_FAILS=1 "$wt" "$w/i" feature/i; }
 t  "npm ci fails: exit 1, and the worktree stays"   1 "npm ci failed \\(log: $w/i\\.npm\\.log\\): the worktree is there, without the pinned CLI" failing
 t  "…with npm's output in the log"                  0 '^stub: npm failed$' cat "$w/i.npm.log"
-slash() { STUB_NPM_FAILS=1 "$wt" "$w/p/" feature/p; }
-t  "a trailing slash on the directory: the log still goes beside it" 1 "npm ci failed \\(log: $w/p\\.npm\\.log\\)" slash
+slash() { STUB_NPM_FAILS=1 "$wt" "$w/p//" feature/p; }
+t  "trailing slashes on the directory: the log still goes beside it" 1 "npm ci failed \\(log: $w/p\\.npm\\.log\\)" slash
 t  "…and the worktree holds no stray file"          0 '^$'                git -C "$w/p" status --short
 t  "…on its branch"                                 0 '^feature/i$'       branch_of "$w/i"
 no_npm() { KIT_WORKTREE_NPM=$T/bin/none "$wt" "$w/j" feature/j; }

@@ -25,6 +25,9 @@ while [ $# -gt 0 ]; do [ "$1" != --json ] || out=$2; shift; done
 [ -z "${STUB_EDITS:-}" ] || echo "edited during the run" >>"$STUB_EDITS"
 [ -z "${STUB_STRAY:-}" ] || mkdir -p "$STUB_STRAY/out"
 [ -z "${STUB_BLOCK:-}" ] || echo "a file where a directory should go" >"$STUB_BLOCK"
+# STUB_INT: Ctrl-C reaches the whole process group; here, the script that started the
+# run-evals.sh that started this stub (the --unstamped loop).
+[ -z "${STUB_INT:-}" ] || kill -INT "$(ps -o ppid= -p "$PPID" | tr -d ' ')"
 echo "stub: ran"
 exit "${STUB_RC:-0}"
 STUB
@@ -360,6 +363,24 @@ t  "a suite cut short (exit 2, with a result): what it spent is in the total" 2 
 t  "…its line says it didn't finish, and what it spent" 0 "^  ✘ kit-dev: didn.t finish \\(exit 2\\), [$]0\\.12 spent\$" cat "$T/gun.last"
 t  "…and the suite after it isn't started"          0 '^  not started, after a suite that didn.t finish: cross-plugin$' cat "$T/gun.last"
 tn "…no run of it at all"                           0 'Evals: .*cross-plugin suite' cat "$T/gun.last"
+# run.sh starts each test file in the background, where SIGINT is ignored, and a shell
+# can't trap a signal that was ignored when it started: perl puts the default back
+# for the script under test.
+if command -v perl >/dev/null; then
+	interrupt() { rm -f "$STUB_ARGS"; STUB_INT=1 perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' "$gk/scripts/run-evals.sh" --unstamped >"$T/gun.last" 2>&1; local rc=$?; cat "$T/gun.last"; return $rc; }
+	t  "Ctrl-C during a suite: exit 130, and it says so" 130 '^  ✘ interrupted: no further suite was started$' interrupt
+	t  "…the suite that ran is still in the summary, with its cost" 0 '^  ✔ kit-dev: 1/1 cases passed, [$]0\.12$' cat "$T/gun.last"
+	t  "…and the next one was never started"            0 '^  not started, after a suite that didn.t finish: cross-plugin$' cat "$T/gun.last"
+	tn "…not run at all"                                0 'Evals: .*cross-plugin suite' cat "$T/gun.last"
+elif [ -n "${CI:-}" ]; then
+	echo "  ✘ the Ctrl-C cases need perl"; exit 2
+else
+	echo "  ⚠ the Ctrl-C cases are skipped: perl isn't installed"
+fi
+echo "Once more." >>"$gk/plugins/kit-dev/skills/a/extra.md"   # owed again, whichever way that went
+# An earlier run's result in a reused KIT_EVAL_OUT isn't this run's cost.
+stale_cost() { cp "$T/pass.json" "$KIT_EVAL_OUT/kit-dev/result.json"; KIT_EVAL_CLAUDE=$T/no-such-cli "$gk/scripts/run-evals.sh" --unstamped; }
+t  "a suite that never started spent nothing, whatever an earlier result says" 2 "^  ✘ kit-dev: didn.t finish \\(exit 2\\), [$]0\\.00 spent\$" stale_cost
 # A relative KIT_EVAL_OUT is the caller's directory, as in a plain run.
 mkdir -p "$T/elsewhere"
 relative() { (cd "$T/elsewhere" && KIT_EVAL_OUT=rel "$gk/scripts/run-evals.sh" --unstamped >/dev/null 2>&1; ls rel); }
@@ -370,6 +391,15 @@ git -C "$gk" stash -q && git -C "$gk" switch -q -c off-main main || exit 2
 t  "a branch at origin's main changed nothing against origin" 0 '^✔ run-evals: nothing to run: every suite is unchanged since this branch left origin.s default branch' gun --dry-run
 git -C "$gk" config branch.off-main.pushRemote fork
 t  "…pushed to a remote whose main is behind, it is compared with that one" 0 "^Changed since this branch left fork.s default branch \\([0-9a-f]{7}\\), with no passing run on record:" gun --dry-run
+git -C "$gk" config --unset branch.off-main.pushRemote
+git -C "$gk" config remote.pushDefault fork
+t  "…so it is with remote.pushDefault"              0 "^Changed since this branch left fork.s default branch " gun --dry-run
+git -C "$gk" config --unset remote.pushDefault
+git -C "$gk" config branch.off-main.remote fork; git -C "$gk" config branch.off-main.merge refs/heads/main
+t  "…and with the branch's own remote"              0 "^Changed since this branch left fork.s default branch " gun --dry-run
+git -C "$gk" remote add never "$T/gk-fork.git"; git -C "$gk" config branch.off-main.pushRemote never
+t  "…a remote never fetched is compared with origin's, and named as origin" 0 "unchanged since this branch left origin.s default branch" gun --dry-run
+git -C "$gk" remote remove never
 git -C "$gk" switch -q feature && git -C "$gk" branch -q -D off-main && git -C "$gk" stash pop -q || exit 2
 # A suite whose content can't be read is an error, not a suite with nothing to run.
 cp "$gk/scripts/lib/eval-stamp.sh" "$T/eval-stamp.good"

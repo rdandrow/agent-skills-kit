@@ -29,7 +29,8 @@
 # one the branch is pushed to (its pushRemote, remote.pushDefault, or its remote; else
 # origin). A push to some other remote by name is the one case where the hook can name
 # a suite this doesn't: run that suite by its name. A suite that doesn't finish, or
-# Ctrl-C, stops the list: no further suite is started. Exit: the worst of the runs'.
+# Ctrl-C, stops the list: no further suite is started, and the summary covers the ones
+# that ran. Exit: the worst of the runs', or 130 when interrupted.
 #
 # A directory target is a plugin (it has .claude-plugin/plugin.json) or a kit root (it
 # has plugins/), and either way holds an evals/ directory. A case can load only
@@ -128,6 +129,8 @@ if [ "${1:-}" = --unstamped ]; then
 	[ -n "$remote" ] || remote=$(git config --get remote.pushDefault 2>/dev/null) || remote=""
 	if [ -z "$remote" ] && [ -n "$cur" ]; then remote=$(git config --get "branch.$cur.remote" 2>/dev/null) || remote=""; fi
 	case "$remote" in ""|.) remote=origin ;; esac
+	# A remote with no refs here (just added, never fetched) is compared with origin's.
+	[ -n "$(git for-each-ref --count=1 "refs/remotes/$remote/")" ] || remote=origin
 	if base=$(eval_branch_base HEAD "$remote"); then
 		since="since this branch left $remote's default branch (${base:0:7})"
 	else
@@ -161,15 +164,17 @@ if [ "${1:-}" = --unstamped ]; then
 	else
 		tmp=${TMPDIR:-/tmp}; outs=$(mktemp -d "${tmp%/}/kit-evals.XXXXXX") || exit 2
 	fi
-	worst=0 lines="" cents=0 not_started=""
+	worst=0 lines="" cents=0 not_started="" interrupted=0
 	# Ctrl-C stops the whole list, not just the suite that is running: the next one
-	# would be another billed run.
-	trap 'echo "✘ run-evals: interrupted: no further suite was started" >&2; exit 130' INT
+	# would be another billed run. The trap only sets a flag (bash runs it once the
+	# suite's own process has ended), so the summary of what already ran still prints.
+	trap 'interrupted=1' INT
 	for suite in $todo; do
-		# So does a suite that didn't finish (no CLI, the ceiling, an interrupted run):
+		# So does a suite that didn't finish (no CLI, the ceiling):
 		# what stopped it would likely stop the next, after billing some of it.
-		if [ "$worst" -ge 2 ]; then not_started="$not_started $suite"; continue; fi
+		if [ "$interrupted" -eq 1 ] || [ "$worst" -ge 2 ]; then not_started="$not_started $suite"; continue; fi
 		echo
+		rm -f "$outs/$suite/result.json"   # an earlier run's, when KIT_EVAL_OUT is reused: never its cost
 		KIT_EVAL_OUT=$outs/$suite "$root/scripts/run-evals.sh" "$suite"; rc=$?
 		res=$outs/$suite/result.json
 		# A run cut short still spent what its result says.
@@ -190,6 +195,7 @@ if [ "${1:-}" = --unstamped ]; then
 	echo
 	echo "Eval runs ($(wc -w <<<"$todo" | tr -d ' ') suite(s)). Results: $outs/<suite>"
 	printf '%s' "$lines"
+	[ "$interrupted" -eq 0 ] || echo "  ✘ interrupted: no further suite was started"
 	[ -z "$not_started" ] || echo "  not started, after a suite that didn't finish:$not_started"
 	printf '  total: $%d.%02d\n' $((cents / 100)) $((cents % 100))
 	# Asked again, of the tree as it is now: a passing run that left no stamp (another
@@ -200,6 +206,7 @@ if [ "${1:-}" = --unstamped ]; then
 		echo "  ⚠ couldn't check the stamps again"; [ "$worst" -ge 2 ] || worst=2
 	fi
 	[ "$worst" -le 2 ] || worst=2
+	[ "$interrupted" -eq 0 ] || worst=130
 	exit "$worst"
 fi
 

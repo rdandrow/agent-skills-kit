@@ -145,6 +145,11 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   in the background on a fresh branch was still in its script tests when the first
   edits landed in the scripts they run. Give it a worktree of its own
   (`scripts/kit-worktree.sh <dir> --detach <start>`), or wait for it.
+- **A test file can't deliver Ctrl-C to a script that traps it.** `run.sh` starts
+  each file in the background, where SIGINT is ignored, and a shell can't trap a
+  signal ignored when it started: the trap never runs and the case fails for that
+  reason alone. Start the script under test through
+  `perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' <script> …` (`run-evals.test.sh`).
 - **The date is an input too.** A script that compares dates gets a test override
   (`HARVEST_TODAY`), checks its format, and says when it's in use. A case that relies
   on the real date passes today and fails later (one expected "due" for a date that

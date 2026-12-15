@@ -61,8 +61,8 @@ rows marked **script** the same way every time, and exits 1 when one needs a loo
 Run it here, not at section 1: it marks each commit by whether the body mentions it,
 which is the author's claim. A line it prints is a lead: open what a ✘ points to.
 When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
-`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`git worktree add --detach
-<scratch>/wt-<n>-base <base>`, kept for fix step 1's measuring; the script reads the PR
+`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`scripts/kit-worktree.sh
+<scratch>/wt-<n>-base --detach <base>`, which also runs `npm ci` there; kept for fix step 1's measuring; the script reads the PR
 from git and GitHub, not its own files): a PR isn't checked by the copy it edits. Run
 the head's instead when `<base>` has none, and beside it when the diff changes how
 `lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
@@ -76,7 +76,7 @@ the head's instead when `<base>` has none, and beside it when the diff changes h
 | "Checked against the tool" | Run the comparison again and widen it: inputs the author didn't list, and the **value** the tool returns, not only whether it accepts the input (Ruby parses `true` and `~`, as something other than text) |
 | A suite isn't stamped, or a case failed | Read the kept trace (`failed-traces/` in the run's results directory, if it's on this machine), and list the case for measuring in section 6's decisions: a three-run suite hides a case that fails half its runs (kit#74's passed three of three, then 12 of 20) |
 | The diff adds a "read this file" pointer to a step that has one | List the older pointer's case for measuring too: on kit#74 the new pointer, placed first, took it from 17 of 20 to 10 |
-| prove.sh killed every break | Each new case has a break in the table. Run one again only when a case looks unable to fail: each costs about two minutes |
+| prove.sh killed every break | Each new case has a break in the table. Run one again only when a case looks unable to fail: each costs about two minutes over a whole test file, and seconds with the break's cases named (`scripts/tests/run.sh <file> --case '<glob>'`) |
 | A changelog entry | It names everything in the diff that changes what a consuming repo's agent reads |
 | The sentences changed after the trial | `git diff <the commit the trial ran on> <head>` on each skill it ran: every changed sentence that alters what the trialled request does is on the body's list (kit#75's left out two) |
 | A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>`, then try it on the finding's other forms (kit#77's fixed doubled slashes in absolute `--touch` paths only; a relative one was still called free) |
@@ -163,6 +163,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
    `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes <head>`
+   (or `scripts/kit-worktree.sh <scratch>/wt-<n>-fixes audit-<n>-fixes <head>`, the
+   same with `npm ci`)
    for the edits, after `audit-pr` section 8's checks (`git fetch origin`; stop if
    `origin/<headRefName>` isn't `<head>` or the PR is from a fork) (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
@@ -214,7 +216,9 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    alone (its script tests read the same scratch root the evals write to; not again
    if step 3 ran it on this commit), then
    each suite whose content changed (CLAUDE.md's **Releasing** says which), started
-   together like step 2's arms. An eval case that fails isn't run again in the hope
+   together like step 2's arms (`scripts/run-evals.sh --unstamped --dry-run` lists
+   them when the PR's base is `main`; without `--dry-run` it runs them in turn, which
+   is slower than together). An eval case that fails isn't run again in the hope
    of green. Measure it on the frozen commit against `<head>`: step 2's numbers are
    from before the fixes, and stale for any case whose skill a fix edited. If it's
    no worse than `<head>` and `<base>`, say so with the odds (a case failing one run

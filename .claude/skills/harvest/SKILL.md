@@ -123,8 +123,12 @@ harvest has decided (`●`). Decide each before the harvest ends (`promotion-gat
 
 ## 4. Write the kit changes
 
-Before the first edit, branch from the remote's `main`, so nothing lands on a stale
-local one: `git fetch origin && git switch -c chore/harvest-<YYYY-MM-DD> --no-track origin/main`.
+Before the first edit, make the harvest's branch in a worktree of its own, cut from
+the remote's `main`, so nothing lands on a stale local one and the main checkout's
+branch isn't switched under another session:
+`scripts/kit-worktree.sh <scratch>/wt-harvest chore/harvest-<YYYY-MM-DD>`. Every edit
+goes there. The scan, the cleanup, and the sync still run from the main clone, where
+their local files are.
 
 - Generalize. Remove names, paths, ports, and exact scripts. Point to a profile line
   instead.
@@ -159,9 +163,11 @@ git branch --show-current     # chore/harvest-<YYYY-MM-DD>, from section 4
 scripts/check.sh
 ```
 
-If the branch isn't the harvest's (a resumed session that skipped section 4's first
-line), create it as section 4 says before committing anything. If git refuses because
-an edited file differs on `origin/main`, add `--merge` and resolve what it marks.
+Run both in the harvest's worktree. If the edits were made in a checkout on another
+branch (a resumed session that skipped section 4's first line), make the branch there
+before committing anything: `git fetch origin && git switch -c
+chore/harvest-<YYYY-MM-DD> --no-track origin/main`. If git refuses because an edited
+file differs on `origin/main`, add `--merge` and resolve what it marks.
 
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, list what was skipped

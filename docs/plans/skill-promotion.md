@@ -1186,13 +1186,18 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
       is the remote the hook is given, except for a push to another remote by
       name. For a stacked PR `audit-claims.sh` (the PR's own base) is the one to
       read. A suite that doesn't finish, or Ctrl-C, stops the list before the
-      next billed run. The gate
-      (`promotion-gate.md`) and `kit-script-review` needed no line about it.
+      next billed run. The gate (`promotion-gate.md`) needed no line about how to
+      run evals; `kit-script-review` gained the traps its review found, not a
+      line on running them.
     - The case filter is `--case` on `run.sh`, read by `lib.sh` from a variable only
       the flag sets. Two limits, in `kit-script-review` section 5: a case named
       only "…and the push goes ahead" isn't taken by its topic's pattern, and a
       case that relies on an earlier one's leftovers fails under a filter.
       `run.sh` and `lib.sh` now have cases of their own (`run.test.sh`).
+      Not in the item above, and a change to what an existing argument means:
+      `run.sh <name>` now runs only the file named exactly that when there is one
+      (`check` used to take `check-installs` and `check-profile` too), since a
+      filtered round needs to name one file.
     - The worktree script is `scripts/kit-worktree.sh <dir> <branch> [<start>]`, or
       `<dir> --detach <commit>` for an eval run or a baseline. It fetches first
       and stops when the fetch fails. A branch only origin has becomes a local
@@ -1211,8 +1216,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
       `kit-worktree.sh`; every commit on it went through the pre-commit hook;
       prove.sh's rounds used `--case`; `--unstamped` found nothing to run (no suite
       changed); `sync-installs.sh --dry-run` printed the entries the consuming
-      repos are behind by. **Left for row 13's last PR:** the first billed
-      `--unstamped` run, and the first real `sync-installs.sh` run after it.
+      repos are behind by. **Left for row 13's last PR** (step 5.4 says so too): the
+      first billed `--unstamped` run, and the first real `sync-installs.sh` run
+      after it.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
   **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
   items (temp locations, where a supporting file is, strict-YAML descriptions) and
@@ -1221,6 +1227,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   push-prompt case moved into the first on 2026-12-13, the user's call: it stood
   between kit#72 and its `kit-dev` eval stamp).
   The repeat harvest of the other repos is in none of them: it waits for 5.5's rollout.
+  The third PR is also the first real use of two of step 5.12's scripts: its eval
+  runs go through `scripts/run-evals.sh --unstamped`, and the installs after its merge
+  through `scripts/sync-installs.sh`, whose changelog printout goes to each repo.
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
     them were updated early at the user's request, and another of three of them on

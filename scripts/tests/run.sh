@@ -33,8 +33,8 @@ while [ $# -gt 0 ]; do
 		--case)
 			[ $# -ge 2 ] && [ -n "$2" ] || { echo "✘ run.sh: --case needs a pattern, such as --case '*budget*'" >&2; exit 2; }
 			filter=$2; have_filter=1; shift 2 ;;
-		-*) echo "usage: run.sh [<part of a test file's name>] [--case '<glob>']" >&2; exit 2 ;;
-		*) [ -z "$only" ] || { echo "usage: run.sh [<part of a test file's name>] [--case '<glob>']" >&2; exit 2; }
+		-*) echo "usage: run.sh [<a test file's name, or part of one>] [--case '<glob>']" >&2; exit 2 ;;
+		*) [ -z "$only" ] || { echo "usage: run.sh [<a test file's name, or part of one>] [--case '<glob>']" >&2; exit 2; }
 			only=$1; shift ;;
 	esac
 done
@@ -42,7 +42,7 @@ done
 # without a word, so only the flag sets it.
 unset KIT_TEST_CASE
 [ "$have_filter" -eq 0 ] || export KIT_TEST_CASE=$filter
-status=0 ran=0 matched=0
+status=0 ran=0 matched=0 broken=0
 # The files are independent (each has its own scratch directory), so they run side by
 # side; their output is held and printed in name order.
 out=$(mktemp -d "${TMPDIR:-/tmp}/kit-tests-out.XXXXXX") || exit 2
@@ -78,11 +78,17 @@ for name in ${names[@]+"${names[@]}"}; do
 	case $rc in
 		0) ;;
 		1) status=1 ;;
-		*) echo "  ✘ $name couldn't run (exit $rc)"; [ $status -ne 0 ] || status=2 ;;
+		*) echo "  ✘ $name couldn't run (exit $rc)"; broken=1; [ $status -ne 0 ] || status=2 ;;
 	esac
 done
 [ $ran -gt 0 ] || { echo "✘ no test file matches '${only}'" >&2; exit 2; }
 if [ "$have_filter" -eq 1 ] && [ "$matched" -eq 0 ]; then
-	echo "✘ no case matches --case '$filter' in the $ran file(s) run: nothing was tested" >&2; exit 2
+	if [ "$broken" -eq 1 ]; then
+		# The pattern may be right: the file stopped before it reached a case.
+		echo "✘ no case ran under --case '$filter': a file couldn't run (above), so nothing was tested" >&2
+	else
+		echo "✘ no case matches --case '$filter' in the $ran file(s) run: nothing was tested" >&2
+	fi
+	exit 2
 fi
 exit $status
