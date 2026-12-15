@@ -102,8 +102,7 @@ When the diff touches `docs/plans/`, go through `kit-plan-review` section 4, the
 - Numbers stated twice agree: counts, rounds, versions, file names, in the plan,
   the changelogs, and the body.
 - Nothing a later session needs is in the body alone. A split into several PRs, a
-  decision, or what a later PR will hold belongs in the plan: the body isn't read
-  again.
+  decision, or what a later PR will hold belongs in the plan: the body isn't reread.
 - No line of the body is stale (a warning it says is outstanding that a later
   commit cleared, "all stamped" above a paragraph that says one isn't).
 
@@ -141,8 +140,7 @@ owns this rule; the fix section's steps 5 and 6 say how each post is approved
 here): the list says so. With no fix to push (every finding left or a
 follow-up PR), make the fix section's step 6 edit once they answer and any run
 they approved has finished, with the `Kit checks` run on `<head>`: if it hadn't
-finished, write it as pending and make step 6's second edit once it has. If the fixing stops before its push (step 1's checks, a refused push),
-make it then, with why it stopped.
+finished, write it as pending and make step 6's second edit once it has. If the fixing stops before its push (step 1's checks, a refused push), make it then, with why it stopped.
 
 ## 7. Clean up what you made
 
@@ -163,15 +161,14 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
    `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes <head>`
-   (or `scripts/kit-worktree.sh <scratch>/wt-<n>-fixes audit-<n>-fixes <head>`, the
-   same with `npm ci`)
-   for the edits, after `audit-pr` section 8's checks (`git fetch origin`; stop if
+   (`scripts/kit-worktree.sh` with the same three arguments does that and `npm ci`) for the
+   edits, after `audit-pr` section 8's checks (`git fetch origin`; stop if
    `origin/<headRefName>` isn't `<head>` or the PR is from a fork) (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
    to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>` (unless
-   section 3 added it). Set each
-   up as the profile's **Run → Worktree setup** line says, or the runs use another CLI.
+   section 3 added it). Set each up as the profile's **Run → Worktree setup** line
+   says, or the runs use another CLI.
 2. **Measure before editing.** Each case on the list:
    `scripts/run-evals.sh <plugin> -- --case '<case>' --runs 20` (the banner still
    says 3 runs; about $2 a case; a narrowed run leaves no stamp), in the base
@@ -214,12 +211,11 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 4. **Freeze, then check and run.** No edit under `plugins/` or the root `evals/`
    after this. In the fixes worktree, on its last commit: `scripts/check.sh` first,
    alone (its script tests read the same scratch root the evals write to; not again
-   if step 3 ran it on this commit), then
-   each suite whose content changed (CLAUDE.md's **Releasing** says which), started
-   together like step 2's arms (`scripts/run-evals.sh --unstamped --dry-run` lists
-   them when the PR's base is `main`; without `--dry-run` it runs them in turn, which
-   is slower than together). An eval case that fails isn't run again in the hope
-   of green. Measure it on the frozen commit against `<head>`: step 2's numbers are
+   if step 3 ran it on this commit), then each suite whose content changed
+   (CLAUDE.md's **Releasing** says which), started together like step 2's arms
+   (`scripts/run-evals.sh --unstamped --dry-run` lists them when the PR's base is
+   `main`; without `--dry-run` it runs them in turn, slower). An eval case that
+   fails isn't run again in the hope of green. Measure it on the frozen commit against `<head>`: step 2's numbers are
    from before the fixes, and stale for any case whose skill a fix edited. If it's
    no worse than `<head>` and `<base>`, say so with the odds (a case failing one run
    in ten fails a three-run suite about one time in four), and run the suite once
