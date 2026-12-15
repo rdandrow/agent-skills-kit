@@ -133,7 +133,13 @@ t  "two files of one plugin are one run"                0 '[$] alpha: about [$]0
 t  "an absolute path inside the repo is read the same"  0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/SKILL\.md' clean 7 --touch "$kit/plugins/alpha/skills/a/SKILL.md"
 t  "a plugin's directory costs its suite"               0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha$' clean 7 --touch plugins/alpha/
 t  "a changelog deeper in a plugin isn't the free one"  0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/CHANGELOG\.md' clean 7 --touch plugins/alpha/skills/a/CHANGELOG.md
-t  "package.json: every suite, if the pin changes"      0 'changes the pinned CLI, every suite: about [$]0\.75 \(3 cases\)' clean 7 --touch package.json
+t  "a relative path with a doubled slash costs its suite" 0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/SKILL\.md$' clean 7 --touch plugins//alpha/skills/a/SKILL.md
+t  "…and so does one with a '.' segment"               0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/SKILL\.md$' clean 7 --touch plugins/./alpha/skills/a/./SKILL.md
+t  "…and a doubled slash before skills/ still warns of cross-plugin" 0 'description line, cross-plugin too' clean 7 --touch plugins/alpha//skills/a/SKILL.md
+t  "a path at neither the head nor the checkout is flagged" 0 '⚠ not at the head or in this checkout.*: plugin/alpha/skills/a/SKILL\.md$' clean 7 --touch plugin/alpha/skills/a/SKILL.md
+t  "…a new file in a plugin still costs its suite"      0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/evals/new-case/prompt\.md' clean 7 --touch plugins/alpha/evals/new-case/prompt.md
+tn "…and a path that exists isn't flagged"              0 'not at the head'                              clean 7 --touch plugins/alpha/skills/a/SKILL.md
+t  "package.json: every suite, if the pin changes"     0 'changes the pinned CLI, every suite: about [$]0\.75 \(3 cases\)' clean 7 --touch package.json
 tn "…and no such line without it"                       0 'pinned CLI'                                   clean 7 --touch scripts/x.sh
 tn "without --touch, no cost section"                   0 'A fix that edits'                             clean 7
 
@@ -143,6 +149,7 @@ t  "a PR that isn't a number"                           2 'usage: audit-claims.s
 t  "--touch with no path"                               2 '--touch needs at least one path'              run 7 --touch
 t  "a --touch path outside the repo"                    2 '--touch: /somewhere/else\.md is outside this repo' run 7 --touch /somewhere/else.md
 t  "a --touch path with .. in it"                       2 "give paths from the repo root, without '\.\.': \.\./kit/plugins/alpha/x" run 7 --touch ../kit/plugins/alpha/x
+t  "…the message names the path as it was given"       2 "without '\\.\\.': plugins//\\.\\./x$"     run 7 --touch plugins//../x
 t  "an unknown option"                                  2 'unknown option: --fix'                        run --fix 7
 missing_gh() { KIT_AUDIT_GH=$T/not-there run 7; }
 t  "no gh to run"                                       2 'gh is needed \(.*/not-there not found\)'     missing_gh

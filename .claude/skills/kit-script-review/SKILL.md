@@ -60,6 +60,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   its case swaps in an awk that fails for that one program. `check.sh` has more
   loops of this shape, over `git ls-files`, `sed`, `jq`, and `find`: change each
   with the next edit to its check.)
+- **Normalize an input before it branches, not in one branch.** `audit-claims.sh`
+  squeezed doubled slashes only in its absolute-path branch, so a relative
+  `plugins//x` matched no plugin and was called free (kit#77's audit).
 - **Validate inputs a later step trusts:** numbers (`bar: two` read as 0), regexes
   (`grep -E` exits 2 on a bad one: test it first), and every argument, not only `$1`.
 - **A check that stands in for a parser is run beside the real one** on each

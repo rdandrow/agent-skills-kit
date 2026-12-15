@@ -21,8 +21,10 @@
 #     it never mentions is one no review round or run in the test plan claims
 #   - with --touch: the suites that lose their stamp if a fix edits those files, and
 #     about what each costs to run again (a quarter a case, three runs each). Paths
-#     are from the repo root, or absolute inside it; a directory counts as a file in
-#     it. package.json and its lock file are flagged: a new CLI pin needs every suite
+#     are from the repo root, or absolute inside it (doubled slashes and "." segments
+#     are dropped); a directory counts as a file in it, and a path that is neither at
+#     the head nor in the checkout is flagged (a new file, or a typo). package.json and
+#     its lock file are flagged too: a new CLI pin needs every suite
 #
 # The body is read to scan it and to look for hashes, and printed only where the
 # names scan finds a term in it (that line). The commit marks
@@ -64,10 +66,12 @@ case "$pr" in ""|*[!0-9]*) die "usage: audit-claims.sh <pr number> [--touch <pat
 root_phys=$(cd "$root" && pwd -P)
 touch_rel=()
 for p in ${touch_paths[@]+"${touch_paths[@]}"}; do
+	given=$p
+	# Doubled slashes and "." segments name the same file, relative or absolute:
+	# left in, "plugins//x" reads as no plugin at all, and is called free.
+	p=$(printf '%s\n' "$p" | sed -e 's#//*#/#g' -e ':a' -e 's#/\./#/#' -e 'ta' -e 's#/\.$##')
 	case "$p" in /*)
-		# Doubled slashes and symlinked parents (macOS temp paths have both) still match.
-		given=$p
-		p=$(printf '%s\n' "$p" | sed 's#//*#/#g')
+		# Symlinked parents (macOS temp paths) still match.
 		if d=$(cd "$(dirname "$p")" 2>/dev/null && pwd -P); then p=$d/$(basename "$p"); fi
 		case "$p" in
 			"$root_phys"/*) p=${p#"$root_phys"/} ;;
@@ -77,7 +81,7 @@ for p in ${touch_paths[@]+"${touch_paths[@]}"}; do
 	esac
 	while [ "${p#./}" != "$p" ]; do p=${p#./}; done
 	p=${p%/}
-	case "/$p/" in *"/../"*|"//") die "--touch: give paths from the repo root, without '..': $p" ;; esac
+	case "/$p/" in *"/../"*|"//") die "--touch: give paths from the repo root, without '..': $given" ;; esac
 	touch_rel+=("$p")
 done
 
@@ -200,7 +204,9 @@ if [ ${#touch_rel[@]} -gt 0 ]; then
 	count_cases() { git -C "$root" ls-tree -d --name-only "$head:$1/" 2>/dev/null | grep -c . || true; }
 	: >"$tmp/cost" ; : >"$tmp/free"
 	skill_edit=0 pin_edit=0
+	: >"$tmp/missing"
 	for p in "${touch_rel[@]}"; do
+		if ! git -C "$root" cat-file -e "$head:$p" 2>/dev/null && [ ! -e "$root/$p" ]; then echo "$p" >>"$tmp/missing"; fi
 		case "$p" in
 			plugins/?*)
 				rest=${p#plugins/}; plugin=${rest%%/*}
@@ -230,6 +236,9 @@ if [ ${#touch_rel[@]} -gt 0 ]; then
 		echo "  · if a fix changes a skill's description line, cross-plugin too: about \$$(dollars $((n * CASE_CENTS))) ($n cases)"
 	fi
 	[ -s "$tmp/cost" ] || echo "  · no suite loses its stamp"
+	if [ -s "$tmp/missing" ]; then
+		echo "  ⚠ not at the head or in this checkout, so costed by the path alone (a new file, or a typo?): $(paste -sd, "$tmp/missing" | sed 's/,/, /g')"
+	fi
 	if [ "$pin_edit" = 1 ]; then
 		n=$(count_cases evals)
 		for s in $(cd "$root" && eval_suites "$head"); do
