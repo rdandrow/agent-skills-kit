@@ -46,7 +46,13 @@ tooling quirks) in its own `.claude/project-profile.md`.
   It ships to no one, so changing it needs no version bump.
 - `scripts/description-budgets.tsv`: the most each plugin's skill and agent
   descriptions may total, in bytes. `check.sh` fails a plugin that's over (rule 5, below).
-- `scripts/check.sh`: run it before every commit.
+- `scripts/check.sh`: the baseline. The pre-commit hook runs `scripts/check.sh --fast`
+  (everything but the script tests, in seconds) before every commit; run it in full
+  before a push, which the pre-push hook does again on the pushed commit.
+- `scripts/kit-worktree.sh <dir> <branch>`: a worktree for a kit branch in one
+  command (fetch, `git worktree add --no-track`, `npm ci`), in a directory you name
+  under the scratchpad. Do branch work there: another session may be using the
+  main checkout. `--detach <commit>` gives one with no branch, for an eval run.
 - `scripts/lib/`: helpers two or more scripts source, one copy of each (`repo.sh`
   for the scripts that read source repos; `eval-stamp.sh` for `run-evals.sh`,
   `audit-claims.sh`, and the pre-push hook). Their cases are in the test files of the scripts that use them.
@@ -169,7 +175,13 @@ file while five others stated it. So, before the first edit:
   `kit-consistency-checker` agent *now*, with no diff: it returns the map. Step 5
   still runs it on the diff afterwards, where it should find little.
 
-**Once per clone:** run `scripts/install-hooks.sh`. Its pre-push hook scans every
+**Once per clone:** run `scripts/install-hooks.sh` (and once more in a clone set up
+before the pre-commit hook existed: it has only the pre-push one). Its pre-commit hook
+runs `scripts/check.sh --fast` on the working tree before each commit and refuses the
+commit when that fails: the lint, the budgets, the step citations, the version bumps,
+ShellCheck, and the rest, without the script tests. It is an early look, not the gate,
+and it means a branch's first commit under `plugins/` carries its version bump and
+changelog entry. Never bypass it with `git commit --no-verify` either. Its pre-push hook scans every
 commit not on that remote's tracking refs (messages, authors and committers, file
 names, and added lines) for `.forbidden-terms`, then runs `scripts/check.sh` on the
 pushed commit, and refuses the push on any failure. Never bypass it with `git push --no-verify`: fix the commit
@@ -186,8 +198,9 @@ one thing that isn't a refusal:
   commits as published, name it: `git config --add kit.publishedRemotes <remote>`
   (each push then says it skipped them).
 - **It warns when the pushed branch has changed an eval suite's content and no
-  passing run is on record** (**Releasing**), with the command to run, on every push
-  until the run is made. The push goes ahead.
+  passing run is on record** (**Releasing**), naming the suites and the one command
+  that runs them (`scripts/run-evals.sh --unstamped`), on every push until the run
+  is made. The push goes ahead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
    the local `.forbidden-terms`), so local runs and the pre-push hook are the only
@@ -306,7 +319,10 @@ for the wrong reason). Load the repo's `kit-script-review` skill before writing 
 script: it lists the traps reviews here kept finding (macOS against Linux tools,
 failing closed, leaking state, fixtures that trip the checks). Then prove the new
 cases can fail with `scripts/tests/prove.sh <spec>`, which applies each break to a
-scratch copy with `mutate.sh` and refuses a break whose text isn't there. The test
+scratch copy with `mutate.sh` and refuses a break whose text isn't there. A break's
+test command can take only the cases about the rule it breaks
+(`scripts/tests/run.sh <file> --case '<glob>'`; a pattern that matches no case exits
+2), which is what keeps a round over `check.test.sh` short. The test
 plan records the case count and prove.sh's table; the cases themselves live in the
 repo, not in PR text.
 
@@ -415,7 +431,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
 - **Before releasing a plugin** (each has an eval suite), run
-  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. The one
+  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. For a
+  branch that changes several suites, `scripts/run-evals.sh --unstamped` runs each
+  one the pre-push hook would warn about, in turn, and ends with one summary (each
+  suite's pass line and cost, and the total); `--dry-run` after it lists them first. The one
   exception is a version that changes only the plugin's `CHANGELOG.md` and
   `plugin.json`: nothing an agent reads changed, so say that instead. A full passing
   run leaves a stamp (the id of the content it covered, in the clone's git
@@ -496,7 +515,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   for all of them at once: it refreshes the catalog, runs the update or install for
   each plugin that needs it from each repo's root, puts back a settings file the CLI
   only reordered, and reports each repo's profile lines that differ from the template
-  (and a Kit candidates section still to move out of the profile).
+  (and a Kit candidates section still to move out of the profile). It ends with what
+  arrived: each updated plugin's `CHANGELOG.md` entries between the version a repo
+  had and the one it has now, to pass on to that repo's next session.
   Run `--dry-run` first. It changes the repos' plugin installs, so run it only when
   the user says to.
 

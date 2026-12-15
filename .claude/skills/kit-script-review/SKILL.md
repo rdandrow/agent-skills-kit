@@ -133,7 +133,10 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **Don't edit a script while something is still running it.** bash reads a script
   as it goes, so an edit lands in the middle of a run: a loop calling
   `run-evals.sh` died with a syntax error at a line that had just moved. Wait for
-  background runs to finish, or run a copy.
+  background runs to finish, or run a copy. The baseline counts: `check.sh` started
+  in the background on a fresh branch was still in its script tests when the first
+  edits landed in the scripts they run. Give it a worktree of its own
+  (`scripts/kit-worktree.sh <dir> --detach <start>`), or wait for it.
 - **The date is an input too.** A script that compares dates gets a test override
   (`HARVEST_TODAY`), checks its format, and says when it's in use. A case that relies
   on the real date passes today and fails later (one expected "due" for a date that
@@ -178,6 +181,16 @@ number, when the old text repeats), paths from the repo root:
 ```
 scripts/harvest-scan.sh	if [ "$n" -ge "$bar" ]; then	if [ "$n" -gt "$bar" ]; then	scripts/tests/run.sh harvest-scan
 ```
+
+The test command can be narrowed to the cases about the rule a break touches:
+`scripts/tests/run.sh check --case '*budget*'` runs only the cases whose whole name
+matches the pattern, in every file whose name holds `check`. Without it each break
+over `check.test.sh` takes about two minutes. A pattern no case matches exits 2, so
+the unbroken run can't pass with nothing run. Two limits: a case named only "…and
+the push goes ahead" isn't taken by its topic's pattern, so put the topic word in
+the name of each case a break should reach; and a skipped case's command never runs,
+so a case that relies on what an earlier one left behind fails under a filter (the
+unbroken run shows it: widen the pattern).
 
 Then run `scripts/tests/prove.sh <spec>`. It copies the repo to a scratch directory,
 runs each test command once unbroken (it must pass), and applies, runs, and restores

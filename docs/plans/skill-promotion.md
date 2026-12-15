@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 13a (5.12, faster loops), then row 13's last PR (5.4's eval reliability). Phase 3 and step 4.3 are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 13's last PR (5.4's eval reliability: D15's trial and offer, the validator section, the case that fails two runs in nine), then row 14. Phase 3, step 4.3, and step 5.12 are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1123,7 +1123,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   older than the take, and would have hidden a skill the kit took later. The hook's
   eval reminder now compares with `origin`'s default branch when the remote has none
   here: a scan from the root left it nothing to compare with.
-- [ ] **5.12 Faster loops for kit work** (added 2026-12-13, from step 5.4's first PR,
+- [x] **5.12 Faster loops for kit work** (added 2026-12-13, from step 5.4's first PR,
   kit#72, where these cost the most time; the user agreed the same day. Its last two
   items are deferred ideas that met their bar, added by kit#74). Script work,
   no plugin change, so no version bump; each script gets its cases and prove.sh.
@@ -1174,6 +1174,40 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     comment, the profile's **Test** lines.
   - **Done when:** each runs in a trial on this repo, and the next PR that needs
     them uses them.
+  - **Done (see the Progress log, 2026-12-14).** What was built where it differs
+    from the items above:
+    - `run-evals.sh --unstamped` also takes `--dry-run` (the list, nothing billed),
+      refuses flags after it (a narrowed run leaves no stamp), and ends by asking
+      again which suites are still owed, so a passing run on another model isn't
+      taken for the release run. The shared function is `eval_suite_states`, with
+      `eval_branch_base` beside it; the hook's warning names the one command. It
+      compares with origin's default branch, as the hook does: for a stacked PR
+      `audit-claims.sh` (the PR's own base) is the one to read. The gate
+      (`promotion-gate.md`) and `kit-script-review` needed no line about it.
+    - The case filter is `--case` on `run.sh`, read by `lib.sh` from a variable only
+      the flag sets. Two limits, in `kit-script-review` section 5: a case named
+      only "…and the push goes ahead" isn't taken by its topic's pattern, and a
+      case that relies on an earlier one's leftovers fails under a filter.
+      `run.sh` and `lib.sh` now have cases of their own (`run.test.sh`).
+    - The worktree script is `scripts/kit-worktree.sh <dir> <branch> [<start>]`, or
+      `<dir> --detach <commit>` for an eval run or a baseline. It fetches first
+      and stops when the fetch fails.
+    - `sync-installs.sh` prints each plugin's entries once, over the widest range
+      any repo crossed, with each repo's old and new version on the line above:
+      repos that start from different versions share most entries. `--dry-run`
+      prints what an update would bring. The README has no section on this
+      script (it is the maintainer's), so nothing changed there.
+    - The fast check is `scripts/check.sh --fast`: everything but the script
+      tests, about eight seconds here, and an error where `CI` is set. The version
+      bump and changelog checks stay in it, so a branch's first commit under
+      `plugins/` carries its bump. The pre-commit hook runs it on the working
+      tree, not the index. A clone set up before it runs `install-hooks.sh` once more.
+    - Trials on this repo: this branch's worktree and its baseline's came from
+      `kit-worktree.sh`; every commit on it went through the pre-commit hook;
+      prove.sh's rounds used `--case`; `--unstamped` found nothing to run (no suite
+      changed); `sync-installs.sh --dry-run` printed the entries the consuming
+      repos are behind by. **Left for row 13's last PR:** the first billed
+      `--unstamped` run, and the first real `sync-installs.sh` run after it.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
   **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
   items (temp locations, where a supporting file is, strict-YAML descriptions) and
@@ -1398,8 +1432,8 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | in progress: the first two of its three PRs are kit#72 and kit#76; next, the eval-reliability PR (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
-| 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
+| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | in progress, and next: the first two of its three PRs are kit#72 and kit#76; the eval-reliability PR is left (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
+| 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | done | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
@@ -1460,3 +1494,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-13 | A harvest of three consuming repos (part of 5.4's first item, ahead of the rollout) | kit#74 | 37 Kit candidates sorted. `work-step` gains `commits.md` (one change split into several commits; the formatting rule moved there) and `removing-code.md` (proving code, indexes, and build inputs unused), plus branch creation without tracking, links no gate checks, measuring options, audit fixes on the audited branch, "not yet" in the phase-end audit, and (from its reviews) the branch created before the baseline, a first push with `-u`, and mutation checks kept out of a tree a review or baseline reads; `run-locally` a stale dev server; `review-tests` `untrusted-input.md` and survivor reading; `playwright-e2e` `cases-and-traps.md`; `browser-check` three checks (`kit-dev` 1.10.0 and `kit-testing` 0.7.0, minor for the files they now read, as earlier supporting files were; `kit-browser` 0.1.15; `kit-ci` 0.5.2 for two citations). Step 5.12 gains two script items from ideas that met their bar. Four supporting-file cases. An audit from a second session (`kit-pr-audit`) narrowed two facts, brought this plan's step 5.4 in step, and added a line to each review checklist |
 | 2026-12-14 | The harvest's audit-pr proposal, approved by the user (after kit#74) | kit#75 | `kit-dev:audit-pr`, from a consuming repo's local skill and this repo's `kit-pr-audit`: lenses for what an author's review misses, the test plan's claims checked again on a clean copy, commits no review covered, findings counted once reproduced. The template gains an **Audit** section and **Branching → Audit fixes**; kit-dev's description budget rises from 1976 to 2314, the user's call; `kit-pr-audit` becomes this repo's layer on top; kit-agents 0.1.8 and kit-testing 0.7.1 point their audits at it (`kit-dev` 1.11.0). An audit from a second session, the skill's first use on its own PR, fixed the earlier-report lookup, kept `review-tests` from committing or editing the body during a read-only audit, added the port check before the gates, and moved the lessons ahead of the push |
 | 2026-12-14 | 5.4 in part: the README from nothing | kit#76 | Followed "Use it in a repo" as a stranger, with a fresh Claude config; the user ran the interactive half. The README's step 1 said opening the repo prompts to install: on 2.1.332 trusting the folder installed silently, without recording it (`check-installs.sh` says `MISSING` until the project-scope install), and from a shell `claude plugin install` needs `claude plugin marketplace add` first. Step 1 now gives both paths, and `project-profile` says why a trust-folder install reads `MISSING` (`kit-dev` 1.11.1). An audit from a second session narrowed the README's sentence on `settings.local.json` to what the installs did (they left it alone), and brought this plan's list of what the trial didn't exercise in step with the PR's |
+| 2026-12-14 | 5.12 Faster loops for kit work | kit#? | `run-evals.sh --unstamped` runs each suite the pre-push hook would warn about and ends with one summary; the hook, that flag, and `audit-claims.sh` get the list from one function. `scripts/tests/run.sh <file> --case '<glob>'` runs only the matching cases (no match: exit 2). `scripts/kit-worktree.sh` makes a worktree with the pinned CLI in one command. `sync-installs.sh` ends with the changelog entries each update brought. `scripts/check.sh --fast` is the check without the script tests, and a pre-commit hook runs it. Scripts only: no plugin changed |
