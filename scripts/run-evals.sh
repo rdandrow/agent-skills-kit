@@ -8,11 +8,35 @@
 #
 # Usage:
 #   scripts/run-evals.sh [<plugin> | cross-plugin | <dir>] [-- <extra claude plugin eval flags>]
+#   scripts/run-evals.sh --unstamped [--dry-run]
 #   scripts/run-evals.sh                      # kit-dev
 #   scripts/run-evals.sh kit-dev -- --case 'run-locally-*' --runs 1
 #   scripts/run-evals.sh cross-plugin         # evals/ at the repo root
 #   scripts/run-evals.sh /scratch/kit-dev-broken    # a copy of a plugin, to prove a case can fail
 #   scripts/run-evals.sh /scratch/kit-copy          # a copy of the repo: its cross-plugin suite
+#   scripts/run-evals.sh --unstamped [--dry-run]    # every suite that still needs its run
+#
+# --unstamped runs, one after another, each suite the pre-push hook would warn about:
+# its content in the working tree differs from where the branch left the default
+# branch of the remote it is pushed to, and no stamp (below) matches it. Not every suite without a stamp: a new clone
+# has none. Then one summary: each suite's pass line and cost, the total, and what is
+# still owed. With nothing to run it says so and exits 0. --dry-run lists the suites
+# and runs nothing. Each suite gets the full run (no flags after --; the environment
+# below applies to every one, the cost ceiling to each suite on its own), with its
+# results in a directory of its own (under KIT_EVAL_OUT when that's set). The hook and
+# this flag get the list from one function, eval_suite_states in
+# scripts/lib/eval-stamp.sh, and compare with the same remote's default branch: the
+# one the branch is pushed to (its pushRemote, remote.pushDefault, or its remote; else
+# origin). Like a run of one suite, it reads the checkout it runs in, so it lists what
+# the hook named only for the branch checked out here, with nothing uncommitted: run
+# it from a checkout of the pushed branch. A push to another remote by name can still
+# differ, and the hook prints each suite's own command for that. With
+# no default branch of the remote or origin to compare with (or no merge base with
+# one), --dry-run lists every
+# suite with no run on record and a real run refuses (exit 2), where the hook would
+# compare with the commits the push sits on: run the suites by name. A suite that doesn't finish, or
+# Ctrl-C, stops the list: no further suite is started, and the summary covers the ones
+# that ran. Exit: the worst of the runs', or 130 when interrupted.
 #
 # A directory target is a plugin (it has .claude-plugin/plugin.json) or a kit root (it
 # has plugins/), and either way holds an evals/ directory. A case can load only
@@ -86,6 +110,133 @@
 set -uo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+
+# --unstamped: every suite the pre-push hook would warn about, one after another.
+if [ "${1:-}" = --unstamped ]; then
+	shift
+	dry=0
+	if [ "${1:-}" = --dry-run ]; then dry=1; shift; fi
+	[ $# -eq 0 ] || { echo "✘ run-evals: --unstamped takes only --dry-run after it: it runs whole suites, and a narrowed run leaves no stamp" >&2; exit 2; }
+	command -v jq >/dev/null || { echo "✘ run-evals: needs jq" >&2; exit 2; }
+	# shellcheck source=scripts/lib/eval-stamp.sh
+	. "$root/scripts/lib/eval-stamp.sh" || exit 2
+	top=$(git -C "$root" rev-parse --show-toplevel 2>/dev/null) || { echo "✘ run-evals: --unstamped needs a git checkout ($root isn't one): stamps are matched to its content" >&2; exit 2; }
+	# A relative KIT_EVAL_OUT means the caller's directory, as in a plain run.
+	case "${KIT_EVAL_OUT:-/}" in /*) ;; *) KIT_EVAL_OUT=$PWD/$KIT_EVAL_OUT ;; esac
+	cd "$top" || exit 2
+	stamps=$(eval_stamp_dir) || { echo "✘ run-evals: can't find the stamp directory" >&2; exit 2; }
+	# The working tree as it is now, so a run made before the commit counts for it.
+	tree=$(eval_worktree_tree "$top") || { echo "✘ run-evals: couldn't read the working tree's suites" >&2; exit 2; }
+	# The remote this branch is pushed to, which is the one the hook is given: the
+	# branch's pushRemote, remote.pushDefault, the branch's remote, else origin.
+	cur=$(git symbolic-ref -q --short HEAD 2>/dev/null) || cur=""
+	remote=""
+	[ -z "$cur" ] || remote=$(git config --get "branch.$cur.pushRemote" 2>/dev/null) || remote=""
+	[ -n "$remote" ] || remote=$(git config --get remote.pushDefault 2>/dev/null) || remote=""
+	if [ -z "$remote" ] && [ -n "$cur" ]; then remote=$(git config --get "branch.$cur.remote" 2>/dev/null) || remote=""; fi
+	case "$remote" in ""|.) remote=origin ;; esac
+	# A remote with no refs here (just added, never fetched) is compared with origin's.
+	[ -n "$(git for-each-ref --count=1 "refs/remotes/$remote/")" ] || remote=origin
+	if base=$(eval_branch_base HEAD "$remote"); then
+		since="since this branch left $remote's default branch (${base:0:7})"
+	else
+		# No default branch here, or none this branch shares history with (a shallow
+		# clone, unrelated history): one wording for both, here and in the refusal.
+		where=$remote; [ "$remote" = origin ] || where="$remote or origin"
+		base=""; nobase="couldn't find where this branch left the default branch of $where (none here, or a shallow clone or unrelated history)"
+		since="($nobase, so every suite with no run on record counts)"
+	fi
+	unstamped_now() { # the suites still to run, on one line; fails when one can't be read
+		local states suite state todo=""
+		# shellcheck disable=SC2086  # $base is one commit or nothing
+		states=$(eval_suite_states "$1" "$stamps" $base) || return 1
+		while IFS=$(printf '\t') read -r suite state _; do
+			case "$state" in
+				unstamped) todo="$todo $suite" ;;
+				unreadable) echo "✘ run-evals: couldn't read suite $suite" >&2; return 1 ;;
+			esac
+		done <<<"$states"
+		printf '%s\n' "$todo"
+	}
+	todo=$(unstamped_now "$tree") || exit 2
+	if [ -z "$todo" ]; then
+		echo "✔ run-evals: nothing to run: every suite is unchanged $since, or has a passing run on record for its content"
+		exit 0
+	fi
+	echo "Changed $since, with no passing run on record:$todo"
+	if [ "$dry" -eq 1 ]; then
+		for suite in $todo; do echo "  would run: scripts/run-evals.sh $suite"; done
+		echo "(dry run: nothing ran, and nothing was billed)"
+		exit 0
+	fi
+	# Without a base every suite with no stamp is listed, which in a new clone is every
+	# suite: too wide a guess to bill. The hook, in this case, compares with the commits
+	# the push sits on.
+	if [ -z "$base" ]; then
+		echo "✘ run-evals: $nobase, so it can't say what this branch changed, and nothing ran: fetch origin (unshallow a shallow clone) and try again, or run each suite the hook named with scripts/run-evals.sh <suite>" >&2
+		exit 2
+	fi
+	if [ -n "${KIT_EVAL_OUT:-}" ]; then
+		outs=$KIT_EVAL_OUT; mkdir -p "$outs" || exit 2
+	else
+		tmp=${TMPDIR:-/tmp}; outs=$(mktemp -d "${tmp%/}/kit-evals.XXXXXX") || exit 2
+	fi
+	worst=0 lines="" cents=0 not_started="" interrupted=0
+	# Ctrl-C stops the whole list, not just the suite that is running: the next one
+	# would be another billed run. The trap only sets a flag (bash runs it once the
+	# suite's own process has ended), so the summary of what already ran still prints.
+	trap 'interrupted=1' INT
+	for suite in $todo; do
+		# So does a suite that didn't finish (no CLI, the ceiling):
+		# what stopped it would likely stop the next, after billing some of it.
+		if [ "$interrupted" -eq 1 ] || [ "$worst" -ge 2 ]; then not_started="$not_started $suite"; continue; fi
+		echo
+		rm -f "$outs/$suite/result.json"   # an earlier run's, when KIT_EVAL_OUT is reused: never its cost
+		KIT_EVAL_OUT=$outs/$suite "$root/scripts/run-evals.sh" "$suite"; rc=$?
+		res=$outs/$suite/result.json
+		# A run cut short still spent what its result says.
+		c=0
+		if [ -s "$res" ]; then c=$(jq -r '(.costUsd // 0) * 100 | round' "$res" 2>/dev/null) || c=0; fi
+		case "$c" in ""|*[!0-9]*) c=0 ;; esac
+		cents=$((cents + c))
+		if [ "$rc" -le 1 ] && [ -s "$res" ]; then
+			# The cost from the cents above, as the total prints it ($1.50, not $1.5).
+			if line=$(jq -r '"\(.aggregates.casesPassed)/\(.aggregates.casesTotal) cases passed"' "$res"); then
+				line="$line, \$$((c / 100)).$(printf '%02d' $((c % 100)))"
+			else
+				line="its result couldn't be read"
+			fi
+		else
+			line="didn't finish (exit $rc), \$$((c / 100)).$(printf '%02d' $((c % 100))) spent"
+		fi
+		if [ "$rc" -eq 0 ]; then mark="✔"; else mark="✘"; fi
+		lines="$lines  $mark $suite: $line
+"
+		[ "$rc" -le "$worst" ] || worst=$rc
+	done
+	echo
+	echo "Eval runs ($(wc -w <<<"$todo" | tr -d ' ') suite(s)). Results: $outs/<suite>"
+	printf '%s' "$lines"
+	[ "$interrupted" -eq 0 ] || echo "  ✘ interrupted: no further suite was started"
+	# The reason goes with its cause: after Ctrl-C the line above already says it.
+	if [ -n "$not_started" ] && [ "$interrupted" -eq 1 ]; then
+		echo "  not started:$not_started"
+	elif [ -n "$not_started" ]; then
+		echo "  not started, after a suite that didn't finish:$not_started"
+	fi
+	printf '  total: $%d.%02d\n' $((cents / 100)) $((cents % 100))
+	# Asked again, of the tree as it is now: a passing run that left no stamp (another
+	# model, an edit during the run) is still owed.
+	if tree=$(eval_worktree_tree "$top") && left=$(unstamped_now "$tree"); then
+		if [ -n "$left" ]; then echo "  still with no passing run on record:$left"; else echo "  every suite now has a passing run on record for its content"; fi
+	else
+		echo "  ⚠ couldn't check the stamps again"; [ "$worst" -ge 2 ] || worst=2
+	fi
+	[ "$worst" -le 2 ] || worst=2
+	[ "$interrupted" -eq 0 ] || worst=130
+	exit "$worst"
+fi
+
 target=kit-dev
 if [ $# -gt 0 ] && [ "$1" != "--" ]; then target=$1; shift; fi
 if [ $# -gt 0 ]; then

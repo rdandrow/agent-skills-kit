@@ -376,6 +376,21 @@ t "no jq, with CI set: an error"             1 "jq not found; CI must run this c
 printf '#!/usr/bin/env bash\necho "  planted failure"; exit 1\n' >scripts/tests/zz-planted.test.sh
 t "check.sh runs the script tests, and fails with them" 1 "script tests failed" check KIT_SKIP_SCRIPT_TESTS= KIT_TESTS_ONLY=zz-planted
 t "KIT_SKIP_SCRIPT_TESTS leaves them out"               0 'kit checks passed'   check
+# --fast: everything but the script tests, for the pre-commit hook. The planted failing
+# test file is still there, so a --fast that ran the tests would fail.
+fast() { # [VAR=value...]: the copy's check.sh --fast, with the script tests not switched off
+	env -i HOME="$T" PATH="$T/bin" FORBIDDEN_TERMS_FILE="$T/terms" KIT_TESTS_ONLY=zz-planted \
+		GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 "$@" scripts/check.sh --fast
+}
+t "--fast leaves the script tests out, and says so"     0 '^ℹ script tests skipped \(--fast\): the full check runs them' fast
+t "…--fast: its last line says what it left out"                0 '^✔ kit checks passed \(--fast: without the script tests\)$' fast
+tn "…which the full check's last line, without --fast, doesn't say"      0 'without the script tests' check
+t "--fast where CI is set is an error: CI runs the whole check" 1 '^✘ --fast leaves out the script tests, and CI must run them' fast CI=true
+printf 'no frontmatter here\n' >plugins/kit-dev/skills/work-step/SKILL.md
+t "--fast still runs the rest: a skill with no frontmatter fails" 1 'plugins/kit-dev/skills/work-step/SKILL\.md: missing frontmatter' fast
+tn "…--fast: with no green line"                        1 'kit checks passed'   fast
+unknown_flag() { env -i HOME="$T" PATH="$T/bin" scripts/check.sh --quick; }
+t "an argument that isn't --fast: exit 2, before any check" 2 '^usage: check\.sh \[--fast\]$' unknown_flag
 restore
 
 # --- review: the fixture check reads only the profile, and changelogs are history ------------------

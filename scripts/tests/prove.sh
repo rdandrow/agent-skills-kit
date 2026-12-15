@@ -8,6 +8,10 @@
 # mutation per line, four TAB-separated fields (and an optional fifth, the match
 # number, for one of several identical matches), with paths relative to the repo root:
 #   scripts/harvest-scan.sh <TAB> <exact old text> <TAB> <new text> <TAB> scripts/tests/run.sh harvest-scan
+# The test command may name only the cases about the rule the break touches, which is
+# what keeps a round over a long test file short (a pattern no case matches exits 2,
+# so it fails the unbroken run):
+#   … <TAB> scripts/tests/run.sh check --case '*budget*'
 # A path that is absolute or contains ".." is refused: it could reach the real checkout.
 #
 # The copy holds every file git would publish (tracked, plus new files not ignored), so

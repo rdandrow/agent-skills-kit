@@ -61,8 +61,8 @@ rows marked **script** the same way every time, and exits 1 when one needs a loo
 Run it here, not at section 1: it marks each commit by whether the body mentions it,
 which is the author's claim. A line it prints is a lead: open what a ✘ points to.
 When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
-`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`git worktree add --detach
-<scratch>/wt-<n>-base <base>`, kept for fix step 1's measuring; the script reads the PR
+`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`scripts/kit-worktree.sh
+<scratch>/wt-<n>-base --detach <base>`, which also runs `npm ci` there; kept for fix step 1's measuring; the script reads the PR
 from git and GitHub, not its own files): a PR isn't checked by the copy it edits. Run
 the head's instead when `<base>` has none, and beside it when the diff changes how
 `lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
@@ -76,7 +76,7 @@ the head's instead when `<base>` has none, and beside it when the diff changes h
 | "Checked against the tool" | Run the comparison again and widen it: inputs the author didn't list, and the **value** the tool returns, not only whether it accepts the input (Ruby parses `true` and `~`, as something other than text) |
 | A suite isn't stamped, or a case failed | Read the kept trace (`failed-traces/` in the run's results directory, if it's on this machine), and list the case for measuring in section 6's decisions: a three-run suite hides a case that fails half its runs (kit#74's passed three of three, then 12 of 20) |
 | The diff adds a "read this file" pointer to a step that has one | List the older pointer's case for measuring too: on kit#74 the new pointer, placed first, took it from 17 of 20 to 10 |
-| prove.sh killed every break | Each new case has a break in the table. Run one again only when a case looks unable to fail: each costs about two minutes |
+| prove.sh killed every break | Each new case has a break in the table. Run one again only when a case looks unable to fail: each costs about two minutes over a whole test file, and seconds with the break's cases named (`scripts/tests/run.sh <file> --case '<glob>'`) |
 | A changelog entry | It names everything in the diff that changes what a consuming repo's agent reads |
 | The sentences changed after the trial | `git diff <the commit the trial ran on> <head>` on each skill it ran: every changed sentence that alters what the trialled request does is on the body's list (kit#75's left out two) |
 | A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>`, then try it on the finding's other forms (kit#77's fixed doubled slashes in absolute `--touch` paths only; a relative one was still called free) |
@@ -102,8 +102,7 @@ When the diff touches `docs/plans/`, go through `kit-plan-review` section 4, the
 - Numbers stated twice agree: counts, rounds, versions, file names, in the plan,
   the changelogs, and the body.
 - Nothing a later session needs is in the body alone. A split into several PRs, a
-  decision, or what a later PR will hold belongs in the plan: the body isn't read
-  again.
+  decision, or what a later PR will hold belongs in the plan: the body isn't reread.
 - No line of the body is stale (a warning it says is outstanding that a later
   commit cleared, "all stamped" above a paragraph that says one isn't).
 
@@ -141,8 +140,7 @@ owns this rule; the fix section's steps 5 and 6 say how each post is approved
 here): the list says so. With no fix to push (every finding left or a
 follow-up PR), make the fix section's step 6 edit once they answer and any run
 they approved has finished, with the `Kit checks` run on `<head>`: if it hadn't
-finished, write it as pending and make step 6's second edit once it has. If the fixing stops before its push (step 1's checks, a refused push),
-make it then, with why it stopped.
+finished, write it as pending and make step 6's second edit once it has. If the fixing stops before its push (step 1's checks, a refused push), make it then, with why it stopped.
 
 ## 7. Clean up what you made
 
@@ -163,13 +161,14 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
    `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes <head>`
+   (`scripts/kit-worktree.sh <scratch>/wt-<n>-fixes audit-<n>-fixes <head>` also runs `npm ci`)
    for the edits, after `audit-pr` section 8's checks (`git fetch origin`; stop if
    `origin/<headRefName>` isn't `<head>` or the PR is from a fork) (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
    to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>` (unless
-   section 3 added it). Set each
-   up as the profile's **Run → Worktree setup** line says, or the runs use another CLI.
+   section 3 added it). Set each up as the profile's **Run → Worktree setup** line
+   says, or the runs use another CLI.
 2. **Measure before editing.** Each case on the list:
    `scripts/run-evals.sh <plugin> -- --case '<case>' --runs 20` (the banner still
    says 3 runs; about $2 a case; a narrowed run leaves no stamp), in the base
@@ -198,7 +197,7 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    fix adds against the tool (CLAUDE.md step 2). For a changed script, run
    `scripts/tests/run.sh <its name>` and `shellcheck` on it before any full check:
    kit#77's first full run failed on a lint line after five minutes. Commit. Then `/code-review` on the
-   whole diff from `<base>` (not from `<head>`, as `audit-pr` has it: here the
+   whole diff from `<base>`, given as CLAUDE.md step 4 says for a branch in another worktree (not from `<head>`, as `audit-pr` has it: here the
    author's text is in scope), with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
    in the audit's own commits and anything important; a nit in the author's text
    goes on a list for the user unless the decisions said to fix those too. Then the
@@ -212,10 +211,11 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 4. **Freeze, then check and run.** No edit under `plugins/` or the root `evals/`
    after this. In the fixes worktree, on its last commit: `scripts/check.sh` first,
    alone (its script tests read the same scratch root the evals write to; not again
-   if step 3 ran it on this commit), then
-   each suite whose content changed (CLAUDE.md's **Releasing** says which), started
-   together like step 2's arms. An eval case that fails isn't run again in the hope
-   of green. Measure it on the frozen commit against `<head>`: step 2's numbers are
+   if step 3 ran it on this commit), then each suite whose content changed
+   (CLAUDE.md's **Releasing** says which), started together like step 2's arms
+   (`scripts/run-evals.sh --unstamped --dry-run` lists them when the PR's base is
+   `main`; without `--dry-run` it runs them in turn, slower). An eval case that
+   fails isn't run again in the hope of green. Measure it on the frozen commit against `<head>`: step 2's numbers are
    from before the fixes, and stale for any case whose skill a fix edited. If it's
    no worse than `<head>` and `<base>`, say so with the odds (a case failing one run
    in ten fails a three-run suite about one time in four), and run the suite once

@@ -25,6 +25,9 @@ while [ $# -gt 0 ]; do [ "$1" != --json ] || out=$2; shift; done
 [ -z "${STUB_EDITS:-}" ] || echo "edited during the run" >>"$STUB_EDITS"
 [ -z "${STUB_STRAY:-}" ] || mkdir -p "$STUB_STRAY/out"
 [ -z "${STUB_BLOCK:-}" ] || echo "a file where a directory should go" >"$STUB_BLOCK"
+# STUB_INT: Ctrl-C reaches the whole process group; here, the script that started the
+# run-evals.sh that started this stub (the --unstamped loop).
+[ -z "${STUB_INT:-}" ] || kill -INT "$(ps -o ppid= -p "$PPID" | tr -d ' ')"
 echo "stub: ran"
 exit "${STUB_RC:-0}"
 STUB
@@ -318,5 +321,103 @@ t  "a run from a linked worktree is stamped"       0 '^✔ run-evals: stamped ki
 shared() { (cd "$gk" && unset KIT_EVAL_STAMPS && d=$(eval_stamp_dir) && echo "$d" && tail -1 "$d/kit-dev" | cut -d' ' -f1); }
 t  "…in the shared git dir, where the main checkout looks" 0 "/gkit/\\.git/kit-eval-stamps\$" shared
 t  "…with the id of the content both hold"         0 "^$(head_id kit-dev)\$" shared
+
+# --- --unstamped: the suites the pre-push hook would warn about, in one go --------------------------
+# $gk has no remote yet: nothing to compare with, so a suite counts when it has no stamp.
+gun() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" --unstamped "$@"; }
+gun_log() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" --unstamped >"$T/gun.last" 2>&1; local rc=$?; cat "$T/gun.last"; return $rc; }
+rm -rf "$KIT_EVAL_STAMPS"
+t  "--unstamped with no origin: every suite with no run on record, and it says why" 0 "^Changed \\(couldn't find where this branch left the default branch of origin \\(none here, or a shallow clone or unrelated history\\), so every suite with no run on record counts\\), with no passing run on record: kit-dev cross-plugin\$" gun --dry-run
+t  "…but a real run with no origin refuses: too wide a guess to bill" 2 '^✘ run-evals: couldn.t find where this branch left the default branch of origin \(none here, or a shallow clone or unrelated history\), so it can.t say what this branch changed, and nothing ran' gun
+t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
+# An origin whose main shares no history with this branch (as a shallow clone has
+# none to find): the same wording, and the same refusal.
+git init -q -b main "$T/unrelated" && git -C "$T/unrelated" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m "unrelated" \
+	&& git -C "$gk" remote add origin "$T/unrelated" && git -C "$gk" fetch -q origin 2>/dev/null || exit 2
+t  "no merge base with origin's main: listed, and it says why" 0 "^Changed \\(couldn't find where this branch left the default branch of origin \\(none here, or a shallow clone or unrelated history\\), so every suite" gun --dry-run
+t  "…and a real run refuses"                        2 '^✘ run-evals: couldn.t find where this branch left the default branch of origin' gun
+t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
+git -C "$gk" remote remove origin || exit 2
+git init -q --bare "$T/gk-origin.git" && git -C "$gk" remote add origin "$T/gk-origin.git" && git -C "$gk" push -q origin main 2>/dev/null || exit 2
+t  "a branch that changed no suite: nothing to run, exit 0" 0 "^✔ run-evals: nothing to run: every suite is unchanged since this branch left origin.s default branch \\([0-9a-f]{7}\\), or has a passing run" gun
+t  "…and the CLI never starts"                     0 '^the CLI never ran$' ran
+git -C "$gk" switch -q -c feature
+echo "A new line." >>"$gk/plugins/kit-dev/skills/a/extra.md"   # uncommitted: the working tree counts
+t  "--dry-run lists the suites the branch changed"  0 '^  would run: scripts/run-evals\.sh kit-dev$' gun --dry-run
+tn "…not one it didn't change"                      0 'run-evals\.sh cross-plugin' gun --dry-run
+t  "…and runs nothing"                              0 '^the CLI never ran$' ran
+t  "…saying so"                                     0 '^\(dry run: nothing ran, and nothing was billed\)$' gun --dry-run
+t  "flags after --unstamped are refused: a narrowed run leaves no stamp" 2 'run-evals: --unstamped takes only --dry-run after it' gun -- --runs 1
+t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
+export KIT_EVAL_OUT=$T/unstamped-out
+t  "--unstamped runs the changed suite: its pass line and cost" 0 '^  ✔ kit-dev: 1/1 cases passed, [$]0\.12$' gun
+t  "…its results in a directory of its own"         0 'aggregates' cat "$KIT_EVAL_OUT/kit-dev/result.json"
+t  "…the CLI got that suite, whole"                 0 "^plugin eval $gk/plugins/kit-dev .* --json $KIT_EVAL_OUT/kit-dev/result\\.json\$" args
+t  "…and it's stamped, so the next call has nothing to run" 0 '^✔ run-evals: nothing to run' gun
+printf -- '---\nname: a\ndescription: Does a third thing. Use when asked.\n---\n\nBody.\n' >"$gk/plugins/kit-dev/skills/a/SKILL.md"
+t  "a changed description: both suites run, with a total" 0 '^  total: [$]0\.24$' gun_log
+t  "…the second one listed too"                     0 '^  ✔ cross-plugin: 1/1 cases passed, [$]0\.12$' cat "$T/gun.last"
+echo "Again." >>"$gk/plugins/kit-dev/skills/a/extra.md"
+failing_all() { STUB_RESULT=$T/fail.json STUB_RC=1 gun_log; }
+t  "a failing suite: exit 1, marked in the summary" 1 '^  ✘ kit-dev: 1/2 cases passed, [$]0\.50$' failing_all
+t  "…and still owed"                                0 '^  still with no passing run on record: kit-dev$' cat "$T/gun.last"
+cheap_all() { KIT_EVAL_MODEL=haiku gun_log; }
+t  "a passing run that leaves no stamp is still owed" 0 '^  still with no passing run on record: kit-dev$' cheap_all
+no_result_all() { env -u STUB_RESULT "$gk/scripts/run-evals.sh" --unstamped; }
+t  "a suite that writes no result: exit 2, and said" 2 "^  ✘ kit-dev: didn.t finish \\(exit 2\\), [$]0\\.00 spent\$" no_result_all
+t  "all passing: every suite has its run"           0 '^  every suite now has a passing run on record for its content$' gun
+# Two suites owed, and the first doesn't finish: the second, a billed run, isn't started.
+printf -- '---\nname: a\ndescription: Does a fourth thing. Use when asked.\n---\n\nBody.\n' >"$gk/plugins/kit-dev/skills/a/SKILL.md"
+cut_short() { STUB_RC=2 gun_log; }
+t  "a suite cut short (exit 2, with a result): what it spent is in the total" 2 '^  total: [$]0\.12$' cut_short
+t  "…its line says it didn't finish, and what it spent" 0 "^  ✘ kit-dev: didn.t finish \\(exit 2\\), [$]0\\.12 spent\$" cat "$T/gun.last"
+t  "…and the suite after it isn't started"          0 '^  not started, after a suite that didn.t finish: cross-plugin$' cat "$T/gun.last"
+tn "…no run of it at all"                           0 'Evals: .*cross-plugin suite' cat "$T/gun.last"
+# run.sh starts each test file in the background, where SIGINT is ignored, and a shell
+# can't trap a signal that was ignored when it started: perl puts the default back
+# for the script under test.
+if command -v perl >/dev/null; then
+	interrupt() { rm -f "$STUB_ARGS"; STUB_INT=1 perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' "$gk/scripts/run-evals.sh" --unstamped >"$T/gun.last" 2>&1; local rc=$?; cat "$T/gun.last"; return $rc; }
+	t  "Ctrl-C during a suite: exit 130, and it says so" 130 '^  ✘ interrupted: no further suite was started$' interrupt
+	t  "…the suite that ran is still in the summary, with its cost" 0 '^  ✔ kit-dev: 1/1 cases passed, [$]0\.12$' cat "$T/gun.last"
+	t  "…and the next one was never started, with no other cause given" 0 '^  not started: cross-plugin$' cat "$T/gun.last"
+	tn "…not run at all"                                0 'Evals: .*cross-plugin suite' cat "$T/gun.last"
+elif [ -n "${CI:-}" ]; then
+	echo "  ✘ the Ctrl-C cases need perl"; exit 2
+else
+	echo "  ⚠ the Ctrl-C cases are skipped: perl isn't installed"
+fi
+echo "Once more." >>"$gk/plugins/kit-dev/skills/a/extra.md"   # owed again, whichever way that went
+# An earlier run's result in a reused KIT_EVAL_OUT isn't this run's cost.
+stale_cost() { cp "$T/pass.json" "$KIT_EVAL_OUT/kit-dev/result.json"; KIT_EVAL_CLAUDE=$T/no-such-cli "$gk/scripts/run-evals.sh" --unstamped; }
+t  "a suite that never started spent nothing, whatever an earlier result says" 2 "^  ✘ kit-dev: didn.t finish \\(exit 2\\), [$]0\\.00 spent\$" stale_cost
+# A relative KIT_EVAL_OUT is the caller's directory, as in a plain run.
+mkdir -p "$T/elsewhere"
+relative() { (cd "$T/elsewhere" && KIT_EVAL_OUT=rel "$gk/scripts/run-evals.sh" --unstamped >/dev/null 2>&1; ls rel); }
+t  "a relative KIT_EVAL_OUT is taken from where the command ran" 0 '^kit-dev$' relative
+# The remote the branch is pushed to decides the comparison, as it does for the hook.
+git init -q --bare "$T/gk-fork.git" && git -C "$gk" remote add fork "$T/gk-fork.git" && git -C "$gk" push -q fork main~1:refs/heads/main 2>/dev/null && git -C "$gk" fetch -q fork || exit 2
+git -C "$gk" stash -q && git -C "$gk" switch -q -c off-main main || exit 2
+t  "a branch at origin's main changed nothing against origin" 0 '^✔ run-evals: nothing to run: every suite is unchanged since this branch left origin.s default branch' gun --dry-run
+git -C "$gk" config branch.off-main.pushRemote fork
+t  "…pushed to a remote whose main is behind, it is compared with that one" 0 "^Changed since this branch left fork.s default branch \\([0-9a-f]{7}\\), with no passing run on record:" gun --dry-run
+git -C "$gk" config --unset branch.off-main.pushRemote
+git -C "$gk" config remote.pushDefault fork
+t  "…so it is with remote.pushDefault"              0 "^Changed since this branch left fork.s default branch " gun --dry-run
+git -C "$gk" config --unset remote.pushDefault
+git -C "$gk" config branch.off-main.remote fork; git -C "$gk" config branch.off-main.merge refs/heads/main
+t  "…and with the branch's own remote"              0 "^Changed since this branch left fork.s default branch " gun --dry-run
+git -C "$gk" remote add never "$T/gk-fork.git"; git -C "$gk" config branch.off-main.pushRemote never
+t  "…a remote never fetched is compared with origin's, and named as origin" 0 "unchanged since this branch left origin.s default branch" gun --dry-run
+git -C "$gk" remote remove never
+git -C "$gk" switch -q feature && git -C "$gk" branch -q -D off-main && git -C "$gk" stash pop -q || exit 2
+# A suite whose content can't be read is an error, not a suite with nothing to run.
+cp "$gk/scripts/lib/eval-stamp.sh" "$T/eval-stamp.good"
+printf 'eval_content_id() { return 1; }\n' >>"$gk/scripts/lib/eval-stamp.sh"
+t  "a suite whose content can't be read stops it: exit 2" 2 "^✘ run-evals: couldn.t read suite kit-dev\$" gun
+t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
+cp "$T/eval-stamp.good" "$gk/scripts/lib/eval-stamp.sh"
+t  "outside a git checkout it can't tell what changed" 2 "run-evals: --unstamped needs a git checkout" "$evals" --unstamped
+git -C "$gk" checkout -q -- plugins; git -C "$gk" switch -q main
 
 done_testing

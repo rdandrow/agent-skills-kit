@@ -73,3 +73,50 @@ eval_worktree_tree() {
 	[ $rc -eq 0 ] && [ -n "$tree" ] || return 1
 	printf '%s\n' "$tree"
 }
+
+# eval_branch_base <commit> <remote>: the commit where a branch left that remote's
+# default branch (the merge base with <remote>/HEAD, else its main or master). A remote
+# with none of those here (a URL no remote has, one never fetched) is compared with
+# origin's. Fails, printing nothing, when there's no such branch to compare with.
+eval_branch_base() {
+	local tip=$1 remote=$2 head b
+	head=$(git symbolic-ref -q "refs/remotes/$remote/HEAD" 2>/dev/null) || head=""
+	for b in "$head" "refs/remotes/$remote/main" "refs/remotes/$remote/master" \
+		refs/remotes/origin/HEAD refs/remotes/origin/main refs/remotes/origin/master; do
+		if [ -z "$b" ] || ! git rev-parse -q --verify "$b^{commit}" >/dev/null 2>&1; then continue; fi
+		if b=$(git merge-base "$tip" "$b" 2>/dev/null); then printf '%s\n' "$b"; return 0; fi
+	done
+	return 1
+}
+
+# eval_suite_states <tree-ish> <stamp dir> [<base>...]: where each suite the tree holds
+# stands, one line per suite, TAB-separated:
+#   <suite> <state> <content id, or - when it can't be read> <the stamp that matches, less its id>
+# state is one of:
+#   unchanged   its content is what one of the bases has: this branch changed nothing
+#               a run depends on. With no base given, no suite is unchanged.
+#   stamped     a passing run is on record for this content
+#   unstamped   changed, and no run on record: the run the pre-push hook asks for
+#   unreadable  the content id couldn't be computed
+# The pre-push hook (the pushed commit, against where it left the default branch),
+# run-evals.sh --unstamped (the working tree, against the same), and audit-claims.sh
+# (a PR's head, against where it left the PR's base) all ask here, so "which suites
+# still need a run" has one answer.
+eval_suite_states() {
+	local tip=$1 stamps=$2 suite id b state line
+	shift 2
+	for suite in $(eval_suites "$tip"); do
+		if ! id=$(eval_content_id "$tip" "$suite"); then
+			printf '%s\tunreadable\t-\t\n' "$suite"; continue
+		fi
+		state=unstamped line=""
+		for b in "$@"; do
+			if [ "$(eval_content_id "$b" "$suite" 2>/dev/null)" = "$id" ]; then state=unchanged; break; fi
+		done
+		if [ "$state" = unstamped ]; then
+			line=$(grep -h "^$id " "$stamps/$suite" 2>/dev/null | tail -1) || line=""
+			[ -z "$line" ] || state=stamped
+		fi
+		printf '%s\t%s\t%s\t%s\n' "$suite" "$state" "$id" "${line#* }"
+	done
+}

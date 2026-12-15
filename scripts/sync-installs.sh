@@ -24,6 +24,13 @@
 #      its version is saved next to the backup and reported: a branch someone is
 #      working on keeps exactly what it had.
 #   4. check-installs.sh runs again, and its statuses are the result.
+#   5. At the end, once for all the repos: for each plugin a repo was updated to a newer
+#      version of, each repo's old and new version, then the entries of its
+#      CHANGELOG.md (the catalog's copy) above the oldest version any of them had, up
+#      to the newest one any has now. A repo's own are those above its old version.
+#      That is what to pass on to each repo's next session. --dry-run prints what an
+#      update would bring. A new install prints none: nothing there was relying on an
+#      older version. (check-installs.sh, run in one repo, prints the changelog's path.)
 # It also reports plugins the repo's default branch enables but the checked-out branch
 # doesn't ("enabled on the base branch only": not installed from here), and the
 # profile's headings and line labels, on the default branch, that template.md has and
@@ -81,9 +88,26 @@ if [ "$source_kind" != github ]; then
 	fi
 fi
 
+# The catalog's own copy of each plugin, where its CHANGELOG.md is.
+catalog=$(jq -r --arg m "$market" '.[$m].installLocation // empty' "$known" 2>/dev/null || true)
+semver() { [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; }
+# changelog_between <file> <have> <now>: the "## <version>" entries above <have>, up to
+# <now>, as the file has them (newest first).
+changelog_between() {
+	awk -v have="$2" -v now="$3" '
+		function cmp(a, b,   x, y, i) {
+			split(a, x, "."); split(b, y, ".")
+			for (i = 1; i <= 3; i++) if (x[i] + 0 != y[i] + 0) return (x[i] + 0 > y[i] + 0) ? 1 : -1
+			return 0
+		}
+		/^## [0-9]+\.[0-9]+\.[0-9]+([ \t]|$)/ { on = (cmp($2, have) > 0 && cmp($2, now) <= 0) }
+		on { print }' "$1"
+}
+
 # Kept on purpose (no cleanup trap): it holds the settings backups and the CLI's logs.
 work=$(mktemp -d "${TMPDIR:-/tmp}/kit-sync.XXXXXX") || exit 2
 echo "Backups and logs: $work"
+: >"$work/arrived.tsv"
 echo "Refreshing the $market catalog…"
 claude plugin marketplace update "$market" >"$work/refresh.log" 2>&1 \
 	|| { cat "$work/refresh.log" >&2; echo "✘ sync-installs: the catalog refresh failed; nothing was changed" >&2; exit 2; }
@@ -204,6 +228,19 @@ while read -r src _; do
 	else
 		cp "$work/$id/before.tsv" "$work/$id/after.tsv"
 	fi
+	# What each update brought (or, in a dry run, would bring): the version the repo
+	# had and the one it has now, for the changelog entries printed at the end.
+	while IFS=$'\t' read -r plugin have latest _ action _; do
+		[ -n "$plugin" ] || continue
+		if [ $dry -eq 1 ]; then
+			case "$action" in "update user") continue ;; "update "*) now=$latest ;; *) continue ;; esac
+		else
+			now=$(awk -F '\t' -v p="$plugin" '$1 == p { print $2; exit }' "$work/$id/after.tsv")
+		fi
+		if semver "$have" && semver "$now" && [ "$have" != "$now" ]; then
+			printf '%s\t%s\t%s\t%s\n' "$plugin" "$have" "$now" "$name" >>"$work/arrived.tsv"
+		fi
+	done <"$work/$id/before.tsv"
 	printf '  %-14s %-10s %-10s %-12s %s\n' plugin installed catalog before after
 	join -t $'\t' -a 1 <(cut -f1-5 "$work/$id/before.tsv" | sort) <(cut -f1-5 "$work/$id/after.tsv" | sort) \
 		| awk -F '\t' -v dry=$dry '{
@@ -249,6 +286,33 @@ while read -r src _; do
 		echo "  profile: none on ${default:-the default branch}"
 	fi
 done <"$sources"
+
+if [ -s "$work/arrived.tsv" ]; then
+	echo
+	if [ $dry -eq 1 ]; then
+		echo "What an update would bring (each plugin's CHANGELOG.md, newest first):"
+	else
+		echo "What arrived (each plugin's CHANGELOG.md, newest first). Pass it on to each repo's next session:"
+	fi
+	# Once per plugin, over the widest range any repo crossed: repos that started from
+	# different versions share most entries, and each one's are those above its own.
+	vsort() { LC_ALL=C sort -t . -k 1,1n -k 2,2n -k 3,3n; }
+	cut -f1 "$work/arrived.tsv" | LC_ALL=C sort -u >"$work/arrived.plugins"
+	while IFS= read -r plugin; do
+		lowest=$(awk -F '\t' -v p="$plugin" '$1 == p { print $2 }' "$work/arrived.tsv" | vsort | head -1)
+		highest=$(awk -F '\t' -v p="$plugin" '$1 == p { print $3 }' "$work/arrived.tsv" | vsort | tail -1)
+		repos=$(awk -F '\t' -v p="$plugin" '$1 == p { printf "%s%s %s → %s", sep, $4, $2, $3; sep = "; " }' "$work/arrived.tsv")
+		echo "  $plugin: $repos"
+		log=$catalog/plugins/$plugin/CHANGELOG.md
+		if [ -z "$catalog" ] || [ ! -f "$log" ]; then
+			echo "      (no CHANGELOG.md for it in the catalog${catalog:+: $log})"
+		elif entries=$(changelog_between "$log" "$lowest" "$highest") && [ -n "$entries" ]; then
+			printf '%s\n' "$entries" | sed 's/^/      /'
+		else
+			echo "      (no entry above $lowest, up to $highest, in $log)"
+		fi
+	done <"$work/arrived.plugins"
+fi
 
 echo
 for p in $user_scope; do

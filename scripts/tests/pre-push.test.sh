@@ -186,7 +186,11 @@ echo "no suite here" >plugins/bare/skills/b/SKILL.md
 echo "A request." >evals/pair/prompt.md
 g add -A; g commit -qm "a plugin with a suite, and a cross-plugin suite"; push_main
 t  "a pushed suite with no run on record: a warning naming each" 0 "$warned for what this branch changes in: p1 cross-plugin\$" pushed
-t  "…with the command for each"                   0 '^    scripts/run-evals\.sh cross-plugin$' pushed
+t  "…with each suite's own command"               0 '^    scripts/run-evals\.sh cross-plugin$' pushed
+t  "…a plugin's suite too"                         0 '^    scripts/run-evals\.sh p1$' pushed
+t  "…to run from a checkout of the pushed branch"  0 'from a checkout of the pushed branch with nothing uncommitted \(each command reads the checkout it runs in\), run each:$' pushed
+t  "…or the one that runs them all"               0 '^  or all of them in turn:$' pushed
+t  "…which is --unstamped"                        0 '^    scripts/run-evals\.sh --unstamped$' pushed
 t  "…and the push goes ahead"                     0 '^push exit 0$'     pushed
 tn "…a plugin with no suite isn't named"          0 'bare'              pushed
 echo '{"name": "p1", "version": "1.0.1"}' >plugins/p1/.claude-plugin/plugin.json

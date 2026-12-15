@@ -154,7 +154,8 @@ the full format is in `scripts/harvest-scan.sh`'s header):
   covered line that names a local skill keeps the path when it shrinks.)
 - `● local skill <name>: no harvest has decided it`: read it, and sort it like any
   candidate (section 1). Then add its name to
-  `.harvest-state/<repo id>.local-skills` (the flag prints the path), one name per
+  `.harvest-state/<repo id>.local-skills` in the main clone (the flag prints the path,
+  relative to it; from the harvest's worktree, write it by absolute path), one name per
   line with the decision after it, and it isn't flagged again: `project-only: <why>`
   for one that's only that repo's (a deploy procedure, a conventions skill),
   `trimmed: KC-<n> <why>` for what's left of one the kit took (the ID is the covered

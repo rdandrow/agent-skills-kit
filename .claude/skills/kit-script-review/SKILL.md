@@ -100,6 +100,18 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
   unless the directory holds something the user may need afterwards (backups, logs a
   report points to): then keep it, print its path, and say why in a comment.
+- **A loop over billed or slow runs that ends with a summary stops when one doesn't
+  finish, and on Ctrl-C.** (One that writes as it goes, like `mutate.sh`, can exit in
+  its trap.)
+  A child that handles the signal and exits with a code lets bash start the next
+  one. Have the loop's `trap … INT` only set a flag, start no next run once it's set
+  or after an exit that means "didn't finish", print the summary of what already ran,
+  and exit 130 at the end: an `exit` inside the trap loses that summary, and with it
+  what was billed. (`run-evals.sh --unstamped`, found in two review rounds.)
+- **A count of "files that matched" is taken from what each printed, not from what
+  it didn't.** `run.sh --case` counted every file whose log lacked "no case
+  matches", so a file that skipped itself for a missing tool made a mistyped
+  pattern exit 0.
 - **A prompt reads stdin.** A command run inside a `while read` loop inherits the
   loop's input; give it `</dev/null` so a prompt fails instead of eating rows.
 
@@ -133,7 +145,15 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **Don't edit a script while something is still running it.** bash reads a script
   as it goes, so an edit lands in the middle of a run: a loop calling
   `run-evals.sh` died with a syntax error at a line that had just moved. Wait for
-  background runs to finish, or run a copy.
+  background runs to finish, or run a copy. The baseline counts: `check.sh` started
+  in the background on a fresh branch was still in its script tests when the first
+  edits landed in the scripts they run. Give it a worktree of its own
+  (`scripts/kit-worktree.sh <dir> --detach <start>`), or wait for it.
+- **A test file can't deliver Ctrl-C to a script that traps it.** `run.sh` starts
+  each file in the background, where SIGINT is ignored, and a shell can't trap a
+  signal ignored when it started: the trap never runs and the case fails for that
+  reason alone. Start the script under test through
+  `perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' <script> …` (`run-evals.test.sh`).
 - **The date is an input too.** A script that compares dates gets a test override
   (`HARVEST_TODAY`), checks its format, and says when it's in use. A case that relies
   on the real date passes today and fails later (one expected "due" for a date that
@@ -142,7 +162,15 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   `grep.lineNumber`, a diff prefix): when their output is hashed or parsed, pass the
   flags that pin it (`-G`, `--no-color`, `-c grep.lineNumber=false`).
 - **Git ref names:** `%(refname:short)` prints a remote's HEAD symref as just `origin`.
-  Use `%(refname)` and skip `refs/remotes/*/HEAD`.
+  Use `%(refname)` and skip `refs/remotes/*/HEAD`. `git ls-remote --heads origin
+  <name>` matches a ref's last parts, so `fixes` finds `refs/heads/team/fixes`: ask
+  for `refs/heads/<name>` (`kit-worktree.sh`, kit#78's audit).
+- **A command a hook or message hands on reads the state it will run in, not the
+  hook's.** The pre-push warning named only `run-evals.sh --unstamped`, which reads
+  the checkout's working tree, so a push of another branch got a command that found
+  nothing to run, while each suite's own command would bill, and stamp, the other
+  checkout's content. Print what the hook knows
+  (each suite's command), and say where to run them (kit#78's audit).
 
 ## 4. Test fixtures
 
@@ -150,6 +178,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   machine-path check, and a test term that the copy-based `check.sh` cases scan for
   trips the forbidden-terms scan. Build such strings from pieces
   (`"/Us""ers/…"`, `term="zeta""quux"`).
+- **A refusal the tool would also make needs `tn` on the tool's message.** With the
+  script's own check removed, git still refused a start that names no commit, and
+  the case passed on exit 2 (`kit-worktree.sh`, a prove.sh survivor).
 - **A case must be able to fail on the behavior it names.** A pattern like `'alpha .*'`
   matches the header line and proves nothing. Match the specific output.
 - **A case built on an edit that changed nothing proves nothing.** Check the edit took
@@ -178,6 +209,17 @@ number, when the old text repeats), paths from the repo root:
 ```
 scripts/harvest-scan.sh	if [ "$n" -ge "$bar" ]; then	if [ "$n" -gt "$bar" ]; then	scripts/tests/run.sh harvest-scan
 ```
+
+The test command can be narrowed to the cases about the rule a break touches:
+`scripts/tests/run.sh check --case '*budget*'` runs only the cases whose whole name
+matches the pattern, in `check.test.sh` (a file named exactly that is the only one
+run; a part of a name takes every file that has it). Without it each break
+over `check.test.sh` takes about two minutes. A pattern no case matches exits 2, so
+the unbroken run can't pass with nothing run. Two limits: a case named only "…and
+the push goes ahead" isn't taken by its topic's pattern, so put the topic word in
+the name of each case a break should reach; and a skipped case's command never runs,
+so a case that relies on what an earlier one left behind fails under a filter (the
+unbroken run shows it: widen the pattern).
 
 Then run `scripts/tests/prove.sh <spec>`. It copies the repo to a scratch directory,
 runs each test command once unbroken (it must pass), and applies, runs, and restores

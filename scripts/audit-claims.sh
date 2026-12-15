@@ -180,17 +180,18 @@ scan "the title and the branch name" "$tmp/title"
 
 echo "Evals (stamps in this clone):"
 stamps=$(cd "$root" && eval_stamp_dir) || die "cannot find the stamp directory"
-suites=$(cd "$root" && eval_suites "$head")
-for s in $suites; do
-	id=$(cd "$root" && eval_content_id "$head" "$s") || die "cannot read suite $s at the head"
-	if [ "$id" = "$(cd "$root" && eval_content_id "$mb" "$s" 2>/dev/null)" ]; then
-		echo "  · $s: unchanged since the base"
-	elif line=$(grep -h "^$id " "$stamps/$s" 2>/dev/null | tail -1) && [ -n "$line" ]; then
-		ok "$s: stamped ${line#* }"
-	else
-		bad "$s: NO STAMP for the head (run on another machine, or not run)"
-	fi
-done
+# eval_suite_states is the comparison the pre-push hook and run-evals.sh --unstamped
+# make, here for the PR's head against where it left the PR's base.
+states=$(cd "$root" && eval_suite_states "$head" "$stamps" "$mb") || die "cannot read the suites at the head"
+while IFS=$(printf '\t') read -r s state _ stamp; do
+	[ -n "$s" ] || continue
+	case "$state" in
+		unchanged) echo "  · $s: unchanged since the base" ;;
+		stamped) ok "$s: stamped $stamp" ;;
+		unstamped) bad "$s: NO STAMP for the head (run on another machine, or not run)" ;;
+		*) die "cannot read suite $s at the head" ;;
+	esac
+done <<<"$states"
 
 echo "Commits ($base..${head:0:7}), newest first:"
 git -C "$root" log --format='%h%x09%ci%x09%s' "$base..$head" >"$tmp/log.tsv" || die "git log failed"

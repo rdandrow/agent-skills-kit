@@ -20,8 +20,14 @@ validation.
 - **Status / stop:** n/a
 - **Services:** n/a
 - **Production build:** n/a
-- **Worktree setup:** `npm ci` (the pinned CLI, for the evals and
-  `claude plugin validate`). `check.sh`, the pre-push hook, and the evals need nothing
+- **Worktree setup:** `scripts/kit-worktree.sh <dir> <branch> [<start>]` (or
+  `<dir> --detach <commit>`), with `<dir>` a new directory under the scratchpad: it
+  fetches, adds the worktree (a new branch from `origin/main`, untracked; a branch only origin
+  has, at origin's commit and tracking it), and runs
+  `npm ci` (the pinned CLI, for the evals and
+  `claude plugin validate`). A worktree that already exists (one an audit made with
+  `git worktree add`) needs only `npm ci` in it: the script refuses a directory with
+  files in it. `check.sh`, the pre-push hook, and the evals need nothing
   gitignored copied in: from a linked worktree `scan-terms.sh` reads the main clone's
   `.forbidden-terms`, and the eval stamps are in the shared git directory. The
   harvest scripts (scan, cleanup, sync) read their local files from the checkout
@@ -32,13 +38,17 @@ validation.
 ## Test
 
 - **Baseline (all gates):** `scripts/check.sh` (fetch `origin/main` first, for the
-  version-bump check). Locally it skips ShellCheck, `actionlint`, `claude`, or `jq` with a warning if
+  version-bump check). `scripts/check.sh --fast` is the same without the script
+  tests, in seconds: the pre-commit hook runs it, and it isn't the baseline. Locally it skips ShellCheck, `actionlint`, `claude`, or `jq` with a warning if
   they're missing; with `CI=1` a missing tool is an error.
   Where ShellCheck is missing, a scratchpad venv works
   (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`, with its `bin` on
   `PATH`).
 - **Unit / one test:** `scripts/tests/run.sh` (the scripts' tests; `check.sh` runs
-  it), or `scripts/tests/run.sh <name>` for one file, such as `pre-push`. To test a
+  it), or `scripts/tests/run.sh <name>` for one file, such as `pre-push` (a name no file has
+  exactly takes every file whose name contains it), and
+  `scripts/tests/run.sh <name> --case '<glob>'` for the cases of it whose names
+  match. To test a
   deliberately broken copy: `scripts/tests/prove.sh <spec>` (see the
   `kit-script-review` skill).
 - **Scoped runs:** n/a (one package)
@@ -50,7 +60,9 @@ validation.
   `scripts/run-evals.sh cross-plugin` before releasing a change to any skill's
   description (real model runs, about a quarter a case, about ten dollars for
   every suite; not part of the baseline or CI), and every suite when the pinned CLI
-  is bumped (**Dependencies**). `sonnet` judges the cases with an `llm` grader
+  is bumped (**Dependencies**). `scripts/run-evals.sh --unstamped` runs every suite
+  the branch changed that has no passing run on record, with one summary (from a
+  checkout of that branch with nothing uncommitted: it reads the checkout it runs in). `sonnet` judges the cases with an `llm` grader
   (`KIT_EVAL_JUDGE_MODEL`). A full passing run with the default model and judge leaves a stamp,
   and the pre-push hook warns about a pushed suite that changed and has none.
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,
@@ -125,7 +137,7 @@ validation.
 - **CLI pin (`@anthropic-ai/claude-code`):** it also runs the evals and loads the
   skills, so run every suite when it's bumped (`scripts/run-evals.sh <plugin>` for
   each plugin, then `cross-plugin`; about ten dollars): no plugin file changes, so
-  the pre-push hook won't ask. It runs the checks too, so diff the old and
+  the pre-push hook won't ask, and `--unstamped` finds nothing to run. It runs the checks too, so diff the old and
   new versions' full validator output. `scripts/check.sh` prints that output only on
   failure, so run the loop directly with each version's binary:
   `for t in . plugins/*/; do echo "== $t"; <claude> plugin validate "$t" 2>&1; done > $SCRATCH/<ver>.txt`

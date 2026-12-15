@@ -123,8 +123,14 @@ harvest has decided (`●`). Decide each before the harvest ends (`promotion-gat
 
 ## 4. Write the kit changes
 
-Before the first edit, branch from the remote's `main`, so nothing lands on a stale
-local one: `git fetch origin && git switch -c chore/harvest-<YYYY-MM-DD> --no-track origin/main`.
+Before the first edit, make the harvest's branch in a worktree of its own, cut from
+the remote's `main`, so nothing lands on a stale local one and the main checkout's
+branch isn't switched under another session:
+`scripts/kit-worktree.sh <scratch>/wt-harvest chore/harvest-<YYYY-MM-DD>`. Every edit
+to a tracked file goes there. The gitignored files of section 0 stay in the main
+clone: write `.decisions`, `.local-skills`, `.harvest-ideas`, and `.forbidden-terms`
+there, by absolute path (a copy in the worktree is read by nothing and removed with
+it). The scan, the cleanup, and the sync still run from the main clone too.
 
 - Generalize. Remove names, paths, ports, and exact scripts. Point to a profile line
   instead.
@@ -159,9 +165,14 @@ git branch --show-current     # chore/harvest-<YYYY-MM-DD>, from section 4
 scripts/check.sh
 ```
 
-If the branch isn't the harvest's (a resumed session that skipped section 4's first
-line), create it as section 4 says before committing anything. If git refuses because
-an edited file differs on `origin/main`, add `--merge` and resolve what it marks.
+Run both in the harvest's worktree. If the edits were made in a checkout on another
+branch (a resumed session that skipped section 4's first line), make the branch there
+before committing anything: `git fetch origin && git switch -c
+chore/harvest-<YYYY-MM-DD> --no-track origin/main`, but only in a worktree of your
+own: when the edits are in the main checkout, stop and ask the user how to move them
+(switching that checkout's branch can land under another session). If git refuses
+because an edited file differs on `origin/main`, add `--merge` and resolve what it
+marks.
 
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, list what was skipped
@@ -199,7 +210,7 @@ an edited file differs on `origin/main`, add `--merge` and resolve what it marks
   Don't edit the source repos yourself unless the user asks, and then do it on a branch
   in that repo.
 - **Write the same decisions down for each source**, in the gitignored
-  `.harvest-state/<repo id>.decisions` (the repo id is the file name `harvest-scan.sh`
+  `.harvest-state/<repo id>.decisions` of the main clone, by absolute path (the repo id is the file name `harvest-scan.sh`
   uses for that repo's `.tips`). One line per decided line, TAB-separated:
   `<KC-n, or the date of an older line> <TAB> <covered kit#<PR> | deferred | declined>
   <TAB> <words from the line> <TAB> <one-line summary, for a covered line>`. Words are
