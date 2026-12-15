@@ -72,8 +72,9 @@ for name in ${names[@]+"${names[@]}"}; do
 	echo "$name"
 	cat "$out/$name.log"
 	rc=$(cat "$out/$name.rc" 2>/dev/null || echo 2)
-	# With --case: a file says how many of its cases the pattern took.
-	if [ "$have_filter" -eq 1 ] && ! grep -q '(no case matches --case' "$out/$name.log"; then matched=$((matched + 1)); fi
+	# With --case: a file that ran at least one case prints its totals. One that
+	# matched nothing, skipped itself (a missing tool), or couldn't run doesn't count.
+	if [ "$have_filter" -eq 1 ] && grep -Eq '^  (✔ [0-9]+ cases|✘ [0-9]+ of [0-9]+ cases failed)' "$out/$name.log"; then matched=$((matched + 1)); fi
 	case $rc in
 		0) ;;
 		1) status=1 ;;

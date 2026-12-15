@@ -55,6 +55,10 @@ t  "two file names"                                 2 '^usage: run\.sh'   run ti
 exported() { rm -f "$MARK"; env -u KIT_ROOT KIT_TEST_CASE=beta "$k/scripts/tests/run.sh" other; }
 t  "a filter left in the environment is dropped: only the flag sets one" 0 '^  ✔ 1 cases$' exported
 t  "a name no file matches"                         2 "no test file matches 'zz'" run zz
+# A file that skips itself (a tool it needs is missing) ran no case: not a match.
+printf '#!/usr/bin/env bash\necho "  ⚠ skipped: these cases need a tool"\nexit 0\n' >"$k/scripts/tests/skips.test.sh"
+t  "a file that skips itself doesn't count as a match for the pattern" 2 "^✘ no case matches --case 'nope\\*' in the 3 file\\(s\\) run: nothing was tested\$" run --case 'nope*'
+rm "$k/scripts/tests/skips.test.sh"
 printf '#!/usr/bin/env bash\nexit 7\n' >"$k/scripts/tests/broken.test.sh"
 t  "a file that can't run: exit 2, named"           2 "✘ broken couldn.t run \\(exit 7\\)" run broken
 t  "…and under a filter it isn't taken for a match"  2 "✘ broken couldn.t run \\(exit 7\\)" run broken --case 'x*'

@@ -24,7 +24,9 @@ validation.
   `<dir> --detach <commit>`), with `<dir>` a new directory under the scratchpad: it
   fetches, adds the worktree (a new branch from `origin/main`, untracked), and runs
   `npm ci` (the pinned CLI, for the evals and
-  `claude plugin validate`). `check.sh`, the pre-push hook, and the evals need nothing
+  `claude plugin validate`). A worktree that already exists (one an audit made with
+  `git worktree add`) needs only `npm ci` in it: the script refuses a directory with
+  files in it. `check.sh`, the pre-push hook, and the evals need nothing
   gitignored copied in: from a linked worktree `scan-terms.sh` reads the main clone's
   `.forbidden-terms`, and the eval stamps are in the shared git directory. The
   harvest scripts (scan, cleanup, sync) read their local files from the checkout

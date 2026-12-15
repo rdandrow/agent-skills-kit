@@ -100,6 +100,14 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
   unless the directory holds something the user may need afterwards (backups, logs a
   report points to): then keep it, print its path, and say why in a comment.
+- **A loop over billed or slow runs stops when one doesn't finish, and on Ctrl-C.**
+  A child that handles the signal and exits with a code lets bash start the next
+  one: `trap '… exit 130' INT` in the loop's script, and no next run after an exit
+  that means "didn't finish". (`run-evals.sh --unstamped`, found in review.)
+- **A count of "files that matched" is taken from what each printed, not from what
+  it didn't.** `run.sh --case` counted every file whose log lacked "no case
+  matches", so a file that skipped itself for a missing tool made a mistyped
+  pattern exit 0.
 - **A prompt reads stdin.** A command run inside a `while read` loop inherits the
   loop's input; give it `</dev/null` so a prompt fails instead of eating rows.
 
@@ -153,6 +161,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   machine-path check, and a test term that the copy-based `check.sh` cases scan for
   trips the forbidden-terms scan. Build such strings from pieces
   (`"/Us""ers/…"`, `term="zeta""quux"`).
+- **A refusal the tool would also make needs `tn` on the tool's message.** With the
+  script's own check removed, git still refused a start that names no commit, and
+  the case passed on exit 2 (`kit-worktree.sh`, a prove.sh survivor).
 - **A case must be able to fail on the behavior it names.** A pattern like `'alpha .*'`
   matches the header line and proves nothing. Match the specific output.
 - **A case built on an edit that changed nothing proves nothing.** Check the edit took

@@ -351,8 +351,32 @@ t  "…and still owed"                                0 '^  still with no passin
 cheap_all() { KIT_EVAL_MODEL=haiku gun_log; }
 t  "a passing run that leaves no stamp is still owed" 0 '^  still with no passing run on record: kit-dev$' cheap_all
 no_result_all() { env -u STUB_RESULT "$gk/scripts/run-evals.sh" --unstamped; }
-t  "a suite that writes no result: exit 2, and said" 2 "^  ✘ kit-dev: didn.t finish \\(exit 2\\)\$" no_result_all
+t  "a suite that writes no result: exit 2, and said" 2 "^  ✘ kit-dev: didn.t finish \\(exit 2\\), [$]0\\.00 spent\$" no_result_all
 t  "all passing: every suite has its run"           0 '^  every suite now has a passing run on record for its content$' gun
+# Two suites owed, and the first doesn't finish: the second, a billed run, isn't started.
+printf -- '---\nname: a\ndescription: Does a fourth thing. Use when asked.\n---\n\nBody.\n' >"$gk/plugins/kit-dev/skills/a/SKILL.md"
+cut_short() { STUB_RC=2 gun_log; }
+t  "a suite cut short (exit 2, with a result): what it spent is in the total" 2 '^  total: [$]0\.12$' cut_short
+t  "…its line says it didn't finish, and what it spent" 0 "^  ✘ kit-dev: didn.t finish \\(exit 2\\), [$]0\\.12 spent\$" cat "$T/gun.last"
+t  "…and the suite after it isn't started"          0 '^  not started, after a suite that didn.t finish: cross-plugin$' cat "$T/gun.last"
+tn "…no run of it at all"                           0 'Evals: .*cross-plugin suite' cat "$T/gun.last"
+# A relative KIT_EVAL_OUT is the caller's directory, as in a plain run.
+mkdir -p "$T/elsewhere"
+relative() { (cd "$T/elsewhere" && KIT_EVAL_OUT=rel "$gk/scripts/run-evals.sh" --unstamped >/dev/null 2>&1; ls rel); }
+t  "a relative KIT_EVAL_OUT is taken from where the command ran" 0 '^kit-dev$' relative
+# The remote the branch is pushed to decides the comparison, as it does for the hook.
+git init -q --bare "$T/gk-fork.git" && git -C "$gk" remote add fork "$T/gk-fork.git" && git -C "$gk" push -q fork main~1:refs/heads/main 2>/dev/null && git -C "$gk" fetch -q fork || exit 2
+git -C "$gk" stash -q && git -C "$gk" switch -q -c off-main main || exit 2
+t  "a branch at origin's main changed nothing against origin" 0 '^✔ run-evals: nothing to run: every suite is unchanged since this branch left origin.s default branch' gun --dry-run
+git -C "$gk" config branch.off-main.pushRemote fork
+t  "…pushed to a remote whose main is behind, it is compared with that one" 0 "^Changed since this branch left fork.s default branch \\([0-9a-f]{7}\\), with no passing run on record:" gun --dry-run
+git -C "$gk" switch -q feature && git -C "$gk" branch -q -D off-main && git -C "$gk" stash pop -q || exit 2
+# A suite whose content can't be read is an error, not a suite with nothing to run.
+cp "$gk/scripts/lib/eval-stamp.sh" "$T/eval-stamp.good"
+printf 'eval_content_id() { return 1; }\n' >>"$gk/scripts/lib/eval-stamp.sh"
+t  "a suite whose content can't be read stops it: exit 2" 2 "^✘ run-evals: couldn.t read suite kit-dev\$" gun
+t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
+cp "$T/eval-stamp.good" "$gk/scripts/lib/eval-stamp.sh"
 t  "outside a git checkout it can't tell what changed" 2 "run-evals: --unstamped needs a git checkout" "$evals" --unstamped
 git -C "$gk" checkout -q -- plugins; git -C "$gk" switch -q main
 

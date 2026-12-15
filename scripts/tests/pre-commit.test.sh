@@ -34,6 +34,8 @@ subject() { git log -1 --format=%s; }
 : >"$STUB_LOG"
 t  "before install-hooks.sh, a commit runs no check" 0 ''                 commit "unchecked" a.md
 t  "…none at all"                                   0 '^$'                checks
+no_terms() { FORBIDDEN_TERMS_FILE=$T/none scripts/install-hooks.sh; }
+t  "with no terms file, the installer says commits are refused too" 0 '^⚠ no \.forbidden-terms yet: create it in the main clone, or every commit and push will be refused' no_terms
 t  "install-hooks.sh names both hooks"              0 '^✔ hooks installed \(pre-commit, pre-push\): core\.hooksPath = .*/kit-hooks$' scripts/install-hooks.sh
 t  "…and puts a stub for each in the shared git dir" 0 '^pre-commit pre-push $' sh -c "ls '$(git rev-parse --path-format=absolute --git-common-dir)/kit-hooks' | tr '\n' ' '"
 t  "a commit now runs the fast check, and says so"  0 '^✔ pre-commit: scripts/check\.sh --fast passed \(the script tests run at the push\)$' commit "checked" b.md

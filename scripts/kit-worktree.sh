@@ -12,7 +12,9 @@
 #   <branch>  a new branch is cut from <start> (default: origin's default branch, as
 #             just fetched) with --no-track, so a later `git push -u` sets its upstream
 #             and it never tracks the base. A branch that already exists is checked out
-#             as it is; naming a <start> for one is refused, since it wouldn't be used.
+#             as it is, and one that only origin has (a PR pushed from another clone,
+#             a Dependabot branch) becomes a local branch at origin's, tracking it:
+#             naming a <start> for either is refused, since it wouldn't be used.
 #   --detach  no branch: for an eval run, a measurement, or reading a PR's head, where
 #             nothing is committed.
 #
@@ -47,6 +49,8 @@ fi
 case "$dir" in -*) usage ;; esac
 case "$branch$start" in -*) usage ;; esac
 case "$dir" in /*) ;; *) die "<dir> must be an absolute path (the scratchpad, or a mktemp -d): $dir" ;; esac
+dir=${dir%/}   # the npm log goes beside the worktree, not into it
+[ -n "$dir" ] || usage
 if [ -e "$dir" ]; then
 	[ -d "$dir" ] || die "$dir exists and isn't a directory"
 	[ -z "$(ls -A "$dir" 2>/dev/null)" ] || die "$dir exists and isn't empty: name a new directory"
@@ -58,12 +62,18 @@ unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 git -C "$root" rev-parse --git-dir >/dev/null 2>&1 || die "$root isn't a git checkout"
 git -C "$root" fetch -q origin 2>/dev/null || die "git fetch origin failed: a worktree cut now could start from a stale base. Fix the fetch, then run this again"
 
-exists=0
+exists=0 remote_only=0
 if [ "$detach" -eq 0 ]; then
 	git -C "$root" check-ref-format --branch "$branch" >/dev/null 2>&1 || die "'$branch' isn't a valid branch name"
 	if git -C "$root" rev-parse -q --verify "refs/heads/$branch" >/dev/null; then
 		exists=1
 		[ -z "$start" ] || die "the branch $branch already exists, so <start> ($start) wouldn't be used: leave it out to check the branch out as it is"
+	elif git -C "$root" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null; then
+		# A branch of that name cut from the base would lack origin's commits, and its
+		# push would be refused, or forced over them.
+		remote_only=1
+		[ -z "$start" ] || die "origin has a branch $branch, so <start> ($start) wouldn't be used: leave it out to work on origin's"
+		start=origin/$branch
 	fi
 fi
 if [ "$exists" -eq 0 ] && [ -z "$start" ]; then
@@ -79,6 +89,9 @@ if [ "$detach" -eq 1 ]; then
 elif [ "$exists" -eq 1 ]; then
 	git -C "$root" worktree add -q "$dir" "$branch" || die "git worktree add failed (above): is $branch checked out in another worktree?"
 	echo "✔ worktree: $dir, on the existing branch $branch ($(git -C "$dir" rev-parse --short HEAD))"
+elif [ "$remote_only" -eq 1 ]; then
+	git -C "$root" worktree add -q --track -b "$branch" "$dir" "$start" || die "git worktree add failed (above)"
+	echo "✔ worktree: $dir, on $branch, a new local branch at $start, which it tracks ($(git -C "$dir" rev-parse --short HEAD))"
 else
 	git -C "$root" worktree add -q --no-track -b "$branch" "$dir" "$start" || die "git worktree add failed (above)"
 	echo "✔ worktree: $dir, on the new branch $branch, cut from $start ($(git -C "$dir" rev-parse --short HEAD))"

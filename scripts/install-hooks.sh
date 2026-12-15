@@ -43,5 +43,5 @@ STUB
 chmod +x "$hooks/pre-push" "$hooks/pre-commit" "$root"/scripts/hooks/*
 git config core.hooksPath "$hooks"
 [ -f "$("$root"/scripts/scan-terms.sh --terms-path)" ] \
-	|| echo "⚠ no .forbidden-terms yet: create it in the main clone, or every push will be refused (see CLAUDE.md)"
+	|| echo "⚠ no .forbidden-terms yet: create it in the main clone, or every commit and push will be refused (see CLAUDE.md)"
 echo "✔ hooks installed (pre-commit, pre-push): core.hooksPath = $hooks"

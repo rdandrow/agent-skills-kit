@@ -213,6 +213,7 @@ reset
 jq '.plugins["kit-dev@agent-skills-kit"] = [{scope: "user", version: "1.0.0"}]' \
 	"$cfg/plugins/installed_plugins.json" >"$T/u.json" && mv "$T/u.json" "$cfg/plugins/installed_plugins.json"
 t  "a user-scope plugin is reported once, for you to update" 1 'kit-dev is installed for you at user scope and is behind\. Update it once yourself: claude plugin update kit-dev@agent-skills-kit --scope user' "$sync"
+tn "…and a dry run doesn't list its changelog as something this run would bring" 1 '^  kit-dev: ' "$sync" --dry-run
 user_runs() { : >"$STUB_LOG"; "$sync" >/dev/null 2>&1; grep -c 'scope user' "$STUB_LOG" || true; }
 t  "…and not updated from each repo"                0 '^0$'                user_runs
 reset

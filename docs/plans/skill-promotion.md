@@ -1181,8 +1181,12 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
       again which suites are still owed, so a passing run on another model isn't
       taken for the release run. The shared function is `eval_suite_states`, with
       `eval_branch_base` beside it; the hook's warning names the one command. It
-      compares with origin's default branch, as the hook does: for a stacked PR
-      `audit-claims.sh` (the PR's own base) is the one to read. The gate
+      compares with the default branch of the remote the branch is pushed to
+      (its `pushRemote`, `remote.pushDefault`, or its remote; else origin), which
+      is the remote the hook is given, except for a push to another remote by
+      name. For a stacked PR `audit-claims.sh` (the PR's own base) is the one to
+      read. A suite that doesn't finish, or Ctrl-C, stops the list before the
+      next billed run. The gate
       (`promotion-gate.md`) and `kit-script-review` needed no line about it.
     - The case filter is `--case` on `run.sh`, read by `lib.sh` from a variable only
       the flag sets. Two limits, in `kit-script-review` section 5: a case named
@@ -1191,7 +1195,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
       `run.sh` and `lib.sh` now have cases of their own (`run.test.sh`).
     - The worktree script is `scripts/kit-worktree.sh <dir> <branch> [<start>]`, or
       `<dir> --detach <commit>` for an eval run or a baseline. It fetches first
-      and stops when the fetch fails.
+      and stops when the fetch fails. A branch only origin has becomes a local
+      branch at origin's commit, tracking it.
     - `sync-installs.sh` prints each plugin's entries once, over the widest range
       any repo crossed, with each repo's old and new version on the line above:
       repos that start from different versions share most entries. `--dry-run`
