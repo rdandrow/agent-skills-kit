@@ -146,7 +146,8 @@ t  "the repo root costs every suite"                    0 '[$] cross-plugin: abo
 t  "…written ./ too"                                    0 '[$] alpha: about [$]0\.25 \(1 cases\): \.$'   clean 7 --touch ./
 t  "…or as the repo's absolute path"                    0 '[$] alpha: about [$]0\.25 \(1 cases\): \.$'   clean 7 --touch "$kit"
 t  "lib/eval-stamp.sh: every suite, if the ids change"  0 'eval_content_id hashes, every stamp stops matching: about [$]0\.75 \(3 cases\)' clean 7 --touch scripts/lib/eval-stamp.sh
-tn "…and no such line without it"                       0 'eval_content_id'                              clean 7 --touch scripts/x.sh
+t  "…and so does a directory that holds it"             0 'eval_content_id hashes, every stamp stops matching' clean 7 --touch scripts/lib/
+tn "…and no such line without it"                       0 'eval_content_id'                             clean 7 --touch scripts/x.sh
 t  "package.json: every suite, if the pin changes"    0 'changes the pinned CLI, every suite: about [$]0\.75 \(3 cases\)' clean 7 --touch package.json
 tn "…and no such line without it"                       0 'pinned CLI'                                   clean 7 --touch scripts/x.sh
 tn "without --touch, no cost section"                   0 'A fix that edits'                             clean 7

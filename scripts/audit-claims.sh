@@ -20,9 +20,9 @@
 #     an earlier "Audit report" part, which names the commits an audit pushed): one
 #     it never mentions is one no review round or run in the test plan claims
 #   - with --touch: the suites that lose their stamp if a fix edits those files, and
-#     about what each costs to run again (a quarter a case, three runs each). Paths
-#     are from the repo root, or absolute inside it (doubled slashes and "." segments
-#     are dropped); a directory counts as a file in it, and a path that is neither at
+#     about what each costs to run again (a quarter a case, three runs each). Paths,
+#     with doubled slashes and "." segments dropped either way, are from the repo root
+#     or absolute inside it; a directory counts as a file in it, and a path that is neither at
 #     the head nor in the checkout is flagged (a new file, or a typo). package.json and
 #     its lock file are flagged too: a new CLI pin needs every suite; so is
 #     lib/eval-stamp.sh, whose content ids every stamp is matched by. "plugins" costs
@@ -240,7 +240,7 @@ if [ ${#touch_rel[@]} -gt 0 ]; then
 				case "$rest" in ""|skills|skills/*) skill_edit=1 ;; esac ;;
 			evals|evals/*) printf '%s\t%s\n' cross-plugin "$p" >>"$tmp/cost" ;;
 			package.json|package-lock.json) pin_edit=1; echo "$p" >>"$tmp/free" ;;
-			scripts/lib/eval-stamp.sh) stamp_edit=1; echo "$p" >>"$tmp/free" ;;
+			scripts|scripts/lib|scripts/lib/eval-stamp.sh) stamp_edit=1; echo "$p" >>"$tmp/free" ;;
 			*) echo "$p" >>"$tmp/free" ;;
 		esac
 	done

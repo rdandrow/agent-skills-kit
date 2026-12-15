@@ -122,8 +122,8 @@ Verify each finding yourself before it goes in the report: a sub-agent's is a le
 
 **End with one list of decisions**, so the user decides once what is fixed and
 what is spent: every finding with "fix", "leave", or "follow-up PR" proposed;
-what the fixes cost in suites, from `scripts/audit-claims.sh <n> --touch <each file
-a fix would edit>`: it goes by the file, not the kind of fix, and one reworded
+what the fixes cost in suites, from section 3's copy with `--touch <each file a fix
+would edit, from the repo root>`: it goes by the file, not the kind of fix, and one reworded
 sentence in a skill costs its plugin's suite (kit#77's list called two such fixes
 wording and named no run, which cost a second stop); each case to
 measure and its cost, with about $4 more for a case that fails after the fixes;
