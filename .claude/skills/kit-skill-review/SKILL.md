@@ -168,6 +168,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   one (CLAUDE.md, **Releasing**).
 - **Say where a supporting file is** as "in this skill's own directory, not the repo",
   not "next to this file": agents looked for it in the repo, and went on without it.
+  And say how to open it when a step is reached without passing the first pointer:
+  "open it with Read at `<this skill's base directory>/<file>`, not by searching".
+  In 5 of 40 runs an agent searched the skill's own directory for
+  `**/review-tests/mutation.md`, which can't match from inside it, and went on
+  without the file; with that sentence, 0 of 20 searched (plan step 5.4).
   When sending the reader to another plugin's skill's file, say to load that skill
   only for the file, and that it's in that skill's directory, not
   "`<plugin>:<skill>`'s `<file>`" (kit#74's audit).
