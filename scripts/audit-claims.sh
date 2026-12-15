@@ -24,7 +24,9 @@
 #     are from the repo root, or absolute inside it (doubled slashes and "." segments
 #     are dropped); a directory counts as a file in it, and a path that is neither at
 #     the head nor in the checkout is flagged (a new file, or a typo). package.json and
-#     its lock file are flagged too: a new CLI pin needs every suite
+#     its lock file are flagged too: a new CLI pin needs every suite; so is
+#     lib/eval-stamp.sh, whose content ids every stamp is matched by. "plugins" costs
+#     every plugin's suite, and "." (the repo) every suite
 #
 # The body is read to scan it and to look for hashes, and printed only where the
 # names scan finds a term in it (that line). The commit marks
@@ -74,6 +76,7 @@ for p in ${touch_paths[@]+"${touch_paths[@]}"}; do
 		# Symlinked parents (macOS temp paths) still match.
 		if d=$(cd "$(dirname "$p")" 2>/dev/null && pwd -P); then p=$d/$(basename "$p"); fi
 		case "$p" in
+			"$root_phys"|"$root") p=. ;;
 			"$root_phys"/*) p=${p#"$root_phys"/} ;;
 			"$root"/*) p=${p#"$root"/} ;;
 			*) die "--touch: $given is outside this repo ($root)" ;;
@@ -81,7 +84,8 @@ for p in ${touch_paths[@]+"${touch_paths[@]}"}; do
 	esac
 	while [ "${p#./}" != "$p" ]; do p=${p#./}; done
 	p=${p%/}
-	case "/$p/" in *"/../"*|"//") die "--touch: give paths from the repo root, without '..': $given" ;; esac
+	[ -n "$p" ] || p=.   # "./" and the like: the whole repo
+	case "/$p/" in *"/../"*) die "--touch: give paths from the repo root, without '..': $given" ;; esac
 	touch_rel+=("$p")
 done
 
@@ -203,11 +207,26 @@ if [ ${#touch_rel[@]} -gt 0 ]; then
 	dollars() { printf '%d.%02d' $(($1 / 100)) $(($1 % 100)); }
 	count_cases() { git -C "$root" ls-tree -d --name-only "$head:$1/" 2>/dev/null | grep -c . || true; }
 	: >"$tmp/cost" ; : >"$tmp/free"
-	skill_edit=0 pin_edit=0
+	all_cases() { # every suite at the head
+		local n s
+		n=$(count_cases evals)
+		for s in $(cd "$root" && eval_suites "$head"); do
+			[ "$s" = cross-plugin ] || n=$((n + $(count_cases "plugins/$s/evals")))
+		done
+		echo "$n"
+	}
+	skill_edit=0 pin_edit=0 stamp_edit=0
 	: >"$tmp/missing"
 	for p in "${touch_rel[@]}"; do
 		if ! git -C "$root" cat-file -e "$head:$p" 2>/dev/null && [ ! -e "$root/$p" ]; then echo "$p" >>"$tmp/missing"; fi
 		case "$p" in
+			.|plugins)
+				# The whole repo, or every plugin: each suite under it.
+				for s in $(cd "$root" && eval_suites "$head"); do
+					[ "$p" = plugins ] && [ "$s" = cross-plugin ] && continue
+					printf '%s\t%s\n' "$s" "$p" >>"$tmp/cost"
+				done
+				skill_edit=1 ;;
 			plugins/?*)
 				rest=${p#plugins/}; plugin=${rest%%/*}
 				case "$rest" in */*) rest=${rest#*/} ;; *) rest="" ;; esac
@@ -221,6 +240,7 @@ if [ ${#touch_rel[@]} -gt 0 ]; then
 				case "$rest" in ""|skills|skills/*) skill_edit=1 ;; esac ;;
 			evals|evals/*) printf '%s\t%s\n' cross-plugin "$p" >>"$tmp/cost" ;;
 			package.json|package-lock.json) pin_edit=1; echo "$p" >>"$tmp/free" ;;
+			scripts/lib/eval-stamp.sh) stamp_edit=1; echo "$p" >>"$tmp/free" ;;
 			*) echo "$p" >>"$tmp/free" ;;
 		esac
 	done
@@ -240,11 +260,12 @@ if [ ${#touch_rel[@]} -gt 0 ]; then
 		echo "  ⚠ not at the head or in this checkout, so costed by the path alone (a new file, or a typo?): $(paste -sd, "$tmp/missing" | sed 's/,/, /g')"
 	fi
 	if [ "$pin_edit" = 1 ]; then
-		n=$(count_cases evals)
-		for s in $(cd "$root" && eval_suites "$head"); do
-			[ "$s" = cross-plugin ] || n=$((n + $(count_cases "plugins/$s/evals")))
-		done
+		n=$(all_cases)
 		echo "  \$ if a fix changes the pinned CLI, every suite: about \$$(dollars $((n * CASE_CENTS))) ($n cases)"
+	fi
+	if [ "$stamp_edit" = 1 ]; then
+		n=$(all_cases)
+		echo "  \$ if a fix changes how eval_content_id hashes, every stamp stops matching: about \$$(dollars $((n * CASE_CENTS))) ($n cases)"
 	fi
 fi
 

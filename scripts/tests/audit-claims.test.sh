@@ -139,7 +139,15 @@ t  "…and a doubled slash before skills/ still warns of cross-plugin" 0 'descri
 t  "a path at neither the head nor the checkout is flagged" 0 '⚠ not at the head or in this checkout.*: plugin/alpha/skills/a/SKILL\.md$' clean 7 --touch plugin/alpha/skills/a/SKILL.md
 t  "…a new file in a plugin still costs its suite"      0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/evals/new-case/prompt\.md' clean 7 --touch plugins/alpha/evals/new-case/prompt.md
 tn "…and a path that exists isn't flagged"              0 'not at the head'                              clean 7 --touch plugins/alpha/skills/a/SKILL.md
-t  "package.json: every suite, if the pin changes"     0 'changes the pinned CLI, every suite: about [$]0\.75 \(3 cases\)' clean 7 --touch package.json
+t  "an absolute path with a doubled slash and a '.' segment" 0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins/alpha/skills/a/SKILL\.md$' clean 7 --touch "$kit//plugins/./alpha/skills/a/SKILL.md"
+t  "plugins itself costs every plugin's suite"          0 '[$] alpha: about [$]0\.25 \(1 cases\): plugins$' clean 7 --touch plugins
+tn "…but not cross-plugin's, unless a description changes" 0 '[$] cross-plugin'                        clean 7 --touch plugins
+t  "the repo root costs every suite"                    0 '[$] cross-plugin: about [$]0\.50 \(2 cases\): \.$' clean 7 --touch .
+t  "…written ./ too"                                    0 '[$] alpha: about [$]0\.25 \(1 cases\): \.$'   clean 7 --touch ./
+t  "…or as the repo's absolute path"                    0 '[$] alpha: about [$]0\.25 \(1 cases\): \.$'   clean 7 --touch "$kit"
+t  "lib/eval-stamp.sh: every suite, if the ids change"  0 'eval_content_id hashes, every stamp stops matching: about [$]0\.75 \(3 cases\)' clean 7 --touch scripts/lib/eval-stamp.sh
+tn "…and no such line without it"                       0 'eval_content_id'                              clean 7 --touch scripts/x.sh
+t  "package.json: every suite, if the pin changes"    0 'changes the pinned CLI, every suite: about [$]0\.75 \(3 cases\)' clean 7 --touch package.json
 tn "…and no such line without it"                       0 'pinned CLI'                                   clean 7 --touch scripts/x.sh
 tn "without --touch, no cost section"                   0 'A fix that edits'                             clean 7
 
