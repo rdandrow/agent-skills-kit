@@ -328,6 +328,8 @@ gun() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" --unstamped "$@"; }
 gun_log() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" --unstamped >"$T/gun.last" 2>&1; local rc=$?; cat "$T/gun.last"; return $rc; }
 rm -rf "$KIT_EVAL_STAMPS"
 t  "--unstamped with no origin: every suite with no run on record, and it says why" 0 "^Changed \\(no default branch of origin here to compare with, so every suite with no run on record counts\\), with no passing run on record: kit-dev cross-plugin\$" gun --dry-run
+t  "…but a real run with no origin refuses: too wide a guess to bill" 2 '^✘ run-evals: no default branch of origin here to say what this branch changed, so nothing ran' gun
+t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
 git init -q --bare "$T/gk-origin.git" && git -C "$gk" remote add origin "$T/gk-origin.git" && git -C "$gk" push -q origin main 2>/dev/null || exit 2
 t  "a branch that changed no suite: nothing to run, exit 0" 0 "^✔ run-evals: nothing to run: every suite is unchanged since this branch left origin.s default branch \\([0-9a-f]{7}\\), or has a passing run" gun
 t  "…and the CLI never starts"                     0 '^the CLI never ran$' ran
@@ -349,7 +351,7 @@ t  "a changed description: both suites run, with a total" 0 '^  total: [$]0\.24$
 t  "…the second one listed too"                     0 '^  ✔ cross-plugin: 1/1 cases passed, [$]0\.12$' cat "$T/gun.last"
 echo "Again." >>"$gk/plugins/kit-dev/skills/a/extra.md"
 failing_all() { STUB_RESULT=$T/fail.json STUB_RC=1 gun_log; }
-t  "a failing suite: exit 1, marked in the summary" 1 '^  ✘ kit-dev: 1/2 cases passed, [$]0\.5$' failing_all
+t  "a failing suite: exit 1, marked in the summary" 1 '^  ✘ kit-dev: 1/2 cases passed, [$]0\.50$' failing_all
 t  "…and still owed"                                0 '^  still with no passing run on record: kit-dev$' cat "$T/gun.last"
 cheap_all() { KIT_EVAL_MODEL=haiku gun_log; }
 t  "a passing run that leaves no stamp is still owed" 0 '^  still with no passing run on record: kit-dev$' cheap_all
@@ -370,7 +372,7 @@ if command -v perl >/dev/null; then
 	interrupt() { rm -f "$STUB_ARGS"; STUB_INT=1 perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' "$gk/scripts/run-evals.sh" --unstamped >"$T/gun.last" 2>&1; local rc=$?; cat "$T/gun.last"; return $rc; }
 	t  "Ctrl-C during a suite: exit 130, and it says so" 130 '^  ✘ interrupted: no further suite was started$' interrupt
 	t  "…the suite that ran is still in the summary, with its cost" 0 '^  ✔ kit-dev: 1/1 cases passed, [$]0\.12$' cat "$T/gun.last"
-	t  "…and the next one was never started"            0 '^  not started, after a suite that didn.t finish: cross-plugin$' cat "$T/gun.last"
+	t  "…and the next one was never started, with no other cause given" 0 '^  not started: cross-plugin$' cat "$T/gun.last"
 	tn "…not run at all"                                0 'Evals: .*cross-plugin suite' cat "$T/gun.last"
 elif [ -n "${CI:-}" ]; then
 	echo "  ✘ the Ctrl-C cases need perl"; exit 2

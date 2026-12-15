@@ -160,7 +160,14 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   `grep.lineNumber`, a diff prefix): when their output is hashed or parsed, pass the
   flags that pin it (`-G`, `--no-color`, `-c grep.lineNumber=false`).
 - **Git ref names:** `%(refname:short)` prints a remote's HEAD symref as just `origin`.
-  Use `%(refname)` and skip `refs/remotes/*/HEAD`.
+  Use `%(refname)` and skip `refs/remotes/*/HEAD`. `git ls-remote --heads origin
+  <name>` matches a ref's last parts, so `fixes` finds `refs/heads/team/fixes`: ask
+  for `refs/heads/<name>` (`kit-worktree.sh`, kit#78's audit).
+- **A command a hook or message hands on reads the state it will run in, not the
+  hook's.** The pre-push warning named only `run-evals.sh --unstamped`, which reads
+  the checkout's working tree, so a push of another branch got a command that found
+  nothing to run. Print what the hook knows (each suite's own command), and say what
+  the shortcut needs (kit#78's audit).
 
 ## 4. Test fixtures
 

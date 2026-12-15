@@ -1180,11 +1180,13 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
       refuses flags after it (a narrowed run leaves no stamp), and ends by asking
       again which suites are still owed, so a passing run on another model isn't
       taken for the release run. The shared function is `eval_suite_states`, with
-      `eval_branch_base` beside it; the hook's warning names the one command. It
-      compares with the default branch of the remote the branch is pushed to
-      (its `pushRemote`, `remote.pushDefault`, or its remote; else origin), which
-      is the remote the hook is given, except for a push to another remote by
-      name. For a stacked PR `audit-claims.sh` (the PR's own base) is the one to
+      `eval_branch_base` beside it; the hook's warning names each suite's command
+      and `--unstamped`. It reads the checkout it runs in and compares with the
+      default branch of the remote the branch is pushed to (its `pushRemote`,
+      `remote.pushDefault`, or its remote; else origin), so it lists what the hook
+      named for the branch checked out with nothing uncommitted, not for a push of
+      another branch or to another remote by name; with no default branch to
+      compare with it refuses to bill (the audit's review). For a stacked PR `audit-claims.sh` (the PR's own base) is the one to
       read. A suite that doesn't finish, or Ctrl-C, stops the list before the
       next billed run. The gate (`promotion-gate.md`) needed no line about how to
       run evals; `kit-script-review` gained the traps its review found, not a

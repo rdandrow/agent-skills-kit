@@ -27,8 +27,13 @@
 # this flag get the list from one function, eval_suite_states in
 # scripts/lib/eval-stamp.sh, and compare with the same remote's default branch: the
 # one the branch is pushed to (its pushRemote, remote.pushDefault, or its remote; else
-# origin). A push to some other remote by name is the one case where the hook can name
-# a suite this doesn't: run that suite by its name. A suite that doesn't finish, or
+# origin). It reads the checkout it runs in, so it lists what the hook named only for
+# the branch checked out here, with nothing uncommitted: a push of another branch
+# (`git push origin other`), to another remote by name, or with edits not yet
+# committed can differ, and the hook prints each suite's own command for that. With
+# no default branch of the remote or origin to compare with, --dry-run lists every
+# suite with no run on record and a real run refuses (exit 2), where the hook would
+# compare with the commits the push sits on: run the suites by name. A suite that doesn't finish, or
 # Ctrl-C, stops the list: no further suite is started, and the summary covers the ones
 # that ran. Exit: the worst of the runs', or 130 when interrupted.
 #
@@ -159,6 +164,14 @@ if [ "${1:-}" = --unstamped ]; then
 		echo "(dry run: nothing ran, and nothing was billed)"
 		exit 0
 	fi
+	# Without a base every suite with no stamp is listed, which in a new clone is every
+	# suite: too wide a guess to bill. The hook, in this case, compares with the commits
+	# the push sits on.
+	if [ -z "$base" ]; then
+		where=$remote; [ "$remote" = origin ] || where="$remote or origin"
+		echo "✘ run-evals: no default branch of $where here to say what this branch changed, so nothing ran: fetch origin and try again, or run each suite the hook named with scripts/run-evals.sh <suite>" >&2
+		exit 2
+	fi
 	if [ -n "${KIT_EVAL_OUT:-}" ]; then
 		outs=$KIT_EVAL_OUT; mkdir -p "$outs" || exit 2
 	else
@@ -183,7 +196,12 @@ if [ "${1:-}" = --unstamped ]; then
 		case "$c" in ""|*[!0-9]*) c=0 ;; esac
 		cents=$((cents + c))
 		if [ "$rc" -le 1 ] && [ -s "$res" ]; then
-			line=$(jq -r '"\(.aggregates.casesPassed)/\(.aggregates.casesTotal) cases passed, $\((.costUsd // 0) * 100 | round / 100)"' "$res") || line="its result couldn't be read"
+			# The cost from the cents above, as the total prints it ($1.50, not $1.5).
+			if line=$(jq -r '"\(.aggregates.casesPassed)/\(.aggregates.casesTotal) cases passed"' "$res"); then
+				line="$line, \$$((c / 100)).$(printf '%02d' $((c % 100)))"
+			else
+				line="its result couldn't be read"
+			fi
 		else
 			line="didn't finish (exit $rc), \$$((c / 100)).$(printf '%02d' $((c % 100))) spent"
 		fi
@@ -196,7 +214,12 @@ if [ "${1:-}" = --unstamped ]; then
 	echo "Eval runs ($(wc -w <<<"$todo" | tr -d ' ') suite(s)). Results: $outs/<suite>"
 	printf '%s' "$lines"
 	[ "$interrupted" -eq 0 ] || echo "  ✘ interrupted: no further suite was started"
-	[ -z "$not_started" ] || echo "  not started, after a suite that didn't finish:$not_started"
+	# The reason goes with its cause: after Ctrl-C the line above already says it.
+	if [ -n "$not_started" ] && [ "$interrupted" -eq 1 ]; then
+		echo "  not started:$not_started"
+	elif [ -n "$not_started" ]; then
+		echo "  not started, after a suite that didn't finish:$not_started"
+	fi
 	printf '  total: $%d.%02d\n' $((cents / 100)) $((cents % 100))
 	# Asked again, of the tree as it is now: a passing run that left no stamp (another
 	# model, an edit during the run) is still owed.

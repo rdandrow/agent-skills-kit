@@ -199,9 +199,10 @@ one thing that isn't a refusal:
   commits as published, name it: `git config --add kit.publishedRemotes <remote>`
   (each push then says it skipped them).
 - **It warns when the pushed branch has changed an eval suite's content and no
-  passing run is on record** (**Releasing**), naming the suites and the one command
-  that runs them (`scripts/run-evals.sh --unstamped`), on every push until the run
-  is made. The push goes ahead.
+  passing run is on record** (**Releasing**), naming the suites with each one's
+  command, and `scripts/run-evals.sh --unstamped` for all of them from a checkout of
+  the pushed branch with nothing uncommitted, on every push until the run is made.
+  The push goes ahead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
    the local `.forbidden-terms`), so local runs and the pre-push hook are the only
@@ -443,7 +444,9 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   branch that changes several suites, `scripts/run-evals.sh --unstamped` runs each
   one the pre-push hook would warn about, in turn, and ends with one summary (each
   suite's pass line and cost, and the total); `--dry-run` after it lists them first.
-  It compares with the default branch of the remote the branch is pushed to, so for
+  It reads the checkout it runs in (the branch checked out, uncommitted edits
+  included), not a pushed commit, and refuses to bill with no default branch to
+  compare with. It compares with the default branch of the remote the branch is pushed to, so for
   a stacked PR it also names what the parent changed: `scripts/audit-claims.sh <pr>`
   compares with the PR's own base. The one
   exception is a version that changes only the plugin's `CHANGELOG.md` and
