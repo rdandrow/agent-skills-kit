@@ -127,8 +127,10 @@ Before the first edit, make the harvest's branch in a worktree of its own, cut f
 the remote's `main`, so nothing lands on a stale local one and the main checkout's
 branch isn't switched under another session:
 `scripts/kit-worktree.sh <scratch>/wt-harvest chore/harvest-<YYYY-MM-DD>`. Every edit
-goes there. The scan, the cleanup, and the sync still run from the main clone, where
-their local files are.
+to a tracked file goes there. The gitignored files of section 0 stay in the main
+clone: write `.decisions`, `.local-skills`, `.harvest-ideas`, and `.forbidden-terms`
+there, by absolute path (a copy in the worktree is read by nothing and removed with
+it). The scan, the cleanup, and the sync still run from the main clone too.
 
 - Generalize. Remove names, paths, ports, and exact scripts. Point to a profile line
   instead.
