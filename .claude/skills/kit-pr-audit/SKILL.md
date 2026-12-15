@@ -161,8 +161,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
    `git worktree add --no-track -b audit-<n>-fixes <scratch>/wt-<n>-fixes <head>`
-   (`scripts/kit-worktree.sh` with the same three arguments does that and `npm ci`) for the
-   edits, after `audit-pr` section 8's checks (`git fetch origin`; stop if
+   (`scripts/kit-worktree.sh <scratch>/wt-<n>-fixes audit-<n>-fixes <head>` also runs `npm ci`)
+   for the edits, after `audit-pr` section 8's checks (`git fetch origin`; stop if
    `origin/<headRefName>` isn't `<head>` or the PR is from a fork) (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
