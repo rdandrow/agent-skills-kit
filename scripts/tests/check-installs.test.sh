@@ -154,9 +154,20 @@ t  "outside a git repo: exit 2"                       2 'run it inside a git rep
 
 # --- a plugin that is behind: where to read what changed ------------------------------------------
 # The refresh publishes kit-dev 1.1.0; this catalog carries its changelog, as a real one does.
-with_log() { reset_catalog; printf '## 1.1.0\n\n- A change.\n' >"$catalog/plugins/kit-dev/CHANGELOG.md"; printf '## 2.0.0\n\n- First.\n' >"$catalog/plugins/kit-ci/CHANGELOG.md"; "$script" "$@"; }
+with_log() { reset_catalog; printf '# Changelog\n\n## 1.2.0 (not released)\n\n- Ahead of the catalog.\n\n## 1.1.0 (2026-02-01)\n\n- A change.\n\nTo do: fill in the new line.\n\n## 1.0.10\n\n- The tenth patch.\n\n## 1.0.9\n\n- The ninth patch.\n\n## 1.0.0\n\n- What the repo has.\n' >"$catalog/plugins/kit-dev/CHANGELOG.md"; printf '## 2.0.0\n\n- First.\n' >"$catalog/plugins/kit-ci/CHANGELOG.md"; "$script" "$@"; }
 t  "a plugin that is behind: its changelog's path, with both versions" 1 "^  kit-dev 1\\.0\\.0 → 1\\.1\\.0: $catalog/plugins/kit-dev/CHANGELOG\\.md\$" with_log
-t  "…under a line that says to read it before updating" 1 '^What changed \(read the entries above your installed version before updating\):$' with_log
+t  "…under a line that says to read it before updating" 1 '^What changed \(read each entry before updating: one may ask something of this repo\):$' with_log
+t  "…then the entries above the installed version, newest first" 1 '^      ## 1\.1\.0 \(2026-02-01\)$' with_log
+t  "…with their text, what the repo has to do included" 1 '^      To do: fill in the new line\.$' with_log
+t  "…every version in between (1.0.10 is above 1.0.0)"  1 '^      - The tenth patch\.$' with_log
+tn "…not the installed version's own entry"           1 'What the repo has'     with_log
+tn "…nor one above the catalog's version"             1 'Ahead of the catalog'  with_log
+tn "…nor the file's title"                            1 '# Changelog'           with_log
+from_nine() { installed 1.0.9 2.0.0; with_log "$@"; local rc=$?; installed 1.0.0 2.0.0; return $rc; }
+t  "versions are compared as numbers: from 1.0.9, the 1.0.10 entry is new" 1 '^      - The tenth patch\.$' from_nine
+tn "…and 1.0.9's own isn't"                           1 'The ninth patch'       from_nine
+no_entry() { reset_catalog; printf '## 1.0.0\n\n- Old.\n' >"$catalog/plugins/kit-dev/CHANGELOG.md"; "$script"; }
+t  "a changelog with no entry in the range says so, and still names the file" 1 '^      \(no entry above 1\.0\.0, up to 1\.1\.0, in that file: read it\)$' no_entry
 tn "…a current plugin's changelog isn't listed"       1 'kit-ci/CHANGELOG'      with_log
 tn "…and --tsv stays rows only"                       1 'What changed'          with_log --tsv
 fresh

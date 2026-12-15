@@ -50,10 +50,10 @@ Rules that apply throughout:
 ## 2. Baseline
 
 Branch first (step 3), so this tests the commit the work starts on. Check what's on the
-baseline's ports (`run-locally` step 1): a leftover server can get tested instead. Stop one you started.
-One you didn't start is the user's: ask before going on, and never stop it yourself.
-Then run the profile's **Baseline (all gates)** command. If it isn't green, fix that first, in its own
-commit, before starting the item.
+baseline's ports (`run-locally` step 1): a leftover server can get tested instead. Stop one you
+started; one you didn't is the user's: ask before going on, and never stop it yourself. Then run
+the profile's **Baseline (all gates)** command, and make no edit until it ends: it tests the tree
+as it runs. If it isn't green, fix that first, in its own commit, before starting the item.
 
 Make the result readable before you trust it. Use a terse or JSON reporter, or where
 the runner has none turn color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so pass and fail
@@ -148,10 +148,10 @@ in **quick mode** (if it's enabled) on what you're about to commit, and fix its
 blockers yourself first: a test left focused, a behavior with no test, a hard wait
 are cheaper to catch now than in review.
 
-Commit locally, then run `/code-review` on the branch (Skill tool,
-`skill: "code-review"`, `args: "high <base>...HEAD"`; use `medium` for docs- or
-config-only changes). Never use `max` or `ultra` unless the user asks, because they
-are the costly multi-agent levels.
+Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code-review"`,
+`args: "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or
+`ultra` unless the user asks: they are the costly multi-agent levels. The review reads the
+session's checkout: for a branch in another worktree, give `<base>...<branch>`.
 
 **Name `<base>` so the range holds only this branch's commits.** Fetch the remote
 the PR targets first. The candidates are the base branch's remote-tracking ref

@@ -4,6 +4,24 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.13.0 (2026-12-15)
+
+- `check-installs.sh` prints what changed, not only where to read it: for each
+  plugin that is behind, its `CHANGELOG.md` entries above your installed version, up
+  to the catalog's, under the file's path. `--tsv` is unchanged.
+- `project-profile`'s **Check installs** offers a line for your `CLAUDE.md` that
+  sends every change to how the app behaves through `work-step`, however small. On
+  Sonnet a one-line change loaded `work-step` in 10 runs of 10 with the line and in
+  none of 10 without it, so small changes were made with no baseline, test, or
+  review.
+- `work-step` step 2 says to make no edit while the baseline runs, and step 6 says
+  which checkout `/code-review` reads when the branch is in another worktree.
+
+To do, if you want small changes to go through the workflow: ask Claude to "check
+the kit installs" and say yes to the `CLAUDE.md` line, or add it yourself:
+"Every change to how the app behaves goes through the `kit-dev:work-step` skill,
+however small (a one-line rule, a changed default): load it before the first edit."
+
 ## 1.12.0 (2026-12-14)
 
 - `audit-pr` posts its report unless you say not to. It still shows you the

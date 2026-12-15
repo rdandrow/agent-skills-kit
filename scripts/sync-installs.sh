@@ -30,7 +30,7 @@
 #      to the newest one any has now. A repo's own are those above its old version.
 #      That is what to pass on to each repo's next session. --dry-run prints what an
 #      update would bring. A new install prints none: nothing there was relying on an
-#      older version. (check-installs.sh, run in one repo, prints the changelog's path.)
+#      older version. (check-installs.sh, run in one repo, prints the same entries for that repo.)
 # It also reports plugins the repo's default branch enables but the checked-out branch
 # doesn't ("enabled on the base branch only": not installed from here), and the
 # profile's headings and line labels, on the default branch, that template.md has and

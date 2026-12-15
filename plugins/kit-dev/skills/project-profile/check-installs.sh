@@ -17,8 +17,10 @@
 #   (--refresh is accepted too: it's the default; --tsv combines with either)
 #
 # The report for people (not --tsv) also prints, when there's something to say:
-#   - for each plugin that is BEHIND, the path of its CHANGELOG.md in the catalog: the
-#     entries above the installed version say what changed and what this repo has to do
+#   - for each plugin that is BEHIND, the path of its CHANGELOG.md in the catalog and
+#     its entries above the installed version, up to the catalog's: what changed, and
+#     what this repo has to do. A changelog with no entry in that range gets a line
+#     saying so, and its path still shows
 #   - each local skill (.claude/skills/<name>/) that has the name of a skill in an
 #     enabled kit plugin: both load. A note; it doesn't change the exit code.
 #   - when kit-dev is enabled, each permissions.ask rule the settings lack for a command
@@ -287,11 +289,35 @@ if "kit-dev" in enabled and unasked:
 if "kit-dev" in enabled:
     for path in odd:
         print(f"  (permissions in {path} isn't in the shape expected, so its rules may not be counted)")
+def entries_between(log, have, latest):
+    # The "## <version>" entries above `have`, up to `latest`, as the file has them
+    # (newest first). An entry above the catalog's version isn't released yet.
+    out, on = [], False
+    try:
+        with open(log, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                m = re.match(r"## (\d+\.\d+\.\d+)(\s|$)", line)
+                if m:
+                    on = key(have) < key(m.group(1)) <= key(latest)
+                if on:
+                    out.append(line.rstrip("\n"))
+    except OSError:
+        return None
+    while out and not out[-1].strip():
+        out.pop()
+    return out
+
 if changelogs:
     print()
-    print("What changed (read the entries above your installed version before updating):")
+    print("What changed (read each entry before updating: one may ask something of this repo):")
     for name, have, latest, log in changelogs:
         print(f"  {name} {have} → {latest}: {log}")
+        entries = entries_between(log, have, latest)
+        if entries:
+            for line in entries:
+                print(f"      {line}".rstrip())
+        else:
+            print(f"      (no entry above {have}, up to {latest}, in that file: read it)")
 profile_check = os.path.join(catalog_dir, "plugins", "kit-dev", "skills", "project-profile", "check-profile.sh")
 
 def then_check_profile():
