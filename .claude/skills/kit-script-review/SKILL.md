@@ -166,8 +166,8 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **A command a hook or message hands on reads the state it will run in, not the
   hook's.** The pre-push warning named only `run-evals.sh --unstamped`, which reads
   the checkout's working tree, so a push of another branch got a command that found
-  nothing to run. Print what the hook knows (each suite's own command), and say what
-  the shortcut needs (kit#78's audit).
+  nothing to run, and so would each suite's own command. Print what the hook knows
+  (each suite's command), and say where to run them (kit#78's audit).
 
 ## 4. Test fixtures
 

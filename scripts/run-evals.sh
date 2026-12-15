@@ -27,11 +27,12 @@
 # this flag get the list from one function, eval_suite_states in
 # scripts/lib/eval-stamp.sh, and compare with the same remote's default branch: the
 # one the branch is pushed to (its pushRemote, remote.pushDefault, or its remote; else
-# origin). It reads the checkout it runs in, so it lists what the hook named only for
-# the branch checked out here, with nothing uncommitted: a push of another branch
-# (`git push origin other`), to another remote by name, or with edits not yet
-# committed can differ, and the hook prints each suite's own command for that. With
-# no default branch of the remote or origin to compare with, --dry-run lists every
+# origin). Like a run of one suite, it reads the checkout it runs in, so it lists what
+# the hook named only for the branch checked out here, with nothing uncommitted: run
+# it from a checkout of the pushed branch. A push to another remote by name can still
+# differ, and the hook prints each suite's own command for that. With
+# no default branch of the remote or origin to compare with (or no merge base with
+# one), --dry-run lists every
 # suite with no run on record and a real run refuses (exit 2), where the hook would
 # compare with the commits the push sits on: run the suites by name. A suite that doesn't finish, or
 # Ctrl-C, stops the list: no further suite is started, and the summary covers the ones
@@ -139,7 +140,11 @@ if [ "${1:-}" = --unstamped ]; then
 	if base=$(eval_branch_base HEAD "$remote"); then
 		since="since this branch left $remote's default branch (${base:0:7})"
 	else
-		base=""; since="(no default branch of origin here to compare with, so every suite with no run on record counts)"
+		# No default branch here, or none this branch shares history with (a shallow
+		# clone, unrelated history): one wording for both, here and in the refusal.
+		where=$remote; [ "$remote" = origin ] || where="$remote or origin"
+		base=""; nobase="couldn't find where this branch left the default branch of $where (none here, or a shallow clone or unrelated history)"
+		since="($nobase, so every suite with no run on record counts)"
 	fi
 	unstamped_now() { # the suites still to run, on one line; fails when one can't be read
 		local states suite state todo=""
@@ -168,8 +173,7 @@ if [ "${1:-}" = --unstamped ]; then
 	# suite: too wide a guess to bill. The hook, in this case, compares with the commits
 	# the push sits on.
 	if [ -z "$base" ]; then
-		where=$remote; [ "$remote" = origin ] || where="$remote or origin"
-		echo "✘ run-evals: no default branch of $where here to say what this branch changed, so nothing ran: fetch origin and try again, or run each suite the hook named with scripts/run-evals.sh <suite>" >&2
+		echo "✘ run-evals: $nobase, so it can't say what this branch changed, and nothing ran: fetch origin (unshallow a shallow clone) and try again, or run each suite the hook named with scripts/run-evals.sh <suite>" >&2
 		exit 2
 	fi
 	if [ -n "${KIT_EVAL_OUT:-}" ]; then

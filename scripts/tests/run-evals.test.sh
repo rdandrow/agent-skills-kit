@@ -327,8 +327,8 @@ t  "…with the id of the content both hold"         0 "^$(head_id kit-dev)\$" s
 gun() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" --unstamped "$@"; }
 gun_log() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" --unstamped >"$T/gun.last" 2>&1; local rc=$?; cat "$T/gun.last"; return $rc; }
 rm -rf "$KIT_EVAL_STAMPS"
-t  "--unstamped with no origin: every suite with no run on record, and it says why" 0 "^Changed \\(no default branch of origin here to compare with, so every suite with no run on record counts\\), with no passing run on record: kit-dev cross-plugin\$" gun --dry-run
-t  "…but a real run with no origin refuses: too wide a guess to bill" 2 '^✘ run-evals: no default branch of origin here to say what this branch changed, so nothing ran' gun
+t  "--unstamped with no origin: every suite with no run on record, and it says why" 0 "^Changed \\(couldn't find where this branch left the default branch of origin \\(none here, or a shallow clone or unrelated history\\), so every suite with no run on record counts\\), with no passing run on record: kit-dev cross-plugin\$" gun --dry-run
+t  "…but a real run with no origin refuses: too wide a guess to bill" 2 '^✘ run-evals: couldn.t find where this branch left the default branch of origin \(none here, or a shallow clone or unrelated history\), so it can.t say what this branch changed, and nothing ran' gun
 t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
 git init -q --bare "$T/gk-origin.git" && git -C "$gk" remote add origin "$T/gk-origin.git" && git -C "$gk" push -q origin main 2>/dev/null || exit 2
 t  "a branch that changed no suite: nothing to run, exit 0" 0 "^✔ run-evals: nothing to run: every suite is unchanged since this branch left origin.s default branch \\([0-9a-f]{7}\\), or has a passing run" gun

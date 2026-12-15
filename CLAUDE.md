@@ -200,8 +200,9 @@ one thing that isn't a refusal:
   (each push then says it skipped them).
 - **It warns when the pushed branch has changed an eval suite's content and no
   passing run is on record** (**Releasing**), naming the suites with each one's
-  command, and `scripts/run-evals.sh --unstamped` for all of them from a checkout of
-  the pushed branch with nothing uncommitted, on every push until the run is made.
+  command and `scripts/run-evals.sh --unstamped` for all of them, to run from a
+  checkout of the pushed branch with nothing uncommitted (each reads the checkout it
+  runs in), on every push until the run is made.
   The push goes ahead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
@@ -268,11 +269,15 @@ one thing that isn't a refusal:
    says the same for any repo: the base's remote-tracking ref, not the local name): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
-   it, then fix confirmed findings in follow-up commits on the branch. `HEAD` is the
-   session's checkout: when the branch is in another worktree, give the range as
-   `origin/main...<branch>`, committed first (one review started elsewhere read a
-   branch that had already merged; one given the branch's name from the main
-   checkout read the branch's text, kit#78's audit).
+   it, then fix confirmed findings in follow-up commits on the branch. The diff comes
+   from the range, committed work only, and `HEAD` is the session's checkout (one
+   review started elsewhere read a branch that had already merged). The files a
+   review opens around the diff come from the session's checkout too. So when the
+   branch is in another worktree, run the review from a session started there; from
+   any other checkout, give `origin/main...<branch>` and name the worktree's path in
+   the argument (unverified that the review then opens files there: check that its
+   findings quote the branch's code), and make no edit in that worktree while it
+   reads.
 5. **Search the other skills for the same topic.** Each review reads one diff, so it
    misses a contradiction with a skill the branch didn't touch (one skill once said to
    symlink a dependency directory into a worktree while another forbade it). For each

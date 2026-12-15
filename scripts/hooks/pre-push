@@ -33,9 +33,9 @@
 # Last, a warning that never refuses the push: each eval suite whose content the
 # pushed branch has changed since it left the remote's default branch
 # (scripts/lib/eval-stamp.sh says what counts) and that has no passing run on record,
-# with each one's command, and run-evals.sh --unstamped for all of them from a checkout
-# of the pushed branch with nothing uncommitted (it reads the checkout it runs in, not
-# the pushed commit). It repeats on every push of the branch until the run is
+# with each one's command and run-evals.sh --unstamped for all of them, to run from a
+# checkout of the pushed branch with nothing uncommitted: every one of them reads the
+# checkout it runs in, not the pushed commit. It repeats on every push of the branch until the run is
 # made. A merge to main is the release, and every run is billed, so the hook reminds
 # and the maintainer decides.
 #
@@ -200,8 +200,8 @@ done
 echo "✔ pre-push: $(($(wc -w <<<"$commits_seen"))) commit(s) scanned, check.sh passed on $(($(wc -w <<<"$checked"))) tip(s)"
 if [ -n "$unstamped" ]; then
 	echo "⚠ pre-push: no passing eval run on record for what this branch changes in:$unstamped" >&2
-	echo "  The push goes ahead. Before the merge that releases it (each run is billed), run each:" >&2
+	echo "  The push goes ahead. Before the merge that releases it (each run is billed), from a checkout of the pushed branch with nothing uncommitted (each command reads the checkout it runs in), run each:" >&2
 	for suite in $unstamped; do echo "    scripts/run-evals.sh $suite" >&2; done
-	echo "  or all of them in turn, from a checkout of the pushed branch with nothing uncommitted:" >&2
+	echo "  or all of them in turn:" >&2
 	echo "    scripts/run-evals.sh --unstamped" >&2
 fi

@@ -1184,8 +1184,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
       and `--unstamped`. It reads the checkout it runs in and compares with the
       default branch of the remote the branch is pushed to (its `pushRemote`,
       `remote.pushDefault`, or its remote; else origin), so it lists what the hook
-      named for the branch checked out with nothing uncommitted, not for a push of
-      another branch or to another remote by name; with no default branch to
+      named for the branch checked out with nothing uncommitted (as a run of one
+      suite does, so the hook says to run either from a checkout of the pushed
+      branch), not for a push to another remote by name; with no base to
       compare with it refuses to bill (the audit's review). For a stacked PR `audit-claims.sh` (the PR's own base) is the one to
       read. A suite that doesn't finish, or Ctrl-C, stops the list before the
       next billed run. The gate (`promotion-gate.md`) needed no line about how to
