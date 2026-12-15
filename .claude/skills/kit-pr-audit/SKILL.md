@@ -61,11 +61,11 @@ rows marked **script** the same way every time, and exits 1 when one needs a loo
 Run it here, not at section 1: it marks each commit by whether the body mentions it,
 which is the author's claim. A line it prints is a lead: open what a ✘ points to.
 When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
-`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`git worktree add
---detach <scratch>/wt-<n>-base <base>`, the same one fix step 1 adds for measuring,
-kept for it; the script reads the PR from git and GitHub, not its own files): a PR
-isn't checked by the copy it edits. When `<base>` has no copy either (the PR adds
-the script), run the head's, and say so in the report.
+`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`git worktree add --detach
+<scratch>/wt-<n>-base <base>`, kept for fix step 1's measuring; the script reads the PR
+from git and GitHub, not its own files): a PR isn't checked by the copy it edits. Run
+the head's instead when `<base>` has none, and beside it when the diff changes how
+`lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
 
 | The PR says | Check |
 |---|---|
