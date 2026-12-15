@@ -4,6 +4,26 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.12.0 (2026-12-14)
+
+- `audit-pr` posts its report unless you say not to. It still shows you the
+  findings and its list of decisions first and waits for your answer. Then the
+  report goes on the PR whichever way the findings went (fixed, left, or a
+  follow-up), where the profile's **Audit → Report** line says, or as a PR comment
+  headed "Audit report" when the line doesn't say. Before, it stayed in chat until
+  you asked. When the audit pushes fixes, the report goes up right after the push
+  with CI marked pending, and CI's result is added afterwards (to the same part of
+  the body, or in a second short comment). The same goes for a report with nothing
+  fixed, posted while CI is still running.
+  The template's **Report** comment says the same. Check your profile's **Audit →
+  Report** line: your answer to the decisions now counts as the go-ahead to post
+  (never to push: a push is still approved as before). Where your settings have the
+  ask rule for PR edits, an edit of the PR body still stops at Claude Code's prompt;
+  a comment doesn't.
+  To keep reports off the PR, write "chat only" there; to be asked each time, say
+  the post needs a go-ahead of its own. A line that already says either needs no
+  change. A branch with no PR still gets its report in chat.
+
 ## 1.11.1 (2026-12-14)
 
 - `project-profile`'s **Check installs** says that trusting the folder can fetch

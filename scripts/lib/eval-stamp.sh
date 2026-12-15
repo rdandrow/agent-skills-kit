@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Eval stamps: the record that a suite passed on some content. scripts/run-evals.sh
 # writes one after a full passing run; scripts/hooks/pre-push warns when a pushed
-# branch has changed a suite's content and no stamp matches. Source it; don't run it. Both sides get the
-# content's id from eval_content_id, so they can't disagree about what a run covered.
+# branch has changed a suite's content and no stamp matches; scripts/audit-claims.sh
+# checks a PR's head against them (an audit runs the head's copy beside the base's when
+# eval_content_id changes: kit-pr-audit section 3). Source it; don't run it. All of them
+# get the content's id from eval_content_id, so they can't disagree about what a run covered.
 # shellcheck shell=bash
 
 # eval_stamp_dir: the directory holding one file per suite, each line

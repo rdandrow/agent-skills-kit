@@ -48,14 +48,14 @@ tooling quirks) in its own `.claude/project-profile.md`.
   descriptions may total, in bytes. `check.sh` fails a plugin that's over (rule 5, below).
 - `scripts/check.sh`: run it before every commit.
 - `scripts/lib/`: helpers two or more scripts source, one copy of each (`repo.sh`
-  for the scripts that read source repos; `eval-stamp.sh` for `run-evals.sh` and
-  the pre-push hook). Their cases are in the test files of the scripts that use them.
+  for the scripts that read source repos; `eval-stamp.sh` for `run-evals.sh`,
+  `audit-claims.sh`, and the pre-push hook). Their cases are in the test files of the scripts that use them.
 - `scripts/tests/`: the scripts' own tests, run by `check.sh`. One `<script>.test.sh`
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
 - `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-skill-review`,
   `kit-script-review`, `kit-plan-review`, the consistency checker, and `kit-pr-audit`, what a
-  kit PR's audit adds to `kit-dev:audit-pr`: its test plan checked again on a clean copy) and the `harvest` skill with its
+  kit PR's audit adds to `kit-dev:audit-pr`: its test plan checked again on a clean copy, with `scripts/audit-claims.sh <pr>` for the checks that need no judgment) and the `harvest` skill with its
   `promotion-gate.md`, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
   work** says which one is active, if any. Load the repo's `kit-plan-review` skill before
@@ -427,8 +427,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   run too, and the hook can't see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about a quarter
-  a case: from about seventy cents for `kit-browser` to about four and a half dollars for `kit-dev`, and
-  about ten dollars for every suite; `KIT_EVAL_MAX_USD` caps each run, and `kit-dev` is close to its default of 5). A case passes only if all of its runs
+  a case: from about seventy cents for `kit-browser` to about five dollars for `kit-dev`, and
+  about ten dollars for every suite; `KIT_EVAL_MAX_USD` caps each run, at 8 by default, with room above `kit-dev`'s; a run it stops is partial and leaves no stamp). A case passes only if all of its runs
   do. A run that failed leaves its trace (what the agent said and did) in the
   results directory, under `failed-traces/`: read it before deciding whose fault
   the failure is. Most often the change altered what the skill makes an agent do: fix

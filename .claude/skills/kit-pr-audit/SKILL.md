@@ -11,7 +11,7 @@ found a false sentence in the last commit, added after the last review round, an
 plan that leaned on a split only the PR body defined.
 
 **Load `kit-dev:audit-pr` first** (enabled here from `main`; for a PR that changes
-it, or before kit-dev 1.11.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
+it, or before kit-dev 1.12.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
 from the PR's head instead: `git fetch origin pull/<n>/head`, then
 `git show FETCH_HEAD:plugins/kit-dev/skills/audit-pr/SKILL.md`). It holds the workflow:
 the worktree, the lenses, confirming a finding, the report's form, fixing, and
@@ -24,8 +24,8 @@ fork), which the fix section's step 1 runs. Where the two differ, this one wins 
 
 Three rules hold throughout:
 
-- **The PR is read-only until the user says otherwise.** No push, no comment, no
-  edit. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
+- **The PR is read-only until the user has answered section 6's decisions.** No
+  push, no comment, no edit before that. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
   never `max` or `ultra` unless the user asks.
 - **The audit spends nothing on evals or trial runs.** A case worth measuring, or
   a claim only a model run can check (section 3's "run the thing" doesn't cover
@@ -56,37 +56,36 @@ One line each, with how it will be checked:
 
 ## 3. Check each one again
 
+Start with `scripts/audit-claims.sh <n>`, from the worktree: in seconds it runs the
+rows marked **script** the same way every time, and exits 1 when one needs a look.
+Run it here, not at section 1: it marks each commit by whether the body mentions it,
+which is the author's claim. A line it prints is a lead: open what a ✘ points to.
+When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
+`lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`git worktree add --detach
+<scratch>/wt-<n>-base <base>`, kept for fix step 1's measuring; the script reads the PR
+from git and GitHub, not its own files): a PR isn't checked by the copy it edits. Run
+the head's instead when `<base>` has none, and beside it when the diff changes how
+`lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
+
 | The PR says | Check |
 |---|---|
 | `check.sh` passes | Run it in the worktree, in the background (it takes minutes). It also covers versions, changelog entries, and budgets |
-| CI is green | `statusCheckRollup` (from `gh pr view <n> --repo <owner/name> --json statusCheckRollup`) shows `Kit checks` passed, on a run for `<head>` |
-| No consuming repo is named | `scripts/scan-terms.sh` on each of these, saved to a file: the diff, the body, and `git log -p --format='%an %ae %cn %ce%n%B' <base>..<head>` (every commit's message, identities, and added lines: a name one commit adds and a later one removes is still published). Pipe the title and `headRefName` to it with `-` |
-| The evals passed and are stamped | The command below. Stamps exist only in the clone that ran the evals: for a PR built on another machine, say it can't be checked here. A bump of the pinned CLI needs every suite whatever the command prints (the profile's **Dependencies** section) |
+| CI is green | **script:** `Kit checks` passed on the checks GitHub holds for `<head>` |
+| No consuming repo is named | **script:** `scripts/scan-terms.sh` on the diff, the body, the title and branch name, and every commit's message, identities, and added lines (a name one commit adds and a later one removes is still published) |
+| The evals passed and are stamped | **script:** each suite is unchanged since the branch left its base, stamped for `<head>`, or has no stamp. Stamps exist only in the clone that ran the evals: for a PR built on another machine, say it can't be checked here. A bump of the pinned CLI needs every suite whatever it prints (the profile's **Dependencies** section) |
 | "Checked against the tool" | Run the comparison again and widen it: inputs the author didn't list, and the **value** the tool returns, not only whether it accepts the input (Ruby parses `true` and `~`, as something other than text) |
 | A suite isn't stamped, or a case failed | Read the kept trace (`failed-traces/` in the run's results directory, if it's on this machine), and list the case for measuring in section 6's decisions: a three-run suite hides a case that fails half its runs (kit#74's passed three of three, then 12 of 20) |
 | The diff adds a "read this file" pointer to a step that has one | List the older pointer's case for measuring too: on kit#74 the new pointer, placed first, took it from 17 of 20 to 10 |
 | prove.sh killed every break | Each new case has a break in the table. Run one again only when a case looks unable to fail: each costs about two minutes |
 | A changelog entry | It names everything in the diff that changes what a consuming repo's agent reads |
 | The sentences changed after the trial | `git diff <the commit the trial ran on> <head>` on each skill it ran: every changed sentence that alters what the trialled request does is on the body's list (kit#75's left out two) |
-| A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>` |
+| A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>`, then try it on the finding's other forms (kit#77's fixed doubled slashes in absolute `--touch` paths only; a relative one was still called free) |
 | A fact the diff states | Put the repo in the state the sentence describes and run the thing. (kit#72's profile said `check.sh` fails in a worktree without a copied `.forbidden-terms`; it passed) |
-
-```sh
-bash -c '. scripts/lib/eval-stamp.sh; d=$(eval_stamp_dir); h=<head>; b=$(git merge-base <base> $h)
-for s in $(eval_suites $h); do
-  id=$(eval_content_id $h "$s")
-  [ "$id" = "$(eval_content_id $b "$s")" ] && { echo "$s: unchanged"; continue; }
-  m=$(grep -h "^$id " "$d/$s") && echo "$s: stamped ${m#* }" || echo "$s: NO STAMP for the head"
-done'
-```
-
-It compares with where the branch left its base, as the pre-push hook does. Run it
-under `bash` as written: sourced into zsh, the library returned an empty id for the
-cross-plugin suite.
 
 ## 4. Which commits did each review cover?
 
-`git log --format='%h %ci %s' <base>..<head>`, beside the test plan's review rounds,
+The script's commit list (`git log --format='%h %ci %s' <base>..<head>`, each
+marked by whether the body mentions its hash), beside the test plan's review rounds,
 consistency check, trial run, and eval runs. For each, find the commit it ended at.
 Every commit after it is uncovered: list what it touches. A script change or a new
 fact in an uncovered commit is a finding by itself, whatever the commit turns out to
@@ -123,21 +122,32 @@ Verify each finding yourself before it goes in the report: a sub-agent's is a le
 
 **End with one list of decisions**, so the user decides once what is fixed and
 what is spent: every finding with "fix", "leave", or "follow-up PR" proposed;
-the plugins the fixes touch, and what each one's suite costs to run again (a touched
-plugin loses its stamp: CLAUDE.md's **Releasing** has the costs); each case to
+what the fixes cost in suites, from section 3's copy with `--touch <each file a fix
+would edit, from the repo root>`: it goes by the file, not the kind of fix, and one reworded
+sentence in a skill costs its plugin's suite (kit#77's list called two such fixes
+wording and named no run, which cost a second stop); each case to
 measure and its cost, with about $4 more for a case that fails after the fixes;
 any other run the fixing may start (an unstamped suite of a plugin the fixes won't
 touch; a suspected cause tried on a scratch copy, about $2 a try);
 whether a suite that fails only on a case no worse than on `<head>` and `<base>`
 gets one more run; and the push and the body edit (a comment, for a PR whose body
-was never a test plan), named in full. Listing those saves a stop to discuss them;
-each is still approved when it runs (the fix section's steps 5 and 6), so tell the
-user the fixing will wait at those prompts. Then stop. Fixing is the user's call, and so is anything the list didn't name.
+was never a test plan), named in full. Listing those saves a stop to discuss them.
+The fix section's steps 5 and 6 say how the push and each post are approved when
+they run: tell the user which of them will stop at a prompt. Then stop. Fixing is
+the user's call, and so is anything the list didn't name.
+
+**The report goes on the PR unless the user says not to** (`audit-pr` section 7
+owns this rule; the fix section's steps 5 and 6 say how each post is approved
+here): the list says so. With no fix to push (every finding left or a
+follow-up PR), make the fix section's step 6 edit once they answer and any run
+they approved has finished, with the `Kit checks` run on `<head>`: if it hadn't
+finished, write it as pending and make step 6's second edit once it has. If the fixing stops before its push (step 1's checks, a refused push),
+make it then, with why it stopped.
 
 ## 7. Clean up what you made
 
-`git worktree remove --force <scratch>/wt-<n>`, and the same for any worktree the
-fix section below had you add, then `git branch -D audit-<n>-fixes` once it's
+`git worktree remove --force <scratch>/wt-<n>`, and the same for a base worktree
+section 3 had you add and any the fix section below did, then `git branch -D audit-<n>-fixes` once it's
 pushed; and the plain directories your own runs left in the scratchpad or the temp
 root (a scratch copy of a plugin, an eval's `e-` directories once no eval is
 running). Nothing else: no `git worktree prune`, which also drops other sessions'
@@ -157,7 +167,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    `origin/<headRefName>` isn't `<head>` or the PR is from a fork) (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
-   to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>`. Set each
+   to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>` (unless
+   section 3 added it). Set each
    up as the profile's **Run → Worktree setup** line says, or the runs use another CLI.
 2. **Measure before editing.** Each case on the list:
    `scripts/run-evals.sh <plugin> -- --case '<case>' --runs 20` (the banner still
@@ -177,9 +188,16 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    fixes won't touch can start now, in the head worktree
    (its stamp is for content the fixes leave as it is); the cross-plugin suite only
    if no fix touches a description or the root `evals/`.
-3. **Every edit, then one review.** Load the checklists and map each rule; make all
+3. **Map, every edit, then one review.** Load the checklists. Then, before the first
+   edit, do CLAUDE.md's "map it", with the topics the fixes change given to the
+   `kit-consistency-checker` agent with no diff (here for any fix to a rule,
+   crossing plugins or not): open each place it lists, and change the ones that
+   state the rule in the same commit. On kit#77 a fix to one fix step contradicted
+   the step before it, and only the review found it. Make all
    the fixes, with cases and `prove.sh` for a script change; check each command a
-   fix adds against the tool (CLAUDE.md step 2); commit. Then `/code-review` on the
+   fix adds against the tool (CLAUDE.md step 2). For a changed script, run
+   `scripts/tests/run.sh <its name>` and `shellcheck` on it before any full check:
+   kit#77's first full run failed on a lint line after five minutes. Commit. Then `/code-review` on the
    whole diff from `<base>` (not from `<head>`, as `audit-pr` has it: here the
    author's text is in scope), with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
    in the audit's own commits and anything important; a nit in the author's text
@@ -193,7 +211,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    `kit-script-review`, `kit-plan-review`).
 4. **Freeze, then check and run.** No edit under `plugins/` or the root `evals/`
    after this. In the fixes worktree, on its last commit: `scripts/check.sh` first,
-   alone (its script tests read the same scratch root the evals write to), then
+   alone (its script tests read the same scratch root the evals write to; not again
+   if step 3 ran it on this commit), then
    each suite whose content changed (CLAUDE.md's **Releasing** says which), started
    together like step 2's arms. An eval case that fails isn't run again in the hope
    of green. Measure it on the frozen commit against `<head>`: step 2's numbers are
@@ -202,8 +221,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    in ten fails a three-run suite about one time in four), and run the suite once
    more only if the decisions said to.
 5. **Before the push, read the settings: they decide what the go-ahead is**
-   (`kit-dev:work-step` step 7 owns this rule and lists the files). **Without ask
-   rules for `git push` and `gh pr edit`, ask in chat and wait.** With them, the
+   (`kit-dev:work-step` step 7 owns this rule and lists the files). **Without an ask
+   rule for `git push`, ask in chat and wait** (step 6 says how the body edit is approved). With one, the
    prompt is where the user approves. The decisions said a push was coming; they
    aren't the go-ahead. Either way, first say what goes where
    (`git push origin audit-<n>-fixes:<headRefName>`), that the author's worktree
@@ -211,15 +230,21 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    suite still unstamped, a cost past what was named. Then run it in that form. A
    refused call is a no: never reword the command around the rule. If one ran with
    no prompt where a rule should have asked, stop and say so.
-6. **One body edit, after CI, approved the same way.** Wait for `Kit checks` on the
-   pushed commit (`kit-ci:watch-pr-ci`'s approach). Then start from the body the PR
+6. **The report goes into the body right after the push; CI's line is filled in
+   afterwards.** An ask rule for `gh pr edit` prompts for each edit; where no ask
+   rule covers the post (a body edit without the rules, any comment), the answer to
+   section 6's decisions approved it, unless it said not to post (`audit-pr` section 7). Don't hold it for CI: kit#76's sat drafted
+   through the wait, and a session that ends there leaves fixes on the PR with
+   nothing to say what they were. Start from the body the PR
    has now (`gh pr view <n> --repo <owner/name> --json body -q .body > <file>`: the author's session
    may have changed it), add, under a heading `## Audit report: <branch> at <short sha> (<date>)`, what the audit found, how each finding was resolved,
-   every measurement, the suites' final state, and the CI run; scan the file with
+   every measurement, the suites' final state, and `Kit checks` on that commit: its run if it has finished (nothing was pushed, and CI was done), or "pending on `<sha>`"; scan the file with
    `scripts/scan-terms.sh`; say what the edit adds; then
-   `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. Editing the body
-   earlier means editing it again. A PR whose body was never a test plan gets a
-   comment instead (CLAUDE.md step 7): no ask rule covers a comment, so ask in
-   chat and wait.
+   `gh pr edit <n> --repo <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait for
+   `Kit checks` on the pushed commit (on `<head>`, when nothing was pushed) (`kit-ci:watch-pr-ci`'s approach) and make the
+   same edit again, from the body as it is then, with the run and its commit in
+   that line, and any commit pushed since. A PR whose body was never a test plan
+   gets a comment instead (CLAUDE.md step 7), and a second short one headed
+   "Audit report: CI" for the run.
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.
