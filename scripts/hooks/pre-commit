@@ -12,7 +12,9 @@
 # It checks the working tree, as check.sh always does (tracked files, plus new ones
 # that aren't ignored), not only what is staged: with a partial `git add`, a fault in
 # an unstaged file refuses the commit too. Fix the file, or stash what isn't part of
-# the commit. Don't skip the hook with `git commit --no-verify`.
+# the commit with `git stash push --keep-index --include-untracked`: check.sh counts
+# untracked files as well, and a plain `git stash` leaves them where they are. Don't
+# skip the hook with `git commit --no-verify`.
 set -uo pipefail
 
 root=$(git rev-parse --show-toplevel) || exit 1
