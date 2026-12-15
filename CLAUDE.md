@@ -61,7 +61,7 @@ tooling quirks) in its own `.claude/project-profile.md`.
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
 - `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-skill-review`,
-  `kit-script-review`, `kit-plan-review`, the consistency checker, and `kit-pr-audit`, what a
+  `kit-script-review`, `kit-plan-review`, the consistency checker, `kit-pr-prep`, the order to run **Before opening a PR** in, and `kit-pr-audit`, what a
   kit PR's audit adds to `kit-dev:audit-pr`: its test plan checked again on a clean copy, with `scripts/audit-claims.sh <pr>` for the checks that need no judgment) and the `harvest` skill with its
   `promotion-gate.md`, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
@@ -160,7 +160,9 @@ named.
 ## Before opening a PR
 
 Every skill here becomes instructions for every repo that enables the kit, so a bug
-here spreads. Each PR needs the following, in this order.
+here spreads. Each PR needs the following, in this order. The repo's `kit-pr-prep`
+skill says when to start each one, so that nothing reads a tree that's being edited
+and nothing is run twice.
 
 **Before writing: map it.** The steps below find faults after the fact, and for
 three PRs running most of what they found was predictable: a rule changed in one
@@ -525,7 +527,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   the plugin's `CHANGELOG.md` and run
   `kit-dev:project-profile`'s `check-installs.sh`, which refreshes the catalog first,
   says whether each repo is behind, and prints the `claude plugin update --scope
-  project` commands and the path of each behind plugin's changelog, then its
+  project` commands and each behind plugin's changelog entries (with the file's path), then its
   `check-profile.sh`, which lists the profile lines a release added. It also lists the
   `permissions.ask` rules the repo lacks (`sync-installs.sh` doesn't). See the
   README's "Check that a repo is actually up to date".
