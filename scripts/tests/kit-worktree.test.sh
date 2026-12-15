@@ -57,9 +57,10 @@ t  "…tracking origin's"                             0 '^origin/theirs$'   upst
 # (Tolerant: under run.sh --case the case above may not have run.)
 git -C "$c" worktree remove --force "$w/n" >/dev/null 2>&1; git -C "$c" branch -q -D theirs >/dev/null 2>&1
 t  "…and a start named for one is refused"          2 "origin has a branch theirs, so <start> \\(main\\) wouldn.t be used" "$wt" "$w/n" theirs main
-# origin deletes the branch; the clone's tracking ref for it stays (no prune).
-git -C "$T/other" push -q origin :theirs 2>/dev/null || exit 2
-t  "a branch origin has deleted is a new branch from the base, whatever the stale tracking ref says" 0 "^✔ worktree: $w/q, on the new branch theirs, cut from origin/main \\($newer\\)\$" "$wt" "$w/q" theirs
+# origin deletes the branch; the clone's tracking ref for it stays (no prune). origin
+# has team/theirs, whose name ends in it: ls-remote with a bare name would match that.
+git -C "$T/other" push -q origin :theirs main:refs/heads/team/theirs 2>/dev/null || exit 2
+t  "a branch origin has deleted is a new branch from the base, whatever the stale tracking ref (or origin's team/theirs) says" 0 "^✔ worktree: $w/q, on the new branch theirs, cut from origin/main \\($newer\\)\$" "$wt" "$w/q" theirs
 echo "a file" >"$w/file"
 t  "a path that is a file is refused"               2 "$w/file exists and isn.t a directory" "$wt" "$w/file" feature/h
 mkdir -p "$T/loose/scripts" && cp "$wt" "$T/loose/scripts/"
