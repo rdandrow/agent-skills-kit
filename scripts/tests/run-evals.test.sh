@@ -319,4 +319,41 @@ shared() { (cd "$gk" && unset KIT_EVAL_STAMPS && d=$(eval_stamp_dir) && echo "$d
 t  "…in the shared git dir, where the main checkout looks" 0 "/gkit/\\.git/kit-eval-stamps\$" shared
 t  "…with the id of the content both hold"         0 "^$(head_id kit-dev)\$" shared
 
+# --- --unstamped: the suites the pre-push hook would warn about, in one go --------------------------
+# $gk has no remote yet: nothing to compare with, so a suite counts when it has no stamp.
+gun() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" --unstamped "$@"; }
+gun_log() { rm -f "$STUB_ARGS"; "$gk/scripts/run-evals.sh" --unstamped >"$T/gun.last" 2>&1; local rc=$?; cat "$T/gun.last"; return $rc; }
+rm -rf "$KIT_EVAL_STAMPS"
+t  "--unstamped with no origin: every suite with no run on record, and it says why" 0 "^Changed \\(no default branch of origin here to compare with, so every suite with no run on record counts\\), with no passing run on record: kit-dev cross-plugin\$" gun --dry-run
+git init -q --bare "$T/gk-origin.git" && git -C "$gk" remote add origin "$T/gk-origin.git" && git -C "$gk" push -q origin main 2>/dev/null || exit 2
+t  "a branch that changed no suite: nothing to run, exit 0" 0 "^✔ run-evals: nothing to run: every suite is unchanged since this branch left origin.s default branch \\([0-9a-f]{7}\\), or has a passing run" gun
+t  "…and the CLI never starts"                     0 '^the CLI never ran$' ran
+git -C "$gk" switch -q -c feature
+echo "A new line." >>"$gk/plugins/kit-dev/skills/a/extra.md"   # uncommitted: the working tree counts
+t  "--dry-run lists the suites the branch changed"  0 '^  would run: scripts/run-evals\.sh kit-dev$' gun --dry-run
+tn "…not one it didn't change"                      0 'run-evals\.sh cross-plugin' gun --dry-run
+t  "…and runs nothing"                              0 '^the CLI never ran$' ran
+t  "…saying so"                                     0 '^\(dry run: nothing ran, and nothing was billed\)$' gun --dry-run
+t  "flags after --unstamped are refused: a narrowed run leaves no stamp" 2 'run-evals: --unstamped takes only --dry-run after it' gun -- --runs 1
+t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
+export KIT_EVAL_OUT=$T/unstamped-out
+t  "--unstamped runs the changed suite: its pass line and cost" 0 '^  ✔ kit-dev: 1/1 cases passed, [$]0\.12$' gun
+t  "…its results in a directory of its own"         0 'aggregates' cat "$KIT_EVAL_OUT/kit-dev/result.json"
+t  "…the CLI got that suite, whole"                 0 "^plugin eval $gk/plugins/kit-dev .* --json $KIT_EVAL_OUT/kit-dev/result\\.json\$" args
+t  "…and it's stamped, so the next call has nothing to run" 0 '^✔ run-evals: nothing to run' gun
+printf -- '---\nname: a\ndescription: Does a third thing. Use when asked.\n---\n\nBody.\n' >"$gk/plugins/kit-dev/skills/a/SKILL.md"
+t  "a changed description: both suites run, with a total" 0 '^  total: [$]0\.24$' gun_log
+t  "…the second one listed too"                     0 '^  ✔ cross-plugin: 1/1 cases passed, [$]0\.12$' cat "$T/gun.last"
+echo "Again." >>"$gk/plugins/kit-dev/skills/a/extra.md"
+failing_all() { STUB_RESULT=$T/fail.json STUB_RC=1 gun_log; }
+t  "a failing suite: exit 1, marked in the summary" 1 '^  ✘ kit-dev: 1/2 cases passed, [$]0\.5$' failing_all
+t  "…and still owed"                                0 '^  still with no passing run on record: kit-dev$' cat "$T/gun.last"
+cheap_all() { KIT_EVAL_MODEL=haiku gun_log; }
+t  "a passing run that leaves no stamp is still owed" 0 '^  still with no passing run on record: kit-dev$' cheap_all
+no_result_all() { env -u STUB_RESULT "$gk/scripts/run-evals.sh" --unstamped; }
+t  "a suite that writes no result: exit 2, and said" 2 "^  ✘ kit-dev: didn.t finish \\(exit 2\\)\$" no_result_all
+t  "all passing: every suite has its run"           0 '^  every suite now has a passing run on record for its content$' gun
+t  "outside a git checkout it can't tell what changed" 2 "run-evals: --unstamped needs a git checkout" "$evals" --unstamped
+git -C "$gk" checkout -q -- plugins; git -C "$gk" switch -q main
+
 done_testing

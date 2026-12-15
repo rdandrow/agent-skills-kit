@@ -33,7 +33,7 @@
 # Last, a warning that never refuses the push: each eval suite whose content the
 # pushed branch has changed since it left the remote's default branch
 # (scripts/lib/eval-stamp.sh says what counts) and that has no passing run on record,
-# with the command to run. It repeats on every push of the branch until the run is
+# with the command that runs them (run-evals.sh --unstamped). It repeats on every push of the branch until the run is
 # made. A merge to main is the release, and every run is billed, so the hook reminds
 # and the maintainer decides.
 #
@@ -93,7 +93,7 @@ while IFS= read -r also; do
 done < <(git config --get-all kit.publishedRemotes 2>/dev/null)
 
 # Eval stamps (the warning at the end). Without the helper there is nothing to compare.
-stamps="" evals_seen=" " unstamped=""
+stamps="" unstamped=""
 # shellcheck source=scripts/lib/eval-stamp.sh
 if [ -f "$root/scripts/lib/eval-stamp.sh" ] && . "$root/scripts/lib/eval-stamp.sh" && stamps=$(eval_stamp_dir); then
 	:
@@ -141,24 +141,17 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 	# would go quiet with no run made. A remote with no default branch here (a URL no
 	# remote has, one never fetched) is compared with origin's: only this reminder uses
 	# that, never the scan. With neither, the commits the push sits on are used, and
-	# with none of those every suite with no run on record is named.
+	# with none of those every suite with no run on record is named. The comparison is
+	# eval_suite_states' (scripts/lib/eval-stamp.sh), which run-evals.sh --unstamped
+	# uses too: what this names is what that runs.
 	if [ -n "$commits" ] && [ -n "$stamps" ]; then
-		base=$(git symbolic-ref -q "refs/remotes/$remote/HEAD" 2>/dev/null) || base=""
-		for b in "$base" "refs/remotes/$remote/main" "refs/remotes/$remote/master" \
-			refs/remotes/origin/HEAD refs/remotes/origin/main refs/remotes/origin/master; do
-			if [ -z "$b" ] || ! git rev-parse -q --verify "$b^{commit}" >/dev/null 2>&1; then continue; fi
-			if b=$(git merge-base "$local_sha^{commit}" "$b" 2>/dev/null); then bounds=$b; break; fi
-		done
-		for suite in $(eval_suites "$local_sha^{commit}"); do
-			id=$(eval_content_id "$local_sha^{commit}" "$suite") || continue
-			case "$evals_seen" in *" $suite:$id "*) continue ;; esac
-			evals_seen="$evals_seen$suite:$id "
-			for b in $bounds; do
-				[ "$(eval_content_id "$b" "$suite" 2>/dev/null)" != "$id" ] || continue 2
-			done
-			if grep -q "^$id " "$stamps/$suite" 2>/dev/null; then continue; fi
+		if base=$(eval_branch_base "$local_sha^{commit}" "$remote"); then bounds=$base; fi
+		# shellcheck disable=SC2086  # $bounds is a list of commits
+		states=$(eval_suite_states "$local_sha^{commit}" "$stamps" $bounds) || states=""
+		while IFS=$(printf '\t') read -r suite state _; do
+			[ "$state" = unstamped ] || continue
 			case " $unstamped " in *" $suite "*) ;; *) unstamped="$unstamped $suite" ;; esac
-		done
+		done <<<"$states"
 	fi
 	for c in $commits; do
 		case "$commits_seen" in *" $c "*) continue ;; esac
@@ -204,6 +197,6 @@ done
 echo "✔ pre-push: $(($(wc -w <<<"$commits_seen"))) commit(s) scanned, check.sh passed on $(($(wc -w <<<"$checked"))) tip(s)"
 if [ -n "$unstamped" ]; then
 	echo "⚠ pre-push: no passing eval run on record for what this branch changes in:$unstamped" >&2
-	echo "  The push goes ahead. Before the merge that releases it (each run is billed):" >&2
-	for suite in $unstamped; do echo "    scripts/run-evals.sh $suite" >&2; done
+	echo "  The push goes ahead. Before the merge that releases it (each run is billed), run them all, or one with its name:" >&2
+	echo "    scripts/run-evals.sh --unstamped" >&2
 fi
