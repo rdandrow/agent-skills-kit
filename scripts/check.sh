@@ -1,8 +1,22 @@
 #!/usr/bin/env bash
 # Lint the kit: every skill has valid frontmatter, and no skill leaks project facts.
-# Usage: scripts/check.sh   (exit 1 on any problem)
+# Usage: scripts/check.sh [--fast]   (exit 1 on any problem, 2 on a bad argument)
+#
+# --fast leaves out the script tests (scripts/tests/), which are most of the time the
+# full check takes: everything else runs, in seconds. The pre-commit hook
+# (scripts/hooks/pre-commit) runs it, so a commit is checked before it exists and not
+# first at the push. It isn't the gate: the pre-push hook and CI run the whole check,
+# and --fast is an error where CI is set. Its last line says what it left out.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+fast=0
+for arg in "$@"; do
+	case "$arg" in
+		--fast) fast=1 ;;
+		*) echo "usage: check.sh [--fast]" >&2; exit 2 ;;
+	esac
+done
 
 fail=0
 err() { echo "✘ $*"; fail=1; }
@@ -493,7 +507,11 @@ fi
 # say so in the output, so a stray export can't quietly thin the check. KIT_ROOT (which
 # points the suite at another checkout) is dropped: check.sh tests THIS checkout.
 unset KIT_ROOT
-if [ -n "${KIT_SKIP_SCRIPT_TESTS:-}" ]; then
+if [ "$fast" -eq 1 ] && [ -n "${CI:-}" ]; then
+	err "--fast leaves out the script tests, and CI must run them: run scripts/check.sh with no flag"
+elif [ "$fast" -eq 1 ]; then
+	echo "ℹ script tests skipped (--fast): the full check runs them, at the push at the latest"
+elif [ -n "${KIT_SKIP_SCRIPT_TESTS:-}" ]; then
 	echo "ℹ script tests skipped (KIT_SKIP_SCRIPT_TESTS is set)"
 elif ! command -v jq >/dev/null; then
 	[ -n "${CI:-}" ] || need_tool jq "the script tests"   # in CI the version-bump check already reported it
@@ -504,5 +522,7 @@ else
 	err "script tests failed (above)"
 fi
 
-[ $fail -eq 0 ] && echo "✔ kit checks passed"
+if [ $fail -eq 0 ]; then
+	if [ "$fast" -eq 1 ]; then echo "✔ kit checks passed (--fast: without the script tests)"; else echo "✔ kit checks passed"; fi
+fi
 exit $fail
