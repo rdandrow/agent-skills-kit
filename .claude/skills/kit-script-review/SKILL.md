@@ -102,8 +102,10 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   report points to): then keep it, print its path, and say why in a comment.
 - **A loop over billed or slow runs stops when one doesn't finish, and on Ctrl-C.**
   A child that handles the signal and exits with a code lets bash start the next
-  one: `trap '… exit 130' INT` in the loop's script, and no next run after an exit
-  that means "didn't finish". (`run-evals.sh --unstamped`, found in review.)
+  one. Have the loop's `trap … INT` only set a flag, start no next run once it's set
+  or after an exit that means "didn't finish", print the summary of what already ran,
+  and exit 130 at the end: an `exit` inside the trap loses that summary, and with it
+  what was billed. (`run-evals.sh --unstamped`, found in two review rounds.)
 - **A count of "files that matched" is taken from what each printed, not from what
   it didn't.** `run.sh --case` counted every file whose log lacked "no case
   matches", so a file that skipped itself for a missing tool made a mistyped
