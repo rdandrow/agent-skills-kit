@@ -62,8 +62,10 @@ Run it here, not at section 1: it marks each commit by whether the body mentions
 which is the author's claim. A line it prints is a lead: open what a ✘ points to.
 When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
 `lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`git worktree add
---detach <scratch>/wt-<n>-base <base>`, the one fix step 1 names; the script reads
-the PR from git and GitHub, not its own files): a PR isn't checked by the copy it edits.
+--detach <scratch>/wt-<n>-base <base>`, the same one fix step 1 adds for measuring,
+kept for it; the script reads the PR from git and GitHub, not its own files): a PR
+isn't checked by the copy it edits. When `<base>` has no copy either (the PR adds
+the script), run the head's, and say so in the report.
 
 | The PR says | Check |
 |---|---|
@@ -77,7 +79,7 @@ the PR from git and GitHub, not its own files): a PR isn't checked by the copy i
 | prove.sh killed every break | Each new case has a break in the table. Run one again only when a case looks unable to fail: each costs about two minutes |
 | A changelog entry | It names everything in the diff that changes what a consuming repo's agent reads |
 | The sentences changed after the trial | `git diff <the commit the trial ran on> <head>` on each skill it ran: every changed sentence that alters what the trialled request does is on the body's list (kit#75's left out two) |
-| A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>` |
+| A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>`, then try it on the finding's other forms (kit#77's fixed doubled slashes in absolute `--touch` paths only; a relative one was still called free) |
 | A fact the diff states | Put the repo in the state the sentence describes and run the thing. (kit#72's profile said `check.sh` fails in a worktree without a copied `.forbidden-terms`; it passed) |
 
 ## 4. Which commits did each review cover?
@@ -165,7 +167,8 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    `origin/<headRefName>` isn't `<head>` or the PR is from a fork) (the one branch an audit makes: if the name is taken, another
    session is fixing this PR, so stop and tell the user). Eval runs that must not have an edit land under them use section
    1's worktree, which is at `<head>` (the head worktree, below) and, when a case is
-   to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>`. Set each
+   to be measured, `git worktree add --detach <scratch>/wt-<n>-base <base>` (unless
+   section 3 added it). Set each
    up as the profile's **Run → Worktree setup** line says, or the runs use another CLI.
 2. **Measure before editing.** Each case on the list:
    `scripts/run-evals.sh <plugin> -- --case '<case>' --runs 20` (the banner still
