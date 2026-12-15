@@ -11,6 +11,10 @@
 # `tn` for "the output must NOT match". The command may be a shell function, which is
 # how a case feeds stdin or sets up files first.
 #
+# KIT_TEST_CASE (set by `run.sh --case '<glob>'`, not by hand) runs only the cases whose
+# name matches the pattern: the others are counted as skipped and their commands
+# never run.
+#
 # Every file gets a fresh scratch directory in $T (removed on exit) and $KIT, the
 # repo whose scripts are under test: the checkout this file is in, unless KIT_ROOT
 # names another one. To prove cases can fail, use scripts/tests/prove.sh, which runs
@@ -31,7 +35,7 @@ case "$KIT" in /*) ;; *) echo "  ✘ KIT_ROOT must be an absolute path: $KIT" >&
 [ -f "$KIT/scripts/check.sh" ] || { echo "  ✘ KIT_ROOT isn't a checkout of the kit (no scripts/check.sh): $KIT" >&2; exit 2; }
 T=$(mktemp -d "${TMPDIR:-/tmp}/kit-tests.XXXXXX") || exit 2
 trap 'rm -rf "$T"' EXIT
-cases=0 failures=0
+cases=0 failures=0 skipped=0
 
 _report() { # <ok|FAIL> <name> [<detail>]
 	cases=$((cases + 1))
@@ -44,6 +48,10 @@ _report() { # <ok|FAIL> <name> [<detail>]
 _case() { # <must match: 1|0> <name> <want rc> <pattern> <command...>
 	local must=$1 name=$2 want=$3 pattern=$4 out rc matched=0
 	shift 4
+	if [ -n "${KIT_TEST_CASE:-}" ]; then
+		# shellcheck disable=SC2254  # the filter is a pattern on purpose
+		case "$name" in $KIT_TEST_CASE) ;; *) skipped=$((skipped + 1)); return 0 ;; esac
+	fi
 	out=$("$@" 2>&1); rc=$?
 	if [ -n "$pattern" ] && grep -Eq -- "$pattern" <<<"$out"; then matched=1; fi
 	if [ "$rc" != "$want" ]; then
@@ -61,8 +69,14 @@ _case() { # <must match: 1|0> <name> <want rc> <pattern> <command...>
 t() { _case 1 "$@"; }
 tn() { _case 0 "$@"; }
 
-# Call last. Prints this file's totals and sets its exit code.
+# Call last. Prints this file's totals and sets its exit code. Under a filter, a file
+# none of whose cases matched says so in words run.sh looks for.
 done_testing() {
-	if [ "$failures" -eq 0 ]; then echo "  ✔ $cases cases"; else echo "  ✘ $failures of $cases cases failed"; fi
+	local note=""
+	if [ -n "${KIT_TEST_CASE:-}" ]; then
+		if [ "$cases" -eq 0 ]; then echo "  · (no case matches --case '$KIT_TEST_CASE': $skipped skipped)"; return 0; fi
+		note=" ($skipped skipped by --case '$KIT_TEST_CASE')"
+	fi
+	if [ "$failures" -eq 0 ]; then echo "  ✔ $cases cases$note"; else echo "  ✘ $failures of $cases cases failed$note"; fi
 	[ "$failures" -eq 0 ]
 }
