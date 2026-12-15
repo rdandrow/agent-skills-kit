@@ -69,7 +69,8 @@ mkdir -p "$T/badgit" && real_git=$(type -P git)
 printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = ls-remote ] && exit 128; done\nexec "%s" "$@"\n' "$real_git" >"$T/badgit/git" && chmod +x "$T/badgit/git"
 flaky() { PATH=$T/badgit:$PATH "$wt" "$w/s" flaky; }
 t  "a failed ls-remote stops it, rather than read as a branch origin lacks" 2 '^✘ kit-worktree: git ls-remote origin failed \(exit 128\), so whether origin still has flaky is unknown' flaky
-t  "…and makes no worktree"                          0 '^none$' sh -c "[ -e '$w/s' ] && echo made || echo none"
+flaky_made() { flaky >/dev/null 2>&1; [ -e "$w/s" ] && echo made || echo none; }
+t  "…and makes no worktree"                          0 '^none$' flaky_made
 echo "a file" >"$w/file"
 t  "a path that is a file is refused"               2 "$w/file exists and isn.t a directory" "$wt" "$w/file" feature/h
 mkdir -p "$T/loose/scripts" && cp "$wt" "$T/loose/scripts/"

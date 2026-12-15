@@ -12,8 +12,8 @@
 # It checks the working tree, as check.sh always does (tracked files, plus new ones
 # that aren't ignored), not only what is staged: with a partial `git add`, a fault in
 # an unstaged file refuses the commit too, and so does an untracked one (check.sh
-# counts those as well). Fix the file, or commit the work it belongs to first; move
-# an untracked draft out of the checkout. Don't stash around it with `--keep-index`:
+# counts those as well). No commit goes through until that file is fixed, or moved
+# out of the checkout (an untracked draft). Don't stash around it with `--keep-index`:
 # `git stash pop` conflicts where a file's staged and unstaged edits sit close
 # together (kit-dev's work-step, commits.md). Don't skip the hook with
 # `git commit --no-verify`.

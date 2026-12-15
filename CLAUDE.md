@@ -269,22 +269,22 @@ one thing that isn't a refusal:
    says the same for any repo: the base's remote-tracking ref, not the local name): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
-   it, then fix confirmed findings in follow-up commits on the branch. The diff comes
-   from the range, committed work only, and `HEAD` is the session's checkout (one
-   review started elsewhere read a branch that had already merged). The files a
-   review opens around the diff come from the session's checkout too. So when the
-   branch is in another worktree, run the review from a session started there; from
-   any other checkout, give `origin/main...<branch>` and name the worktree's path in
-   the argument (unverified that the review then opens files there: check that its
-   findings quote the branch's code), and make no edit in that worktree while it
-   reads.
+   it, then fix confirmed findings in follow-up commits on the branch. With no target the
+   review diffs the session's checkout (`origin/HEAD...HEAD`, plus what's
+   uncommitted); a target (a range, a branch, a PR number, or a file path) replaces
+   that (the skill's Phase 0), and the files it opens around the diff still come from
+   the session's checkout. So review a branch in another worktree from a session
+   started in that worktree. From any other checkout, give `origin/main...<branch>`
+   alone (one review started elsewhere read a branch that had already merged), with
+   that checkout clean, and expect what it opens for context to be that checkout's.
+   Never add the worktree's path: the review takes a path as its target.
 5. **Search the other skills for the same topic.** Each review reads one diff, so it
    misses a contradiction with a skill the branch didn't touch (one skill once said to
    symlink a dependency directory into a worktree while another forbade it). For each
    tool, command, or rule the branch changes, search the whole repo (`git grep -n '<topic>'`,
    which covers `.claude/`, `CLAUDE.md`, and the README too) and make the other files
    agree, or cross-reference the one that owns it. To get a second pair of eyes on it,
-   save the diff (`git diff origin/main...HEAD > "$SCRATCH/branch.diff"`) and hand it to the
+   save the diff (`git diff origin/main...HEAD > "$SCRATCH/branch.diff"`, or `...<branch>` from another checkout, as step 4 says) and hand it to the
    repo's read-only `kit-consistency-checker` agent (`.claude/agents/`): it lists each
    topic the diff changes and quotes every other place that contradicts it, is stale,
    or should cross-reference it. Open each line it cites before changing anything; its
@@ -449,8 +449,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   one the pre-push hook would warn about, in turn, and ends with one summary (each
   suite's pass line and cost, and the total); `--dry-run` after it lists them first.
   It reads the checkout it runs in (the branch checked out, uncommitted edits
-  included), not a pushed commit, and refuses to bill with no default branch to
-  compare with. It compares with the default branch of the remote the branch is pushed to, so for
+  included), not a pushed commit, and refuses to bill with no default branch, or no merge base
+  with one, to compare with. It compares with the default branch of the remote the branch is pushed to, so for
   a stacked PR it also names what the parent changed: `scripts/audit-claims.sh <pr>`
   compares with the PR's own base. The one
   exception is a version that changes only the plugin's `CHANGELOG.md` and

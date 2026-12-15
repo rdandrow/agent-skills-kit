@@ -197,7 +197,7 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    fix adds against the tool (CLAUDE.md step 2). For a changed script, run
    `scripts/tests/run.sh <its name>` and `shellcheck` on it before any full check:
    kit#77's first full run failed on a lint line after five minutes. Commit. Then `/code-review` on the
-   whole diff from `<base>` (not from `<head>`, as `audit-pr` has it: here the
+   whole diff from `<base>`, given as CLAUDE.md step 4 says for a branch in another worktree (not from `<head>`, as `audit-pr` has it: here the
    author's text is in scope), with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
    in the audit's own commits and anything important; a nit in the author's text
    goes on a list for the user unless the decisions said to fix those too. Then the

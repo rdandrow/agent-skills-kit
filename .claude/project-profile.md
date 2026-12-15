@@ -61,7 +61,8 @@ validation.
   description (real model runs, about a quarter a case, about ten dollars for
   every suite; not part of the baseline or CI), and every suite when the pinned CLI
   is bumped (**Dependencies**). `scripts/run-evals.sh --unstamped` runs every suite
-  the branch changed that has no passing run on record, with one summary. `sonnet` judges the cases with an `llm` grader
+  the branch changed that has no passing run on record, with one summary (from a
+  checkout of that branch with nothing uncommitted: it reads the checkout it runs in). `sonnet` judges the cases with an `llm` grader
   (`KIT_EVAL_JUDGE_MODEL`). A full passing run with the default model and judge leaves a stamp,
   and the pre-push hook warns about a pushed suite that changed and has none.
 - **Mutation testing:** plant the failure the check claims to catch (a machine path,

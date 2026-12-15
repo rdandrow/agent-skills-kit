@@ -27,13 +27,14 @@
 # harvest scripts (scan, cleanup, sync) read their local files from the checkout they
 # run in: run those from the main clone.
 #
-# It changes nothing but the new worktree (and the remote-tracking refs the fetch
+# It changes nothing but the new worktree, its branch (and the remote-tracking refs the fetch
 # updates). A fetch that fails stops it: the default start would be a stale copy of the
-# base. When `npm ci` fails the worktree stays, and it says so.
+# base. So does a failed `git ls-remote` when <branch> has a tracking ref: whether origin
+# still has it is then unknown. When `npm ci` fails the worktree stays, and it says so.
 #
 # Environment (for the tests): KIT_WORKTREE_NPM, the npm to run (default: npm on PATH).
 # Exit: 0 the worktree is ready; 1 it exists but `npm ci` failed or couldn't run; 2 it
-# wasn't created (bad arguments, a failed fetch, git refused).
+# wasn't created (bad arguments, a failed fetch or ls-remote, git refused).
 set -uo pipefail
 
 die() { echo "✘ kit-worktree: $*" >&2; exit 2; }

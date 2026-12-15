@@ -330,6 +330,14 @@ rm -rf "$KIT_EVAL_STAMPS"
 t  "--unstamped with no origin: every suite with no run on record, and it says why" 0 "^Changed \\(couldn't find where this branch left the default branch of origin \\(none here, or a shallow clone or unrelated history\\), so every suite with no run on record counts\\), with no passing run on record: kit-dev cross-plugin\$" gun --dry-run
 t  "…but a real run with no origin refuses: too wide a guess to bill" 2 '^✘ run-evals: couldn.t find where this branch left the default branch of origin \(none here, or a shallow clone or unrelated history\), so it can.t say what this branch changed, and nothing ran' gun
 t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
+# An origin whose main shares no history with this branch (as a shallow clone has
+# none to find): the same wording, and the same refusal.
+git init -q -b main "$T/unrelated" && git -C "$T/unrelated" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m "unrelated" \
+	&& git -C "$gk" remote add origin "$T/unrelated" && git -C "$gk" fetch -q origin 2>/dev/null || exit 2
+t  "no merge base with origin's main: listed, and it says why" 0 "^Changed \\(couldn't find where this branch left the default branch of origin \\(none here, or a shallow clone or unrelated history\\), so every suite" gun --dry-run
+t  "…and a real run refuses"                        2 '^✘ run-evals: couldn.t find where this branch left the default branch of origin' gun
+t  "…before the CLI starts"                         0 '^the CLI never ran$' ran
+git -C "$gk" remote remove origin || exit 2
 git init -q --bare "$T/gk-origin.git" && git -C "$gk" remote add origin "$T/gk-origin.git" && git -C "$gk" push -q origin main 2>/dev/null || exit 2
 t  "a branch that changed no suite: nothing to run, exit 0" 0 "^✔ run-evals: nothing to run: every suite is unchanged since this branch left origin.s default branch \\([0-9a-f]{7}\\), or has a passing run" gun
 t  "…and the CLI never starts"                     0 '^the CLI never ran$' ran

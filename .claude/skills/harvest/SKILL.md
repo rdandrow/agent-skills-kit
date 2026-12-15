@@ -168,8 +168,11 @@ scripts/check.sh
 Run both in the harvest's worktree. If the edits were made in a checkout on another
 branch (a resumed session that skipped section 4's first line), make the branch there
 before committing anything: `git fetch origin && git switch -c
-chore/harvest-<YYYY-MM-DD> --no-track origin/main`. If git refuses because an edited
-file differs on `origin/main`, add `--merge` and resolve what it marks.
+chore/harvest-<YYYY-MM-DD> --no-track origin/main`, but only in a worktree of your
+own: when the edits are in the main checkout, stop and ask the user how to move them
+(switching that checkout's branch can land under another session). If git refuses
+because an edited file differs on `origin/main`, add `--merge` and resolve what it
+marks.
 
 - **Commit message and PR body:** describe the lessons, citing "a consuming repo"
   rather than names. Include a table of lesson → kit skill, list what was skipped
@@ -207,7 +210,7 @@ file differs on `origin/main`, add `--merge` and resolve what it marks.
   Don't edit the source repos yourself unless the user asks, and then do it on a branch
   in that repo.
 - **Write the same decisions down for each source**, in the gitignored
-  `.harvest-state/<repo id>.decisions` (the repo id is the file name `harvest-scan.sh`
+  `.harvest-state/<repo id>.decisions` of the main clone, by absolute path (the repo id is the file name `harvest-scan.sh`
   uses for that repo's `.tips`). One line per decided line, TAB-separated:
   `<KC-n, or the date of an older line> <TAB> <covered kit#<PR> | deferred | declined>
   <TAB> <words from the line> <TAB> <one-line summary, for a covered line>`. Words are

@@ -100,7 +100,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
   unless the directory holds something the user may need afterwards (backups, logs a
   report points to): then keep it, print its path, and say why in a comment.
-- **A loop over billed or slow runs stops when one doesn't finish, and on Ctrl-C.**
+- **A loop over billed or slow runs that ends with a summary stops when one doesn't
+  finish, and on Ctrl-C.** (One that writes as it goes, like `mutate.sh`, can exit in
+  its trap.)
   A child that handles the signal and exits with a code lets bash start the next
   one. Have the loop's `trap … INT` only set a flag, start no next run once it's set
   or after an exit that means "didn't finish", print the summary of what already ran,
@@ -166,7 +168,8 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **A command a hook or message hands on reads the state it will run in, not the
   hook's.** The pre-push warning named only `run-evals.sh --unstamped`, which reads
   the checkout's working tree, so a push of another branch got a command that found
-  nothing to run, and so would each suite's own command. Print what the hook knows
+  nothing to run, while each suite's own command would bill, and stamp, the other
+  checkout's content. Print what the hook knows
   (each suite's command), and say where to run them (kit#78's audit).
 
 ## 4. Test fixtures
