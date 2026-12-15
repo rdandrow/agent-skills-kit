@@ -61,6 +61,15 @@ t  "…and a start named for one is refused"          2 "origin has a branch the
 # has team/theirs, whose name ends in it: ls-remote with a bare name would match that.
 git -C "$T/other" push -q origin :theirs main:refs/heads/team/theirs 2>/dev/null || exit 2
 t  "a branch origin has deleted is a new branch from the base, whatever the stale tracking ref (or origin's team/theirs) says" 0 "^✔ worktree: $w/q, on the new branch theirs, cut from origin/main \\($newer\\)\$" "$wt" "$w/q" theirs
+# origin has a branch, and asking it fails (the network, a login): a git whose
+# ls-remote exits 128. The fetch still works, so the tracking ref is there.
+git -C "$T/other" push -q origin main:refs/heads/flaky 2>/dev/null || exit 2
+mkdir -p "$T/badgit" && real_git=$(type -P git)
+# shellcheck disable=SC2016  # the stub's own "$@", written literally
+printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = ls-remote ] && exit 128; done\nexec "%s" "$@"\n' "$real_git" >"$T/badgit/git" && chmod +x "$T/badgit/git"
+flaky() { PATH=$T/badgit:$PATH "$wt" "$w/s" flaky; }
+t  "a failed ls-remote stops it, rather than read as a branch origin lacks" 2 '^✘ kit-worktree: git ls-remote origin failed \(exit 128\), so whether origin still has flaky is unknown' flaky
+t  "…and makes no worktree"                          0 '^none$' sh -c "[ -e '$w/s' ] && echo made || echo none"
 echo "a file" >"$w/file"
 t  "a path that is a file is refused"               2 "$w/file exists and isn.t a directory" "$wt" "$w/file" feature/h
 mkdir -p "$T/loose/scripts" && cp "$wt" "$T/loose/scripts/"

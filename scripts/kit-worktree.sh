@@ -69,17 +69,24 @@ if [ "$detach" -eq 0 ]; then
 	if git -C "$root" rev-parse -q --verify "refs/heads/$branch" >/dev/null; then
 		exists=1
 		[ -z "$start" ] || die "the branch $branch already exists, so <start> ($start) wouldn't be used: leave it out to check the branch out as it is"
-	elif git -C "$root" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null \
-		&& git -C "$root" ls-remote --exit-code origin "refs/heads/$branch" >/dev/null 2>&1; then
+	elif git -C "$root" rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null; then
 		# A branch of that name cut from the base would lack origin's commits, and its
 		# push would be refused, or forced over them. origin is asked, not only the
 		# tracking ref: the fetch above doesn't prune, and a branch origin has deleted
 		# would start the work from its old commit. The full ref name, because
 		# ls-remote matches a pattern's last parts: `--heads origin fixes` also
-		# finds refs/heads/team/fixes.
-		remote_only=1
-		[ -z "$start" ] || die "origin has a branch $branch, so <start> ($start) wouldn't be used: leave it out to work on origin's"
-		start=origin/$branch
+		# finds refs/heads/team/fixes. Exit 2 means no such ref; any other failure
+		# (the network, a login) says nothing either way, so it stops here.
+		git -C "$root" ls-remote --exit-code origin "refs/heads/$branch" >/dev/null 2>&1; lsr=$?
+		case $lsr in
+			0) remote_only=1 ;;
+			2) ;;
+			*) die "git ls-remote origin failed (exit $lsr), so whether origin still has $branch is unknown: fix that, then run this again" ;;
+		esac
+		if [ "$remote_only" -eq 1 ]; then
+			[ -z "$start" ] || die "origin has a branch $branch, so <start> ($start) wouldn't be used: leave it out to work on origin's"
+			start=origin/$branch
+		fi
 	fi
 fi
 if [ "$exists" -eq 0 ] && [ -z "$start" ]; then
