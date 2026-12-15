@@ -32,6 +32,11 @@ marked() { [ -e "$MARK" ] && echo "its command ran" || echo "its command never r
 
 t  "no filter: every case runs, and a failing one fails the run" 1 '^  ✘ 1 of 4 cases failed$' run tiny
 t  "…a file's name narrows the run to it"          0 '^  ✔ 1 cases$'     run other
+cp "$k/scripts/tests/other.test.sh" "$k/scripts/tests/other-more.test.sh"
+names() { run "$@" | grep -v '^ ' | tr '\n' ' '; }
+t  "a file named exactly that is the only one run"  0 '^other $'          names other
+t  "…a part of a name takes every file that has it" 0 '^other-more other $' names othe
+rm "$k/scripts/tests/other-more.test.sh"
 t  "--case runs the cases whose names match"        0 "^  ✔ 2 cases \\(2 skipped by --case 'alpha\\*'\\)\$" run tiny --case 'alpha*'
 tn "…and not the failing one it skipped"            0 'gamma'             run tiny --case 'alpha*'
 run tiny --case 'beta' >/dev/null 2>&1

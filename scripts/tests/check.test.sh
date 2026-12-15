@@ -383,14 +383,14 @@ fast() { # [VAR=value...]: the copy's check.sh --fast, with the script tests not
 		GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 "$@" scripts/check.sh --fast
 }
 t "--fast leaves the script tests out, and says so"     0 '^ℹ script tests skipped \(--fast\): the full check runs them' fast
-t "…its last line says what it left out"                0 '^✔ kit checks passed \(--fast: without the script tests\)$' fast
-tn "…which the full check's last line doesn't say"      0 'without the script tests' check
+t "…--fast: its last line says what it left out"                0 '^✔ kit checks passed \(--fast: without the script tests\)$' fast
+tn "…which the full check's last line, without --fast, doesn't say"      0 'without the script tests' check
 t "--fast where CI is set is an error: CI runs the whole check" 1 '^✘ --fast leaves out the script tests, and CI must run them' fast CI=true
 printf 'no frontmatter here\n' >plugins/kit-dev/skills/work-step/SKILL.md
 t "--fast still runs the rest: a skill with no frontmatter fails" 1 'plugins/kit-dev/skills/work-step/SKILL\.md: missing frontmatter' fast
-tn "…with no green line"                                1 'kit checks passed'   fast
+tn "…--fast: with no green line"                        1 'kit checks passed'   fast
 unknown_flag() { env -i HOME="$T" PATH="$T/bin" scripts/check.sh --quick; }
-t "an argument check.sh doesn't know: exit 2, before any check" 2 '^usage: check\.sh \[--fast\]$' unknown_flag
+t "an argument that isn't --fast: exit 2, before any check" 2 '^usage: check\.sh \[--fast\]$' unknown_flag
 restore
 
 # --- review: the fixture check reads only the profile, and changelogs are history ------------------

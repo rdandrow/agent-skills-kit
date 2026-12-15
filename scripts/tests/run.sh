@@ -3,7 +3,8 @@
 #
 # Usage:
 #   scripts/tests/run.sh                 # all of them
-#   scripts/tests/run.sh scan-terms      # only files whose name contains this
+#   scripts/tests/run.sh scan-terms      # the file of that name; when there is none,
+#                                        # every file whose name contains this
 #   scripts/tests/run.sh check --case '*budget*'   # only the cases whose names match
 #   KIT_ROOT=/scratch/copy scripts/tests/run.sh   # test another checkout's scripts
 #
@@ -47,10 +48,21 @@ status=0 ran=0 matched=0
 out=$(mktemp -d "${TMPDIR:-/tmp}/kit-tests-out.XXXXXX") || exit 2
 trap 'rm -rf "$out"' EXIT
 names=()
+# A file named exactly that is the one meant: "check" is check.test.sh, not also
+# check-installs and check-profile, which a part of a name would take.
+exact=0
+for f in "$here"/*.test.sh; do
+	name=$(basename "$f" .test.sh)
+	[ "$name" = "$only" ] && exact=1
+done
 for f in "$here"/*.test.sh; do
 	[ -f "$f" ] || continue
 	name=$(basename "$f" .test.sh)
-	case "$name" in *"$only"*) ;; *) continue ;; esac
+	if [ "$exact" -eq 1 ]; then
+		[ "$name" = "$only" ] || continue
+	else
+		case "$name" in *"$only"*) ;; *) continue ;; esac
+	fi
 	names+=("$name")
 	( bash "$f" >"$out/$name.log" 2>&1; echo $? >"$out/$name.rc" ) &
 done

@@ -42,7 +42,8 @@ validation.
   (`python3 -m venv <dir> && <dir>/bin/pip install shellcheck-py`, with its `bin` on
   `PATH`).
 - **Unit / one test:** `scripts/tests/run.sh` (the scripts' tests; `check.sh` runs
-  it), or `scripts/tests/run.sh <name>` for one file, such as `pre-push`, and
+  it), or `scripts/tests/run.sh <name>` for one file, such as `pre-push` (a name no file has
+  exactly takes every file whose name contains it), and
   `scripts/tests/run.sh <name> --case '<glob>'` for the cases of it whose names
   match. To test a
   deliberately broken copy: `scripts/tests/prove.sh <spec>` (see the

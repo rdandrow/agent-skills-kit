@@ -184,7 +184,8 @@ scripts/harvest-scan.sh	if [ "$n" -ge "$bar" ]; then	if [ "$n" -gt "$bar" ]; the
 
 The test command can be narrowed to the cases about the rule a break touches:
 `scripts/tests/run.sh check --case '*budget*'` runs only the cases whose whole name
-matches the pattern, in every file whose name holds `check`. Without it each break
+matches the pattern, in `check.test.sh` (a file named exactly that is the only one
+run; a part of a name takes every file that has it). Without it each break
 over `check.test.sh` takes about two minutes. A pattern no case matches exits 2, so
 the unbroken run can't pass with nothing run. Two limits: a case named only "…and
 the push goes ahead" isn't taken by its topic's pattern, so put the topic word in

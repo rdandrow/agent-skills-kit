@@ -37,6 +37,10 @@ cat >"$catalog/plugins/kit-dev/CHANGELOG.md" <<'LOG'
 
 - The first change.
 
+## 1.9.0 (2026-01-10)
+
+- The ninth.
+
 ## 1.0.0 (2026-01-01)
 
 - What the repo already has.
@@ -126,10 +130,11 @@ tn "…and nothing arrived"                           0 'What arrived' again
 two_repos() { reset; jq --arg p "$(cd "$T/beta" && pwd -P)" '.plugins["kit-ci@agent-skills-kit"] += [{scope: "project", projectPath: $p, version: "2.9.0"}]' "$cfg/plugins/installed_plugins.json" >"$T/t.json" && mv "$T/t.json" "$cfg/plugins/installed_plugins.json"; "$sync"; }
 t  "a plugin with no changelog in the catalog is said, not skipped" 0 "^      \\(no CHANGELOG\\.md for it in the catalog: $catalog/plugins/kit-ci/CHANGELOG\\.md\\)\$" two_repos
 # Two repos that started from different versions: one block, over the widest range.
-wide() { reset; jq --arg p "$(cd "$T/beta" && pwd -P)" '.plugins["kit-dev@agent-skills-kit"] += [{scope: "project", projectPath: $p, version: "1.10.0"}]' "$cfg/plugins/installed_plugins.json" >"$T/w.json" && mv "$T/w.json" "$cfg/plugins/installed_plugins.json"
+wide() { reset; jq --arg a "$pa" --arg p "$(cd "$T/beta" && pwd -P)" '.plugins["kit-dev@agent-skills-kit"] = [{scope: "project", projectPath: $a, version: "1.10.0"}, {scope: "project", projectPath: $p, version: "1.9.0"}]' "$cfg/plugins/installed_plugins.json" >"$T/w.json" && mv "$T/w.json" "$cfg/plugins/installed_plugins.json"
 	printf '%s\n' '{"enabledPlugins": {"kit-ci@agent-skills-kit": true, "kit-dev@agent-skills-kit": true}}' >"$T/beta/.claude/settings.json"; "$sync" >"$T/wide.out" 2>&1; local rc=$?; cat "$T/wide.out"; git -C "$T/beta" checkout -q -- .claude/settings.json; return $rc; }
-t  "two repos on different versions: each one's range on one line" 0 '^  kit-dev: alpha 1\.0\.0 → 2\.0\.0; beta 1\.10\.0 → 2\.0\.0$' wide
-t  "…and the entries once, from the oldest version up"  0 '^1$' grep -c '^      - The first change\.$' "$T/wide.out"
+t  "two repos on different versions: each one's range on one line" 0 '^  kit-dev: alpha 1\.10\.0 → 2\.0\.0; beta 1\.9\.0 → 2\.0\.0$' wide
+t  "…and the entries once, from the oldest version up (1.9.0 is below 1.10.0)" 0 '^1$' grep -c '^      - The first change\.$' "$T/wide.out"
+tn "…not the oldest version's own entry"            0 'The ninth' cat "$T/wide.out"
 gap() { reset; printf '# Changelog\n\n## 1.0.0\n\n- Old.\n' >"$T/short.md"; cp "$catalog/plugins/kit-dev/CHANGELOG.md" "$T/full.md"; cp "$T/short.md" "$catalog/plugins/kit-dev/CHANGELOG.md"; "$sync"; rc=$?; cp "$T/full.md" "$catalog/plugins/kit-dev/CHANGELOG.md"; return $rc; }
 t  "a changelog with no entry in the range is said" 0 '^      \(no entry above 1\.0\.0, up to 2\.0\.0, in ' gap
 failed_update() { reset; STUB_FAIL=kit-dev "$sync"; }
