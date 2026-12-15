@@ -268,12 +268,11 @@ one thing that isn't a refusal:
    says the same for any repo: the base's remote-tracking ref, not the local name): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
-   it, then fix confirmed findings in follow-up commits on the branch. The review
-   reads the checkout the session started in: when the branch is in another
-   worktree, give the range as `origin/main...<branch>` and name the worktree's path
-   in the same argument, or it reviews whatever the session's checkout has (one read
-   a branch that had already merged). Make no edit in that worktree while a review
-   reads it.
+   it, then fix confirmed findings in follow-up commits on the branch. `HEAD` is the
+   session's checkout: when the branch is in another worktree, give the range as
+   `origin/main...<branch>`, committed first (one review started elsewhere read a
+   branch that had already merged; one given the branch's name from the main
+   checkout read the branch's text, kit#78's audit).
 5. **Search the other skills for the same topic.** Each review reads one diff, so it
    misses a contradiction with a skill the branch didn't touch (one skill once said to
    symlink a dependency directory into a worktree while another forbade it). For each
