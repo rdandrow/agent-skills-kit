@@ -146,9 +146,9 @@ mutations above are the review, so leave the tool out of the plan and the comman
 Run it only when the user or the plan asks for mutation testing, or for an Audit
 (the scope above; a PR audit runs it only when the user asks).
 Before running it, and when you're handed a report from one, read the "With a
-mutation tool" section of `mutation.md` (the same file, in this skill's own
-directory, not the repo): how to scope it, the coverage driver, reading survivors,
-and why a 100% score doesn't end the review.
+mutation tool" section of `mutation.md`: how to scope it, the coverage driver,
+reading survivors, and why a 100% score doesn't end the review. Open it with Read at
+`<this skill's base directory>/mutation.md`, not by searching: it isn't in the repo.
 
 ## 3. Coverage kept (refactors and deletions)
 
