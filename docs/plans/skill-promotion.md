@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 13c (5.14: supporting-file pointers), then row 14 (5.5: declare V1, then the rollout, which step 5.4's repeat harvest follows). Phase 3, step 4.3, step 5.12, and all three of step 5.4's PRs are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 13c (5.14: supporting-file pointers), then row 14 (5.5: declare V1, then the rollout, which step 5.4's repeat harvest follows). Phase 3, step 4.3, steps 5.12 and 5.13, and all three of step 5.4's PRs are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1247,7 +1247,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   D16). Step 5.4's last PR fixed one flaky case by changing `review-tests`' pointer
   to "open it with Read at `<this skill's base directory>/<file>`, not by
   searching" (`kit-skill-review` section 5 has the measurement). About 27 other
-  lines in skill text point to a file next to their skill the old way. One wording
+  lines in skill text point to a file next to their skill the old way (a rough
+  count on 2026-12-16: count them again in the step, by every wording a pointer uses). One wording
   pass over all of them, a patch bump for each plugin it touches, and each touched
   suite run. Its own PR, after row 13b and before row 14.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
@@ -1409,18 +1410,21 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     consumer's `gh` login), and consider a tag ruleset so a release tag can't be
     pushed by hand (CLAUDE.md says nothing stops one today; check that it can
     still let the `Release tags` job through). **Decided (D16):** the reporting
-    is on (2026-12-16) and `SECURITY.md` points to it, with no email address. The
-    ruleset protects released tags from being moved or deleted, and leaves creation
-    open: a ruleset can exempt roles, teams, GitHub Apps, and Dependabot, not the
+    is on (2026-12-16), and this step's `SECURITY.md` will point to it, with no
+    email address. The user adds a ruleset that protects released tags from being
+    moved or deleted, and leaves creation open: a ruleset can exempt roles, teams, GitHub Apps, and Dependabot, not the
     workflow token the `Release tags` job pushes with, and an App's key isn't worth
     holding for one maintainer. CLAUDE.md's sentence changes to say a new tag can
     still be pushed by hand, and why.
-  - The rollout of the final versions to every consuming repo, with the user's go-ahead for each: `scripts/sync-installs.sh`,
-    then the `permissions.ask` rules `check-installs.sh` lists as missing (D12) and
-    `skillListingBudgetFraction` where it isn't at least 0.03 (step 5.10),
+  - The rollout of the final versions to every consuming repo in use (D16: the
+    paused one waits until the user resumes it), with the user's go-ahead for each: `scripts/sync-installs.sh`,
+    then the `permissions.ask` rules `check-installs.sh` lists as missing (D12),
+    `skillListingBudgetFraction` where it isn't at least 0.03 (step 5.10), and the
+    rest **Check installs** offers: the `CLAUDE.md` line (D15) and the allow rules
+    (step 5.13),
     then `scripts/harvest-cleanup.sh` and each repo's patch, the cleanup again once
     each patch is merged (to delete the decisions files it calls spent), then the
-    new source repo. This is the "waiting outside this plan" item, made the plan's last act.
+    two new source repos (D16). This is the "waiting outside this plan" item, made the plan's last act.
 
 ## 6. Decisions
 
@@ -1486,8 +1490,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - `kit-agents`' read-only agents keep running on the session's model: no `model:`
     line. The deferred idea for a cheaper one is declined.
   - Step 5.5's settings: `SECURITY.md` points to GitHub's private vulnerability
-    reporting (on since 2026-12-16), and the tag ruleset protects released tags
-    only (5.5 says why).
+    reporting (on since 2026-12-16), and the tag ruleset will protect released
+    tags only (5.5 says why). Both come with row 14.
   - The rollout covers the consuming repos in use and the two that adopted the kit
     since the pilot; the paused one is skipped until the user resumes it. Each
     repo gets its own go-ahead, as before.
@@ -1528,7 +1532,7 @@ it does because a later one needs it.
 | 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, after row 14's rollout (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | done | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
 | 13b | 5.13 Allow rules for the profile's own commands | done | D16: before V1, so the rollout delivers it. A section of `project-profile` |
-| 13c | 5.14 Supporting-file pointers say how to open the file | | D16: before V1, so V1 ships without the known cause of a flaky case |
+| 13c | 5.14 Supporting-file pointers say how to open the file | next | D16: before V1, so V1 ships without the known cause of a flaky case |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
@@ -1537,7 +1541,7 @@ Every row: its own branch and PR unless the row says rows may share one, CLAUDE.
 and open the PR only with the user's go-ahead, and never merge.
 
 **Waiting outside this plan:** nothing now. The pre-push hook follow-up is part of
-step 5.2, and bringing the consuming repos (and a new one) up to date is step 5.6
+step 5.2, and bringing the consuming repos (and two new ones, D16) up to date is step 5.6
 for one of them and the end of step 5.5 for the rest (a first update of all of
 them went out on 2026-12-09, ahead of it). The hook follow-up's items, from a review that ran after its last change
 merged (all six done: step 5.2's result says how):
