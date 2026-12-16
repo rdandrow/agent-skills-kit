@@ -217,8 +217,8 @@ only or asks for its own go-ahead (ask for it then), and for a branch with no PR
   **Audit → Lenses** with the finding behind it (or where that line says new ones go); and a lesson for any repo, as a Kit
   candidate (`wrap-up` step 3's table; its "commit only with the go-ahead" is met
   by the user's "fix", and the push still waits for its own).
-- **Review the fixes** as `work-step` step 6 does, with `<head>` as the base: the
-  fix commits are this audit's own code.
+- **Review the fixes** as `work-step` step 6 does, as `<head>...audit-<n>-fixes` (they're
+  in another worktree: name the branch, not `HEAD`): this audit's own code.
 - **Run the gates** (section 4's first row) on the last commit, and read each result.
 - **Push** as `work-step` step 7 says (the settings decide what the go-ahead is):
   first say what goes where (`git push <remote> audit-<n>-fixes:<headRefName>`, or

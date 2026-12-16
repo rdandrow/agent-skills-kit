@@ -14,6 +14,7 @@
 # escapes, and no TAB (it separates the fields; leave leading indentation out). The test
 # command runs with bash -c from the current directory, and must PASS on the unmutated
 # code: each distinct command is run once first, and the spec is rejected if it fails.
+# That is its exit code alone: a command whose name filter matches no test can exit 0.
 #
 # Each run makes its own directory, mutate.XXXXXX, under <work-dir> (default: under
 # $TMPDIR), for backups, logs, and the summary. Use the session scratchpad. Its path is

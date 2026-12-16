@@ -4,6 +4,19 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.7.2 (2026-12-15)
+
+- `review-tests` flags tests for a hand-written check of a format a real tool
+  parses (YAML, a URL, a date) that try only hand-picked strings: the same inputs
+  should go through the real tool, and what each returns be compared.
+- Its mutation notes say to check that a test command narrowed by a test's name ran
+  that test, by its name in the output. Jest 30, Vitest 5, and Node 26's test runner exit 0
+  when the pattern matches nothing (Node's even counts the file as one passing test),
+  and every mutation then reads as survived.
+- The second pointer to `mutation.md` says where the file is.
+
+Nothing to do.
+
 ## 0.7.1 (2026-12-14)
 
 - `review-tests`: its Audit scope is an audit of a test suite. A PR audit

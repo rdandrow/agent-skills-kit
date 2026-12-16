@@ -94,8 +94,10 @@ What each plugin needs beyond that:
    need. Then install them, in one of two ways:
 
    - **In Claude Code:** open the repo and trust the folder. On Claude Code 2.1.332,
-     that added the marketplace and fetched the enabled plugins with no prompt, and
-     their skills loaded. It records no install for the repo, though:
+     a first trust of the folder added the marketplace and fetched the enabled
+     plugins with no prompt, and their skills loaded (a folder trusted before the
+     settings were added wasn't tried: if a kit skill is `Unknown skill` there, use
+     the shell path). It records no install for the repo, though:
      `check-installs.sh` (below) then lists them as `MISSING`. Its install commands
      record each one at project scope, so the check can follow its updates. Step 2's
      skill runs that check and those installs for you, and puts back a settings file
@@ -105,20 +107,28 @@ What each plugin needs beyond that:
 
      ```sh
      claude plugin marketplace add rdandrow/agent-skills-kit
-     claude plugin install <plugin>@agent-skills-kit --scope project
+     claude plugin install kit-dev@agent-skills-kit --scope project   # and once for each other plugin you enabled
      ```
 
-     Without the first line, every install fails with "not found in marketplace":
-     the command line doesn't read the repo's `extraKnownMarketplaces`.
+     On 2.1.332, with a fresh Claude Code configuration, every install failed with
+     "not found in marketplace" until the first line had run.
 
    `claude plugin install` rewrites `.claude/settings.json` in its own key order, and
    may rewrite `settings.local.json` too, if the repo has one (on 2.1.332,
-   project-scope installs left that one alone). Copy them first, and put them back if only the order changed, so a
+   project-scope installs left that one alone). Copy them first, and put them back if only the order changed
+   (`jq -S .` prints the same for both copies), so a
    committed file doesn't churn. An enabled plugin that isn't installed or fetched fails
    silently (`Unknown skill: ...`).
+   Anyone who opens the repo later (a teammate, a second machine) has the settings
+   and the profile already: they ask Claude to "check the kit installs", or run the
+   shell path, once.
 2. Create the profile by asking Claude to "set up the project profile". The
    `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
-   any existing local skills.
+   any existing local skills. It also checks the installs, and offers three things you
+   can decline: the `permissions.ask` rules, the listing setting below, and a
+   `CLAUDE.md` line that sends every change to how the app behaves through
+   `kit-dev:work-step`, however small (without it, a small change is often made with
+   no skill loaded).
 3. Delete local skills the kit now covers, once the repo facts they hold are in the
    profile (`check-installs.sh`, below, lists each one that has a kit skill's name).
    Keep the ones that are truly project-only,
@@ -202,8 +212,8 @@ Each plugin is versioned separately in its `plugin.json`. A change reaches a rep
 when that plugin's version is bumped. Each plugin's `CHANGELOG.md`
 (`plugins/<plugin>/CHANGELOG.md`) says what changed in each version and what a repo
 that uses it has to do, if anything: read the entries above your installed version
-before updating. `check-installs.sh` (below) prints its path for each plugin that's
-behind.
+before updating. `check-installs.sh` (below) prints those entries, and the file's
+path, for each plugin that's behind.
 
 - **Turn on auto-update** for the `agent-skills-kit` marketplace in `/plugin` →
   **Marketplaces**. Third-party marketplaces default to off, and it's a per-person
@@ -239,8 +249,8 @@ can add a profile line.
 
 `check-installs.sh` reads `enabledPlugins` and `permissions` (user, project, and local settings), the installs recorded
 for this repo's path (or for you at user scope), and the catalog, then prints each
-plugin's status with the commands that fix it, the changelog to read for each plugin
-that's behind, each local skill that has the name of an enabled kit skill, the
+plugin's status with the commands that fix it, the changelog entries above the
+installed version (and the file's path) for each plugin that's behind, each local skill that has the name of an enabled kit skill, the
 `permissions.ask` rules this repo lacks (with them, Claude Code asks before the usual
 commands that push, change a PR, or run a workflow), and the profile check to run next. It doesn't install anything. The only
 thing it changes is the cached catalog, which it refreshes first (skip that with

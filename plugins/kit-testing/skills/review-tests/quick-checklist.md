@@ -38,6 +38,8 @@ matters, and the fix. Severity:
   route checks a policy, every state change is rate limited): one test that sweeps the
   route list catches the route a per-route test forgot. In one repo, a GET that wrote
   to the database caused a lockout no per-route test covered.
+- **A hand-written check of a format a real tool parses** (YAML, a URL, a date),
+  tested on hand-picked strings alone: section 1 says what its tests should do.
 - **A no-op tested by comparing state.** For a state store (Zustand, Redux, Pinia),
   an action that should change nothing is tested with a `subscribe` spy that must not
   be called, not by checking that the state value is unchanged. A store can keep the

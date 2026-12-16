@@ -76,6 +76,9 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   file with staged and unstaged edits" held for edits next to each other and not for
   ones far apart; "a named pipe, a socket" was checked with `find -type p`, which
   finds only pipes (kit#74's audit).
+- **A check the text tells the reader to make is tried where it should catch
+  something.** "Read that it ran at least one test" passed on Node 26's runner with
+  no test matched: it counts the file as one passing test (kit#79's audit).
 
 ## 4. Don't promise what nothing does
 
@@ -151,7 +154,7 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **Evals:** a change to what a skill makes an agent do needs its plugin's suite
   run; a change to any `description` needs the cross-plugin suite too. Every skill
   has a trigger case in its plugin's suite (`<skill>-trigger`; for `work-step`,
-  `work-step-next-item` and `work-step-bug-report`): a new skill gets one. Its request describes the situation and
+  `work-step-next-item` and `work-step-bug-report`; `work-step-small-change-with-the-claude-md-line` is a third, which passes only with the line `project-profile` offers in its fixture's `CLAUDE.md`): a new skill gets one. Its request describes the situation and
   doesn't use the skill's name: "set up the project profile" passes with any
   description at all. Write an
   eval prompt as a request ("do the next item"), not a question ("what's the next
@@ -168,6 +171,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   one (CLAUDE.md, **Releasing**).
 - **Say where a supporting file is** as "in this skill's own directory, not the repo",
   not "next to this file": agents looked for it in the repo, and went on without it.
+  And say how to open it when a step is reached without passing the first pointer:
+  "open it with Read at `<this skill's base directory>/<file>`, not by searching".
+  In 5 of 40 runs an agent searched the skill's own directory for
+  `**/review-tests/mutation.md`, which can't match from inside it, and went on
+  without the file; with that sentence, 0 of 20 searched (plan step 5.4).
   When sending the reader to another plugin's skill's file, say to load that skill
   only for the file, and that it's in that skill's directory, not
   "`<plugin>:<skill>`'s `<file>`" (kit#74's audit).

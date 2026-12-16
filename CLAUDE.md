@@ -61,7 +61,7 @@ tooling quirks) in its own `.claude/project-profile.md`.
   per script, each a list of cases (`lib.sh` explains the format) against throwaway
   repos and made-up term lists. `prove.sh` shows the cases can fail.
 - `.claude/agents/`, `.claude/skills/`: this repo's own review aids (`kit-skill-review`,
-  `kit-script-review`, `kit-plan-review`, the consistency checker, and `kit-pr-audit`, what a
+  `kit-script-review`, `kit-plan-review`, the consistency checker, `kit-pr-prep`, the order to run **Before opening a PR** in, and `kit-pr-audit`, what a
   kit PR's audit adds to `kit-dev:audit-pr`: its test plan checked again on a clean copy, with `scripts/audit-claims.sh <pr>` for the checks that need no judgment) and the `harvest` skill with its
   `promotion-gate.md`, not published. `check.sh` holds these agents to the same read-only rule.
 - `docs/plans/`: multi-PR plans for the kit itself. The profile's **Plan → Source of
@@ -160,7 +160,10 @@ named.
 ## Before opening a PR
 
 Every skill here becomes instructions for every repo that enables the kit, so a bug
-here spreads. Each PR needs the following, in this order.
+here spreads. Each PR needs all of the following; the numbers are the order the
+test plan records them in. The repo's `kit-pr-prep` skill says when to start each
+one (some while writing, some side by side), so that nothing reads a tree that's
+being edited and nothing is run twice.
 
 **Before writing: map it.** The steps below find faults after the fact, and for
 three PRs running most of what they found was predictable: a rule changed in one
@@ -275,7 +278,7 @@ one thing that isn't a refusal:
    that (the skill's Phase 0), and the files it opens around the diff still come from
    the session's checkout. So review a branch in another worktree from a session
    started in that worktree. From any other checkout, give `origin/main...<branch>`
-   alone (one review started elsewhere read a branch that had already merged), with
+   after the level and nothing else (one review started elsewhere read a branch that had already merged), with
    that checkout clean, and expect what it opens for context to be that checkout's.
    Never add the worktree's path: the review takes a path as its target.
 5. **Search the other skills for the same topic.** Each review reads one diff, so it
@@ -401,7 +404,11 @@ the profile's **Dependencies** section.
 ## Using the kit on itself
 
 `.claude/settings.json` declares this repo's own marketplace from GitHub and enables
-`kit-dev` and `kit-ci`. It also holds this repo's two hooks: the PR-text scan
+`kit-dev` and `kit-ci`. A change to the kit goes through `kit-dev:work-step`, as a plan
+step does, with its branch in a worktree of its own (`kit-pr-prep` section 1), not a
+`git switch` in the main checkout, which another session may be using; a harvest, a
+Dependabot PR, and an audit follow their own skills (this is the sentence
+`project-profile`'s **Check installs** step 8 looks for). It also holds this repo's two hooks: the PR-text scan
 (**Before opening a PR**, step 7) and the session-start harvest status
 (**Harvesting from consuming repos**). Its `permissions.ask` rules make Claude Code ask
 before the usual commands that push, change a PR, or run a workflow
@@ -525,7 +532,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   the plugin's `CHANGELOG.md` and run
   `kit-dev:project-profile`'s `check-installs.sh`, which refreshes the catalog first,
   says whether each repo is behind, and prints the `claude plugin update --scope
-  project` commands and the path of each behind plugin's changelog, then its
+  project` commands and each behind plugin's changelog entries (with the file's path), then its
   `check-profile.sh`, which lists the profile lines a release added. It also lists the
   `permissions.ask` rules the repo lacks (`sync-installs.sh` doesn't). See the
   README's "Check that a repo is actually up to date".

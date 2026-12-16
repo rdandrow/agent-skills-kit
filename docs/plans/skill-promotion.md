@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 13's last PR (5.4's eval reliability: D15's trial and offer, the validator section, the case that fails two runs in nine), then row 14. Phase 3, step 4.3, and step 5.12 are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 14 (5.5: declare V1, then the rollout, which step 5.4's repeat harvest follows). Phase 3, step 4.3, step 5.12, and all three of step 5.4's PRs are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1233,6 +1233,14 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   The third PR is also the first real use of two of step 5.12's scripts: its eval
   runs go through `scripts/run-evals.sh --unstamped`, and the installs after its merge
   through `scripts/sync-installs.sh`, whose changelog printout goes to each repo.
+  It also took four small items the user chose on 2026-12-15, from the ideas step
+  5.12's session recorded: `check-installs.sh` prints a behind plugin's changelog
+  entries (a minor `kit-dev` bump: a shipped script's output grows); `work-step`
+  says to make no edit while the baseline runs and which checkout a review reads;
+  `review-tests`' mutation notes cover a test command narrowed by name (Jest 30,
+  Vitest 5, and Node 26's runner exit 0 with nothing run; pytest 9 exits 5; tried);
+  and a repo-local `kit-pr-prep` skill for the order of **Before opening a PR**.
+  With them went the README install nits a review of kit#76 left.
   - **A harvest of the other consuming repos**, once 5.5's rollout has updated
     them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
     them were updated early at the user's request, and another of three of them on
@@ -1248,8 +1256,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     local remote, the README's settings committed, and a fresh `CLAUDE_CONFIG_DIR`
     (no marketplace, no installs, not signed in). From a shell, every
     `claude plugin install … --scope project` failed with "not found in
-    marketplace" until `claude plugin marketplace add` ran: the CLI doesn't read
-    the repo's `extraKnownMarketplaces`. In the user's interactive session there was
+    marketplace" until `claude plugin marketplace add` ran (this said the CLI doesn't
+    read the repo's `extraKnownMarketplaces`; the folder was also untrusted there, so
+    the cause wasn't isolated, and the README states only what was seen). In the user's interactive session there was
     no install prompt, as the README said there would be: trusting the folder added
     the marketplace and fetched the five plugins silently, and their skills loaded,
     but no install was recorded, so `check-installs.sh` called all five `MISSING`
@@ -1288,6 +1297,14 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     `project-profile` offers a consuming repo a `CLAUDE.md` line that sends every
     behavior change through `work-step`, after a trial on Sonnet shows it works.
     Left: the trial and that offer, in this step's eval-reliability PR.
+    **Done (see the Progress log, 2026-12-15):** in the eval sandbox, on Sonnet,
+    "Charge at least 50 cents on every invoice." loaded `work-step` in 10 runs of 10
+    with the line in the fixture's `CLAUDE.md` and in 0 of 10 without it. With the
+    line in their fixtures, the three cross-plugin cases whose requests say "fix"
+    (a flaky Playwright test, a failing check, a test review) still loaded their own
+    skills and not `work-step`, 5 runs of 5 each. `project-profile`'s **Check
+    installs** offers the line as its step 8 (a headless trial listed it among the
+    things to decide), and the with-line arm stays as a trigger case.
   - **Compare a hand-written validator with the real tool** (found 2026-12-13,
     kit#72): two review rounds each found more gaps in `check.sh`'s plain-YAML
     check, and feeding the same 32 values to Ruby's YAML found another in a
@@ -1296,7 +1313,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     something other than text. When an app's own code checks something a real tool parses (YAML, a URL,
     a date), its tests should feed the same inputs to both and compare what each returns. A short
     section in `kit-testing:review-tests` (a patch), in this step's eval-reliability
-    PR. The user agreed on 2026-12-13.
+    PR. The user agreed on 2026-12-13. **Done (2026-12-15):** a bullet in the
+    skill's section 1, not a section of its own (the skill is near its limit), with
+    a guardrail case.
   - **Descriptions that aren't strict YAML** (found 2026-12-10, step 3.2's review): an
     unquoted value with `: ` in it. Claude Code reads it, but a strict parser (Ruby's)
     refuses the whole frontmatter. Six: `browser-check`, `ci-github-actions`,
@@ -1334,7 +1353,17 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     (2 in 29 on the head, 0 in 20 on `main`). Find why some runs
     search instead of reading the file from the skill's base directory, and whether a
     consuming repo's session does the same; fix the pointer's wording or the case. In
-    this step's eval-reliability PR.
+    this step's eval-reliability PR. **Done (2026-12-15): the pointer's wording.**
+    20 runs on `main` and 20 on the branch, every trace kept: all 5 runs that failed
+    had searched the skill's own directory for `**/review-tests/mutation.md`, which
+    can't match from inside it, and never opened the file; all 35 that opened it
+    passed. The pointer a handed-over report follows now says to open the file with
+    Read at the skill's base directory, not to search: 20 of 20 opened it and none
+    searched. One of those 20 still failed, for another reason: its `ls docs` was
+    refused (an eval run has no Bash) and it reported that the repo had no docs. A
+    consuming repo's session has Bash, and the same directory layout, so the search
+    would fail there the same way: not tried in one. The other "in this skill's own
+    directory" pointers weren't measured; their cases passed 40 of 40 at kit#63.
   - **Settle the case that fails one run in nine** (left by step 5.7): settled at
     the pilot's harvest (step 5.6, item 4): the judge, not the skill. Step 5.8.
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
@@ -1449,7 +1478,7 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | in progress, and next: the first two of its three PRs are kit#72 and kit#76; the eval-reliability PR is left (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
+| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, after row 14's rollout (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | done | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
@@ -1512,3 +1541,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-14 | The harvest's audit-pr proposal, approved by the user (after kit#74) | kit#75 | `kit-dev:audit-pr`, from a consuming repo's local skill and this repo's `kit-pr-audit`: lenses for what an author's review misses, the test plan's claims checked again on a clean copy, commits no review covered, findings counted once reproduced. The template gains an **Audit** section and **Branching → Audit fixes**; kit-dev's description budget rises from 1976 to 2314, the user's call; `kit-pr-audit` becomes this repo's layer on top; kit-agents 0.1.8 and kit-testing 0.7.1 point their audits at it (`kit-dev` 1.11.0). An audit from a second session, the skill's first use on its own PR, fixed the earlier-report lookup, kept `review-tests` from committing or editing the body during a read-only audit, added the port check before the gates, and moved the lessons ahead of the push |
 | 2026-12-14 | 5.4 in part: the README from nothing | kit#76 | Followed "Use it in a repo" as a stranger, with a fresh Claude config; the user ran the interactive half. The README's step 1 said opening the repo prompts to install: on 2.1.332 trusting the folder installed silently, without recording it (`check-installs.sh` says `MISSING` until the project-scope install), and from a shell `claude plugin install` needs `claude plugin marketplace add` first. Step 1 now gives both paths, and `project-profile` says why a trust-folder install reads `MISSING` (`kit-dev` 1.11.1). An audit from a second session narrowed the README's sentence on `settings.local.json` to what the installs did (they left it alone), and brought this plan's list of what the trial didn't exercise in step with the PR's |
 | 2026-12-14 | 5.12 Faster loops for kit work | kit#78 | `run-evals.sh --unstamped` runs each suite the pre-push hook would warn about and ends with one summary; the hook, that flag, and `audit-claims.sh` get the list from one function. `scripts/tests/run.sh <file> --case '<glob>'` runs only the matching cases (no match: exit 2). `scripts/kit-worktree.sh` makes a worktree with the pinned CLI in one command. `sync-installs.sh` ends with the changelog entries each update brought. `scripts/check.sh --fast` is the check without the script tests, and a pre-commit hook runs it. Scripts only: no plugin changed |
+| 2026-12-15 | 5.4, its last PR: small changes reach `work-step`, a validator against the real tool, the case that failed two runs in nine; four small items and the README's nits | kit#79 | `project-profile` offers a `CLAUDE.md` line that sends every behavior change through `work-step` (D15: on Sonnet, 10 runs of 10 with it, 0 of 10 without; three neighbours kept their requests), with a trigger case. `review-tests` flags a hand-written check of a parsed format tested only on hand-picked strings, with a guardrail case, and says how to open `mutation.md`: the flaky case's 5 failures in 40 had all searched for the file and not found it (0 of 20 searched afterwards). Chosen by the user on 2026-12-15: `check-installs.sh` prints a behind plugin's changelog entries, `work-step` on edits under a running baseline and on which checkout a review reads, a filtered mutation run that runs nothing, a local `kit-pr-prep` skill, and the README's install nits (`kit-dev` 1.13.0, minor for the script's output; `kit-testing` 0.7.2) |

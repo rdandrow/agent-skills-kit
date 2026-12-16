@@ -97,6 +97,14 @@ product *should* do, or just what the code happens to do? Red flags:
   contrast test claimed every brand color met WCAG AA and passed with 6 samples; an
   exhaustive 16×16×16 grid found 38 failing colors.
 
+- A check the app wrote itself for a format a real tool parses (YAML, a URL, a date,
+  a version), tested on hand-picked strings alone. Its tests should feed the same
+  inputs to that tool and compare what each returns: the value, not only whether it
+  was accepted. In one repo two review rounds each found gaps in a hand-written
+  plain-YAML check; the same 32 inputs through a YAML parser found another in a
+  minute, and comparing values found one more (`true`, `~`, and `123` parse, as
+  something other than text).
+
 List every questionable test with the behavior you think was intended. When it isn't
 clear, ask the user. Don't quietly change expectations.
 
@@ -139,7 +147,8 @@ Run it only when the user or the plan asks for mutation testing, or for an Audit
 (the scope above; a PR audit runs it only when the user asks).
 Before running it, and when you're handed a report from one, read the "With a
 mutation tool" section of `mutation.md`: how to scope it, the coverage driver,
-reading survivors, and why a 100% score doesn't end the review.
+reading survivors, and why a 100% score doesn't end the review. Open it with Read at
+`<this skill's base directory>/mutation.md`, not by searching: it isn't in the repo.
 
 ## 3. Coverage kept (refactors and deletions)
 

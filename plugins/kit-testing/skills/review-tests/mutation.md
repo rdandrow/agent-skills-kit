@@ -42,6 +42,17 @@ the mutation so the code still builds (mutate a condition rather than delete a l
 following `else` depends on); if the command is itself a type-check or build gate,
 the error is the kill.
 
+**A test command narrowed by a test's name** (`-t`, `--test-name-pattern`, `-k`,
+`--filter`, `-g`): run it once by hand and find the test's own name among those the
+output reports as run: a count can mislead. The script's unmutated run checks only the
+exit code, and a pattern that matches nothing can exit 0: Jest 30 and Vitest 5 report
+every test skipped, and Node 26's runner reports the file itself as one passing test
+(`tests 1`, `pass 1`, `skipped 0`) with none of its tests run (tried). Every mutation
+then reads `SURVIVED` and a sound test looks vacuous.
+pytest 9 exits 5 there, which the script refuses as a failing command. PHPUnit, Pest,
+and Playwright's `-g` are unverified: check before trusting a filtered run. The same goes for a
+loop of your own.
+
 **Build output after a mutation session.** Restoring the source doesn't restore what a
 test built (one repo's screenshots showed the last mutation's broken logo). The script
 reruns each test command on the restored code (exit 3 if it isn't green), which

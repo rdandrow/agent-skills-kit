@@ -48,7 +48,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 - Change only the lines that are now wrong or missing; keep the headings.
 - After a kit release, or when kit skills are missing, run **Check installs** (below).
   Before updating a plugin, read what changed: its `CHANGELOG.md` says what each
-  version asks of this repo (the check prints its path for a plugin that's behind).
+  version asks of this repo (for a plugin that's behind, the check prints the
+  entries above the installed version, and the file's path).
 - Run `check-profile.sh` (in this skill's own directory; right after an update, the
   copy **Check installs** step 5 names) from the repo: it compares the
   profile's headings and lines with `template.md` and lists what's `missing`. Add
@@ -70,8 +71,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 
 Do this when setting the kit up, after a kit release, and whenever a kit skill is
 missing (`Unknown skill: kit-dev:work-step`) or seems out of date. `enabledPlugins` in
-`.claude/settings.json` installs nothing by itself, and an enabled plugin nothing
-installed fails silently. Trusting the folder may fetch the enabled plugins from a
+`.claude/settings.json` installs nothing by itself, and an enabled plugin that was
+neither installed for this project nor fetched fails silently. Trusting the folder may fetch the enabled plugins from a
 marketplace the settings declare, and their skills load, but no install is recorded
 for this project: the check below calls them `MISSING` until the project-scope
 install records them.
@@ -83,8 +84,9 @@ install records them.
    compares with the cached catalog, which is usually what's stale: its `ok` reads
    `ok (cache)`. `--tsv` prints the same statuses as rows for a script to read.
    **Before running a fix command,** read what the report says changed: for each
-   plugin that is `BEHIND` it gives the path of that plugin's `CHANGELOG.md`, and
-   an entry above the installed version may ask something of this repo.
+   plugin that is `BEHIND` it prints that plugin's `CHANGELOG.md` entries above the
+   installed version (and the file's path), and one of them may ask something of
+   this repo. Tell the user what each asks.
 2. The fix commands can reorder `.claude/settings.json` (and `settings.local.json`,
    if the repo has one). Copy them to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command: a variable doesn't outlive one) first, and if the parsed content is unchanged afterwards, copy it back (never
    `git checkout` it, which would also discard the user's uncommitted edits).
@@ -126,6 +128,24 @@ install records them.
    (about 4k more tokens a session there) all of them kept their descriptions.
    `/context` shows it: a kit skill at "< 20" tokens has lost its description. On a
    1M-token window they kept them without the setting.
+
+8. If `kit-dev` is enabled, read the repo's instruction files that Claude Code loads
+   at launch (`CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`, each
+   `.claude/rules/*.md` with no `paths:` in its frontmatter, and any file they import
+   with `@path`). If none already sends changes to
+   `work-step` (in their own wording is fine), offer this line, and add it with the
+   user's go-ahead to the one the repo already keeps its rules in (`CLAUDE.md` at the
+   root if there is none yet):
+
+   ```markdown
+   - Every change to how the app behaves goes through the `kit-dev:work-step` skill, however small (a one-line rule, a changed default): load it before the first edit.
+   ```
+
+   Asked for a small change, an agent often just makes the edit, with no skill
+   loaded: no baseline, no test, no review. `CLAUDE.md` is in every session, on every
+   model. On Sonnet, a one-line rule ("charge at least 50 cents") loaded `work-step`
+   in 10 runs of 10 with the line and in none of 10 without it. If they decline,
+   leave it: nothing records the answer, so a later check offers it again.
 
 ## The Kit candidates file
 
