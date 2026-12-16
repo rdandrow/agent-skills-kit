@@ -146,6 +146,28 @@ install records them.
    model. On Sonnet, a one-line rule ("charge at least 50 cents") loaded `work-step`
    in 10 runs of 10 with the line and in none of 10 without it. If they decline,
    leave it: nothing records the answer, so a later check offers it again.
+9. Offer `permissions.allow` rules for the commands the profile's **Test** section
+   names (**Baseline (all gates)**, **Unit / one test**, **Scoped runs**), so a session
+   doesn't stop to ask before each gate run. List the rules, and with the user's
+   go-ahead add those still missing to `.claude/settings.json` (shared through git)
+   or `.claude/settings.local.json` (this user only), keeping what's there. How
+   Claude Code reads them (its permissions docs):
+   - **One rule per command, as written:** `Bash(npm run lint)` matches that command
+     alone. A chained **Baseline** (`a && b && c`) runs without a prompt only when each
+     part has its own rule. Where a command takes arguments (a test file, a name
+     filter), end its rule with a space and `*`, after the subcommand:
+     `Bash(npx vitest run *)`. Without the space, `*` also matches a longer name.
+   - **Never a rule that runs anything:** `Bash(npm run *)`, `Bash(npx *)`, an
+     interpreter or a shell with `*`. `npx` and similar runners aren't stripped, so
+     such a rule matches whatever follows. Auto mode drops broad rules like these
+     and keeps the narrow ones.
+   - **The ask rules from step 6 still win:** a command that matches both prompts.
+     Don't add an allow rule for a push or a PR command.
+   - A project's allow rules apply only once the folder is trusted.
+
+   For the other commands sessions keep asking about, point to Claude Code's
+   built-in `fewer-permission-prompts` skill if the session lists it (unverified
+   in the docs: it isn't named there).
 
 ## The Kit candidates file
 
