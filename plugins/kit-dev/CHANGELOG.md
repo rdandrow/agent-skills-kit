@@ -9,8 +9,10 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 - `project-profile`'s **Check installs** has a new last step: it offers
   `permissions.allow` rules for the commands your profile's **Test** section names
   (the baseline, one test, scoped runs), so a session doesn't stop to ask before each
-  gate run. One narrow rule per command, never one that runs anything (`npm run *`,
-  `npx *`), and none for a push or a PR: your `permissions.ask` rules still win.
+  gate run. Only for commands that have run (not `n/a` or `(unverified)` lines), one
+  narrow rule per command, never one that runs anything (`npm run *`, `npx *`), and
+  none for a push or a PR: your `permissions.ask` rules still win. An allowed gate
+  still runs whatever the repo's scripts and test configs say.
   Nothing to do; the next check offers them, and you can decline.
 
 ## 1.13.0 (2026-12-15)

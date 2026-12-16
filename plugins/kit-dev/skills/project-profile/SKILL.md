@@ -148,9 +148,14 @@ install records them.
    leave it: nothing records the answer, so a later check offers it again.
 9. Offer `permissions.allow` rules for the commands the profile's **Test** section
    names (**Baseline (all gates)**, **Unit / one test**, **Scoped runs**), so a session
-   doesn't stop to ask before each gate run. List the rules, and with the user's
+   doesn't stop to ask before each gate run. Only for commands that have run here:
+   skip a line that's `n/a`, still a template comment, or marked `(unverified)`
+   (**Create** step 4). List the rules, and with the user's
    go-ahead add those still missing to `.claude/settings.json` (shared through git)
-   or `.claude/settings.local.json` (this user only), keeping what's there. How
+   or `.claude/settings.local.json` (this user only), keeping what's there. Tell them
+   what a rule allows: the gate runs what the repo says it runs (a `package.json`
+   script, a test config), and the agent can edit those files, so a rule saves a
+   prompt; it doesn't limit what runs. How
    Claude Code reads them (its permissions docs):
    - **One rule per command, as written:** `Bash(npm run lint)` matches that command
      alone. A chained **Baseline** (`a && b && c`) runs without a prompt only when each

@@ -113,6 +113,10 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   made no tool call but the skill load, so a `tool_used` grader for the read failed
   them and the sentence was dropped; a headless run that did the step read all three
   files (kit#72). Grade a read in a case whose request needs what the file holds.
+- **A step that acts on a profile line skips the lines that aren't facts yet:** `n/a`,
+  a template comment, an `(unverified)` mark. **Check installs** runs right after
+  **Create**, which writes those; an allow rule built from one would trust a command
+  nobody had run (plan step 5.13's review).
 - **A rule that depends on tooling not built yet says so where the rule is**, and
   the sentences around it don't assume the tooling.
 - **Something measured (a size, a count, a cost) is measured at the point the text
