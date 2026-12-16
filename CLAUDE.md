@@ -405,8 +405,10 @@ the profile's **Dependencies** section.
 
 `.claude/settings.json` declares this repo's own marketplace from GitHub and enables
 `kit-dev` and `kit-ci`. A change to the kit goes through `kit-dev:work-step`, as a plan
-step does; a harvest, a Dependabot PR, and an audit follow their own skills (this is
-the sentence `project-profile`'s **Check installs** step 8 looks for). It also holds this repo's two hooks: the PR-text scan
+step does, with its branch in a worktree of its own (`kit-pr-prep` section 1), not a
+`git switch` in the main checkout, which another session may be using; a harvest, a
+Dependabot PR, and an audit follow their own skills (this is the sentence
+`project-profile`'s **Check installs** step 8 looks for). It also holds this repo's two hooks: the PR-text scan
 (**Before opening a PR**, step 7) and the session-start harvest status
 (**Harvesting from consuming repos**). Its `permissions.ask` rules make Claude Code ask
 before the usual commands that push, change a PR, or run a workflow
