@@ -102,7 +102,7 @@ product *should* do, or just what the code happens to do? Red flags:
   inputs to that tool and compare what each returns: the value, not only whether it
   was accepted. In one repo two review rounds each found gaps in a hand-written
   plain-YAML check; the same 32 inputs through a YAML parser found another in a
-  minute, and comparing values found a fourth (`true`, `~`, and `123` parse, as
+  minute, and comparing values found one more (`true`, `~`, and `123` parse, as
   something other than text).
 
 List every questionable test with the behavior you think was intended. When it isn't

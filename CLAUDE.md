@@ -160,9 +160,10 @@ named.
 ## Before opening a PR
 
 Every skill here becomes instructions for every repo that enables the kit, so a bug
-here spreads. Each PR needs the following, in this order. The repo's `kit-pr-prep`
-skill says when to start each one, so that nothing reads a tree that's being edited
-and nothing is run twice.
+here spreads. Each PR needs all of the following; the numbers are the order the
+test plan records them in. The repo's `kit-pr-prep` skill says when to start each
+one (some while writing, some side by side), so that nothing reads a tree that's
+being edited and nothing is run twice.
 
 **Before writing: map it.** The steps below find faults after the fact, and for
 three PRs running most of what they found was predictable: a rule changed in one
@@ -277,7 +278,7 @@ one thing that isn't a refusal:
    that (the skill's Phase 0), and the files it opens around the diff still come from
    the session's checkout. So review a branch in another worktree from a session
    started in that worktree. From any other checkout, give `origin/main...<branch>`
-   alone (one review started elsewhere read a branch that had already merged), with
+   after the level and nothing else (one review started elsewhere read a branch that had already merged), with
    that checkout clean, and expect what it opens for context to be that checkout's.
    Never add the worktree's path: the review takes a path as its target.
 5. **Search the other skills for the same topic.** Each review reads one diff, so it
@@ -403,7 +404,9 @@ the profile's **Dependencies** section.
 ## Using the kit on itself
 
 `.claude/settings.json` declares this repo's own marketplace from GitHub and enables
-`kit-dev` and `kit-ci`. It also holds this repo's two hooks: the PR-text scan
+`kit-dev` and `kit-ci`. Every change here goes through `kit-dev:work-step`, as the
+active plan's first lines say (this is the sentence `project-profile`'s **Check
+installs** step 8 looks for). It also holds this repo's two hooks: the PR-text scan
 (**Before opening a PR**, step 7) and the session-start harvest status
 (**Harvesting from consuming repos**). Its `permissions.ask` rules make Claude Code ask
 before the usual commands that push, change a PR, or run a workflow

@@ -5,8 +5,8 @@ description: The order to run CLAUDE.md's "Before opening a PR" in for a kit bra
 
 CLAUDE.md's **Before opening a PR** owns the rules: what each step is, and why. This
 is only the order to do them in, worked out by hand on several branches before it was
-written down. An audit of someone else's PR follows `kit-pr-audit`, whose fix order
-is this one's for a branch that already has a PR.
+written down. An audit of someone else's PR follows `kit-pr-audit`, which has its
+own fix order for a branch that already has a PR and a test plan to re-check.
 
 **One rule runs through all of it: don't edit a tree something is reading.** A
 baseline, a full `scripts/check.sh`, a `/code-review`, and an eval run each read the
@@ -51,8 +51,8 @@ Commit everything, then start these and make no edit until all are back:
 - `scripts/tests/prove.sh <spec>` for a script branch. It works on a copy, so it can
   run beside the others; split a spec that would take over ten minutes.
 - `/code-review` at the level CLAUDE.md step 4 gives. From a session started in the
-  branch's worktree: `origin/main...HEAD`. From any other checkout:
-  `origin/main...<branch>` and nothing else in the argument (a path becomes the
+  branch's worktree: `<level> origin/main...HEAD`. From any other checkout:
+  `<level> origin/main...<branch>` and nothing after it (a path becomes the
   review's target), with that checkout clean.
 
 Then verify each finding yourself. A prove.sh survivor is a missing case, or a
@@ -63,11 +63,12 @@ refusal the tool makes anyway: that one needs `tn` on the tool's message.
 1. Fix confirmed findings in follow-up commits, each fix with its case and its
    prove.sh line. A rejected finding gets its reason, for the PR.
 2. **When the fixes add behavior** (a new path, not a correction), review once more
-   at the same level, from the commit before the first fix: `<that commit>...<branch>`.
+   at the same level, from the commit before the first fix: `<that commit>...<branch>`
+   (`kit-dev:work-step` step 6's rule).
    On one script branch the second round found as many faults as the first, two of
    them in the first round's fixes.
 3. **Then the consistency check,** so it covers the fixes too: save
-   `git diff origin/main...HEAD` to `$SCRATCH` and hand it to the
+   `git diff origin/main...HEAD` (run in the branch's worktree) to `$SCRATCH` and hand it to the
    `kit-consistency-checker` agent with the topics the branch changes and the
    worktree's path. Open each line it cites before changing anything.
 4. Each fault a checklist didn't list goes into that checklist, in this branch.
@@ -79,23 +80,24 @@ refusal the tool makes anyway: that one needs `tn` on the tool's message.
 
 No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
 
-1. `scripts/run-evals.sh --unstamped --dry-run` lists the suites the branch changed.
+1. `scripts/check.sh` on the last commit first, alone: its script tests and an eval
+   run use the same temp roots (`kit-pr-audit`'s fix order says the same).
+2. `scripts/run-evals.sh --unstamped --dry-run` lists the suites the branch changed.
    Run it without `--dry-run`, in the branch's worktree (a stamp is for that tree's
-   content). A changed `description` brings the cross-plugin suite in by itself.
-2. **A case that fails:** read its trace in `failed-traces/` before anything else,
+   content): it runs them in turn. A changed `description` brings the cross-plugin
+   suite in by itself.
+3. **A case that fails:** read its trace in `failed-traces/` before anything else,
    and never run again for green (CLAUDE.md, **Releasing**). A new case is proved
    on a copy, run from the base worktree: a guardrail case on one whose rule says the
    opposite, a supporting-file case on one where nothing points to the file
    (CLAUDE.md, **Releasing**, says what each result means).
-3. `scripts/check.sh` once more on the last commit, alone: its script tests and an
-   eval run use the same temp roots.
 
 ## 6. The body, the push, the PR
 
 1. **Write the body to a file in `$SCRATCH`** from the logs: the check's last lines
    and case count, "Checked against the tool", "Trial run" (or why none), each
    `/code-review` round with its level and every finding's resolution, prove.sh's
-   counts, the eval output and cost, the "other-skills search", and for a plan step
+   table (or its counts and each survivor, when it runs to dozens of rows), the eval output and cost, the "other-skills search", and for a plan step
    its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
 2. `scripts/scan-terms.sh <body file>`, and the title piped to `scripts/scan-terms.sh -`.
 3. Say what the push does, then push, then `gh pr create` with `--repo` and

@@ -52,8 +52,8 @@ Rules that apply throughout:
 Branch first (step 3), so this tests the commit the work starts on. Check what's on the
 baseline's ports (`run-locally` step 1): a leftover server can get tested instead. Stop one you
 started; one you didn't is the user's: ask before going on, and never stop it yourself. Then run
-the profile's **Baseline (all gates)** command, and make no edit until it ends: it tests the tree
-as it runs. If it isn't green, fix that first, in its own commit, before starting the item.
+the profile's **Baseline (all gates)** command, and make no edit until it ends (it tests the tree as
+it runs), unless it has a worktree of its own. If it isn't green, fix that first, in its own commit.
 
 Make the result readable before you trust it. Use a terse or JSON reporter, or where
 the runner has none turn color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so pass and fail
@@ -150,8 +150,8 @@ are cheaper to catch now than in review.
 
 Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code-review"`,
 `args: "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or
-`ultra` unless the user asks: they are the costly multi-agent levels. It reads the session's
-checkout, the files around each hunk too: run it from a session started in the branch's worktree.
+`ultra` unless the user asks: they are the costly multi-agent levels. It reads the session's checkout:
+for a branch in another worktree, give `<base>...<branch>` from a clean checkout, or start there.
 
 **Name `<base>` so the range holds only this branch's commits.** Fetch the remote
 the PR targets first. The candidates are the base branch's remote-tracking ref
