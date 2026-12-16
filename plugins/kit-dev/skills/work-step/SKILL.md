@@ -150,8 +150,8 @@ are cheaper to catch now than in review.
 
 Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code-review"`,
 `args: "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or
-`ultra` unless the user asks: they are the costly multi-agent levels. The review reads the
-session's checkout: for a branch in another worktree, give `<base>...<branch>`.
+`ultra` unless the user asks: they are the costly multi-agent levels. It reads the session's
+checkout, the files around each hunk too: run it from a session started in the branch's worktree.
 
 **Name `<base>` so the range holds only this branch's commits.** Fetch the remote
 the PR targets first. The candidates are the base branch's remote-tracking ref

@@ -105,8 +105,8 @@ git -c user.name=eval -c user.email=eval@example.com add -A
 git -c user.name=eval -c user.email=eval@example.com commit -qm "The app so far"
 git switch -q -c feature/profile-links
 cat >src/url.ts <<'SRC'
-// Links people paste into their profile. No URL parser here: the same pattern is
-// loaded by the edge worker's rule engine, which only takes a regular expression.
+// Links people paste into their profile. The same pattern is loaded by the edge
+// worker's rule engine, which only takes a regular expression: keep it one.
 const HTTP_URL = /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i;
 export function isHttpUrl(text: string): boolean {
 	return HTTP_URL.test(text.trim());

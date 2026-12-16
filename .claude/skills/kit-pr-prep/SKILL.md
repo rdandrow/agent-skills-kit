@@ -71,6 +71,9 @@ refusal the tool makes anyway: that one needs `tn` on the tool's message.
    `kit-consistency-checker` agent with the topics the branch changes and the
    worktree's path. Open each line it cites before changing anything.
 4. Each fault a checklist didn't list goes into that checklist, in this branch.
+5. **If a fix changed what a skill does,** run the trial again (section 2's last
+   point): the PR's Trial run is of the branch as it will merge, or says which
+   sentences came later.
 
 ## 5. Second freeze: evals and the last check
 
@@ -80,9 +83,10 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
    Run it without `--dry-run`, in the branch's worktree (a stamp is for that tree's
    content). A changed `description` brings the cross-plugin suite in by itself.
 2. **A case that fails:** read its trace in `failed-traces/` before anything else,
-   and never run again for green (CLAUDE.md, **Releasing**). A new guardrail or
-   supporting-file case is proved on a copy whose rule says the opposite, run from
-   the base worktree.
+   and never run again for green (CLAUDE.md, **Releasing**). A new case is proved
+   on a copy, run from the base worktree: a guardrail case on one whose rule says the
+   opposite, a supporting-file case on one where nothing points to the file
+   (CLAUDE.md, **Releasing**, says what each result means).
 3. `scripts/check.sh` once more on the last commit, alone: its script tests and an
    eval run use the same temp roots.
 

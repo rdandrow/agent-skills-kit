@@ -129,9 +129,11 @@ install records them.
    `/context` shows it: a kit skill at "< 20" tokens has lost its description. On a
    1M-token window they kept them without the setting.
 
-8. If `kit-dev` is enabled and the repo's `CLAUDE.md` doesn't already send changes to
-   `work-step`, offer this line for it, and add it with the user's go-ahead (create
-   the file if there is none; a line of their own wording that says the same is fine):
+8. If `kit-dev` is enabled, read the repo's instruction files (`CLAUDE.md`,
+   `.claude/CLAUDE.md`, `CLAUDE.local.md`). If none already sends changes to
+   `work-step` (in their own wording is fine), offer this line, and add it with the
+   user's go-ahead to the one the repo already keeps its rules in (`CLAUDE.md` at the
+   root if there is none yet):
 
    ```markdown
    - Every change to how the app behaves goes through the `kit-dev:work-step` skill, however small (a one-line rule, a changed default): load it before the first edit.
@@ -141,7 +143,7 @@ install records them.
    loaded: no baseline, no test, no review. `CLAUDE.md` is in every session, on every
    model. On Sonnet, a one-line rule ("charge at least 50 cents") loaded `work-step`
    in 10 runs of 10 with the line and in none of 10 without it. If they decline,
-   leave it.
+   leave it: nothing records the answer, so a later check offers it again.
 
 ## The Kit candidates file
 

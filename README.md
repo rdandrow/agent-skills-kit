@@ -249,8 +249,8 @@ can add a profile line.
 
 `check-installs.sh` reads `enabledPlugins` and `permissions` (user, project, and local settings), the installs recorded
 for this repo's path (or for you at user scope), and the catalog, then prints each
-plugin's status with the commands that fix it, the changelog to read for each plugin
-that's behind, each local skill that has the name of an enabled kit skill, the
+plugin's status with the commands that fix it, the changelog entries above the
+installed version (and the file's path) for each plugin that's behind, each local skill that has the name of an enabled kit skill, the
 `permissions.ask` rules this repo lacks (with them, Claude Code asks before the usual
 commands that push, change a PR, or run a workflow), and the profile check to run next. It doesn't install anything. The only
 thing it changes is the cached catalog, which it refreshes first (skip that with

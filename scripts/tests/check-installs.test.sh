@@ -167,7 +167,13 @@ from_nine() { installed 1.0.9 2.0.0; with_log "$@"; local rc=$?; installed 1.0.0
 t  "versions are compared as numbers: from 1.0.9, the 1.0.10 entry is new" 1 '^      - The tenth patch\.$' from_nine
 tn "…and 1.0.9's own isn't"                           1 'The ninth patch'       from_nine
 no_entry() { reset_catalog; printf '## 1.0.0\n\n- Old.\n' >"$catalog/plugins/kit-dev/CHANGELOG.md"; "$script"; }
-t  "a changelog with no entry in the range says so, and still names the file" 1 '^      \(no entry above 1\.0\.0, up to 1\.1\.0, in that file: read it\)$' no_entry
+t  "a changelog with no entry in the range says so" 1 '^      \(no entry above 1\.0\.0, up to 1\.1\.0, in that file: read it\)$' no_entry
+t  "…and still names the file"                        1 "^  kit-dev 1\\.0\\.0 → 1\\.1\\.0: $catalog/plugins/kit-dev/CHANGELOG\\.md\$" no_entry
+unreadable() { reset_catalog; printf '## 1.1.0\n\n- A change.\n' >"$catalog/plugins/kit-dev/CHANGELOG.md"; chmod 000 "$catalog/plugins/kit-dev/CHANGELOG.md"; "$script"; local rc=$?; chmod 644 "$catalog/plugins/kit-dev/CHANGELOG.md"; return $rc; }
+if [ "$(id -u)" != 0 ]; then   # root reads a file whatever its mode
+	t  "a changelog that can't be read is said, not called empty" 1 "^      \\(couldn.t read that file: open it yourself before updating\\)\$" unreadable
+	tn "…in those words only"                           1 'no entry above'        unreadable
+fi
 tn "…a current plugin's changelog isn't listed"       1 'kit-ci/CHANGELOG'      with_log
 tn "…and --tsv stays rows only"                       1 'What changed'          with_log --tsv
 fresh

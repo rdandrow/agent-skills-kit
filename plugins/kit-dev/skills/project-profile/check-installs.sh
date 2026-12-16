@@ -19,8 +19,8 @@
 # The report for people (not --tsv) also prints, when there's something to say:
 #   - for each plugin that is BEHIND, the path of its CHANGELOG.md in the catalog and
 #     its entries above the installed version, up to the catalog's: what changed, and
-#     what this repo has to do. A changelog with no entry in that range gets a line
-#     saying so, and its path still shows
+#     what this repo has to do. A changelog with no entry in that range, or one
+#     that can't be read, gets a line saying so, and its path still shows
 #   - each local skill (.claude/skills/<name>/) that has the name of a skill in an
 #     enabled kit plugin: both load. A note; it doesn't change the exit code.
 #   - when kit-dev is enabled, each permissions.ask rule the settings lack for a command
@@ -313,7 +313,9 @@ if changelogs:
     for name, have, latest, log in changelogs:
         print(f"  {name} {have} → {latest}: {log}")
         entries = entries_between(log, have, latest)
-        if entries:
+        if entries is None:
+            print("      (couldn't read that file: open it yourself before updating)")
+        elif entries:
             for line in entries:
                 print(f"      {line}".rstrip())
         else:
