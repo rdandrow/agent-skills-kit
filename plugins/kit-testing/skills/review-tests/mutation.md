@@ -43,10 +43,12 @@ following `else` depends on); if the command is itself a type-check or build gat
 the error is the kill.
 
 **A test command narrowed by a test's name** (`-t`, `--test-name-pattern`, `-k`,
-`--filter`, `-g`): run it once by hand and read that it ran at least one test. The script's
-unmutated run checks only the exit code, and a pattern that matches nothing can
-exit 0 with every test skipped: Jest 30, Vitest 5, and Node 26's test runner do
-(tried), so every mutation then reads `SURVIVED` and a sound test looks vacuous.
+`--filter`, `-g`): run it once by hand and find the test's own name among those the
+output reports as run: a count can mislead. The script's unmutated run checks only the
+exit code, and a pattern that matches nothing can exit 0: Jest 30 and Vitest 5 report
+every test skipped, and Node 26's runner reports the file itself as one passing test
+(`tests 1`, `pass 1`, `skipped 0`) with none of its tests run (tried). Every mutation
+then reads `SURVIVED` and a sound test looks vacuous.
 pytest 9 exits 5 there, which the script refuses as a failing command. PHPUnit, Pest,
 and Playwright's `-g` are unverified: check before trusting a filtered run. The same goes for a
 loop of your own.

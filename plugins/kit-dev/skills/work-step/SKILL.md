@@ -148,10 +148,10 @@ in **quick mode** (if it's enabled) on what you're about to commit, and fix its
 blockers yourself first: a test left focused, a behavior with no test, a hard wait
 are cheaper to catch now than in review.
 
-Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code-review"`,
-`args: "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or
-`ultra` unless the user asks: they are the costly multi-agent levels. It reads the session's checkout:
-for a branch in another worktree, give `<base>...<branch>` from a clean checkout, or start there.
+Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code-review"`, `args:
+"high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or `ultra` unless the
+user asks: they are the costly multi-agent levels. It reads the session's checkout, the files around each
+hunk too: for a branch in another worktree, start there, or give `<base>...<branch>` from a clean checkout and expect those files to be that checkout's.
 
 **Name `<base>` so the range holds only this branch's commits.** Fetch the remote
 the PR targets first. The candidates are the base branch's remote-tracking ref

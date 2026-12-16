@@ -16,6 +16,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   review.
 - `work-step` step 2 says to make no edit while the baseline runs, and step 6 says
   which checkout `/code-review` reads when the branch is in another worktree.
+- `audit-pr` reviews its fix commits as `<head>...audit-<n>-fixes`: they're in a
+  worktree of their own, so the range names the branch, not `HEAD`.
 
 To do, if you want small changes to go through the workflow: ask Claude to "check
 the kit installs" and say yes to the `CLAUDE.md` line, or add it yourself:

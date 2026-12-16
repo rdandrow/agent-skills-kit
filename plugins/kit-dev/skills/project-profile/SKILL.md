@@ -129,8 +129,10 @@ install records them.
    `/context` shows it: a kit skill at "< 20" tokens has lost its description. On a
    1M-token window they kept them without the setting.
 
-8. If `kit-dev` is enabled, read the repo's instruction files (`CLAUDE.md`,
-   `.claude/CLAUDE.md`, `CLAUDE.local.md`). If none already sends changes to
+8. If `kit-dev` is enabled, read the repo's instruction files that Claude Code loads
+   at launch (`CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md`, each
+   `.claude/rules/*.md` with no `paths:` in its frontmatter, and any file they import
+   with `@path`). If none already sends changes to
    `work-step` (in their own wording is fine), offer this line, and add it with the
    user's go-ahead to the one the repo already keeps its rules in (`CLAUDE.md` at the
    root if there is none yet):
