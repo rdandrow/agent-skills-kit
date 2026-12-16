@@ -10,7 +10,7 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
   parses (YAML, a URL, a date) that try only hand-picked strings: the same inputs
   should go through the real tool, and what each returns be compared.
 - Its mutation notes say to check that a test command narrowed by a test's name ran
-  that test, by its name in the output. Jest, Vitest, and Node's test runner exit 0
+  that test, by its name in the output. Jest 30, Vitest 5, and Node 26's test runner exit 0
   when the pattern matches nothing (Node's even counts the file as one passing test),
   and every mutation then reads as survived.
 - The second pointer to `mutation.md` says where the file is.

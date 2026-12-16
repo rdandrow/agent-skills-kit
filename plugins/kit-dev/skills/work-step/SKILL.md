@@ -151,13 +151,13 @@ are cheaper to catch now than in review.
 Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code-review"`, `args:
 "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or `ultra` unless the
 user asks: they are the costly multi-agent levels. It reads the session's checkout, the files around each
-hunk too: for a branch in another worktree, start there, or give `<base>...<branch>` from a clean checkout and expect those files to be that checkout's.
+hunk too: for a branch in another worktree, start there, or give `<base>...<branch>` and nothing after it (a path becomes the target) from a clean checkout, and expect those files to be that checkout's.
 
 **Name `<base>` so the range holds only this branch's commits.** Fetch the remote
 the PR targets first. The candidates are the base branch's remote-tracking ref
 (`<remote>/<base branch>`; `git branch -r` lists them, and the remote isn't always
 `origin`) and its local branch; for stacked work, the parent branch's two. Use the
-one that leaves the fewest commits in `git rev-list --count <candidate>..HEAD`,
+one that leaves the fewest commits in `git rev-list --count <candidate>..HEAD` (`..<branch>` from another checkout),
 and the remote-tracking ref on a tie. A local base that's behind the remote, under
 a branch cut from or rebased onto the newer one, puts everything merged in between
 into the range: a review once read another PR's code this way. A stacked parent

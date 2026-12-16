@@ -20,7 +20,7 @@ You can read and search; you can't edit or run anything.
 
 ## Your input
 
-The brief names a file holding the diff (made with `git diff origin/main...HEAD > <file>`, after a `git fetch`),
+The brief names a file holding the diff (made with `git diff origin/main...HEAD > <file>`, or `...<branch>` from another checkout, after a `git fetch`),
 and may add context. Read the whole diff first.
 
 **Or the brief gives topics and no diff** (a change that hasn't been written yet,
