@@ -1238,9 +1238,11 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   offers something to every repo). From the docs: one rule per command, since a
   chained baseline runs without a prompt only when each part is allowed; ` *` after
   the subcommand for arguments; no rule that runs anything (`npm run *`, `npx *`),
-  which auto mode drops anyway; ask rules still win, so none for a push or a PR; a
-  project's allow rules apply only once the folder is trusted. The docs don't name
-  `fewer-permission-prompts`, so the pointer to it says "unverified". The skill's
+  which auto mode drops anyway, with some narrow ones (`python -m pytest *`,
+  observed on 2.1.332: the step says what to offer instead); ask rules still win, so none for a push or a PR; a
+  project's allow rules apply only once the folder is trusted. The
+  pointer to `fewer-permission-prompts` covers read-only commands and MCP calls, which
+  is all it scans for (the commands docs). The skill's
   description is unchanged: the step runs with every **Check installs**, which the
   rollout (row 14) brings to each repo.
 - [ ] **5.14 Supporting-file pointers say how to open the file** (added 2026-12-16,
@@ -1248,7 +1250,13 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   to "open it with Read at `<this skill's base directory>/<file>`, not by
   searching" (`kit-skill-review` section 5 has the measurement). About 27 other
   lines in skill text point to a file next to their skill the old way (a rough
-  count on 2026-12-16: count them again in the step, by every wording a pointer uses). One wording
+  count on 2026-12-16: count them again in the step, by every wording a pointer uses). **Whether
+  this helps `work-step-authorization-reads-server-boundaries` isn't known:** the
+  wording was measured on runs that searched for the file and missed it, and in that
+  case's failures (one on kit#80, eight on kit#75) the agent never opened the file;
+  kit#80's never searched for it either. It passed 15 of 20 on `main` and 17 of 20 on the branch at kit#75. Measure
+  it before and after (20 runs each, about $2 an arm); if it doesn't move, the cause
+  is something else, and the step says so. One wording
   pass over all of them, a patch bump for each plugin it touches, and each touched
   suite run. Its own PR, after row 13b and before row 14.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
@@ -1412,9 +1420,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     still let the `Release tags` job through). **Decided (D16):** the reporting
     is on (2026-12-16), and this step's `SECURITY.md` will point to it, with no
     email address. The user adds a ruleset that protects released tags from being
-    moved or deleted, and leaves creation open: a ruleset can exempt roles, teams, GitHub Apps, and Dependabot, not the
-    workflow token the `Release tags` job pushes with, and an App's key isn't worth
-    holding for one maintainer. CLAUDE.md's sentence changes to say a new tag can
+    moved or deleted, and leaves creation open: a ruleset can exempt roles, teams, GitHub Apps, deploy keys, and Dependabot, not the
+    workflow token the `Release tags` job pushes with, and an App's key or a deploy
+    key isn't worth holding for one maintainer. CLAUDE.md's sentence changes to say a new tag can
     still be pushed by hand, and why.
   - The rollout of the final versions to every consuming repo in use (D16: the
     paused one waits until the user resumes it), with the user's go-ahead for each: `scripts/sync-installs.sh`,
@@ -1532,7 +1540,7 @@ it does because a later one needs it.
 | 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, after row 14's rollout (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | done | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
 | 13b | 5.13 Allow rules for the profile's own commands | done | D16: before V1, so the rollout delivers it. A section of `project-profile` |
-| 13c | 5.14 Supporting-file pointers say how to open the file | next | D16: before V1, so V1 ships without the known cause of a flaky case |
+| 13c | 5.14 Supporting-file pointers say how to open the file | next | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.

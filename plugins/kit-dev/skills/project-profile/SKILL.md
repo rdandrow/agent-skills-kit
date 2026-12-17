@@ -148,9 +148,10 @@ install records them.
    leave it: nothing records the answer, so a later check offers it again.
 9. Offer `permissions.allow` rules for the commands the profile's **Test** section
    names (**Baseline (all gates)**, **Unit / one test**, **Scoped runs**), so a session
-   doesn't stop to ask before each gate run. Only for commands that have run here:
-   skip a line that's `n/a`, still a template comment, or marked `(unverified)`
-   (**Create** step 4). List the rules, and with the user's
+   doesn't stop to ask before each gate run. Skip a line that's
+   `n/a`, still a template comment, or marked `(unverified)` (**Create** step 4). No
+   mark means the command was found in the repo, not that it has run: say which ones
+   you haven't seen run. List the rules, and with the user's
    go-ahead add those still missing to `.claude/settings.json` (shared through git)
    or `.claude/settings.local.json` (this user only), keeping what's there. Tell them
    what a rule allows: the gate runs what the repo says it runs (a `package.json`
@@ -163,16 +164,20 @@ install records them.
      filter), end its rule with a space and `*`, after the subcommand:
      `Bash(npx vitest run *)`. Without the space, `*` also matches a longer name.
    - **Never a rule that runs anything:** `Bash(npm run *)`, `Bash(npx *)`, an
-     interpreter or a shell with `*`. `npx` and similar runners aren't stripped, so
-     such a rule matches whatever follows. Auto mode drops broad rules like these
-     and keeps the narrow ones.
+     interpreter or a shell with `*` (`Bash(python *)`). `npx` and similar runners
+     aren't stripped, so such a rule matches whatever follows.
+   - **Auto mode drops broad rules like these, and some narrow ones:** an interpreter
+     or `npx` with an option before the `*`, such as `Bash(python -m pytest *)`,
+     `Bash(node --test *)`, or `Bash(npx --no-install vitest run *)` (observed on CLI
+     2.1.332). Offer the command with no `*` (`Bash(python -m pytest)`), or the
+     tool's own name if the repo runs it that way (`Bash(pytest *)`): both are kept.
    - **The ask rules from step 6 still win:** a command that matches both prompts.
      Don't add an allow rule for a push or a PR command.
    - A project's allow rules apply only once the folder is trusted.
 
-   For the other commands sessions keep asking about, point to Claude Code's
-   built-in `fewer-permission-prompts` skill if the session lists it (unverified
-   in the docs: it isn't named there).
+   For the read-only commands and MCP calls sessions keep asking about, point to
+   Claude Code's built-in `/fewer-permission-prompts` (its commands docs): it scans
+   past sessions for those and adds an allowlist to `.claude/settings.json`.
 
 ## The Kit candidates file
 

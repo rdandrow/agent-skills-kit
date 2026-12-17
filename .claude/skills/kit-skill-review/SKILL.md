@@ -116,7 +116,13 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **A step that acts on a profile line skips the lines that aren't facts yet:** `n/a`,
   a template comment, an `(unverified)` mark. **Check installs** runs right after
   **Create**, which writes those; an allow rule built from one would trust a command
-  nobody had run (plan step 5.13's review).
+  nobody had checked (plan step 5.13's review).
+- **"The docs don't say" is written only after searching every page, not the one
+  being read.** A step called a built-in skill undocumented because the permissions
+  page doesn't name it; the commands page does (kit#80's audit).
+- **A rule with an example is tried on other stacks' commands too.** "Auto mode keeps
+  the narrow ones" held for `npx vitest run *` and not for `python -m pytest *`
+  (kit#80's audit).
 - **A rule that depends on tooling not built yet says so where the rule is**, and
   the sentences around it don't assume the tooling.
 - **Something measured (a size, a count, a cost) is measured at the point the text
