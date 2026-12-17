@@ -23,9 +23,10 @@
 #            or the "no stamp written" line, which run-evals.sh prints only when it
 #            exits 0; with --unstamped, a suite its summary marks ✘ fails too, and one
 #            that stopped before its own first line is taken from that summary. An
-#            --unstamped log with no summary at its end fails, naming each suite it
+#            --unstamped log without its summary's last line fails, naming each suite it
 #            listed and has no result for, and so does a summary that says the stamps
-#            couldn't be checked again. A suite run with KIT_EVAL_CLAUDE says so
+#            couldn't be checked again. A suite run with KIT_EVAL_CLAUDE says so.
+#            A run-evals.sh message's absolute paths are replaced: the draft is public
 # Each may be given more than once (a check rerun after fixes, two prove.sh specs);
 # their sections come out in the order given, named by the log's file name.
 #
@@ -119,6 +120,8 @@ read_prove() {
 
 read_evals() {
 	awk '
+		# The draft goes into a public PR body: no path from this machine.
+		function nopath(s) { gsub(/ \/[^ ]+/, " (local path)", s); sub(/^\/[^ ]+/, "(local path)", s); return s }
 		function money(s) { sub(/^\$/, "", s); return int(s * 100 + 0.5) }
 		function close_case() { if (cs != "") { cases[ns] = cases[ns] cs; cs = "" } }
 		/^Evals: / {
@@ -150,10 +153,10 @@ read_evals() {
 		/^(✗|Couldn.t load)/ { close_case(); cases[ns] = cases[ns] "  - " $0 "\n"; loaderr[ns] = 1; next }
 		/^ℹ run-evals: no stamp written: / {
 			w = $0; sub(/^ℹ run-evals: no stamp written: /, "", w); sub(/\. The pre-push hook.*$/, "", w)
-			stamp[ns] = "no stamp: " w; exited0[ns] = 1; next
+			stamp[ns] = "no stamp: " nopath(w); exited0[ns] = 1; next
 		}
 		/^✘ run-evals: / {
-			close_case(); w = $0; sub(/^✘ run-evals: /, "", w); sub(/;? see .*$/, "", w)
+			close_case(); w = $0; sub(/^✘ run-evals: /, "", w); sub(/;? see .*$/, "", w); w = nopath(w)
 			# After a stamp line, an error belongs to the next suite, from before its first line.
 			if (!ns || exited0[ns]) orphan[++no] = w; else err[ns] = err[ns] w
 			next
@@ -163,6 +166,7 @@ read_evals() {
 		insum && /^  (✔|✘) [^ :]+: / { m = $1; nm = $2; sub(/:$/, "", nm); r = $0; sub(/^  [^ ]+ [^ ]+: /, "", r); smark[nm] = m; srest[nm] = r; sorder[++nsum] = nm; next }
 		/^  total: \$[0-9]/ { total = $2 }
 		insum && /^  ⚠ couldn.t check the stamps again/ { unchecked = 1 }
+		insum && /^  (every suite now has|still with no passing|⚠ couldn.t check)/ { ended = 1 }
 		/^  not started/ { l = $0; sub(/^ +/, "", l); notstarted = "✘ " l }
 		/^  still with no passing run on record:/ { l = $0; sub(/^ +/, "", l); left = l }
 		END {
@@ -192,9 +196,9 @@ read_evals() {
 			if (stopped != "") { print "- " stopped; bad = 1 }
 			if (notstarted != "") { print "- " notstarted; bad = 1 }
 			# --unstamped lists its suites first and ends with a summary.
-			if (nl && !insum) {
+			if (nl && !ended) {
 				for (j = 1; j <= nl; j++) if (!seen[listed[j]]) print "- ✘ " listed[j] ": listed to run, with no result in the log"
-				print "- ✘ no summary at the end: the run did not finish, or the log was cut off"; bad = 1
+				print "- ✘ no summary to its last line: the run did not finish, or the log was cut off"; bad = 1
 			}
 			if (unchecked) { print "- ✘ the summary could not check the stamps again"; bad = 1 }
 			if (ns > 1 || nsum) print "- total: " (total != "" ? total : sprintf("$%d.%02d", cents / 100, cents % 100))
