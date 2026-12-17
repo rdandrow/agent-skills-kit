@@ -32,8 +32,9 @@ Rules that apply throughout:
   fix depends on it, read the installed source (`node_modules`, `vendor`, the
   framework's own classes). In one repo, three guesses about a canvas library were
   each wrong or unverified, and one grep of its source settled each. Before a design
-  or fix rests on a tool's behavior, a trial of one, or a missing tool, read
-  `checking-tools.md` (Read `<this skill's base directory>/checking-tools.md`, not a search).
+  or fix rests on a tool's behavior, a trial of one, or a missing tool, open
+  `checking-tools.md` with Read at `<this skill's base directory>/checking-tools.md`,
+  not by searching: it isn't in the repo.
 - Actions outside the local checkout need the user's OK every time. That means
   creating or deleting hosted repos, changing repo settings or branch rules, domains,
   hosting or deploy accounts, and anything that bills. Pushing and PRs are covered in
@@ -60,9 +61,8 @@ the profile's **Baseline (all gates)** command, and make no edit until it ends (
 it runs), unless it has a worktree of its own. If it isn't green, fix that first, in its own commit.
 
 **It's green only when the output shows a test count** (`Tests: N passed`): exit 0
-alone can be a runner that ran nothing. Make the result readable before you trust it. Use a terse or JSON reporter, or where
-the runner has none turn color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so pass and fail
-counts aren't buried in escape codes. A task runner that stops at the first failing task (Turborepo does by
+alone can be a runner that ran nothing. Make it readable: a terse or JSON reporter, or
+color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so counts aren't buried in escape codes. A task runner that stops at the first failing task (Turborepo does by
 default) hides every later gate: when one gate fails, rerun with its continue flag
 (`--continue`) to see them all before fixing anything.
 
@@ -88,8 +88,9 @@ or a build input,** read `removing-code.md` (open it with Read at
 `<this skill's base directory>/removing-code.md`, not by searching: it isn't in the repo) first: how to prove each is unused before it goes.
 
 **If the item restructures code without changing what it does** (splits a large file),
-read `refactoring.md`; **if its output is a design or research page,** `design-step.md`
-(open each with Read at `<this skill's base directory>/<file>`, not by searching).
+open `refactoring.md` with Read at `<this skill's base directory>/refactoring.md`; **if
+its output is a design or research page,** `design-step.md` at
+`<this skill's base directory>/design-step.md`. Not by searching: neither is in the repo.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
@@ -244,7 +245,6 @@ Then:
 - **If the change affects commands, conventions, or file layout, a doc states what
   the code enforces, or the item finishes a phase of the plan,** read `docs.md` (open
   it with Read at `<this skill's base directory>/docs.md`, not by searching: it isn't
-  in the repo): grep every doc for each name the diff changes, and fix each hit in
-  this PR.
+  in the repo): grep the docs for each name the diff changes; fix or confirm each hit.
 - If the session is ending, run `wrap-up` to clean up, record anything missed
   above, and leave a handoff.

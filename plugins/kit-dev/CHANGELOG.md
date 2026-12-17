@@ -14,7 +14,7 @@ Lessons from the repos that use the kit. Nothing to do.
   output is a design or research page), `refactoring.md` (splitting a large file
   without changing what it does), and `docs.md` (step 7's docs rules, moved there,
   with a test that reads a doc stating what the code enforces).
-- `work-step`'s steps: propose several items as one PR when one needs the next; a
+- `work-step`'s steps: propose several items as one PR when one needs the next, or they share machinery and a review level; a
   baseline is green only with a test count; run the type checker before a tests-only
   commit; a mutation counts when the test written for it fails, for its reason, and
   is done by hand without `kit-testing`; no edit while a review reads the tree; a

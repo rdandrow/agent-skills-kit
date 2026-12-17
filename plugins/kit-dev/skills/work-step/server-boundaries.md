@@ -21,8 +21,8 @@ prove them with the tests here, and record what you learn on the profile's
   boundary that hides it. Expected errors aren't reported as failures.
 - **A message or log line that repeats what the caller sent** (a field name, a path,
   a value) escapes it where the message is built, or a line break or a control
-  character forges a log line. `kit-testing:review-tests`' `untrusted-input.md` (if
-  it's enabled; load it only to open that file with Read) has the tests, under
+  character forges a log line. For the tests,
+  load `kit-testing:review-tests` (if it's enabled) only to open `untrusted-input.md` at that skill's base directory with Read, not by searching, and read
   **Text that comes back in an error or a log line**.
 - **The boundary covers the whole request,** including what runs before the handler:
   reading the session, checking the environment, opening a connection.

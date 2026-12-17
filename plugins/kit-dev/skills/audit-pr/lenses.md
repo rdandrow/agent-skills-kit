@@ -16,7 +16,8 @@ script, what it should refuse:
 - **Each limit, at it and one past it:** lengths, counts, nesting depth, a number
   past what the target type holds (a float where an integer goes, 2^53 + 1).
 - **The rules kept in data** (a schema's pattern, a config's limit): remove each and
-  see which test fails (`kit-testing:review-tests`' mutation table, if it's enabled).
+  see which test fails (the mutation table in `kit-testing:review-tests`, if it's
+  enabled).
 - **Its output fed back:** what it writes, it should read back unchanged.
 
 ## Code that records what it built
@@ -44,5 +45,4 @@ Registering a library's parts, a global plugin, a polyfill: when the diff moves 
 adds one, delete the import and run the suite. The tests around it usually mock the
 module that imports it, so in one repo removing such an import from two components
 passed all 2,000 tests. The fix is a test that imports the module alone and checks
-the set-up happened (`kit-testing:review-tests`' `mutation.md`, if it's enabled, has
-the trap in resetting it between cases).
+the set-up happened. The trap in resetting it between cases: load `kit-testing:review-tests` (if it's enabled) only to open `mutation.md` at that skill's base directory with Read, not by searching.

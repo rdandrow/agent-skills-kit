@@ -27,7 +27,7 @@ Next to each answer in the page, say which of these it rests on, strongest first
 3. **Help or source:** the tool's `--help`, or its code.
 4. **Unverified:** say so, and name the later item that must test it first.
 
-`checking-tools.md` (in this skill's own directory, not the repo) says how: run
+`checking-tools.md` (open it with Read at `<this skill's base directory>/checking-tools.md`, not by searching: it isn't in the repo) says how: run
 what the design rests on even when the docs answer it, re-read a delegated search's
 quotes yourself, and make each trial prove something.
 

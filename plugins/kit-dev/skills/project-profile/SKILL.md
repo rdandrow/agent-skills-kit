@@ -90,8 +90,8 @@ the check below calls them `MISSING` until a project-scope install records them.
    if the repo has one). Copy them to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command: a variable doesn't outlive one) first, and if the parsed content is unchanged afterwards, copy it back (never
    `git checkout` it, which would also discard the user's uncommitted edits).
 3. Rerun the check until it exits 0, then tell the user to `/reload-plugins` in open
-   sessions. An install isn't proof the skills load: `work-step`'s `checking-tools.md`
-   has a free offline check (load `work-step` only to open that file with Read).
+   sessions. An install isn't proof the skills load: for a free offline check, load `work-step`
+   only to open `checking-tools.md` at its base directory with Read, not by searching.
 4. The report also lists each local skill that has the name of an enabled kit
    skill (both load). Tell the user, and settle each as **Create** step 3 says,
    with their go-ahead.

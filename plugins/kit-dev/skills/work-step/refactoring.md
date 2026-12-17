@@ -15,7 +15,7 @@ pixel-identical to the base branch.
 2. Write behavior tests against the **current** file, through the DOM or the public
    interface. Build expected dates, numbers, and times with the code's own
    formatting options and an explicit time zone, not literals
-   (`kit-testing:review-tests`' quick checklist, if it's enabled).
+   (to see how, load `kit-testing:review-tests` (if it's enabled) only to open `quick-checklist.md` at that skill's base directory with Read, not by searching).
 3. Run them **and the type checker** (step 4's rule): they must pass on the old code.
    A failure is a wrong test or a bug. A bug gets its own commit later, test-first;
    don't fold it into the split.
@@ -30,7 +30,8 @@ pixel-identical to the base branch.
   with the component that needs it, not the page, or the new component works only
   when the page was imported first. Test it directly: import the module alone, then
   check the set-up happened (page tests usually mock that component, so deleting
-  the import survives them all).
+  the import survives them all). Resetting modules between cases may not undo it:
+  load `kit-testing:review-tests` (if it's enabled) only to open `mutation.md` at that skill's base directory with Read, not by searching.
 
 ## 3. Split the template or the file
 

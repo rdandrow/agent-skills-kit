@@ -27,16 +27,16 @@ Go through the session's own actions, not a guess about the machine:
 - **A browser that a browser MCP server opened for this session**: close it with the
   server's close tool (`kit-browser:browser-check`'s **Cleanup**, if it's enabled).
   Never the user's own browser, and not the server process.
-- **Worktrees and scratch files**: `git worktree list` (remove the ones you added),
-  scratch specs or checks in the repo (`_scratch-*`), and mutated files from mutation
-  checks (`git diff` must show only intended changes).
-- **Stashes**: `git stash list`. Never drop a stash you didn't create.
 - **Sessions left by headless runs** (`claude -p` trials and evals saved without
   `--no-session-persistence`): each working directory gets one under
   `~/.claude/projects/`. For each directory the session created, before removing it,
   run `claude purge --dry-run <dir>`, then `claude purge -y <dir>`, with `<dir>` as
   `pwd -P` prints it there (macOS's `/tmp` is `/private/tmp`, and purge given the
   other form finds nothing and still exits 0); never `--all`, nor another's directory.
+- **Worktrees and scratch files**: `git worktree list` (remove the ones you added),
+  scratch specs or checks in the repo (`_scratch-*`), and mutated files from mutation
+  checks (`git diff` must show only intended changes).
+- **Stashes**: `git stash list`. Never drop a stash you didn't create.
 - **Scheduled things**: any `/loop`, cron, or scheduled agent you created. Remove it
   unless the user asked for it to keep running.
 

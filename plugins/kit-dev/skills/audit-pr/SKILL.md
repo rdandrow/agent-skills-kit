@@ -26,9 +26,9 @@ Rules that hold throughout:
   author's may have uncommitted work, and the main checkout may be in use. Use a
   worktree of your own in the scratchpad (or a `mktemp -d`, its path written into
   each command; `<scratch>` below).
-- **A finding counts once you made it happen** (section 6). A sub-agent's finding is
-  a lead until you have.
-- `/code-review` at `high` at most, never `max` or `ultra` unless the user asks.
+- **A finding counts once you made it happen** (section 6); a sub-agent's is a lead.
+- `/code-review` at `high` at most for a script or code change, never `max` or
+  `ultra` unless the user asks.
 
 ## 1. Get the PR without touching anyone's checkout
 
@@ -94,8 +94,7 @@ what you checked, even when it held: that's half the report.
    output (a format, an escape, an order, an id), feed the consumer the producer's
    edge cases, not only the samples the tests share.
 5. **Claims about the platform.** A permission, a sandboxed API, how a browser, OS,
-   or tool treats an input, what a default is. Probe it; don't take the comment's
-   word.
+   or tool treats an input, a default: probe it, don't take the comment's word.
 6. **No-ops and identity.** Actions that should change nothing; equality by content
    against equality by reference; work done on every key press against large data.
 7. **Untrusted text.** Anything a person or a file supplies that's shown, exported,
@@ -109,7 +108,8 @@ what you checked, even when it held: that's half the report.
 9. **Docs the diff made false.** "Only", "not yet", "the one place that" in comments,
    skills, the README, and the profile, near what the diff changed.
 10. **The kind of code** (a parser, a record of a build, a control that replaces itself,
-    set-up on import): Read `<this skill's base directory>/lenses.md`, not a search.
+    set-up on import): open `lenses.md` with Read at `<this skill's base directory>/lenses.md`,
+    not by searching: it isn't in the repo.
 
 ## 4. Check the PR's claims again
 
