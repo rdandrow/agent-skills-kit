@@ -36,8 +36,8 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
    Save the diff to a file in the scratchpad (the coverage agent reads it there).
    List the changed source files and the changed test files. If neither tests nor
    behavior changed, say so and stop.
-2. **Go through `quick-checklist.md`** (in this skill's own directory, not the repo; with e2e in scope, as
-   section 0 defines it, part 1 of `e2e-review.md` too) for every changed test,
+2. **Go through `quick-checklist.md`** (open it with Read at `<this skill's base directory>/quick-checklist.md`, not by searching: it isn't in the repo; with e2e in scope, as
+   section 0 defines it, part 1 of `e2e-review.md`, next to it, too) for every changed test,
    and for every changed source file ask whether a test covers the change. Read the
    repo's lint config too. A rule lint enforces is still a finding unless lint runs
    before this commit or push (a pre-commit or pre-push hook): CI is too late for
@@ -62,13 +62,13 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
 - **Audit:** the directories the user or plan names: an audit of a test suite. A
   PR audit (`kit-dev:audit-pr`, if it's enabled) reviews its branch in Branch scope.
 - **E2E in scope** (Playwright specs, page objects, e2e support files or config, a
-  test id or name a spec relies on): read `e2e-review.md` (in this skill's own
-  directory, not the repo) now. Its reading list
+  test id or name a spec relies on): read `e2e-review.md` (open it with Read at
+  `<this skill's base directory>/e2e-review.md`, not by searching: it isn't in the repo) now. Its reading list
   joins section 1, its runs section 4, its mutation notes section 2, and it adds a
   map of user flows to specs.
 - **Untrusted text in scope** (code that redacts, masks, parses, or exports text a
-  user or another system supplies): read `untrusted-input.md` (in this skill's own
-  directory, not the repo) now. Its checks join sections 1 and 2.
+  user or another system supplies): read `untrusted-input.md` (open it with Read at
+  `<this skill's base directory>/untrusted-input.md`, not by searching: it isn't in the repo) now. Its checks join sections 1 and 2.
 
 Save the current test list: `vitest list`, `pest --list-tests`,
 `playwright test --list`, `pytest --collect-only -q`, or the profile's equivalent →
@@ -124,7 +124,7 @@ claims to check, not the test itself:
 | state logic (store, composable, reducer) | change the update logic |
 | CSS or reduced-motion behavior | delete the rule |
 
-**Procedure: read `mutation.md` (in this skill's own directory, not the repo) before the first mutation.** It
+**Procedure: read `mutation.md` (open it with Read at `<this skill's base directory>/mutation.md`, not by searching: it isn't in the repo) before the first mutation.** It
 covers `mutate.sh` (in the same directory) for single-line mutations, how to read its
 kills, the manual procedure for the rest, and a mutation tool's run. Either way, run
 them where no review or baseline is reading the tree, restore every file from a backup taken before its first mutation, never with

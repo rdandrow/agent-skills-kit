@@ -75,12 +75,12 @@ covered by the a11y, visual, and performance gates instead.
 **If the item adds an endpoint or changes who may call one, or touches how a server
 reports errors, a health check, a database connection pool, configuration read from
 the database, or a switch that's on only in tests (a fake sender, a limit off),** read
-`server-boundaries.md` (in this skill's own directory, not the repo) before writing
+`server-boundaries.md` (open it with Read at `<this skill's base directory>/server-boundaries.md`, not by searching: it isn't in the repo) before writing
 tests: what to build there, and the tests that are part of it.
 
 **If the item removes code, a route, a schema object (a table, a column, an index),
-or a build input,** read `removing-code.md` (in this skill's own directory, not the
-repo) first: how to prove each is unused before it goes.
+or a build input,** read `removing-code.md` (open it with Read at
+`<this skill's base directory>/removing-code.md`, not by searching: it isn't in the repo) first: how to prove each is unused before it goes.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
@@ -130,7 +130,7 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   output, run it once more after restoring: otherwise what's on disk was built from
   the broken code, and the next step would look at that. For several single-line
   mutations, load `kit-testing:review-tests` (if it's enabled): its step 2 sends you
-  to the `mutate.sh` script in that skill's directory, which does the backup, the
+  to the `mutate.sh` script at that skill's base directory, which does the backup, the
   exact-match check, and a byte-identical restore (`mutation.md` there explains it).
 - **No gate checks a link to a site that refuses bots** (999, 401, 403, 429): ask the
   user to open it logged out, and list it under the PR's "Left for the user" until they have.
@@ -195,7 +195,7 @@ Then:
   imperative summary line, then a body that explains why, ending with the attribution
   lines from the system reminder.
 - **Formatting-only changes, or one change split into several commits:** read
-  `commits.md` (in this skill's own directory, not the repo) before committing.
+  `commits.md` (open it with Read at `<this skill's base directory>/commits.md`, not by searching: it isn't in the repo) before committing.
 - **Before a push or a PR, read the settings: they decide what the go-ahead is**
   (`.claude/settings.json`, `.claude/settings.local.json`, `~/.claude/settings.json`).
   **Without the ask rules `project-profile`'s `check-installs.sh` lists, ask in chat and
@@ -215,7 +215,7 @@ Then:
   `TEMP:` commit, a script that pushes. A chat go-ahead covers the same pushes as the
   prompt does. Any other later edit needs a new one. Target the profile's base branch,
   or the parent branch for stacked work. Use the profile's **PR body** if it defines
-  one. Otherwise read `pr-body.md` (in this skill's own directory, not the repo) and use
+  one. Otherwise read `pr-body.md` (open it with Read at `<this skill's base directory>/pr-body.md`, not by searching: it isn't in the repo) and use
   its template.
 - **Changing the body of an open PR: start from the body it has now.**
   `gh pr view <n> --json body -q .body > <file>`, edit that file, then

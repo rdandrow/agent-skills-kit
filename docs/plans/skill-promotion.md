@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 13c (5.14: supporting-file pointers), then row 14 (5.5: declare V1, then the rollout, which step 5.4's repeat harvest follows). Phase 3, step 4.3, steps 5.12 and 5.13, and all three of step 5.4's PRs are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 13d (step 5.4's repeat harvest, ahead of V1 since D17), then row 14 (5.5: declare V1, then the rollout). Phase 3, step 4.3, steps 5.12 to 5.14, and all three of step 5.4's PRs are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1245,7 +1245,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   is all it scans for (the commands docs). The skill's
   description is unchanged: the step runs with every **Check installs**, which the
   rollout (row 14) brings to each repo.
-- [ ] **5.14 Supporting-file pointers say how to open the file** (added 2026-12-16,
+- [x] **5.14 Supporting-file pointers say how to open the file** (added 2026-12-16,
   D16). Step 5.4's last PR fixed one flaky case by changing `review-tests`' pointer
   to "open it with Read at `<this skill's base directory>/<file>`, not by
   searching" (`kit-skill-review` section 5 has the measurement). About 27 other
@@ -1266,7 +1266,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   eval-reliability PR below, is D15's trial and offer and the validator section (the
   push-prompt case moved into the first on 2026-12-13, the user's call: it stood
   between kit#72 and its `kit-dev` eval stamp).
-  The repeat harvest of the other repos is in none of them: it waits for 5.5's rollout.
+  The repeat harvest of the other repos is in none of them: it comes before 5.5 (D17,
+  row 13d), so V1 carries its lessons and the repos take one rollout.
   The third PR is also the first real use of two of step 5.12's scripts: its eval
   runs go through `scripts/run-evals.sh --unstamped`, and the installs after its merge
   through `scripts/sync-installs.sh`, whose changelog printout goes to each repo.
@@ -1503,10 +1504,16 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - The rollout covers the consuming repos in use and the two that adopted the kit
     since the pilot; the paused one is skipped until the user resumes it. Each
     repo gets its own go-ahead, as before.
-  - The repeat harvest stays after the rollout.
+  - The repeat harvest stays after the rollout (replaced by D17 the next day).
   - Two steps go ahead of V1, each its own PR: 5.13 (allow rules) and 5.14
     (supporting-file pointers).
   - The other deferred ideas keep waiting on their conditions.
+- **D17 (2026-12-17, user):** the repeat harvest (step 5.4) goes between 5.14 and
+  V1, not after the rollout. A read-only scan that day found about 75 open candidates
+  across six repos, none needing a breaking change, mostly for `work-step`,
+  `review-tests`, and `audit-pr`. With them in V1 the repos take one rollout, not two.
+  It's several PRs; each candidate still goes through the gate, and each new skill
+  is the user's call.
 
 ## 7. Order
 
@@ -1537,10 +1544,11 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, after row 14's rollout (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
+| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos is row 13d, D17) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, row 13d (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | done | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
 | 13b | 5.13 Allow rules for the profile's own commands | done | D16: before V1, so the rollout delivers it. A section of `project-profile` |
-| 13c | 5.14 Supporting-file pointers say how to open the file | next | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
+| 13c | 5.14 Supporting-file pointers say how to open the file | done | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
+| 13d | 5.4's repeat harvest of the consuming repos, in several PRs | next | D17: before V1, so V1 carries the lessons and the repos take one rollout. After 13c, which rewords the files most candidates target |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.

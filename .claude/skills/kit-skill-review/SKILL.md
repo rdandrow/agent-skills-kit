@@ -179,15 +179,18 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   `handoff` case checks the call reaches the plugin's agent).
 - **Prefer a grader with no judge** (`tool_used`, `tool_order`, `regex`) to an `llm`
   one (CLAUDE.md, **Releasing**).
-- **Say where a supporting file is** as "in this skill's own directory, not the repo",
-  not "next to this file": agents looked for it in the repo, and went on without it.
-  And say how to open it when a step is reached without passing the first pointer:
-  "open it with Read at `<this skill's base directory>/<file>`, not by searching".
-  In 5 of 40 runs an agent searched the skill's own directory for
+- **Point to a supporting file with its path from the skill's base directory**, the
+  one form every skill uses since plan step 5.14: a file to read, "(open it with Read
+  at `<this skill's base directory>/<file>`, not by searching: it isn't in the repo)";
+  a script or template to run or copy, "(at `<this skill's base directory>/<file>`,
+  not in the repo)". Every pointer a step can be reached by gets it, not only the
+  first in the file: a later step is often read on its own. "Next to this file" sent
+  agents into the repo, and "in this skill's own directory" let them search for it:
+  in 5 of 40 runs an agent searched the skill's directory for
   `**/review-tests/mutation.md`, which can't match from inside it, and went on
-  without the file; with that sentence, 0 of 20 searched (plan step 5.4).
+  without the file; with the path form, 0 of 20 searched (plan step 5.4).
   When sending the reader to another plugin's skill's file, say to load that skill
-  only for the file, and that it's in that skill's directory, not
+  only to open the file at that skill's base directory with Read, not
   "`<plugin>:<skill>`'s `<file>`" (kit#74's audit).
 - **A new supporting file a skill must open gets a `supporting-file` case:** a
   request the file is for, graded by a `tool_used` Read of its path (no judge), with

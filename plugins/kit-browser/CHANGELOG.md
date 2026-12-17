@@ -4,6 +4,12 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
 
+## 0.1.16 (2026-12-17)
+
+- `browser-check` says where each file next to it is by its path from the skill's base
+  directory (`without-browser-tools.md`, the scratch-check template, `publish-shots.sh`),
+  and to open it with Read rather than search for it. Nothing to do.
+
 ## 0.1.15 (2026-12-13)
 
 - `browser-check` checks controls in combined states after a style change, measures
