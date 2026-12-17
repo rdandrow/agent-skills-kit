@@ -130,7 +130,10 @@ and 10 survived.
 - **An accessibility check proved by colour:** don't mutate text to the background's
   own colour. axe-core returns a contrast of exactly 1:1 as "incomplete" (needs
   review), not a violation (axe-core 4.14's source), so a scan asserting on violations
-  still passes. Use a colour that's merely too close.
+  still passes. It cuts the ratio to two decimals first, so a near-identical colour
+  counts as 1:1 too (`#fefefe` on white; `#fdfdfd` was a violation). Use a colour
+  that's visibly different and still too faint, and read that the mutated scan reports
+  a violation.
 - **A test that something must *not* happen** (a write that mustn't clear a cache, an
   event that mustn't fire) needs the mutation that makes it happen every time. Check
   that the test's own setup really does the write: an API that silently does nothing

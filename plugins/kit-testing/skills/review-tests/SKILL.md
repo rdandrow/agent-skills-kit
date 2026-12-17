@@ -134,12 +134,14 @@ restored code before trusting what they built.
 
 For **content-derived expectations**, do a control run first: change only the content
 (flip a flag, edit a title) and confirm everything still passes, which proves the
-expectation follows the source. A rule kept in data (the table's row above) is not
-content: removing it must fail a test. Then add the code mutation and confirm the test fails.
+expectation follows the source. Then add the code mutation and confirm the test fails.
+A rule kept in data (the table's row above) is not content: removing it must fail a
+test.
 
-A test that still passes under its mutation is vacuous. That's the most important
-finding this review can produce. Covering every new test with at least one mutation
-matters more than trying many mutations on one test.
+A test that still passes under its mutation is vacuous, unless the survivor is one
+`<this skill's base directory>/mutation.md`, **What a survivor means**, explains.
+That's the most important finding this review can produce. Covering every new test
+with at least one mutation matters more than trying many mutations on one test.
 
 **Automated mutation: only when asked for, or for an Audit of a test suite.** A branch review doesn't
 run the tool on the profile's **Mutation testing** line (Stryker, Infection,

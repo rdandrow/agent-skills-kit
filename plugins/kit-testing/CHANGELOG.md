@@ -26,7 +26,8 @@ Lessons from the repos that use the kit, all in the files `review-tests` and
 - `playwright-e2e`'s cases: a hidden element that scrolls the whole page, "nothing is
   shown" assertions that pass at once, proving a save in a new tab rather than a
   reload, `getByText`'s substring match, and Electron calls covered end to end;
-  `review-tests`' e2e review checks the first two.
+  `review-tests`' e2e review checks for the "nothing is shown" assertion and the
+  save proved by a reload.
 - `playwright-debug`: read a run's result from its markers and counts (a setup
   project's "1 passed"), and time the app's own path before blaming the CI runner.
 

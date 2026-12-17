@@ -82,8 +82,10 @@ matters, and the fix. Severity:
   held, a browser's `key` is the shifted character (`*` for Shift+8 on a US layout,
   per the UI Events spec), so code comparing `key` with `'8'` never fires, while that
   test passes. Test with the pair a browser sends (`key: '*', code: 'Digit8'`), and
-  read layout-independent keys from `code`. In one repo three advertised shortcuts had
-  never worked.
+  read layout-independent keys from `code`. In a Playwright spec, `press('Shift+8')`
+  sends that unshifted pair too: write `press('Shift+Digit8')`, which sends `*`
+  (both tried with Playwright 1.65 in Chromium). In one repo three advertised shortcuts
+  had never worked.
 - **A faked timer cancelled by a real function.** A suite that fakes `setTimeout`
   but not `clearTimeout` can't test a cancelled timer: the real `clearTimeout` never
   cancels a fake one. Fake both, or neither.

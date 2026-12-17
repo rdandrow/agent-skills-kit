@@ -28,7 +28,8 @@ the flow you're writing a spec for.
   the pointer over a gap between panels. Give each scrolling panel
   `position: relative`; in a spec, fill the panels past the window and assert
   `document.scrollingElement.scrollHeight <= clientHeight`. To find the element, list
-  those whose bottom is below `innerHeight`.
+  the absolutely positioned ones whose `offsetParent` is `document.body` and whose
+  bottom is below `innerHeight` (clipped rows are below it too).
 
 ## Views that are switched
 

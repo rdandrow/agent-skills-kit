@@ -22,9 +22,9 @@ real fault in one repo that the existing tests passed.
 - **Secrets in their encoded forms.** Text that travels in URLs (a HAR's requests,
   logged links) holds secrets percent-encoded (`qa%40example.test`), and rules written
   for the raw form miss them. Test each known secret encoded too: as
-  `encodeURIComponent` does, and as a URL serializer does (that one writes `'` as
-  `%27`, which `encodeURIComponent` leaves alone; checked with Node's `URL`), and in a
-  query parameter no token rule covers (`?email=`). In one repo `/code-review` found
+  `encodeURIComponent` does, and as a URL serializer does (in an `http` URL's query
+  it writes `'` as `%27`, which `encodeURIComponent` leaves alone; checked with Node's
+  `URL`), and in a query parameter no token rule covers (`?email=`). In one repo `/code-review` found
   encoded emails leaving in an exported HAR that a fixture had passed only because
   `token=` triggered another rule.
 - **What text redaction can't see.** When an export must strip image metadata or an
