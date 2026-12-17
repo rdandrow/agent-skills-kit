@@ -30,6 +30,8 @@ cat >"$d/check-skipped.log" <<'EOF'
 ✔ kit checks passed
 EOF
 printf '✔ kit checks passed\n' >"$d/check-cut.log"
+printf '✔ script tests: 10 cases\n✔ kit checks passed (--fast: without the script tests)\n' >"$d/check-fast-only.log"
+printf '✘ shellcheck found problems (above)\n✔ script tests: 10 cases\n✔ kit checks passed\n' >"$d/check-both.log"
 printf 'hello\nworld\n' >"$d/other.log"
 
 t  "check: a passing log gives its script-test cases"        0 '^\*\*`scripts/check\.sh`\*\*: passed, 1400 script-test cases$' "$draft" --check "$d/check-pass.log"
@@ -37,6 +39,8 @@ t  "check: …and every warning, as a line of its own"         0 '^- ⚠ \.claud
 t  "check: a failing log is marked failed, exit 1"           1 '^\*\*`scripts/check\.sh`\*\*: ✘ failed$' "$draft" --check "$d/check-fail.log"
 t  "check: …with each failure listed"                        1 '^- ✘ plugins/kit-dev/skills/a/SKILL\.md: version not bumped$' "$draft" --check "$d/check-fail.log"
 t  "check: a --fast run isn't the check a test plan records" 1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-fast.log"
+t  "check: …marked by its pass line alone, with no skipped line" 1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-fast-only.log"
+t  "check: a log with a pass and a ✘ line (two runs in one file) isn't a pass" 1 '^- ✘ shellcheck found problems' "$draft" --check "$d/check-both.log"
 t  "check: …nor one whose script tests were skipped"         1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-skipped.log"
 t  "check: a pass with no case count is a cut-off log: refused" 2 "✘ test-plan-draft: $d/check-cut\\.log doesn't read as scripts/check\\.sh output" "$draft" --check "$d/check-cut.log"
 t  "check: a log that isn't check.sh's is refused"           2 "doesn't read as scripts/check\\.sh output" "$draft" --check "$d/other.log"
@@ -86,8 +90,9 @@ suite_log() {   # <suite dir> <passed>/<total> <cost> [stamp line]
 suite_log /w/plugins/kit-ci 5/5 '$0.98' 'ℹ run-evals: no stamp written: a narrowed run (flags after --). The pre-push hook will still ask for a full run of this suite' >"$d/evals-nostamp.log"
 { printf 'Evals: /w/plugins/kit-ci (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n'
   printf '✘ run-evals: the suite didn'"'"'t finish (claude plugin eval exit 3); see /var/tmp/r/eval.log\n'; } >"$d/evals-unfinished.log"
-suite_log /w/plugins/kit-ci 4/5 '$0.80  PARTIAL: cost ceiling' >"$d/evals-partial.log"
+suite_log /w/plugins/kit-ci 5/5 '$0.80  PARTIAL: cost ceiling' >"$d/evals-partial.log"
 { suite_log /w/plugins/kit-ci 5/5 '$0.98'; echo; printf 'Eval runs (2 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✘ interrupted: no further suite was started\n  not started: kit-dev\n  total: $0.98\n'; } >"$d/evals-interrupted.log"
+{ suite_log /w/plugins/kit-ci 5/5 '$0.98' '✔ run-evals: stamped kit-ci (1): x'; echo; printf 'Eval runs (1 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✘ interrupted: no further suite was started\n  total: $0.98\n'; } >"$d/evals-interrupted-last.log"
 { suite_log /w/plugins/kit-ci 5/5 '$0.98'; suite_log /w/plugins/kit-dev 2/2 '$1.05'; } >"$d/evals-two.log"
 { printf 'Evals: /w (cross-plugin suite, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n2/2 cases passed, $0.70, claude 2.1.332. Results and report: /var/tmp/r\n'; } >"$d/evals-cross.log"
 { suite_log /w/plugins/kit-ci 5/5 '$0.98'; printf 'Evals: /w/plugins/kit-dev (plugin, model haiku, judge sonnet, 1 runs per case, ceiling $8)\n1/1 cases passed, $0.10, claude 2.1.332. Results and report: /var/tmp/r\n'; } >"$d/evals-mixed.log"
@@ -102,8 +107,9 @@ t  "evals: …the suite marked ✘"                              1 '^- ✘ kit-d
 t  "evals: flags after -- go with the settings"              1 '\(model sonnet, judge sonnet, 3 runs per case, flags after --: --case one --runs 20\)$' "$draft" --evals "$d/evals-fail.log"
 t  "evals: a run with no stamp says why"                     0 '; no stamp: a narrowed run \(flags after --\)$' "$draft" --evals "$d/evals-nostamp.log"
 t  "evals: a suite that didn't finish, exit 1"               1 "^- ✘ kit-ci: no result; the suite didn't finish \\(claude plugin eval exit 3\\)\$" "$draft" --evals "$d/evals-unfinished.log"
-t  "evals: a partial result is not a pass"                   1 '^- ✘ kit-ci: 4/5 cases passed, \$0\.80  PARTIAL' "$draft" --evals "$d/evals-partial.log"
+t  "evals: a partial result is not a pass, even all passed"  1 '^- ✘ kit-ci: 5/5 cases passed, \$0\.80  PARTIAL' "$draft" --evals "$d/evals-partial.log"
 t  "evals: an interrupted --unstamped run says so, exit 1"   1 '^- ✘ interrupted: no further suite was started$' "$draft" --evals "$d/evals-interrupted.log"
+t  "evals: interrupted after the last suite passed is still not a pass" 1 '^- ✘ interrupted' "$draft" --evals "$d/evals-interrupted-last.log"
 t  "evals: …and what wasn't started"                         1 '^- ✘ not started: kit-dev$' "$draft" --evals "$d/evals-interrupted.log"
 t  "evals: two suites with no summary: the total is summed"  0 '^- total: \$2\.03$'     "$draft" --evals "$d/evals-two.log"
 t  "evals: the cross-plugin suite is named so"               0 '^- ✔ cross-plugin: 2/2 cases passed' "$draft" --evals "$d/evals-cross.log"
