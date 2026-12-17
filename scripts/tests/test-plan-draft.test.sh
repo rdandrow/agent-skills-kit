@@ -141,6 +141,8 @@ t  "evals: …and the error that stopped it is listed"        1 '^- ✘ a case u
 t  "evals: --unstamped whose first suite stopped early is drafted from its summary" 1 "^- ✘ kit-ci: didn't finish \\(exit 2\\)" "$draft" --evals "$d/evals-first-stopped.log"
 t  "evals: …with the error it printed"                       1 '^- ✘ needs the claude CLI$' "$draft" --evals "$d/evals-first-stopped.log"
 t  "evals: …and what wasn't started"                         1 "^- ✘ not started, after a suite that didn't finish: kit-dev\$" "$draft" --evals "$d/evals-first-stopped.log"
+printf '✔ a-trigger  1\n\nEval runs (1 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  total: $0.98\n' >"$d/evals-summary-only.log"
+t  "evals: a log with only the summary, all ✔ (saved without 2>&1), is refused" 2 "doesn't read as Evals output" "$draft" --evals "$d/evals-summary-only.log"
 t  "evals: a check.sh log given as evals is refused"         2 "doesn't read as Evals output" "$draft" --evals "$d/check-pass.log"
 
 # --- arguments, order, and the exit code ------------------------------------------------

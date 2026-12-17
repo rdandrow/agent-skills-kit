@@ -155,7 +155,10 @@ read_evals() {
 		/^  still with no passing run on record:/ { l = $0; sub(/^ +/, "", l); left = l }
 		END {
 			close_case()
-			if (!ns && !nsum) exit 3
+			# With no suite of its own, the log holds only the summary (saved without
+			# 2>&1, or cut short): it can show a failure, never a pass.
+			sfail = 0; for (j = 1; j <= nsum; j++) if (smark[sorder[j]] != "✔") sfail = 1
+			if (!ns && !no && !sfail) exit 3
 			same = 1; for (i = 2; i <= ns; i++) if (param[i] != param[1]) same = 0
 			if (ns) print "(" (same ? param[1] : "settings per suite below") ")"
 			else print "(no suite printed a result of its own)"
