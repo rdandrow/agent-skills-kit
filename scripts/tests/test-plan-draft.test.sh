@@ -91,7 +91,11 @@ suite_log() {   # <suite dir> <passed>/<total> <cost> [stamp line]
 suite_log /w/plugins/kit-ci 5/5 '$0.98' 'ℹ run-evals: no stamp written: a narrowed run (flags after --). The pre-push hook will still ask for a full run of this suite' >"$d/evals-nostamp.log"
 { printf 'Evals: /w/plugins/kit-ci (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n'
   printf '✘ run-evals: the suite didn'"'"'t finish (claude plugin eval exit 3); see /var/tmp/r/eval.log\n'; } >"$d/evals-unfinished.log"
-suite_log /w/plugins/kit-ci 5/5 '$0.80  PARTIAL: cost ceiling' >"$d/evals-partial.log"
+suite_log /w/plugins/kit-ci 5/5 '$0.80  PARTIAL: cost ceiling' 'ℹ run-evals: no stamp written: a partial result. The pre-push hook will still ask' >"$d/evals-partial.log"
+# Each guard alone: a log with the stamp line, which the other guards would pass.
+suite_log /w/plugins/kit-ci 4/5 '$0.80' "$st" >"$d/evals-short-stamped.log"
+{ printf 'Evals: /w/plugins/kit-ci (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n'; printf "Couldn't load case b: no prompt.md\n"; printf '5/5 cases passed, $0.98, claude 2.1.332. Results and report: /var/tmp/r\n%s\n' "$st"; } >"$d/evals-load-stamped.log"
+{ suite_log /w/plugins/kit-ci 5/5 '$0.98' "$st"; echo; printf "Eval runs (1 suite(s)). Results: /var/tmp/r/<suite>\n  ✘ kit-ci: its result couldn't be read\n  total: \$0.98\n"; } >"$d/evals-summary-fail.log"
 { suite_log /w/plugins/kit-ci 5/5 '$0.98' "$st"; echo; printf 'Eval runs (2 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✘ interrupted: no further suite was started\n  not started: kit-dev\n  total: $0.98\n'; } >"$d/evals-interrupted.log"
 { suite_log /w/plugins/kit-ci 5/5 '$0.98' '✔ run-evals: stamped kit-ci (1): x'; echo; printf 'Eval runs (1 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✘ interrupted: no further suite was started\n  total: $0.98\n'; } >"$d/evals-interrupted-last.log"
 { suite_log /w/plugins/kit-ci 5/5 '$0.98' "$st"; suite_log /w/plugins/kit-dev 2/2 '$1.05' "$st"; } >"$d/evals-two.log"
@@ -123,6 +127,9 @@ t  "evals: …and what wasn't started"                         1 '^- ✘ not sta
 t  "evals: two suites with no summary: the total is summed"  0 '^- total: \$2\.03$'     "$draft" --evals "$d/evals-two.log"
 t  "evals: the cross-plugin suite is named so"               0 '^- ✔ cross-plugin: 2/2 cases passed' "$draft" --evals "$d/evals-cross.log"
 t  "evals: settings that differ go with each suite"          0 '^- ✔ kit-dev: 1/1 cases passed, \$0\.10, claude 2\.1\.332; no stamp: fewer than three runs per case \(model haiku, judge sonnet, 1 runs per case\)$' "$draft" --evals "$d/evals-mixed.log"
+t  "evals: fewer cases passed than ran is not a pass, even with a stamp line" 1 '^- ✘ kit-ci: 4/5 cases passed' "$draft" --evals "$d/evals-short-stamped.log"
+t  "evals: a case that couldn't load fails the suite, even with a stamp line" 1 '^- ✘ kit-ci: 5/5 cases passed' "$draft" --evals "$d/evals-load-stamped.log"
+t  "evals: a suite the --unstamped summary marks ✘ is not a pass" 1 '^- ✘ kit-ci: 5/5 cases passed' "$draft" --evals "$d/evals-summary-fail.log"
 t  "evals: a suite with no stamp line didn't exit 0: not a pass" 1 '^- ✘ kit-ci: 5/5 cases passed' "$draft" --evals "$d/evals-exit1.log"
 t  "evals: a case that couldn't load is listed, and fails the suite" 1 "^  - Couldn't load case b: no prompt\\.md\$" "$draft" --evals "$d/evals-load.log"
 t  "evals: --unstamped: a suite stopped before its first line comes from the summary" 1 "^- ✘ cross-plugin: didn't finish \\(exit 2\\), \\\$0\\.00 spent \\(it printed no result of its own\\)\$" "$draft" --evals "$d/evals-stopped-early.log"
