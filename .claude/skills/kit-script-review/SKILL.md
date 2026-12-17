@@ -112,6 +112,10 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   it didn't.** `run.sh --case` counted every file whose log lacked "no case
   matches", so a file that skipped itself for a missing tool made a mistyped
   pattern exit 0.
+- **A reader of a saved log requires what the run prints last.** A run stopped
+  partway leaves a log whose every line is a pass: `test-plan-draft.sh` drafted a
+  `prove.sh` table cut after two rows, and an `--unstamped` log cut between suites, as
+  clean passes (kit#82's audit).
 - **A prompt reads stdin.** A command run inside a `while read` loop inherits the
   loop's input; give it `</dev/null` so a prompt fails instead of eating rows.
 
@@ -234,7 +238,7 @@ Every row must say `killed`:
 
 The table's Log column points at logs prove.sh keeps (outside the copy); read one
 before trusting a kill, then delete the log directory. Put the table in the PR's test
-plan: `scripts/test-plan-draft.sh --prove <log>` gives it without the Log column's
+plan: `scripts/test-plan-draft.sh --prove <log>` (a log saved with `2>&1`) gives it without the Log column's
 local paths.
 
 ## When review finds a new trap
