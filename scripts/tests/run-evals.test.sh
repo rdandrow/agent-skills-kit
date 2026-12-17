@@ -76,6 +76,8 @@ t  "a plugin directory: its suite runs"                0 "Evals: $plugin \\(plug
 t  "…the CLI gets that directory"                      0 "^plugin eval $plugin --scaffold --trust-plugin --no-publish --ablation none " args
 tn "…and no tag filter"                                0 '--tag'                args
 t  "…and each run's scratch directory is kept, for its trace" 0 ' --keep-temp --output-dir ' args
+t  "flags after -- are printed under the header, for a log quoted later" 0 '^ℹ run-evals: flags after --: --case one --runs 2$' run "$plugin" -- --case one --runs 2
+tn "…and a run with no flags after -- prints no flags line" 0 'flags after --'    run "$plugin"
 t  "a kit root: its cross-plugin suite runs"           0 "Evals: $root \\(cross-plugin suite," run "$root"
 t  "…the CLI gets the root"                            0 "^plugin eval $root "   args
 t  "…and only the cases tagged cross-plugin"           0 ' --tag cross-plugin( |$)' args

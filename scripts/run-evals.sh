@@ -105,6 +105,11 @@
 # prove a case can fail must not vouch for the real plugin), or a suite whose files
 # changed while the run was going (the id is taken before the run and again after).
 #
+# The run's first line names the script's own settings; flags after -- (but a lone
+# --keep-temp) follow on a line of their own, "ℹ run-evals: flags after --: …", since
+# they go to the CLI after those settings and may change one (--runs). A log quoted
+# later, as scripts/test-plan-draft.sh quotes it, then says what the run was.
+#
 # Exit: 0 every case passed; 1 a case failed, couldn't load, or none matched; 2 the
 # suite couldn't run or didn't finish (no claude CLI, no jq, no suite, no result).
 set -uo pipefail
@@ -328,6 +333,8 @@ scratch_dirs() {
 }
 scratch_before=$(scratch_dirs)
 echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, judge ${KIT_EVAL_JUDGE_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-8})" >&2
+# Flags after --, on a line of their own (the header comment says why).
+[ "$extra_flags" -eq 0 ] || echo "ℹ run-evals: flags after --: $*" >&2
 "$claude_bin" plugin eval "$dir" \
 	--scaffold --trust-plugin --no-publish --ablation none \
 	--model "${KIT_EVAL_MODEL:-sonnet}" --judge-model "${KIT_EVAL_JUDGE_MODEL:-sonnet}" --runs "${KIT_EVAL_RUNS:-3}" --concurrency 4 \

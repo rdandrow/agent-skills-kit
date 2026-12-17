@@ -268,6 +268,7 @@ thing it changes is the cached catalog, which it refreshes first (skip that with
 scripts/install-hooks.sh   # once per clone: the pre-commit and pre-push hooks
 scripts/check.sh           # before a push: what CI runs, plus the private-name scan
 scripts/check.sh --fast    # the same without the script tests, in seconds (the pre-commit hook runs it)
+scripts/test-plan-draft.sh # a PR's test plan, the parts that come from saved logs (--check, --prove, --evals)
 ```
 
 `check.sh` uses jq, ShellCheck, actionlint, and the Claude Code CLI (`npm ci` installs

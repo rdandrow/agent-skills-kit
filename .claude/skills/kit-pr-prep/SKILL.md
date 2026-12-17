@@ -45,7 +45,9 @@ working tree while they go. Either wait for them, or give them a tree of their o
 
 ## 3. First freeze: check, prove, review
 
-Commit everything, then start these and make no edit until all are back:
+Commit everything, then start these and make no edit until all are back. Save each
+script's whole output to a log (the check, prove.sh) in `$SCRATCH` (`> "$SCRATCH/<run>.log" 2>&1`): section 6
+drafts the test plan from those logs.
 
 - `scripts/check.sh` in the branch's worktree, in the background.
 - `scripts/tests/prove.sh <spec>` for a script branch. It works on a copy, so it can
@@ -81,10 +83,12 @@ refusal the tool makes anyway: that one needs `tn` on the tool's message.
 No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
 
 1. `scripts/check.sh` on the last commit first, alone: its script tests and an eval
-   run use the same temp roots (`kit-pr-audit`'s fix order says the same).
+   run use the same temp roots (`kit-pr-audit`'s fix order says the same). Save its
+   output to a new log, as section 3 says: this run, not the first freeze's, is the
+   one the body records.
 2. `scripts/run-evals.sh --unstamped --dry-run` lists the suites the branch changed.
    Run it without `--dry-run`, in the branch's worktree (a stamp is for that tree's
-   content): it runs them in turn. A changed `description` brings the cross-plugin
+   content), with its output saved to a log: it runs them in turn. A changed `description` brings the cross-plugin
    suite in by itself.
 3. **A case that fails:** read its trace in `failed-traces/` before anything else,
    and never run again for green (CLAUDE.md, **Releasing**). A new case is proved
@@ -94,11 +98,15 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
 
 ## 6. The body, the push, the PR
 
-1. **Write the body to a file in `$SCRATCH`** from the logs: the check's last lines
-   and case count, "Checked against the tool", "Trial run" (or why none), each
-   `/code-review` round with its level and every finding's resolution, prove.sh's
-   table (or its counts and each survivor, when it runs to dozens of rows), the eval output and cost, the "other-skills search", and for a plan step
-   its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
+1. **Write the body to a file in `$SCRATCH`** from the logs. Start from
+   `scripts/test-plan-draft.sh --check <log> --prove <log> --evals <log>` (each flag
+   for each log, in the order the body gives them): it prints the check's result,
+   case count, and warnings, prove.sh's counts and table, and each suite's line,
+   failing cases, and total, so no number is copied by hand, and it exits 1 when a
+   log shows something that didn't pass. Then add what no log holds: which commit
+   each run was on, "Checked against the tool", "Trial run" (or why none), each
+   `/code-review` round with its level and every finding's resolution, the
+   "other-skills search", and for a plan step its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
 2. `scripts/scan-terms.sh <body file>`, and the title piped to `scripts/scan-terms.sh -`.
 3. Say what the push does, then push, then `gh pr create` with `--repo` and
    `--body-file` (this repo has the ask rules, so Claude Code's prompt is the

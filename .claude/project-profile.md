@@ -98,8 +98,9 @@ validation.
   for a behavior change (or "n/a (wording only)"), the `/code-review` level (written "/code-review high: …": the PR-text hook looks for it)
   and every finding with its resolution, the "other-skills search" for each changed
   topic (both from CLAUDE.md "Before opening a PR"), for a script change
-  the new `scripts/tests/` cases and what was broken to prove they can fail, and the
-  `Kit checks` run. **Never name a consuming repo.** This repo is
+  the new `scripts/tests/` cases and what was broken to prove they can fail, the eval
+  runs (**Releasing**), and the `Kit checks` run. `scripts/test-plan-draft.sh` drafts
+  the check, prove.sh, and eval parts from the runs' saved logs. **Never name a consuming repo.** This repo is
   public. No "Lessons recorded" section: this is the kit, so a lesson goes into the
   kit PR itself (a skill, a checklist, CLAUDE.md) or into `.harvest-ideas`.
 - **Audit fixes:** the audited PR's own branch, only when the user says to fix (the

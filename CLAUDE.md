@@ -297,7 +297,9 @@ one thing that isn't a refusal:
    confirmed it; "none" for a branch that recommends no commands), the **Trial run**
    summary or why none was needed, the review level,
    each finding with how it was resolved (or why it was rejected), and the
-   other-skills search.
+   other-skills search. `scripts/test-plan-draft.sh` drafts the parts that come from
+   a run's saved output (the check, prove.sh's table, the eval runs) from those logs;
+   the rest is written by hand.
 7. **Scan the PR title and body before posting them.** They never pass through
    `git push`. In Claude Code sessions in this repo, a `PreToolUse` hook
    (`.claude/hooks/scan-pr-text.sh`, set in `.claude/settings.json`) blocks
@@ -451,7 +453,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
 - **Before releasing a plugin** (each has an eval suite), run
-  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. For a
+  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan (the
+  lines `scripts/test-plan-draft.sh --evals <log>` draws from it: step 6). For a
   branch that changes several suites, `scripts/run-evals.sh --unstamped` runs each
   one the pre-push hook would warn about, in turn, and ends with one summary (each
   suite's pass line and cost, and the total); `--dry-run` after it lists them first.
