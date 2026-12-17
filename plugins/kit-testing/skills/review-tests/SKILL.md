@@ -134,7 +134,8 @@ restored code before trusting what they built.
 
 For **content-derived expectations**, do a control run first: change only the content
 (flip a flag, edit a title) and confirm everything still passes, which proves the
-expectation follows the source. Then add the code mutation and confirm the test fails.
+expectation follows the source. A rule kept in data (the table's row above) is not
+content: removing it must fail a test. Then add the code mutation and confirm the test fails.
 
 A test that still passes under its mutation is vacuous. That's the most important
 finding this review can produce. Covering every new test with at least one mutation

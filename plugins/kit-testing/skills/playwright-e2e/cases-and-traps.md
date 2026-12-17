@@ -60,7 +60,8 @@ stays.
 - **`getByText('…')` with a string matches a substring, ignoring case, of an
   element's whole text** (Playwright 1.65's `getByText` doc), so it can match an ancestor whose text
   happens to continue with a button's label: a check that a reply was gone kept
-  matching the parent card. Count a scoped element instead, and when a locator fails
+  matching the parent card. Pass `exact: true` (whole text, case-sensitive), or count
+  a scoped element, and when a locator fails
   in a way you don't expect, print what it matched (`evaluateAll(els => els.map(e =>
   e.outerHTML))`) before anything else: in one repo about six runs went to traces
   first.

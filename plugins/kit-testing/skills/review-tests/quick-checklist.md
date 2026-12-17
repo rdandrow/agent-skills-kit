@@ -92,11 +92,13 @@ matters, and the fix. Severity:
   (`StringMatching` in Vitest 5), not by the text it stands for, so the order stops
   matching the sorted actual list and the failure reads like a wrong file. Assert the
   matched item on its own, and compare the rest sorted.
-- **Cases taken from the thing they check** (the rules in a schema, the routes in a
-  router, the entries in a config): remove a rule and its case leaves with it, so the
-  test still passes. Compare with a list the test keeps itself. In one repo a test
-  that walked the schemas for every limit passed with 26 of 31 limits removed; a
-  pinned list made all 51 removals fail.
+- **Expected rules taken from the thing they check** (the limits in a schema, the
+  checks in a config): remove a rule and its case leaves with it, so the test still
+  passes. Deriving *what to cover* from the source is right (a new route or page gets
+  tested; see **Hardcoded expectations** above); the rules the code must enforce need
+  a list the test keeps itself, or at least a count. In one repo a test that walked
+  the schemas for every limit passed with 26 of 31 limits removed; a pinned list made
+  all 51 removals fail.
 - **A refusal case that may be refused for an earlier case's reason.** When cases
   share set-up (a signed file, a key, a fixture), put an accepted case right before
   each refusal, so the refusal has one possible cause. In one repo a "revoked key"
@@ -109,8 +111,9 @@ matters, and the fix. Severity:
   ran with no managed settings at all.
 - **Focus after a control that removes itself.** A button that unmounts on its own
   press (a Keep that becomes a Redact, an Add that becomes a Remove) drops keyboard
-  focus to the page body, and no behavior test notices. In a component test, assert
-  `toHaveFocus()` on what the row offers next. In one repo focus fell to the body after
+  focus to the page body, and no behavior test notices. Assert focus on what the row
+  offers next: `toHaveFocus()` in a component test, or `toBeFocused()` in a spec
+  where the repo tests keyboard flows end to end. In one repo focus fell to the body after
   three such buttons.
 - **A test that runs the repo's whole check inside itself** (a hook test that runs
   the checks in a throwaway clone) multiplies every slow test added later, and the

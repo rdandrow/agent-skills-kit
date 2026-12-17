@@ -74,7 +74,10 @@ never match (they didn't, in the skill this came from, until a review caught it)
 **Assertions**
 
 - A test with no assertion on the thing its title names, or whose only assertion
-  would hold on a page that did nothing (the element is visible; a count unchanged).
+  would hold on a page that did nothing (the element is visible; a count unchanged;
+  an empty text or a zero count asserted before the work could run), or a save
+  proved by `page.reload()` (playwright-e2e's `cases-and-traps.md`, **Waiting and
+  saving**).
 - A tolerance wide enough to accept the bug, or `toBeGreaterThan(0)` where the value
   is known.
 - An input that can't show the change (`<this skill's base directory>/quick-checklist.md`, **Every test**).
@@ -153,8 +156,9 @@ CI=1 <e2e command>                        # forbidOnly, retries, failOnFlakyTest
 Section 2 of the SKILL.md, for every new or changed spec: break the behavior its
 title names in the app, and confirm **that** spec fails. Two things e2e adds:
 
-- A mutation that fails a different spec than expected is worth a line: the titles
-  may be misleading.
+- A mutation that fails only a different spec than expected doesn't count as that
+  spec's kill (`mutation.md`, **What a kill means**), and is worth a line: the
+  titles may be misleading.
 - If the suite serves a build, a mutation needs the rebuild, or the spec passes
   against the old one and looks vacuous. The run rebuilds only when the e2e command
   or the config's `webServer` command builds: a serve-only command doesn't, and

@@ -156,7 +156,9 @@ you're reading a report from one:
   it's installed.
 - **Each survivor is a missing test or an equivalent mutant**, one no input can tell
   from the original (a guard whose fall-through returns the same value). Say which,
-  and why. The fix for an equivalent mutant is often to delete the dead code.
+  and why. The fix for an equivalent mutant is often to delete the dead code; one
+  that's equivalent only for today's value is named as such (**What a survivor
+  means**, above).
   Survivors in auth, policy, or middleware code are findings; elsewhere, judge case by
   case.
 - **A kill, or a score of 100%, shows that a test can fail, not that it expects the

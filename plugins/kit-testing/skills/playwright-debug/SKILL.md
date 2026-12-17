@@ -82,16 +82,14 @@ Read the image, then remove the line.
 npx playwright test <file>:<line> --repeat-each=20 --workers=4
 ```
 
-If it times out in CI and passes locally, time the app's own path before blaming
-the runner: put timing marks around each await the test waits on. In one repo
-Chromium's `canvas.toBlob` took 6.7 seconds about one time in twenty (it can encode
-in idle time), a stall a person would meet too; encoding with `toDataURL` removed
-it. And a flaky test can be a real bug that `--repeat-each` shows only once the spec
-waits properly.
-
 If all 20 pass but it failed once in CI, suspect the environment first: CI slowness,
 fonts, viewport, timezone, locale, and keys that act differently per platform (`Home`
-and `End` in a text field: `playwright-e2e`, **Specs**). If some runs fail, it's flaky, so find the race:
+and `End` in a text field: `playwright-e2e`, **Specs**). For a timeout, time the
+app's own path before calling it CI slowness: put timing marks around each await the
+test waits on. In one repo Chromium's `canvas.toBlob` took 6.7 seconds about one time
+in twenty (it can encode in idle time), a stall a person would meet too; encoding
+with `toDataURL` removed it. A flaky test can also be a real bug that
+`--repeat-each` shows only once the spec waits properly. If some runs fail, it's flaky, so find the race:
 
 - A missing `await` (lint with `no-floating-promises` catches most of these).
 - A non-retrying read (`all()`, `evaluateAll`, `getAttribute`, `isVisible`) used
