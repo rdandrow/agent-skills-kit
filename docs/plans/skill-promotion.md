@@ -1267,7 +1267,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   only the first: 12 more lines after the review (two of them into another skill's file,
   which a map of each skill's own files missed: the checklist now says to grep each
   file's name across every plugin), and four after the consistency check. A few lines that
-  send the reader to a file still give less than the whole form (`review-tests` step 2 of
+  send the reader to a file still give less than the whole form (for example, `review-tests` step 2 of
   quick mode gives `e2e-review.md`'s path alone; `work-step`'s `mutation.md` line lacks
   "not by searching"): left by the PR's audit, to complete when those skills are next
   edited, since each edit costs its plugin's suite. Lines
@@ -1427,7 +1427,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
     listing on a smaller window is step 5.10, and splitting the skills at the
     length limit is step 5.9.)
-- [ ] **5.5 Declare V1, then roll it out.** Last, after 4.3:
+- [ ] **5.5 Declare V1, then roll it out.** Last, after row 13d:
   - `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` go to 1.0.0 (a
     changelog entry each, saying nothing breaks: the number now promises
     stability), and the README gets a short **Compatibility** section: what a

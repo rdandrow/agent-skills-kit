@@ -7,7 +7,7 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 ## 1.14.1 (2026-12-17)
 
 - `work-step`, `project-profile`, and `audit-pr` point to each file next to them (or, for
-  `audit-pr`, in `review-tests`) by its path from
+  `audit-pr` and one line of `work-step`, in `review-tests`) by its path from
   the skill's base directory (`server-boundaries.md`, `removing-code.md`, `commits.md`, `pr-body.md`, the
   templates, the check scripts, `untrusted-input.md`, `review-tests`' `mutate.sh`), and say to open the ones to read with Read rather
   than search for them: an agent that searched the skill's directory by a repo-style
