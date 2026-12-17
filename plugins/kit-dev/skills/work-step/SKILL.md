@@ -31,10 +31,10 @@ Rules that apply throughout:
   (event propagation, rendering flags, how a rate limiter keys requests): before a
   fix depends on it, read the installed source (`node_modules`, `vendor`, the
   framework's own classes). In one repo, three guesses about a canvas library were
-  each wrong or unverified, and one grep of its source settled each. Before a design
-  or fix rests on a tool's behavior, a trial of one, or a missing tool, open
-  `checking-tools.md` with Read at `<this skill's base directory>/checking-tools.md`,
-  not by searching: it isn't in the repo.
+  each wrong or unverified, and one grep of its source settled each.
+- **If a tool the item needs isn't installed, or a design, fix, or trial rests on how a
+  tool behaves,** open `checking-tools.md` first, with Read at
+  `<this skill's base directory>/checking-tools.md`, not by searching: it isn't in the repo.
 - Actions outside the local checkout need the user's OK every time. That means
   creating or deleting hosted repos, changing repo settings or branch rules, domains,
   hosting or deploy accounts, and anything that bills. Pushing and PRs are covered in
