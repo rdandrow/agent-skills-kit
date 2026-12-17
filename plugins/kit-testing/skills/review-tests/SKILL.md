@@ -139,9 +139,9 @@ A rule kept in data (the table's row above) is not content: removing it must fai
 test.
 
 A test that still passes under its mutation is vacuous, unless the mutated code isn't
-on the path the test takes, or the survivor holds only by today's value
-(`<this skill's base directory>/mutation.md`, **What a survivor means**). A vacuous
-test is the most important finding this review can produce. Covering every new test
+on the path the test takes, or the mutant is equivalent: no input can tell it from the
+original, or none can by today's value (`<this skill's base directory>/mutation.md`,
+**What a survivor means**). A vacuous test is the most important finding this review can produce. Covering every new test
 with at least one mutation matters more than trying many mutations on one test.
 
 **Automated mutation: only when asked for, or for an Audit of a test suite.** A branch review doesn't
