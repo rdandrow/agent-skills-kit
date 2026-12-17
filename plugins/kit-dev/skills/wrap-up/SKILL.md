@@ -33,9 +33,10 @@ Go through the session's own actions, not a guess about the machine:
 - **Stashes**: `git stash list`. Never drop a stash you didn't create.
 - **Sessions left by headless runs** (`claude -p` trials and evals saved without
   `--no-session-persistence`): each working directory gets one under
-  `~/.claude/projects/`. For each directory the session created, run
-  `claude purge --dry-run <dir>`, then `claude purge -y <dir>`; never `--all`, and
-  never a directory you didn't create.
+  `~/.claude/projects/`. For each directory the session created, before removing it,
+  run `claude purge --dry-run <dir>`, then `claude purge -y <dir>`, with `<dir>` as
+  `pwd -P` prints it there (macOS's `/tmp` is `/private/tmp`, and purge given the
+  other form finds nothing and still exits 0); never `--all`, nor another's directory.
 - **Scheduled things**: any `/loop`, cron, or scheduled agent you created. Remove it
   unless the user asked for it to keep running.
 

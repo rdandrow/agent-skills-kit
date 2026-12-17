@@ -64,25 +64,32 @@ the route.
 
 Which plugins, skills, agents, and MCP servers Claude Code loads can be read without
 a model request (checked on 2.1.345): a placeholder key and a base URL on a loopback
-port nothing listens on, so nothing leaves the machine.
+port nothing listens on, with no settings of yours loaded. Settings matter: an `env`
+in them overrides the variables on the command line (tried: a base URL from settings
+got the request), and they can start MCP servers. So the check runs with an empty
+config directory and no setting sources, and passes each plugin to try by path:
 
 ```sh
-ANTHROPIC_API_KEY=placeholder ANTHROPIC_BASE_URL=http://127.0.0.1:9 \
-  perl -e 'alarm 25; exec @ARGV' claude -p hi --output-format stream-json --verbose \
+d=$(mktemp -d)   # or a directory under the scratchpad
+CLAUDE_CONFIG_DIR="$d" ANTHROPIC_API_KEY=placeholder ANTHROPIC_BASE_URL=http://127.0.0.1:9 \
+  perl -e 'alarm 25; exec @ARGV' claude -p hi --setting-sources "" \
+  --plugin-dir <plugin dir> --output-format stream-json --verbose \
   --no-session-persistence </dev/null 2>/dev/null | head -1
 ```
 
+Managed settings (an organization's) still apply: unverified whether they can send
+it elsewhere, so don't run it where an administrator sets the API's address.
+
 - The first line (`"subtype":"init"`) lists each plugin with its source and version,
   every skill, every agent, the tools, and the MCP servers. It's the proof that an
-  installed plugin's skills load, which a check of the install alone isn't. Add
-  `--plugin-dir <dir>` to try a copy instead of the installed one.
+  plugin's skills load, which a check of the install alone isn't. Point
+  `--plugin-dir` at the copy to try, or at the installed one (its `installPath` in
+  `claude plugin list --json`).
 - The run then retries the dead port for minutes; the `perl` alarm stops it (macOS
   has no `timeout` command).
-- For an install that mustn't see your own settings, plugins, or sign-in, give each
-  run an empty `CLAUDE_CONFIG_DIR` in the scratchpad. A fresh config directory acts
-  like a first run, which can differ from a second run on the same directory: in one
-  repo a first headless run started without a pre-installed plugin that the second
-  had. Try both. `claude plugin …` commands make no model request either, but write
+- A fresh config directory acts like a first run, which can differ from a second run
+  on the same directory: in one repo a first headless run started without a
+  pre-installed plugin that the second had. Run it twice on the same one. `claude plugin …` commands make no model request either, but write
   to the config directory: isolate it the same way.
 
 ## Headless runs leave sessions behind
@@ -91,7 +98,10 @@ A `claude -p` run saves its session under `~/.claude/projects/`, one directory p
 working directory. Pass `--no-session-persistence` to runs that don't test resuming.
 Otherwise remove what your trials left with `claude purge --dry-run <dir>`, then
 `claude purge -y <dir>`, for each directory the session created, never another
-(`wrap-up` step 1).
+(`wrap-up` step 1). Do it **before deleting the directory, with its resolved path**
+(`cd <dir> && pwd -P`): the session is recorded under that path (on macOS
+`/private/tmp/…`, not `/tmp/…`), and once the directory is gone, purge given the other
+form prints "No Claude Code project data found" and exits 0 (2.1.345, tried).
 
 ## When the item's main tool isn't installed
 

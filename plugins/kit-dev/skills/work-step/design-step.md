@@ -2,8 +2,8 @@
 
 For an item that produces a page later items build on (how a mechanism will work,
 what an outside tool or provider does, a comparison to decide from), where
-`work-step` step 4's test-first has nothing to test. This replaces step 4. The
-branch, the review, and the PR (steps 3, 6, 7) still apply. Later work builds on
+`work-step` step 4's test-first has nothing to test. This replaces step 4; every
+other step still applies, step 5's ticking of **Done when** and the plan included. Later work builds on
 the page without checking it again, so a wrong line costs more here than in code.
 
 ## 1. List the questions before reading anything

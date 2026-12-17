@@ -128,9 +128,9 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   `git commit` onto a gate run. In one repo a hand-typed line ran the e2e suite, then
   the unit gates, then the commit: e2e had a failure, and the commit went in with it.
 - **Mutation check:** break exactly what you added (revert the implementation, blank a
-  field, remove an integration) and confirm the test written for it fails, for the
-  reason it names (another test failing doesn't count), never while a review
-  or the baseline reads the tree. Then put it back. Copy the file to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command) first, and restore it from the copy. Never use
+  field, remove an integration) and confirm the test written for it fails, for its
+  reason (an unrelated test failing doesn't count; for a type or build input, the
+  type check or build failing does), never while a review or the baseline reads the tree. Then put it back. Copy the file to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command) first, and restore it from the copy. Never use
   `git checkout -- <file>`, which throws away uncommitted work. A test that still
   passes is vacuous, so fix the test. If the test or build command writes build
   output, run it once more after restoring: otherwise what's on disk was built from
