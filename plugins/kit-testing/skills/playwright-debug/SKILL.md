@@ -14,10 +14,11 @@ leftover server on that port is the first thing to rule out. If the profile is m
 npx playwright test --reporter=line 2>&1 | tail -60
 ```
 
-- Read the result from the failure markers (`✘`, `failed`) and the counts, not the
-  last lines: with a setup project, a run whose every test failed still ends
-  "1 passed" (the setup), and a `tail` can show that line under test names with no
-  marks. In one repo four runs were read as passing this way.
+- Read every count in the summary, not its last line: Playwright prints
+  `N failed` and `N flaky` above `N passed` (1.65's source), and with a setup project
+  a run whose every test failed still ends "1 passed" (the setup). A shorter tail, or
+  another reporter's list of test names, can show only that line: in one repo four
+  runs were read as passing this way.
 - Note the assertion, expected vs. received, and the locator in the
   `waiting for …` call log.
 - A timeout or `toHaveCount(0)` on a locator usually means the selector no longer
