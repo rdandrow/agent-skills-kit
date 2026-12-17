@@ -131,7 +131,7 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   the broken code, and the next step would look at that. For several single-line
   mutations, load `kit-testing:review-tests` (if it's enabled): its step 2 sends you
   to the `mutate.sh` script at that skill's base directory, which does the backup, the
-  exact-match check, and a byte-identical restore (`mutation.md` there explains it).
+  exact-match check, and a byte-identical restore (open `mutation.md` there with Read to see how).
 - **No gate checks a link to a site that refuses bots** (999, 401, 403, 429): ask the
   user to open it logged out, and list it under the PR's "Left for the user" until they have.
 - For user-visible changes, run the app (`run-locally`) and look at it

@@ -103,7 +103,7 @@ what you checked, even when it held: that's half the report.
    against equality by reference; work done on every key press against large data.
 7. **Untrusted text.** Anything a person or a file supplies that's shown, exported,
    or matched by a pattern: long input, markup, text shaped like the app's own markers
-   (load `kit-testing:review-tests`, if it's enabled, only to open `untrusted-input.md` at its base directory with Read).
+   (load `kit-testing:review-tests`, if it's enabled, only to open `untrusted-input.md` at its base directory with Read, not by searching).
 8. **The tests themselves.** Run `kit-testing:review-tests` in full mode on the
    branch's tests (if it's enabled), in its Branch scope, sections 0 to 5 only: its
    section 6 commits fixes and edits the PR body, and here its findings go in the

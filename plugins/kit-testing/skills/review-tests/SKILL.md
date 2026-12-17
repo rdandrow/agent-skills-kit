@@ -125,7 +125,7 @@ claims to check, not the test itself:
 | CSS or reduced-motion behavior | delete the rule |
 
 **Procedure: read `mutation.md` (open it with Read at `<this skill's base directory>/mutation.md`, not by searching: it isn't in the repo) before the first mutation.** It
-covers `mutate.sh` (at `<this skill's base directory>/mutate.sh`) for single-line mutations, how to read its
+covers `mutate.sh` (at `<this skill's base directory>/mutate.sh`, not in the repo) for single-line mutations, how to read its
 kills, the manual procedure for the rest, and a mutation tool's run. Either way, run
 them where no review or baseline is reading the tree, restore every file from a backup taken before its first mutation, never with
 `git checkout -- <file>`, and rerun the tests, and any build no test runs, on the

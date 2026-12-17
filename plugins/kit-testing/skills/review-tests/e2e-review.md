@@ -77,7 +77,7 @@ never match (they didn't, in the skill this came from, until a review caught it)
   would hold on a page that did nothing (the element is visible; a count unchanged).
 - A tolerance wide enough to accept the bug, or `toBeGreaterThan(0)` where the value
   is known.
-- An input that can't show the change (`quick-checklist.md`, **Every test**).
+- An input that can't show the change (`<this skill's base directory>/quick-checklist.md`, **Every test**).
 - A font checked with `fonts.check()` or `fonts.load()`, which pass for a missing weight,
   and a caret moved with `Home` or `End` (last grep; both in `playwright-e2e`).
 - An `if`, `try`, or early `return` in a test body, which can skip the assertion.
@@ -113,7 +113,7 @@ changed)
   screen: scan results describe the page at that instant.
 - `exclude()` or `disableRules()` added to get green: fix the markup, or it's the
   user's decision, named in the PR. Excluding a surface drawn in pixels, with the
-  reason in the spec, is `playwright-e2e`'s own advice (`non-dom-surfaces.md`).
+  reason in the spec, is `playwright-e2e`'s own advice (`non-dom-surfaces.md` at that skill's base directory).
 - A screenshot baseline committed from one platform for a suite that runs on
   another; a pixel tolerance with no measured reason.
 

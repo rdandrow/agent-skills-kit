@@ -183,8 +183,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   one form every skill uses since plan step 5.14: a file to read, "(open it with Read
   at `<this skill's base directory>/<file>`, not by searching: it isn't in the repo)";
   a script or template to run or copy, "(at `<this skill's base directory>/<file>`,
-  not in the repo)". Every pointer a step can be reached by gets it, not only the
-  first in the file: a later step is often read on its own. "Next to this file" sent
+  not in the repo)". A repo-local skill (`.claude/skills/`) drops "not in the repo".
+  Every line that tells the reader to open or run the file gets the whole form, not
+  only the first in the file: a later step is often read on its own. A line that only
+  cites it (a source in brackets, a report's heading) gives the path, and nothing
+  more. "Next to this file" sent
   agents into the repo, and "in this skill's own directory" let them search for it:
   in 5 of 40 runs an agent searched the skill's directory for
   `**/review-tests/mutation.md`, which can't match from inside it, and went on

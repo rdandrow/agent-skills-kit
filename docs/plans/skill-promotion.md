@@ -1294,12 +1294,12 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   Vitest 5, and Node 26's runner exit 0 with nothing run; pytest 9 exits 5; tried);
   and a repo-local `kit-pr-prep` skill for the order of **Before opening a PR**.
   With them went the README install nits a review of kit#76 left.
-  - **A harvest of the other consuming repos**, once 5.5's rollout has updated
-    them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
+  - **A harvest of the other consuming repos**, before 5.5 (D17: row 13d, on the kit
+    as it is after 5.14): the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
     them were updated early at the user's request, and another of three of them on
     2026-12-13, kit#74, ahead of the rollout and outside the three PRs, as is the
     `audit-pr` skill that harvest proposed, kit#75. It's repeated
-    here, when they have used the finished kit: this item stays open.)
+    here, after the repos have used the kit since: this item stays open.)
   - **The README from nothing.** Follow "Use it in a repo" in a new throwaway repo,
     as a stranger would: declare the marketplace, install, create the profile,
     run one skill. `project-profile` gives this advice to consuming repos

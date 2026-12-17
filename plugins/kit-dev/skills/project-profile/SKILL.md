@@ -50,7 +50,7 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
   Before updating a plugin, read what changed: its `CHANGELOG.md` says what each
   version asks of this repo (for a plugin that's behind, the check prints the
   entries above the installed version, and the file's path).
-- Run `check-profile.sh` (at `<this skill's base directory>/check-profile.sh`; right after an update, the
+- Run `check-profile.sh` (at `<this skill's base directory>/check-profile.sh`, not in the repo; right after an update, the
   copy **Check installs** step 5 names) from the repo: it compares the
   profile's headings and lines with `template.md` and lists what's `missing`. Add
   each from the template and fill it in from the repo, or write `n/a`. An `extra`
