@@ -297,7 +297,9 @@ one thing that isn't a refusal:
    confirmed it; "none" for a branch that recommends no commands), the **Trial run**
    summary or why none was needed, the review level,
    each finding with how it was resolved (or why it was rejected), and the
-   other-skills search.
+   other-skills search. `scripts/test-plan-draft.sh` drafts the parts that come from
+   a run's saved output (the check, prove.sh's table, the eval runs) from those logs;
+   the rest is written by hand.
 7. **Scan the PR title and body before posting them.** They never pass through
    `git push`. In Claude Code sessions in this repo, a `PreToolUse` hook
    (`.claude/hooks/scan-pr-text.sh`, set in `.claude/settings.json`) blocks

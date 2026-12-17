@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Cases for scripts/test-plan-draft.sh, against made-up logs in the shapes check.sh,
+# prove.sh (mutate.sh's table), and run-evals.sh print. The script reads only the
+# files it's given, so nothing here touches the repo.
+# shellcheck disable=SC2016  # the backticks and dollar signs in the logs and patterns are literal
+# shellcheck source=scripts/tests/lib.sh
+. "$(dirname "$0")/lib.sh"
+draft=$KIT/scripts/test-plan-draft.sh
+d=$T/logs
+mkdir -p "$d"
+p=/var/tmp/kit-prove-logs.x/mutate.y
+
+# --- check.sh -------------------------------------------------------------------------
+cat >"$d/check-pass.log" <<'EOF'
+⚠ .claude/skills/x/SKILL.md is 254 lines (rule 6: keep it under ~250)
+✔ description budgets: kit-dev 10/20
+✔ script tests: 1400 cases
+✔ kit checks passed
+EOF
+cat >"$d/check-fail.log" <<'EOF'
+✔ description budgets: kit-dev 10/20
+✘ plugins/kit-dev/skills/a/SKILL.md: version not bumped
+EOF
+cat >"$d/check-fast.log" <<'EOF'
+ℹ script tests skipped (--fast): the full check runs them, at the push at the latest
+✔ kit checks passed (--fast: without the script tests)
+EOF
+cat >"$d/check-skipped.log" <<'EOF'
+ℹ script tests skipped (KIT_SKIP_SCRIPT_TESTS is set)
+✔ kit checks passed
+EOF
+printf '✔ kit checks passed\n' >"$d/check-cut.log"
+printf 'hello\nworld\n' >"$d/other.log"
+
+t  "check: a passing log gives its script-test cases"        0 '^\*\*`scripts/check\.sh`\*\*: passed, 1400 script-test cases$' "$draft" --check "$d/check-pass.log"
+t  "check: …and every warning, as a line of its own"         0 '^- ⚠ \.claude/skills/x/SKILL\.md is 254 lines' "$draft" --check "$d/check-pass.log"
+t  "check: a failing log is marked failed, exit 1"           1 '^\*\*`scripts/check\.sh`\*\*: ✘ failed$' "$draft" --check "$d/check-fail.log"
+t  "check: …with each failure listed"                        1 '^- ✘ plugins/kit-dev/skills/a/SKILL\.md: version not bumped$' "$draft" --check "$d/check-fail.log"
+t  "check: a --fast run isn't the check a test plan records" 1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-fast.log"
+t  "check: …nor one whose script tests were skipped"         1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-skipped.log"
+t  "check: a pass with no case count is a cut-off log: refused" 2 "✘ test-plan-draft: $d/check-cut\\.log doesn't read as scripts/check\\.sh output" "$draft" --check "$d/check-cut.log"
+t  "check: a log that isn't check.sh's is refused"           2 "doesn't read as scripts/check\\.sh output" "$draft" --check "$d/other.log"
+tn "check: …and nothing is printed for it"                   2 '\*\*'                    "$draft" --check "$d/other.log"
+
+# --- prove.sh ---------------------------------------------------------------------------
+row() { printf '| %s | `scripts/a.sh` | `x%s` → `y` | %s | %s/run-%s.log |\n' "$1" "$1" "$2" "$p" "$1"; }
+prove_head() { printf 'Copy: /var/tmp/kit-prove.z\n| # | File | Mutation | Result | Log |\n|---|---|---|---|---|\nSummary (TSV): %s/summary.tsv\n' "$p"; }
+{ prove_head; row 1 killed; row 2 killed; echo "Logs: $p (delete it when you're done)"; } >"$d/prove-pass.log"
+{ prove_head; row 1 killed; row 2 SURVIVED; } >"$d/prove-surv.log"
+{ prove_head; row 1 'killed?'; } >"$d/prove-doubt.log"
+{ prove_head; for i in $(seq 1 21); do if [ "$i" = 7 ]; then row "$i" SURVIVED; else row "$i" killed; fi; done; } >"$d/prove-long.log"
+{ prove_head; for i in $(seq 1 21); do row "$i" killed; done; } >"$d/prove-long-pass.log"
+printf 'Copy: /var/tmp/kit-prove.z\n✘ line 2: old text not found in scripts/a.sh\nspec rejected; nothing was changed\n' >"$d/prove-rejected.log"
+{ prove_head; printf '| 1 | `scripts/a.sh` | `a \\| b` → `a` | killed | %s/run-0.log |\n' "$p"; } >"$d/prove-pipe.log"
+
+t  "prove: all killed gives the count, exit 0"               0 '^\*\*prove\.sh\*\*: 2 breaks: 2 killed$' "$draft" --prove "$d/prove-pass.log"
+t  "prove: …and the table without the Log column"            0 '^\| 2 \| `scripts/a\.sh` \| `x2` → `y` \| killed \|$' "$draft" --prove "$d/prove-pass.log"
+tn "prove: …no local log path in it"                         0 'run-[0-9]+\.log|kit-prove|Summary'     "$draft" --prove "$d/prove-pass.log"
+t  "prove: a survivor is counted and marked, exit 1"         1 '^\*\*prove\.sh\*\*: ✘ 2 breaks: 1 killed, 1 SURVIVED$' "$draft" --prove "$d/prove-surv.log"
+t  "prove: a killed? is not a kill, exit 1"                  1 '^\*\*prove\.sh\*\*: ✘ 1 break: 1 killed\?$' "$draft" --prove "$d/prove-doubt.log"
+t  "prove: past 20 rows, only the rows not killed"           1 '^\| 7 \| `scripts/a\.sh` \| `x7` → `y` \| SURVIVED \|$' "$draft" --prove "$d/prove-long.log"
+tn "prove: …and none of the killed ones"                     1 '^\| 1 \|'               "$draft" --prove "$d/prove-long.log"
+t  "prove: past 20 rows all killed, it says so with no table" 0 '^Every row said killed' "$draft" --prove "$d/prove-long-pass.log"
+tn "prove: …and prints no row"                               0 '^\| [0-9]'              "$draft" --prove "$d/prove-long-pass.log"
+t  "prove: a rejected spec has no breaks, and its error, exit 1" 1 '^\*\*prove\.sh\*\*: ✘ 0 breaks' "$draft" --prove "$d/prove-rejected.log"
+t  "prove: …its error is listed"                             1 '^- ✘ line 2: old text not found in scripts/a\.sh$' "$draft" --prove "$d/prove-rejected.log"
+t  "prove: an escaped pipe in a mutation stays in its cell"  0 '^\| 1 \| `scripts/a\.sh` \| `a \\\| b` → `a` \| killed \|$' "$draft" --prove "$d/prove-pipe.log"
+t  "prove: a check.sh log given as prove.sh's is refused"    2 "doesn't read as prove\\.sh output" "$draft" --prove "$d/check-pass.log"
+
+# --- run-evals.sh -----------------------------------------------------------------------
+suite_log() {   # <suite dir> <passed>/<total> <cost> [stamp line]
+	printf 'Evals: %s (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n✔ a-trigger  1\n%s cases passed, %s, claude 2.1.332. Results and report: /var/tmp/r\n' "$1" "$2" "$3"
+	[ -z "${4:-}" ] || printf '%s\n' "$4"
+}
+{ echo "Changed since this branch left origin's default branch (abc1234), with no passing run on record: kit-ci kit-dev"; echo
+  suite_log /w/plugins/kit-ci 5/5 '$0.98' '✔ run-evals: stamped kit-ci (851f640de891): the pre-push hook won'"'"'t ask'; echo
+  suite_log /w/plugins/kit-dev 22/22 '$5.32' '✔ run-evals: stamped kit-dev (2b49118bad9c): the pre-push hook won'"'"'t ask'; echo
+  printf 'Eval runs (2 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✔ kit-dev: 22/22 cases passed, $5.32\n  total: $6.30\n  every suite now has a passing run on record for its content\n'
+} >"$d/evals-pass.log"
+{ printf 'Evals: /w/plugins/kit-dev (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n'
+  printf 'ℹ run-evals: flags after --: --case one --runs 20\n'
+  printf 'ℹ run-evals: 2 failed run(s): each one'"'"'s trace is in /var/tmp/t/failed-traces\n'
+  printf '✘ one  0.9\n      2x reads-it: Read called 0x (expected 1..∞)\n'
+  printf '18/20 cases passed, $2.16, claude 2.1.332. Results and report: /var/tmp/r\n'
+} >"$d/evals-fail.log"
+suite_log /w/plugins/kit-ci 5/5 '$0.98' 'ℹ run-evals: no stamp written: a narrowed run (flags after --). The pre-push hook will still ask for a full run of this suite' >"$d/evals-nostamp.log"
+{ printf 'Evals: /w/plugins/kit-ci (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n'
+  printf '✘ run-evals: the suite didn'"'"'t finish (claude plugin eval exit 3); see /var/tmp/r/eval.log\n'; } >"$d/evals-unfinished.log"
+suite_log /w/plugins/kit-ci 4/5 '$0.80  PARTIAL: cost ceiling' >"$d/evals-partial.log"
+{ suite_log /w/plugins/kit-ci 5/5 '$0.98'; echo; printf 'Eval runs (2 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✘ interrupted: no further suite was started\n  not started: kit-dev\n  total: $0.98\n'; } >"$d/evals-interrupted.log"
+{ suite_log /w/plugins/kit-ci 5/5 '$0.98'; suite_log /w/plugins/kit-dev 2/2 '$1.05'; } >"$d/evals-two.log"
+{ printf 'Evals: /w (cross-plugin suite, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n2/2 cases passed, $0.70, claude 2.1.332. Results and report: /var/tmp/r\n'; } >"$d/evals-cross.log"
+{ suite_log /w/plugins/kit-ci 5/5 '$0.98'; printf 'Evals: /w/plugins/kit-dev (plugin, model haiku, judge sonnet, 1 runs per case, ceiling $8)\n1/1 cases passed, $0.10, claude 2.1.332. Results and report: /var/tmp/r\n'; } >"$d/evals-mixed.log"
+
+t  "evals: each suite's line, stamped, exit 0"               0 '^- ✔ kit-dev: 22/22 cases passed, \$5\.32, claude 2\.1\.332; stamped$' "$draft" --evals "$d/evals-pass.log"
+t  "evals: …the settings once, when every suite shares them" 0 '^\*\*Evals\*\*: \(model sonnet, judge sonnet, 3 runs per case\)$' "$draft" --evals "$d/evals-pass.log"
+t  "evals: …the total from --unstamped's summary"            0 '^- total: \$6\.30$'     "$draft" --evals "$d/evals-pass.log"
+tn "evals: …and no local results path"                       0 '/var/tmp'               "$draft" --evals "$d/evals-pass.log"
+t  "evals: a failing case is listed under its suite, exit 1" 1 '^  - ✘ one  0\.9$'      "$draft" --evals "$d/evals-fail.log"
+t  "evals: …with its graders' lines"                         1 '^    - 2x reads-it: Read called 0x \(expected 1\.\.∞\)$' "$draft" --evals "$d/evals-fail.log"
+t  "evals: …the suite marked ✘"                              1 '^- ✘ kit-dev: 18/20 cases passed' "$draft" --evals "$d/evals-fail.log"
+t  "evals: flags after -- go with the settings"              1 '\(model sonnet, judge sonnet, 3 runs per case, flags after --: --case one --runs 20\)$' "$draft" --evals "$d/evals-fail.log"
+t  "evals: a run with no stamp says why"                     0 '; no stamp: a narrowed run \(flags after --\)$' "$draft" --evals "$d/evals-nostamp.log"
+t  "evals: a suite that didn't finish, exit 1"               1 "^- ✘ kit-ci: no result; the suite didn't finish \\(claude plugin eval exit 3\\)\$" "$draft" --evals "$d/evals-unfinished.log"
+t  "evals: a partial result is not a pass"                   1 '^- ✘ kit-ci: 4/5 cases passed, \$0\.80  PARTIAL' "$draft" --evals "$d/evals-partial.log"
+t  "evals: an interrupted --unstamped run says so, exit 1"   1 '^- ✘ interrupted: no further suite was started$' "$draft" --evals "$d/evals-interrupted.log"
+t  "evals: …and what wasn't started"                         1 '^- ✘ not started: kit-dev$' "$draft" --evals "$d/evals-interrupted.log"
+t  "evals: two suites with no summary: the total is summed"  0 '^- total: \$2\.03$'     "$draft" --evals "$d/evals-two.log"
+t  "evals: the cross-plugin suite is named so"               0 '^- ✔ cross-plugin: 2/2 cases passed' "$draft" --evals "$d/evals-cross.log"
+t  "evals: settings that differ go with each suite"          0 '^- ✔ kit-dev: 1/1 cases passed, \$0\.10, claude 2\.1\.332 \(model haiku, judge sonnet, 1 runs per case\)$' "$draft" --evals "$d/evals-mixed.log"
+t  "evals: a check.sh log given as evals is refused"         2 "doesn't read as Evals output" "$draft" --evals "$d/check-pass.log"
+
+# --- arguments, order, and the exit code ------------------------------------------------
+t  "args: none is a usage error"                             2 '^usage: test-plan-draft\.sh' "$draft"
+t  "args: an unknown one is refused"                         2 'unknown argument: --body' "$draft" --body x
+t  "args: a kind with no log is refused"                     2 '--check needs a log file' "$draft" --check
+t  "args: a log that isn't there is refused"                 2 "can't read $d/none\\.log" "$draft" --check "$d/none.log"
+t  "args: two logs of a kind are named by file name"         0 '^\*\*`scripts/check\.sh` \(check-pass\.log\)\*\*: passed' "$draft" --check "$d/check-pass.log" --check "$d/check-pass.log"
+in_order() { "$draft" --evals "$d/evals-nostamp.log" --check "$d/check-pass.log" | grep -E '^\*\*' | tr '\n' ' '; }
+t  "args: sections come out in the order given"              0 '^\*\*Evals\*\*: .*\*\*`scripts/check\.sh`\*\*: ' in_order
+t  "args: the exit is the worst log's"                       1 'passed, 1400 script-test cases' "$draft" --check "$d/check-pass.log" --prove "$d/prove-surv.log"
+t  "args: one log it can't read stops it before it prints"   2 "doesn't read as prove\\.sh output" "$draft" --check "$d/check-pass.log" --prove "$d/other.log"
+tn "args: …so no section is printed"                         2 '\*\*`scripts/check'      "$draft" --check "$d/check-pass.log" --prove "$d/other.log"
+
+done_testing

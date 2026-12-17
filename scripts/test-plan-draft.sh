@@ -1,0 +1,188 @@
+#!/usr/bin/env bash
+# Drafts the mechanical half of a kit PR's test plan (CLAUDE.md, "Before opening a PR",
+# step 6) from the logs the branch's runs saved: what each run printed, put in the form
+# a test plan gives it, so no number is copied by hand. The other half stays
+# hand-written: what was checked against the tool, the trial run, each review round
+# and how each finding was resolved, the other-skills search.
+#
+# Usage:
+#   scripts/test-plan-draft.sh [--check <log>]... [--prove <log>]... [--evals <log>]...
+#
+# Each log is a run's whole output, stdout and stderr together (`… > <log> 2>&1`):
+#   --check  scripts/check.sh: passed or failed, its script-test cases, every ⚠ line.
+#            A --fast run, or one whose script tests were skipped, isn't the check a
+#            test plan records: it's marked ✘
+#   --prove  scripts/tests/prove.sh: the count of breaks by result, and its table
+#            without the Log column (local paths). Past 20 rows, only the rows that
+#            didn't say "killed"
+#   --evals  scripts/run-evals.sh, one suite or --unstamped: each suite's line (cases,
+#            cost, CLI version) with its settings and any flags after `--` (which
+#            run-evals.sh prints), whether it was stamped and why not, every failing
+#            case with its graders' lines, and the total
+# Each may be given more than once (a check rerun after fixes, two prove.sh specs);
+# their sections come out in the order given, named by the log's file name.
+#
+# It prints Markdown on stdout, to paste or read into the body file, and changes
+# nothing. Exit: 0 when every log shows a pass; 1 when one shows something that isn't
+# (the draft still prints, with ✘ on it); 2 on a bad argument, a log it can't read, or
+# one that isn't the output it was named as (nothing is printed for a log it can't
+# read as what it was named).
+# shellcheck disable=SC2329  # the readers are called by name, as "read_$k"
+set -uo pipefail
+export LC_ALL=C
+
+usage() { echo "usage: test-plan-draft.sh [--check <log>]... [--prove <log>]... [--evals <log>]..." >&2; exit 2; }
+kinds=() logs=()
+while [ $# -gt 0 ]; do
+	case $1 in
+		--check|--prove|--evals)
+			[ $# -ge 2 ] || { echo "✘ test-plan-draft: $1 needs a log file" >&2; usage; }
+			kinds+=("${1#--}"); logs+=("$2"); shift 2 ;;
+		-h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		*) echo "✘ test-plan-draft: unknown argument: $1" >&2; usage ;;
+	esac
+done
+[ ${#logs[@]} -gt 0 ] || usage
+for l in "${logs[@]}"; do
+	[ -f "$l" ] && [ -r "$l" ] || { echo "✘ test-plan-draft: can't read $l" >&2; exit 2; }
+done
+
+# How many logs of a kind were given: a section's name gets the file name only then.
+count_kind() { local k n=0; for k in "${kinds[@]}"; do [ "$k" != "$1" ] || n=$((n + 1)); done; echo "$n"; }
+
+# Each reader prints the section, and exits 0 (a pass), 1 (shown, but not a pass), or
+# 3 (not that kind of log: nothing it printed is used).
+read_check() {
+	awk '
+		/^✔ kit checks passed/ { passed = 1; if ($0 ~ /--fast/) fast = 1 }
+		/^✔ script tests: [0-9]+ cases/ { cases = $4 }
+		/^ℹ script tests skipped/ { skipped = 1 }
+		/^⚠ / { warn[++nw] = $0 }
+		/^✘ / { fail[++nf] = $0 }
+		END {
+			if (!passed && !nf) exit 3
+			if (passed && !fast && !skipped && cases == "") exit 3
+			if (passed && !fast && !skipped) line = "passed, " cases " script-test cases"
+			else if (passed) line = "✘ passed without the script tests (--fast, or skipped): run the full check for the test plan"
+			else line = "✘ failed"
+			print line
+			for (i = 1; i <= nf; i++) print "- " fail[i]
+			for (i = 1; i <= nw; i++) print "- " warn[i]
+			exit (passed && !fast && !skipped && !nf) ? 0 : 1
+		}' "$1"
+}
+
+read_prove() {
+	awk '
+		/^\| [0-9]+ \| / {
+			row = $0
+			sub(/ \| [^|]*\|$/, " |", row)          # the Log column: a local path
+			res = row; sub(/ \|$/, "", res); sub(/.* \| /, "", res)
+			n++; rows[n] = row; result[n] = res; count[res]++
+			next
+		}
+		/^✘ / { fail[++nf] = $0 }
+		END {
+			if (!n && !nf) exit 3
+			line = (n + 0) " break" (n == 1 ? "" : "s")
+			if (n) {
+				line = line ":"; sep = " "
+				split("killed killed? SURVIVED", order, " ")
+				for (i = 1; i <= 3; i++) if (count[order[i]]) { line = line sep count[order[i]] " " order[i]; sep = ", " }
+				for (r in count) if (r != "killed" && r != "killed?" && r != "SURVIVED") { line = line sep count[r] " " r; sep = ", " }
+			}
+			bad = n - count["killed"]
+			if (!n || bad || nf) line = "✘ " line
+			print line
+			for (i = 1; i <= nf; i++) print "- " fail[i]
+			if (n) {
+				print ""
+				if (n > 20) print (bad ? "The rows that did not say killed:" : "Every row said killed (the table is in the log).")
+				if (n <= 20 || bad) { print "| # | File | Mutation | Result |"; print "|---|---|---|---|" }
+				for (i = 1; i <= n; i++) if (n <= 20 || result[i] != "killed") print rows[i]
+			}
+			exit (n && !bad && !nf) ? 0 : 1
+		}' "$1"
+}
+
+read_evals() {
+	awk '
+		function money(s) { sub(/^\$/, "", s); return int(s * 100 + 0.5) }
+		function close_case() { if (cs != "") { cases[ns] = cases[ns] cs; cs = "" } }
+		/^Evals: / {
+			close_case()
+			ns++; head = $0; sub(/^Evals: /, "", head)
+			dir = head; sub(/ \(.*$/, "", dir)
+			what = head; sub(/^[^(]*\(/, "", what); params = what
+			sub(/,.*$/, "", what); sub(/^[^,]*, /, "", params); sub(/, ceiling.*$/, "", params); sub(/\)$/, "", params)
+			name = dir; sub(/\/+$/, "", name); sub(/.*\//, "", name)
+			suite[ns] = (what == "plugin") ? name : "cross-plugin"; param[ns] = params
+			next
+		}
+		!ns { next }
+		/^ℹ run-evals: flags after --: / { l = $0; sub(/^ℹ run-evals: /, "", l); param[ns] = param[ns] ", " l; next }
+		/^✘ [^ ]+  [0-9.]+$/ { close_case(); cs = "  - " $0 "\n"; next }
+		/^      / && cs != "" { l = $0; sub(/^ +/, "", l); cs = cs "    - " l "\n"; next }
+		/^✔ [^ ]+  [0-9.]+$/ { close_case(); next }
+		/^[0-9]+\/[0-9]+ cases passed, / {
+			close_case()
+			s = $0; sub(/\. Results and report: .*$/, "", s); summary[ns] = s
+			split(s, f, " "); split(f[1], pm, "/"); ok[ns] = (pm[1] == pm[2] && pm[2] > 0 && s !~ /PARTIAL/)
+			c = s; sub(/^[^$]*/, "", c); sub(/,.*$/, "", c); cents += money(c)
+			next
+		}
+		/^✔ run-evals: stamped / { stamp[ns] = "stamped"; next }
+		/^ℹ run-evals: no stamp written: / {
+			w = $0; sub(/^ℹ run-evals: no stamp written: /, "", w); sub(/\. The pre-push hook.*$/, "", w)
+			stamp[ns] = "no stamp: " w; next
+		}
+		/^✘ run-evals: / { close_case(); w = $0; sub(/^✘ run-evals: /, "", w); sub(/;? see .*$/, "", w); err[ns] = err[ns] w; next }
+		/^  total: \$[0-9]/ { total = $2 }
+		/^  ✘ interrupted/ { stopped = "✘ interrupted: no further suite was started" }
+		/^  not started/ { l = $0; sub(/^ +/, "", l); notstarted = "✘ " l }
+		/^  still with no passing run on record:/ { l = $0; sub(/^ +/, "", l); left = l }
+		END {
+			close_case()
+			if (!ns) exit 3
+			same = 1; for (i = 2; i <= ns; i++) if (param[i] != param[1]) same = 0
+			print "(" (same ? param[1] : "settings per suite below") ")"
+			bad = 0
+			for (i = 1; i <= ns; i++) {
+				good = ok[i] && err[i] == ""
+				if (!good) bad = 1
+				line = (good ? "✔ " : "✘ ") suite[i] ": " (summary[i] != "" ? summary[i] : "no result")
+				if (err[i] != "") line = line "; " err[i]
+				if (stamp[i] != "") line = line "; " stamp[i]
+				if (!same) line = line " (" param[i] ")"
+				print "- " line
+				printf "%s", cases[i]
+			}
+			if (stopped != "") { print "- " stopped; bad = 1 }
+			if (notstarted != "") { print "- " notstarted; bad = 1 }
+			if (ns > 1) print "- total: " (total != "" ? total : sprintf("$%d.%02d", cents / 100, cents % 100))
+			if (left != "") print "- " left
+			exit bad
+		}' "$1"
+}
+
+title() {
+	case $1 in check) echo "\`scripts/check.sh\`" ;; prove) echo "prove.sh" ;; evals) echo "Evals" ;; esac
+}
+
+worst=0 out=""
+for i in "${!logs[@]}"; do
+	k=${kinds[$i]} l=${logs[$i]}
+	body=$("read_$k" "$l"); rc=$?
+	if [ "$rc" -eq 3 ] || [ "$rc" -gt 1 ]; then
+		echo "✘ test-plan-draft: $l doesn't read as $(title "$k" | tr -d '\`') output (run with --$k: is it the whole output, with 2>&1?)" >&2
+		exit 2
+	fi
+	[ "$rc" -le "$worst" ] || worst=$rc
+	name=$(title "$k")
+	[ "$(count_kind "$k")" -le 1 ] || name="$name ($(basename "$l"))"
+	out="$out**$name**: $body
+
+"
+done
+printf '%s' "$out"
+exit "$worst"
