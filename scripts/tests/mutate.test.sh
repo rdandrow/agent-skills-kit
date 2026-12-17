@@ -182,7 +182,12 @@ sys.stdout.write(out.decode(errors="replace").replace("\r", ""))
 sys.exit(os.waitpid(pid, 0)[1] >> 8)
 PY
 on_a_tty() { local wd; wd=$(mktemp -d "$T/tty.XXXXXX"); python3 -I "$T/on-a-tty.py" "$wd" "$mutate" tty.tsv "$wd"; }
-t  "time limit: a test that touches the terminal doesn't hang" 0 '\| killed \|' on_a_tty
+# Under CI a missing python3 fails the case; locally it's skipped with a warning.
+if command -v python3 >/dev/null || [ -n "${CI:-}" ]; then
+	t  "time limit: a test that touches the terminal doesn't hang" 0 '\| killed \|' on_a_tty
+else
+	echo "  ⚠ skipped: the terminal case needs python3"
+fi
 # The run after the restores has the limit too: here it passes, fails, then hangs.
 spec hangs_after.tsv "calc.txt|price + tax|price - tax|n=\$(cat count 2>/dev/null); echo x >>count; [ -z \"\$n\" ] && exit 0; [ \"\$n\" = x ] && exit 1; sleep 30"
 hangs_after() { local rc; rm -f count; SECONDS=0; limited hangs_after.tsv; rc=$?; rm -f count; [ "$SECONDS" -lt 15 ] && echo "stopped in under 15 s"; return $rc; }

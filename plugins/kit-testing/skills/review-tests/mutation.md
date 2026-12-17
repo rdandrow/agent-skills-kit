@@ -48,7 +48,8 @@ seconds, or `MUTATE_TIMEOUT` seconds if set (`0`: none). The run prints the limi
 A row marked **`timed out`** didn't pass, so it isn't a survivor, but read its log: a
 test that catches a mutation only by hanging until the limit is a weak one. On a
 timeout, Ctrl-C, a TERM, or a HUP, the script stops the test's process group and restores
-the file. The test runs with no controlling terminal, so opening `/dev/tty` fails. The limit needs `perl` (macOS has no `timeout` command); without it the run
+the file. Under the limit the test has no controlling terminal, so opening `/dev/tty` fails (with `0` there is no
+limit, no such session, and a signal waits for the test to exit). The limit needs `perl` (macOS has no `timeout` command); without it the run
 refuses to start unless `MUTATE_TIMEOUT=0`.
 
 **A test command narrowed by a test's name** (`-t`, `--test-name-pattern`, `-k`,

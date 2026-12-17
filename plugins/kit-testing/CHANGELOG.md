@@ -15,7 +15,7 @@ loops forever no longer hangs the run with its file left broken.
   KILL for what is left two seconds later), the file is
   restored, and its row says `timed out`: not a survivor, but a log to read. The exit
   code is 0 when nothing survived, timed-out rows included.
-- Ctrl-C, a TERM, or a HUP (a closed terminal) now stops a hanging test and restores
+- Under the limit, Ctrl-C, a TERM, or a HUP (a closed terminal) now stops a hanging test and restores
   the file at once, instead of waiting for the test to exit (under `nohup`, a hangup
   is still ignored).
 - Every run of a test command (the unmutated one, each mutation's, and the one after
@@ -23,10 +23,10 @@ loops forever no longer hangs the run with its file left broken.
   runs the same way each time.
 
 Under the limit a test runs in a session of its own, with no controlling terminal: one
-that opens `/dev/tty` gets an error. `MUTATE_TIMEOUT=0` runs it as before.
+that opens `/dev/tty` gets an error. With `MUTATE_TIMEOUT=0` it keeps the terminal.
 
 The limit needs `perl`, which macOS and most Linux systems have. Without it the script
-refuses to start; set `MUTATE_TIMEOUT=0` to run with no limit, as before.
+refuses to start; set `MUTATE_TIMEOUT=0` to run with no limit.
 
 ## 0.7.4 (2026-12-17)
 
