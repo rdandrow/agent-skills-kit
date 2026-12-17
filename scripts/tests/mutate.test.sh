@@ -128,13 +128,49 @@ t  "time limit: a HUP to the whole group (a closed terminal) too" 130 '^running.
 spec graceful.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; (trap 'touch termed.txt; exit 1' TERM; sleep 3 & wait) & wait"
 graceful() { rm -f termed.txt; limited graceful.tsv >/dev/null 2>&1; sleep 1; [ -e termed.txt ] && echo "the test's child got TERM"; }
 t  "time limit: every process of the test gets TERM first" 0 "the test's child got TERM" graceful
-spec stubborn.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; (trap '' TERM; sleep 3; touch late.txt) & wait"
-stubborn() { rm -f late.txt; limited stubborn.tsv >/dev/null 2>&1; sleep 4; [ ! -e late.txt ] && echo "a child that ignored TERM was killed"; }
+spec stubborn.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; (trap '' TERM; sleep 6; touch late.txt) & wait"
+stubborn() { rm -f late.txt; limited stubborn.tsv >/dev/null 2>&1; sleep 5; [ ! -e late.txt ] && echo "a child that ignored TERM was killed"; }
 t  "time limit: a process that ignores TERM gets KILL" 0 'a child that ignored TERM was killed' stubborn
+# The whole group gets the two seconds, not only its leader: here the leader dies of
+# TERM at once, and a child of it needs 0.5 s to clean up.
+spec cleanup.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; (trap 'sleep 0.5; touch cleaned.txt; exit 1' TERM; sleep 30 & wait) & wait"
+cleanup() { rm -f cleaned.txt; limited cleanup.tsv >/dev/null 2>&1; [ -e cleaned.txt ] && echo "the child finished its cleanup"; }
+t  "time limit: a child still cleaning up after its parent died gets the two seconds" 0 'the child finished its cleanup' cleanup
+# A test that touches the terminal, run from one: in a background group of the same
+# session it would be stopped, and the unmutated run has no limit to end that.
+spec tty.tsv "calc.txt|price + tax|price - tax|stty -echo </dev/tty; stty echo </dev/tty; grep -q 'price + tax' calc.txt"
+# Runs its arguments with a pseudo-terminal as the controlling terminal (script(1)'s
+# flags differ between macOS and Linux). After 30 s it kills the run and says so.
+cat >"$T/on-a-tty.py" <<'PY'
+import glob, os, pty, select, signal, sys, time
+pid, fd = pty.fork()
+if pid == 0:
+    os.execv(sys.argv[2], sys.argv[2:])
+out, end = b"", time.time() + 30
+while time.time() < end:
+    if select.select([fd], [], [], 0.2)[0]:
+        try:
+            data = os.read(fd, 4096)
+        except OSError:
+            break
+        if not data:
+            break
+        out += data
+else:
+    for f in glob.glob(sys.argv[1] + "/mutate.*/running.pgid"):
+        os.killpg(int(open(f).read()), signal.SIGKILL)
+    os.kill(pid, signal.SIGKILL)
+    print("HUNG for 30 s")
+    sys.exit(1)
+sys.stdout.write(out.decode(errors="replace").replace("\r", ""))
+sys.exit(os.waitpid(pid, 0)[1] >> 8)
+PY
+on_a_tty() { local wd; wd=$(mktemp -d "$T/tty.XXXXXX"); python3 -I "$T/on-a-tty.py" "$wd" "$mutate" tty.tsv "$wd"; }
+t  "time limit: a test that touches the terminal doesn't hang" 0 '\| killed \|' on_a_tty
 # The run after the restores has the limit too: here it passes, fails, then hangs.
 spec hangs_after.tsv "calc.txt|price + tax|price - tax|n=\$(cat count 2>/dev/null); echo x >>count; [ -z \"\$n\" ] && exit 0; [ \"\$n\" = x ] && exit 1; sleep 30"
 hangs_after() { local rc; rm -f count; SECONDS=0; limited hangs_after.tsv; rc=$?; rm -f count; [ "$SECONDS" -lt 15 ] && echo "stopped in under 15 s"; return $rc; }
-t  "time limit: the run after the restores has the limit too" 3 'after the restore, the test command fails' hangs_after
+t  "time limit: the run after the restores has the limit too" 3 'after the restore, the time limit \(1 s\) stopped the test command' hangs_after
 t  "time limit: …and is stopped by it"              3 'stopped in under 15 s' hangs_after
 # A test that relies on Ctrl-C's signal: the shell it starts dies of INT only when INT
 # isn't ignored, as a background command's would be. Every run must see the default.

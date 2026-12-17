@@ -39,10 +39,11 @@
 # the run with its file still broken: MUTATE_TIMEOUT seconds if set (a whole number;
 # 0 means none), otherwise ten times how long the command took on the unmutated code,
 # and never under 60 seconds. When it runs out, the command's whole process group is
-# stopped (TERM, then KILL two seconds later), the file is restored as usual, and the
+# stopped (TERM, then KILL for what is left two seconds later), the file is restored as usual, and the
 # row says "timed out": the test didn't pass, so it isn't a survivor, but read its log,
 # since a test that only times out is a weak catch. A command that starts processes in
-# a group of its own can leave those running. macOS has no `timeout` command, so the
+# a group of its own can leave those running. The command runs in a session of its own,
+# so it has no controlling terminal: opening /dev/tty fails. macOS has no `timeout` command, so the
 # limit comes from perl (on macOS and on GitHub's runners); without perl, the run stops
 # before changing anything unless MUTATE_TIMEOUT=0. Ctrl-C, a TERM from a tool that
 # gives up on the run, or a HUP stops the mutant's test and restores the file at once
@@ -63,7 +64,7 @@
 # was changed: a bad spec, a MUTATE_TIMEOUT that isn't a whole number, no perl for the
 # time limit, a baseline command failed, a test command rewrote a spec'd file before its
 # mutation, or the time limit's wrapper couldn't start a test before any mutation; 3 a
-# backup or restore failed, a test command fails on the restored code, or the wrapper
+# backup or restore failed, a test command fails or runs out of time on the restored code, or the wrapper
 # failed after a mutation (the message says what to do).
 set -uo pipefail
 
@@ -141,7 +142,7 @@ matches() {
 
 # run_limited <seconds> <command> <log>: the command under bash -c, output to <log>,
 # stdin from /dev/null. With MUTATE_TIMEOUT=0, plain bash in the foreground. Otherwise
-# perl runs it in a process group of its own, in the background (so a trapped signal
+# perl runs it in a session and process group of its own, in the background (so a trapped signal
 # interrupts the wait at once), and stops that group when the time runs out (0
 # seconds: never): exit 124, with a line saying so at the end of the log. The child
 # gets INT and QUIT back at their defaults (a background command starts with both
@@ -151,22 +152,26 @@ matches() {
 run_limited() {
 	if [ "$limit_env" = 0 ]; then bash -c "$2" >"$3" 2>&1 </dev/null; return; fi
 	perl -e '
-		use POSIX ":sys_wait_h";
+		use POSIX qw(:sys_wait_h setsid);
 		my ($limit, $cmd, $pgfile) = @ARGV;
 		sub fail { print "\nmutate.sh: wrapper: $_[0]\n"; exit 125 }
 		my $pid = fork;
 		fail("fork failed: $!") unless defined $pid;
 		if (!$pid) {
-			setpgrp(0, 0);
+			# A session of its own, not only a group: with no controlling terminal, a test
+			# that touches /dev/tty gets an error, not a stop that nothing would end.
+			setsid() != -1 or fail("setsid failed: $!");
 			$SIG{INT} = $SIG{QUIT} = "DEFAULT";
 			exec "bash", "-c", $cmd;
 			fail("exec failed: $!");
 		}
-		setpgrp($pid, $pid);
 		if (open(my $fh, ">", $pgfile)) { print $fh "$pid\n"; close $fh }
 		sub stop {
-			kill "TERM", -$pid;
-			for (1 .. 20) { last if waitpid($pid, WNOHANG) > 0; select(undef, undef, undef, 0.1) }
+			# The child itself if its group is not there yet (stopped right after the fork).
+			kill("TERM", -$pid) || kill("TERM", $pid);
+			# Wait for the whole group, not only its leader, which may die first. Reap
+			# the leader in the loop: dead and unreaped, it still counts as the group.
+			for (1 .. 20) { waitpid($pid, WNOHANG); last unless kill 0, -$pid; select(undef, undef, undef, 0.1) }
 			kill "KILL", -$pid;
 			waitpid($pid, 0);
 		}
@@ -268,6 +273,10 @@ echo "Summary (TSV): $summary" >&2
 # Error text that usually means the mutated code never ran: it didn't parse, compile,
 # or load. Matched without regard to case. A hint, not a verdict (see the header).
 not_run='syntax ?error|parse ?error|unexpected token|indentationerror|transform failed|failed to (resolve|parse|compile)|could not (resolve|compile)|cannot find module|module not found|modulenotfounderror|importerror|error TS[0-9]+|error\[E[0-9]+\]|compilation (failed|error)|cannot find symbol|fatal error'
+# Whether the limit of $2 seconds stopped the run that exited $1 and logged to $3.
+stopped_by_limit() {
+	[ "$1" -eq 124 ] && [ "$(tail -n 1 "$3")" = "mutate.sh: stopped after $2 s (the time limit)" ]
+}
 # The index of the first mutation that uses mutation $1's command.
 first_with() {
 	local j
@@ -317,7 +326,7 @@ for i in "${!files[@]}"; do
 	run_limited "$(limit_for "$i")" "${cmds[$i]}" "$log"; rc=$?
 	if [ "$rc" -eq 0 ]; then
 		result="SURVIVED"; survived=1
-	elif [ "$rc" -eq 124 ] && [ "$(tail -n 1 "$log")" = "mutate.sh: stopped after $(limit_for "$i") s (the time limit)" ]; then
+	elif stopped_by_limit "$rc" "$(limit_for "$i")" "$log"; then
 		result="timed out"; slow=1
 	elif grep -Eiq "$not_run" "$log" && ! grep -Eiq "$not_run" "$work/baseline-$(first_with "$i").log"; then
 		result="killed?"; doubtful=1
@@ -335,8 +344,14 @@ rm -f "$work"/backup-* "$work"/checked-*
 # Once more on the restored code: proves it's green again, and rebuilds what the
 # command builds, so nothing on disk is left over from the last mutation.
 for j in "${distinct[@]}"; do
-	if ! run_limited "$(limit_for "$j")" "${cmds[$j]}" "$work/after-$j.log"; then
-		echo "✘ after the restore, the test command fails: ${cmds[$j]}" >&2
+	run_limited "$(limit_for "$j")" "${cmds[$j]}" "$work/after-$j.log"; rc=$?
+	if [ "$rc" -ne 0 ]; then
+		if stopped_by_limit "$rc" "$(limit_for "$j")" "$work/after-$j.log"; then
+			echo "✘ after the restore, the time limit ($(limit_for "$j") s) stopped the test command: ${cmds[$j]}" >&2
+			echo "  if it just needs longer, set MUTATE_TIMEOUT higher (0: no limit)" >&2
+		else
+			echo "✘ after the restore, the test command fails: ${cmds[$j]}" >&2
+		fi
 		echo "  see $work/after-$j.log. The source files are restored; rebuild or clean by hand before trusting any output." >&2
 		exit 3
 	fi

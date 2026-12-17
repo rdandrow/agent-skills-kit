@@ -11,7 +11,8 @@ loops forever no longer hangs the run with its file left broken.
 
 - The limit is ten times the test command's unmutated run, and at least 60 seconds;
   `MUTATE_TIMEOUT=<seconds>` sets it (`0`: none). The run prints the limit it uses.
-- A test that runs out of time is stopped with its whole process group, the file is
+- A test that runs out of time is stopped with its whole process group (TERM, then
+  KILL for what is left two seconds later), the file is
   restored, and its row says `timed out`: not a survivor, but a log to read. The exit
   code is 0 when nothing survived, timed-out rows included.
 - Ctrl-C, a TERM, or a HUP (a closed terminal) now stops a hanging test and restores
@@ -20,6 +21,9 @@ loops forever no longer hangs the run with its file left broken.
 - Every run of a test command (the unmutated one, each mutation's, and the one after
   the restores) goes through the same wrapper, with stdin from `/dev/null`, so a test
   runs the same way each time.
+
+Under the limit a test runs in a session of its own, with no controlling terminal: one
+that opens `/dev/tty` gets an error. `MUTATE_TIMEOUT=0` runs it as before.
 
 The limit needs `perl`, which macOS and most Linux systems have. Without it the script
 refuses to start; set `MUTATE_TIMEOUT=0` to run with no limit, as before.

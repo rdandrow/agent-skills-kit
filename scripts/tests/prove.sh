@@ -36,7 +36,7 @@
 # Exit: mutate.sh's: 0 none survived, 1 something survived, 2 nothing was broken (a bad
 # spec, a test that fails unbroken, no perl or a bad MUTATE_TIMEOUT for mutate.sh's time
 # limit), 3 a restore failed, a test fails after the last restore, or the time limit's
-# wrapper failed. Exit 0 can still hold a "timed out" or "killed?" row, which a test
+# wrapper failed (a run the limit stops after the last restore is a failing test). Exit 0 can still hold a "timed out" or "killed?" row, which a test
 # plan doesn't count as proved (kit-script-review section 5): read the table.
 set -uo pipefail
 
