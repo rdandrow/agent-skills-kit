@@ -10,8 +10,8 @@
 #
 # Each log is a run's whole output, stdout and stderr together (`… > <log> 2>&1`):
 #   --check  scripts/check.sh: passed or failed, its script-test cases, every ⚠ line.
-#            A --fast run, or one whose script tests were skipped or narrowed
-#            (KIT_TESTS_ONLY), isn't the check a test plan records: it's marked ✘
+#            A --fast run, or one whose script tests were skipped (by a switch, or
+#            for want of jq) or narrowed (KIT_TESTS_ONLY), isn't the check a test plan records: it's marked ✘
 #   --prove  scripts/tests/prove.sh: the count of breaks by result, and its whole
 #            table without the Log column (local paths), which the PR's audit reads
 #   --evals  scripts/run-evals.sh, one suite or --unstamped: each suite's line (cases,
@@ -41,7 +41,7 @@ while [ $# -gt 0 ]; do
 		--check|--prove|--evals)
 			[ $# -ge 2 ] || { echo "✘ test-plan-draft: $1 needs a log file" >&2; usage; }
 			kinds+=("${1#--}"); logs+=("$2"); shift 2 ;;
-		-h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		-h|--help) sed -n '2,/^# shellcheck/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
 		*) echo "✘ test-plan-draft: unknown argument: $1" >&2; usage ;;
 	esac
 done
@@ -59,7 +59,7 @@ read_check() {
 	awk '
 		/^✔ kit checks passed/ { passed = 1; if ($0 ~ /--fast/) fast = 1 }
 		/^✔ script tests: [0-9]+ cases/ { cases = $4; if ($0 ~ /\(only: /) { only = $0; sub(/^.*\(only: /, "", only); sub(/\)$/, "", only) } }
-		/^ℹ script tests skipped/ { skipped = 1 }
+		/^ℹ script tests skipped/ || /^⚠ jq not found: skipping the script tests/ { skipped = 1 }
 		/^⚠ / { warn[++nw] = $0 }
 		/^✘ / { fail[++nf] = $0 }
 		END {
@@ -123,7 +123,7 @@ read_evals() {
 			suite[ns] = (what == "plugin") ? name : "cross-plugin"; param[ns] = params
 			next
 		}
-		!ns { next }
+		!ns && !/^(✘ run-evals: |Eval runs \(|  )/ { next }
 		/^ℹ run-evals: flags after --: / { l = $0; sub(/^ℹ run-evals: /, "", l); param[ns] = param[ns] ", " l; next }
 		/^✘ [^ ]+  [0-9.]+$/ { close_case(); cs = "  - " $0 "\n"; next }
 		/^      / && cs != "" { l = $0; sub(/^ +/, "", l); cs = cs "    - " l "\n"; next }
@@ -144,7 +144,7 @@ read_evals() {
 		/^✘ run-evals: / {
 			close_case(); w = $0; sub(/^✘ run-evals: /, "", w); sub(/;? see .*$/, "", w)
 			# After a stamp line, an error belongs to the next suite, from before its first line.
-			if (exited0[ns]) orphan[++no] = w; else err[ns] = err[ns] w
+			if (!ns || exited0[ns]) orphan[++no] = w; else err[ns] = err[ns] w
 			next
 		}
 		/^Eval runs \(/ { close_case(); insum = 1; next }
@@ -155,9 +155,10 @@ read_evals() {
 		/^  still with no passing run on record:/ { l = $0; sub(/^ +/, "", l); left = l }
 		END {
 			close_case()
-			if (!ns) exit 3
+			if (!ns && !nsum) exit 3
 			same = 1; for (i = 2; i <= ns; i++) if (param[i] != param[1]) same = 0
-			print "(" (same ? param[1] : "settings per suite below") ")"
+			if (ns) print "(" (same ? param[1] : "settings per suite below") ")"
+			else print "(no suite printed a result of its own)"
 			bad = 0
 			for (i = 1; i <= ns; i++) {
 				seen[suite[i]] = 1
@@ -174,7 +175,7 @@ read_evals() {
 			for (j = 1; j <= no; j++) { print "- ✘ " orphan[j]; bad = 1 }
 			if (stopped != "") { print "- " stopped; bad = 1 }
 			if (notstarted != "") { print "- " notstarted; bad = 1 }
-			if (ns > 1) print "- total: " (total != "" ? total : sprintf("$%d.%02d", cents / 100, cents % 100))
+			if (ns > 1 || nsum) print "- total: " (total != "" ? total : sprintf("$%d.%02d", cents / 100, cents % 100))
 			if (left != "") print "- " left
 			exit bad
 		}' "$1"

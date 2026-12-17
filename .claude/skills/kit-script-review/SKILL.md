@@ -234,7 +234,8 @@ Every row must say `killed`:
 
 The table's Log column points at logs prove.sh keeps (outside the copy); read one
 before trusting a kill, then delete the log directory. Put the table in the PR's test
-plan.
+plan: `scripts/test-plan-draft.sh --prove <log>` gives it without the Log column's
+local paths.
 
 ## When review finds a new trap
 

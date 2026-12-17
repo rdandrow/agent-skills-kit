@@ -46,7 +46,7 @@ working tree while they go. Either wait for them, or give them a tree of their o
 ## 3. First freeze: check, prove, review
 
 Commit everything, then start these and make no edit until all are back. Save each
-run's whole output to a log in `$SCRATCH` (`> "$SCRATCH/<run>.log" 2>&1`): section 6
+script's whole output to a log (the check, prove.sh) in `$SCRATCH` (`> "$SCRATCH/<run>.log" 2>&1`): section 6
 drafts the test plan from those logs.
 
 - `scripts/check.sh` in the branch's worktree, in the background.

@@ -30,6 +30,7 @@ cat >"$d/check-skipped.log" <<'EOF'
 ✔ kit checks passed
 EOF
 printf '✔ kit checks passed\n' >"$d/check-cut.log"
+printf '⚠ jq not found: skipping the script tests\n✔ kit checks passed\n' >"$d/check-nojq.log"
 printf '✔ script tests: 300 cases (only: check)\n✔ kit checks passed\n' >"$d/check-only.log"
 printf '✔ script tests: 10 cases\n✔ kit checks passed (--fast: without the script tests)\n' >"$d/check-fast-only.log"
 printf '✘ shellcheck found problems (above)\n✔ script tests: 10 cases\n✔ kit checks passed\n' >"$d/check-both.log"
@@ -43,6 +44,7 @@ t  "check: a --fast run isn't the check a test plan records" 1 'check\.sh`\*\*: 
 t  "check: …marked by its pass line alone, with no skipped line" 1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-fast-only.log"
 t  "check: a log with a pass and a ✘ line (two runs in one file) isn't a pass" 1 '^- ✘ shellcheck found problems' "$draft" --check "$d/check-both.log"
 t  "check: …nor one narrowed to some script tests (KIT_TESTS_ONLY)" 1 'check\.sh`\*\*: ✘ passed with only some script tests \(KIT_TESTS_ONLY=check\)' "$draft" --check "$d/check-only.log"
+t  "check: …nor one that skipped them for want of jq"       1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-nojq.log"
 t  "check: …nor one whose script tests were skipped"         1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-skipped.log"
 t  "check: a pass with no case count is a cut-off log: refused" 2 "✘ test-plan-draft: $d/check-cut\\.log doesn't read as scripts/check\\.sh output" "$draft" --check "$d/check-cut.log"
 t  "check: a log that isn't check.sh's is refused"           2 "doesn't read as scripts/check\\.sh output" "$draft" --check "$d/other.log"
@@ -135,9 +137,15 @@ t  "evals: a case that couldn't load is listed, and fails the suite" 1 "^  - Cou
 t  "evals: --unstamped: a suite stopped before its first line comes from the summary" 1 "^- ✘ cross-plugin: didn't finish \\(exit 2\\), \\\$0\\.00 spent \\(it printed no result of its own\\)\$" "$draft" --evals "$d/evals-stopped-early.log"
 t  "evals: …the suite before it still shows as passed"      1 '^- ✔ kit-ci: 5/5 cases passed, \$0\.98, claude 2\.1\.332; stamped$' "$draft" --evals "$d/evals-stopped-early.log"
 t  "evals: …and the error that stopped it is listed"        1 '^- ✘ a case under /w/evals lacks the tag cross-plugin$' "$draft" --evals "$d/evals-stopped-early.log"
+{ printf '✘ run-evals: needs the claude CLI\n\nEval runs (2 suite(s)). Results: /var/tmp/r/<suite>\n  ✘ kit-ci: didn'"'"'t finish (exit 2), $0.00 spent\n  not started, after a suite that didn'"'"'t finish: kit-dev\n  total: $0.00\n'; } >"$d/evals-first-stopped.log"
+t  "evals: --unstamped whose first suite stopped early is drafted from its summary" 1 "^- ✘ kit-ci: didn't finish \\(exit 2\\)" "$draft" --evals "$d/evals-first-stopped.log"
+t  "evals: …with the error it printed"                       1 '^- ✘ needs the claude CLI$' "$draft" --evals "$d/evals-first-stopped.log"
+t  "evals: …and what wasn't started"                         1 "^- ✘ not started, after a suite that didn't finish: kit-dev\$" "$draft" --evals "$d/evals-first-stopped.log"
 t  "evals: a check.sh log given as evals is refused"         2 "doesn't read as Evals output" "$draft" --evals "$d/check-pass.log"
 
 # --- arguments, order, and the exit code ------------------------------------------------
+t  "args: --help prints the header down to the exit codes"   0 'Exit: 0 when every log shows a pass' "$draft" --help
+tn "args: …and no shellcheck directive"                      0 'shellcheck'             "$draft" --help
 t  "args: none is a usage error"                             2 '^usage: test-plan-draft\.sh' "$draft"
 t  "args: an unknown one is refused"                         2 'unknown argument: --body' "$draft" --body x
 t  "args: a kind with no log is refused"                     2 '--check needs a log file' "$draft" --check

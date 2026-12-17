@@ -453,7 +453,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
 - **Before releasing a plugin** (each has an eval suite), run
-  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan. For a
+  `scripts/run-evals.sh <plugin>` and put its output in the PR's test plan (the
+  lines `scripts/test-plan-draft.sh --evals <log>` draws from it: step 6). For a
   branch that changes several suites, `scripts/run-evals.sh --unstamped` runs each
   one the pre-push hook would warn about, in turn, and ends with one summary (each
   suite's pass line and cost, and the total); `--dry-run` after it lists them first.
