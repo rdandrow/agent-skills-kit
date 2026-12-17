@@ -84,10 +84,12 @@ if [ "$limit_env" != 0 ] && ! command -v perl >/dev/null; then
 	echo "✘ the per-mutation time limit needs perl, which isn't on PATH: install it, or set MUTATE_TIMEOUT=0 to run with no limit" >&2; exit 2
 fi
 echo "Work dir (backups and logs): $work" >&2
-backup="" target="" child="" mutated=0
+backup="" target="" child="" starting=0 mutated=0
 
 # Stop a time-limited test still running (its perl stops the test's process group).
 stop_child() {
+	# A signal between starting the wrapper and noting its id: it is the last one started.
+	[ "$starting" -eq 0 ] || child=${!-}
 	[ -n "$child" ] || return 0
 	kill -TERM "$child" 2>/dev/null
 	wait "$child" 2>/dev/null
@@ -151,10 +153,15 @@ matches() {
 # exits 125 with a "mutate.sh: wrapper" line.
 run_limited() {
 	if [ "$limit_env" = 0 ]; then bash -c "$2" >"$3" 2>&1 </dev/null; return; fi
+	starting=1
 	perl -e '
-		use POSIX qw(:sys_wait_h setsid);
+		use POSIX qw(:sys_wait_h :signal_h setsid);
 		my ($limit, $cmd, $pgfile) = @ARGV;
 		sub fail { print "\nmutate.sh: wrapper: $_[0]\n"; exit 125 }
+		# Hold these until the handlers below are in place: one that came in between would
+		# end the wrapper and leave the test running.
+		my $held = POSIX::SigSet->new(SIGINT, SIGTERM, SIGHUP);
+		sigprocmask(SIG_BLOCK, $held);
 		my $pid = fork;
 		fail("fork failed: $!") unless defined $pid;
 		if (!$pid) {
@@ -162,6 +169,7 @@ run_limited() {
 			# that touches /dev/tty gets an error, not a stop that nothing would end.
 			setsid() != -1 or fail("setsid failed: $!");
 			$SIG{INT} = $SIG{QUIT} = "DEFAULT";
+			sigprocmask(SIG_UNBLOCK, $held);
 			exec "bash", "-c", $cmd;
 			fail("exec failed: $!");
 		}
@@ -181,12 +189,13 @@ run_limited() {
 		$SIG{TERM} = sub { stop(); exit 130 };
 		for my $s (qw(INT HUP)) { $SIG{$s} = $SIG{TERM} unless ($SIG{$s} // "") eq "IGNORE" }
 		$SIG{ALRM} = sub { stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
+		sigprocmask(SIG_UNBLOCK, $held);
 		alarm $limit;
 		waitpid($pid, 0);
 		alarm 0;
 		exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
 	' "$1" "$2" "$work/running.pgid" >"$3" 2>&1 </dev/null &
-	child=$!
+	child=$! starting=0
 	wait "$child"
 	local rc=$?
 	child=""

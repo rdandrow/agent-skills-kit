@@ -123,6 +123,22 @@ signal_mid_run() {
 t  "time limit: a TERM mid-run stops the test and restores at once" 130 '^running.pgid names a live group; stopped in under 5 s; source is byte-identical; nothing the test started ran on$' signal_mid_run TERM
 t  "time limit: a HUP mid-run does the same"        130 '^running.pgid names a live group; stopped in under 5 s; source is byte-identical; nothing the test started ran on$' signal_mid_run HUP
 t  "time limit: a HUP to the whole group (a closed terminal) too" 130 '^running.pgid names a live group; stopped in under 5 s; source is byte-identical; nothing the test started ran on$' signal_mid_run HUP group
+# A signal that lands while the wrapper is starting the test must not leave it running.
+# The window is widened by a fork that holds the wrapper for 2 s after the test starts.
+cat >"$T/SlowFork.pm" <<'PM'
+package SlowFork;
+BEGIN { *CORE::GLOBAL::fork = sub { my $p = CORE::fork(); select(undef, undef, undef, 2) if $p; $p } }
+1;
+PM
+spec early.tsv "calc.txt|price + tax|price - tax|sleep 4; touch late.txt; grep -q 'price + tax' calc.txt"
+early_term() {
+	local pid rc wd; wd=$(mktemp -d "$T/mid.XXXXXX"); rm -f late.txt
+	PERL5LIB="$T" PERL5OPT=-MSlowFork "$mutate" early.tsv "$wd" >/dev/null 2>&1 & pid=$!
+	sleep 1; kill -TERM "$pid"; wait "$pid"; rc=$?
+	sleep 5; [ ! -e late.txt ] && echo "the test did not run on"
+	rm -rf "$wd"; return "$rc"
+}
+t  "time limit: a TERM while the test is starting still stops it" 130 'the test did not run on' early_term
 # The test's processes get TERM first, all of them (a chance to clean up), and those
 # that ignore it get KILL. late.txt shows a survivor; termed.txt, a TERM handled.
 spec graceful.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; (trap 'touch termed.txt; exit 1' TERM; sleep 3 & wait) & wait"
