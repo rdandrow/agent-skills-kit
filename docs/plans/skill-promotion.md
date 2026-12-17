@@ -1259,20 +1259,25 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   is something else, and the step says so. One wording
   pass over all of them, a patch bump for each plugin it touches, and each touched
   suite run. Its own PR, after row 13b and before row 14.
-  **Result:** one form everywhere, owned by `kit-skill-review` section 5: a file to
+  **Result:** one form, owned by `kit-skill-review` section 5: a file to
   read, "open it with Read at `<this skill's base directory>/<file>`, not by
   searching"; a script or template, "at `<this skill's base directory>/<file>`, not
   in the repo"; another skill's file, "load that skill only to open it at that skill's
-  base directory with Read". Every pointer a step can be reached by got it, not only
-  the first: 25 in the first pass, 13 more the review found (later pointers in the same
-  skills, and four into another skill's file, which a map of each skill's own files
-  missed: the checklist now says to grep each file's name across every plugin). Lines
+  base directory with Read". Later pointers in a file got their path too, not
+  only the first: 12 more lines after the review (two of them into another skill's file,
+  which a map of each skill's own files missed: the checklist now says to grep each
+  file's name across every plugin), and four after the consistency check. A few lines that
+  send the reader to a file still give less than the whole form (`review-tests` step 2 of
+  quick mode gives `e2e-review.md`'s path alone; `work-step`'s `mutation.md` line lacks
+  "not by searching"): left by the PR's audit, to complete when those skills are next
+  edited, since each edit costs its plugin's suite. Lines
   that only describe a file (a `kit-agents` report template's example, a sentence
   saying what another skill reports) were left. Patch bumps: `kit-browser` 0.1.16,
   `kit-ci` 0.5.3, `kit-dev` 1.14.1, `kit-testing` 0.7.3; the repo's `harvest` skill too.
   The measurement, `work-step-authorization-reads-server-boundaries` at 20 runs
   (Sonnet, $2.16 each arm): 18 of 20 on `main`, 20 of 20 on the branch. Both failures
-  on `main` read no file at all. Within noise of the 15 and 17 of 20 measured before,
+  on `main` read the repo's files (the profile, the roadmap, the app, its tests) and never
+  opened `server-boundaries.md` or any other file of the skill's. Within noise of the 15 and 17 of 20 measured before,
   so a hint, not proof: the case stays one to watch.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
   **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
@@ -1299,7 +1304,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     them were updated early at the user's request, and another of three of them on
     2026-12-13, kit#74, ahead of the rollout and outside the three PRs, as is the
     `audit-pr` skill that harvest proposed, kit#75. It's repeated
-    here, after the repos have used the kit since: this item stays open.)
+    here, now that the repos have used the kit for longer: this item stays open.)
   - **The README from nothing.** Follow "Use it in a repo" in a new throwaway repo,
     as a stranger would: declare the marketplace, install, create the profile,
     run one skill. `project-profile` gives this advice to consuming repos
@@ -1524,8 +1529,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     (supporting-file pointers).
   - The other deferred ideas keep waiting on their conditions.
 - **D17 (2026-12-17, user):** the repeat harvest (step 5.4) goes between 5.14 and
-  V1, not after the rollout. A read-only scan that day found about 75 open candidates
-  across six repos, none needing a breaking change, mostly for `work-step`,
+  V1, not after the rollout. A read-only scan that day found 68 open candidates
+  in four of the repos, none needing a breaking change, mostly for `work-step`,
   `review-tests`, and `audit-pr`. With them in V1 the repos take one rollout, not two.
   It's several PRs; each candidate still goes through the gate, and each new skill
   is the user's call.
@@ -1627,4 +1632,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-14 | 5.12 Faster loops for kit work | kit#78 | `run-evals.sh --unstamped` runs each suite the pre-push hook would warn about and ends with one summary; the hook, that flag, and `audit-claims.sh` get the list from one function. `scripts/tests/run.sh <file> --case '<glob>'` runs only the matching cases (no match: exit 2). `scripts/kit-worktree.sh` makes a worktree with the pinned CLI in one command. `sync-installs.sh` ends with the changelog entries each update brought. `scripts/check.sh --fast` is the check without the script tests, and a pre-commit hook runs it. Scripts only: no plugin changed |
 | 2026-12-15 | 5.4, its last PR: small changes reach `work-step`, a validator against the real tool, the case that failed two runs in nine; four small items and the README's nits | kit#79 | `project-profile` offers a `CLAUDE.md` line that sends every behavior change through `work-step` (D15: on Sonnet, 10 runs of 10 with it, 0 of 10 without; three neighbours kept their requests), with a trigger case. `review-tests` flags a hand-written check of a parsed format tested only on hand-picked strings, with a guardrail case, and says how to open `mutation.md`: the flaky case's 5 failures in 40 had all searched for the file and not found it (0 of 20 searched afterwards). Chosen by the user on 2026-12-15: `check-installs.sh` prints a behind plugin's changelog entries, `work-step` on edits under a running baseline and on which checkout a review reads, a filtered mutation run that runs nothing, a local `kit-pr-prep` skill, and the README's install nits (`kit-dev` 1.13.0, minor for the script's output; `kit-testing` 0.7.2) |
 | 2026-12-16 | 5.13 Allow rules for the profile's own commands (with D16, 5.14 added) | kit#80 | `project-profile`'s **Check installs** step 9 offers `permissions.allow` rules for the **Test** commands, one narrow rule per command, checked against Claude Code's permissions docs (`kit-dev` 1.14.0). D16 records every question settled before V1; 5.5 gets the security decisions; 5.14 joins the order before V1 |
-| 2026-12-17 | 5.14 Supporting-file pointers (with D17: the repeat harvest moves ahead of V1) | kit#81 | Every pointer to a skill's supporting file gives its path from the skill's base directory and says to open it with Read; `kit-skill-review` owns the one form. The flaky server-boundaries case went from 18 to 20 of 20, within noise. Patch bumps to four plugins |
+| 2026-12-17 | 5.14 Supporting-file pointers (with D17: the repeat harvest moves ahead of V1) | kit#81 | Pointers to a skill's supporting file give its path from the skill's base directory, and those that send the reader to it say to open it with Read (a few still give less: the step's Result); `kit-skill-review` owns the form. The flaky server-boundaries case went from 18 to 20 of 20, within noise. Patch bumps to four plugins |

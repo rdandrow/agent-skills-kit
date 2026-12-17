@@ -46,7 +46,7 @@ scripts/harvest-scan.sh                    # everything not reviewed by an earli
 scripts/harvest-scan.sh --since <date>     # or a fixed window, not the last harvest's tips
 ```
 
-Before reading anything, read `scan-output.md` (at `<this skill's base directory>/scan-output.md`): what the scan
+Before reading anything, read `scan-output.md` (open it with Read at `<this skill's base directory>/scan-output.md`, not by searching): what the scan
 lists for each source (changed agent files with their **diff from**, the **Kit
 candidates to read**, the deferred ideas that are due) and what "already harvested"
 means.
@@ -88,7 +88,7 @@ someone already flagged as general. Each entry is
   that PR if so.
 - **Every open line gets a decision at this harvest**: taken, declined with a
   reason, proposed to the user, or deferred with a condition and a review date.
-  `promotion-gate.md` (at `<this skill's base directory>/promotion-gate.md`) has the four, how each is reported, and
+  `promotion-gate.md` (open it with Read at `<this skill's base directory>/promotion-gate.md`, not by searching) has the four, how each is reported, and
   what a deferred idea's block in `.harvest-ideas` must hold: every repo where it
   came up, `waiting-on:`, and `review-by:`. When the scan says an idea is due or
   meets its bar, put it to the user: take it (a new skill goes through the gate),
@@ -116,7 +116,7 @@ someone already flagged as general. Each entry is
 | A procedure only that repo needs | Leave it in the repo's local skill |
 | Already covered by a kit skill | Skip it, and report it as covered by the PR that added the text |
 | Contradicts current kit guidance | Don't pick a side yourself. Show the user both, with the evidence for each. Undecided by the end of the harvest: deferred, waiting on their decision |
-| A workflow or guidance no kit skill holds | Follow `promotion-gate.md` (at `<this skill's base directory>/promotion-gate.md`): sort it (workflow, guidance, or one framework's how-to), then take it through the gate. One repo's evidence is enough; a second repo is extra evidence, not a requirement |
+| A workflow or guidance no kit skill holds | Follow `promotion-gate.md` (open it with Read at `<this skill's base directory>/promotion-gate.md`, not by searching): sort it (workflow, guidance, or one framework's how-to), then take it through the gate. One repo's evidence is enough; a second repo is extra evidence, not a requirement |
 
 The scan also flags **local skills**: one the kit duplicates or took (`⚠`), and one no
 harvest has decided (`●`). Decide each before the harvest ends (`<this skill's base directory>/promotion-gate.md`, section 4).

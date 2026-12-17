@@ -180,7 +180,8 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **Prefer a grader with no judge** (`tool_used`, `tool_order`, `regex`) to an `llm`
   one (CLAUDE.md, **Releasing**).
 - **Point to a supporting file with its path from the skill's base directory**, the
-  one form every skill uses since plan step 5.14: a file to read, "(open it with Read
+  form to write since plan step 5.14 (a few lines in plugin skills still give less of it:
+  complete one when its skill is next edited): a file to read, "(open it with Read
   at `<this skill's base directory>/<file>`, not by searching: it isn't in the repo)";
   a script or template to run or copy, "(at `<this skill's base directory>/<file>`,
   not in the repo)". A repo-local skill (`.claude/skills/`) drops "not in the repo".
@@ -196,7 +197,7 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   only to open the file at that skill's base directory with Read, not
   "`<plugin>:<skill>`'s `<file>`" (kit#74's audit). To find every pointer, `git grep`
   each supporting file's name across all plugins and `.claude/`, not only its own
-  skill's files: plan step 5.14's first map missed four in other skills.
+  skill's files: plan step 5.14's first map missed two that point into another skill.
 - **A new supporting file a skill must open gets a `supporting-file` case:** a
   request the file is for, graded by a `tool_used` Read of its path (no judge), with
   a fixture that holds what the request names. Try it on a copy where nothing points to
