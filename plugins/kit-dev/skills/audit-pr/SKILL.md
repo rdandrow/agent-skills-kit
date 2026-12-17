@@ -4,7 +4,7 @@ description: Audit a pull request or branch that another session or person wrote
 ---
 
 Read `.claude/project-profile.md` first: **Audit** (gates, the lenses this repo has
-added, its probes, where the report goes), **Test** (the baseline), **Plan** (the conventions skill), **Branching**
+added, its probes, whether the report stays off the PR), **Test** (the baseline), **Plan** (the conventions skill), **Branching**
 (base branch, **Audit fixes**), **CI** (required checks), and **Run** (worktree
 setup, and how to start the app for a check in the browser). If the profile has no
 **Audit** section, go on without it and say so in the report; use the
