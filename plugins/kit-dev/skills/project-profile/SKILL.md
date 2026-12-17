@@ -10,8 +10,8 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 ## Create
 
 1. If `.claude/project-profile.md` exists, go to **Update** instead.
-2. Copy `template.md` (in this skill's own directory, not the repo, like every script
-   and template named below) to `.claude/project-profile.md`.
+2. Copy `template.md` (at `<this skill's base directory>/template.md`, not in the repo,
+   like every script and template named below) to `.claude/project-profile.md`.
 3. Fill each section from the repo itself:
    - `package.json` / `composer.json` / `Makefile` / `pyproject.toml` scripts
    - framework config (`vite.config.*`, `astro.config.*`, `playwright.config.*`, `phpunit.xml`, ...)
@@ -50,7 +50,7 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
   Before updating a plugin, read what changed: its `CHANGELOG.md` says what each
   version asks of this repo (for a plugin that's behind, the check prints the
   entries above the installed version, and the file's path).
-- Run `check-profile.sh` (in this skill's own directory; right after an update, the
+- Run `check-profile.sh` (at `<this skill's base directory>/check-profile.sh`, not in the repo; right after an update, the
   copy **Check installs** step 5 names) from the repo: it compares the
   profile's headings and lines with `template.md` and lists what's `missing`. Add
   each from the template and fill it in from the repo, or write `n/a`. An `extra`
@@ -77,7 +77,7 @@ marketplace the settings declare, and their skills load, but no install is recor
 for this project: the check below calls them `MISSING` until the project-scope
 install records them.
 
-1. Run `check-installs.sh` (in this skill's own directory) from the repo. It refreshes the
+1. Run `check-installs.sh` (at `<this skill's base directory>/check-installs.sh`, not in the repo) from the repo. It refreshes the
    catalog, then reports each enabled plugin as `ok`, `BEHIND`, `MISSING`,
    `MAIN-ONLY` (a worktree whose install is recorded only for the main checkout), or
    `NO-CATALOG`, and prints the fix commands. `--offline` skips the refresh and
@@ -189,7 +189,7 @@ that read the profile at every start don't read the whole list too. Only `wrap-u
 (and a skill that points to it) writes there, and only the kit's harvest and **Apply
 a harvest report** change a line's status.
 
-- **No file yet:** copy `kit-candidates-template.md` (in this skill's own directory) to
+- **No file yet:** copy `kit-candidates-template.md` (at `<this skill's base directory>/kit-candidates-template.md`, not in the repo) to
   `.claude/kit-candidates.md`. Do this when the first candidate is written, not
   before: an empty file helps no one.
 - **The profile still has a `## Kit candidates` section** (profiles written before the
@@ -240,8 +240,8 @@ has a `## Kit candidates` section, move it first (**The Kit candidates file**):
    named one (the kit now holds that skill: delete the local one once this repo has
    the release); keep a deferred or declined line whole, since its evidence still
    matters. Never delete a line: its ID would be reused.
-4. Replace the file's opening comment with the one in `kit-candidates-template.md` if
-   the two differ, or add it if there's none.
+4. Replace the file's opening comment with the one in
+   `<this skill's base directory>/kit-candidates-template.md` if the two differ, or add it if there's none.
 
 ## Keep it short
 

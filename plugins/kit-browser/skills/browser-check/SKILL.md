@@ -25,7 +25,7 @@ The Playwright CLI is the reliable path. Browser MCP tools are faster when they 
 but treat them as best-effort.
 
 **No Playwright CLI in the repo, browser tools that come and go, or none at all?**
-Read `without-browser-tools.md` (in this skill's own directory, not the repo) before choosing: it has the path
+Read `without-browser-tools.md` (open it with Read at `<this skill's base directory>/without-browser-tools.md`, not by searching: it isn't in the repo) before choosing: it has the path
 for each, including the MCP run-code tool that section 1 falls back to with no CLI.
 With no browser tools at all, say plainly that you did no visual check yourself.
 
@@ -42,7 +42,7 @@ repeated calls can make the hang worse. Instead:
 1. Check the page list or banner that comes with the next result. If the title or URL
    changed to the target, the call worked, so carry on from there.
 2. If a screenshot call hung, don't retry it. Switch to a scratch check (section 2),
-   or the run-code tool when the repo has no Playwright CLI (`without-browser-tools.md`).
+   or the run-code tool when the repo has no Playwright CLI (`<this skill's base directory>/without-browser-tools.md`).
 3. Retry an MCP call at most once, and only after confirming the first attempt had no
    effect.
 
@@ -79,8 +79,8 @@ means that step was skipped.
    and lint rules.** Some repos forbid importing `@playwright/test` directly, or raw
    locators, in spec files. A copied template then fails lint and CI. If the repo has
    e2e page objects and fixtures, build the scratch check on them
-   (`kit-testing:playwright-e2e`, if it's enabled). If not, copy `scratch-check.template.ts` (in this
-   skill's own directory, not the repo) into the configured `testDir` as `_scratch-<name>.spec.ts`, so the config
+   (`kit-testing:playwright-e2e`, if it's enabled). If not, copy `scratch-check.template.ts` (at
+   `<this skill's base directory>/scratch-check.template.ts`, not in the repo) into the configured `testDir` as `_scratch-<name>.spec.ts`, so the config
    discovers it. Either way, keep the `_scratch-` prefix, ideally gitignored, and run
    the repo's lint on it once.
 2. Run only that file, in one project. `npx playwright test <path> --list` shows the
@@ -113,7 +113,7 @@ selected tool's icon vanished on hover. No screenshot had the pointer on it.
 **At the narrow viewport, measure what must show its content**
 (`scrollHeight <= clientHeight` for each such panel): a layout can collapse only
 there, with the wide screenshot fine (load `kit-testing:playwright-e2e`, if it's enabled, only
-for the `cases-and-traps.md` in that skill's directory, which has the case).
+to open the `cases-and-traps.md` at that skill's base directory with Read, not by searching: it has the case).
 
 **A path only a native shell starts** (a menu command, a file dialog) can be checked
 on the page's side in a plain browser: give the page a fake of the bridge object
@@ -194,10 +194,10 @@ sharing that file, can delete it while the dev server keeps running.
 Only do this after the user approves pushing. GitHub has no API for PR attachments
 (drag-and-drop uploads only work in the web editor), so host the images somewhere and
 link them. Use the profile's **PR screenshots** method if it has one. Otherwise use
-`publish-shots.sh`, which sits in this skill's directory:
+`publish-shots.sh`, which sits in this skill's base directory, not the repo:
 
 ```sh
-<this skill's directory>/publish-shots.sh <pr-number> <image>...
+<this skill's base directory>/publish-shots.sh <pr-number> <image>...
 ```
 
 - Each PR gets its own **secret gist**, titled "Screenshots for <owner>/<repo>#<n>".

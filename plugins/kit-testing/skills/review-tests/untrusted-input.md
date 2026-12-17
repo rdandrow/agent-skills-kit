@@ -32,7 +32,7 @@ real fault in one repo that the existing tests passed.
 - **Size the input so the broken pattern takes several times the limit.** A
   quadratic rule took about 0.9 s at 100,000 characters against a 1 s limit, so the
   test passed with the guard removed until the input was four times longer. Prove
-  each case with a mutation that removes the guard (`mutation.md`).
+  each case with a mutation that removes the guard (`<this skill's base directory>/mutation.md`).
 - **Make each start fail.** A rule that can begin again inside its own match needs an
   input where every attempt fails late (`ghp_-.` repeated, not `ghp_.`): the first
   hostile case matched on its first try and hid a 37-second run.

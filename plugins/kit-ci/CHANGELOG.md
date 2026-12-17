@@ -4,6 +4,11 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.5.3 (2026-12-17)
+
+- `dependency-upgrades` and `quality-gates` say to open `kit-dev:work-step`'s
+  `commits.md` at that skill's base directory with Read, not by searching. Nothing to do.
+
 ## 0.5.2 (2026-12-13)
 
 - `quality-gates` and `dependency-upgrades` point to `kit-dev:work-step`'s `commits.md` for the formatting-only rules, which moved there from its step 7.

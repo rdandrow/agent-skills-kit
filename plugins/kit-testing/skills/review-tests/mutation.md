@@ -16,7 +16,7 @@ for the same reason.
 
 ## With `mutate.sh`
 
-Use `mutate.sh` (in this skill's own directory, not the repo) for single-line mutations. Write a spec
+Use `mutate.sh` (at `<this skill's base directory>/mutate.sh`, not in the repo) for single-line mutations. Write a spec
 in `$SCRATCH`, one mutation per line (an optional fifth field picks a repeated match):
 
 ```text
@@ -24,7 +24,7 @@ in `$SCRATCH`, one mutation per line (an optional fifth field picks a repeated m
 ```
 
 ```sh
-<this skill's directory>/mutate.sh "$SCRATCH/mutations.tsv" "$SCRATCH"
+<this skill's base directory>/mutate.sh "$SCRATCH/mutations.tsv" "$SCRATCH"
 ```
 
 It checks the whole spec first and changes nothing if any old text is missing,

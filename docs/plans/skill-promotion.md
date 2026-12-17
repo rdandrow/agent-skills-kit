@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 13c (5.14: supporting-file pointers), then row 14 (5.5: declare V1, then the rollout, which step 5.4's repeat harvest follows). Phase 3, step 4.3, steps 5.12 and 5.13, and all three of step 5.4's PRs are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 13d (step 5.4's repeat harvest, ahead of V1 since D17), then row 14 (5.5: declare V1, then the rollout). Phase 3, step 4.3, steps 5.12 to 5.14, and all three of step 5.4's PRs are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1245,7 +1245,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   is all it scans for (the commands docs). The skill's
   description is unchanged: the step runs with every **Check installs**, which the
   rollout (row 14) brings to each repo.
-- [ ] **5.14 Supporting-file pointers say how to open the file** (added 2026-12-16,
+- [x] **5.14 Supporting-file pointers say how to open the file** (added 2026-12-16,
   D16). Step 5.4's last PR fixed one flaky case by changing `review-tests`' pointer
   to "open it with Read at `<this skill's base directory>/<file>`, not by
   searching" (`kit-skill-review` section 5 has the measurement). About 27 other
@@ -1259,6 +1259,26 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   is something else, and the step says so. One wording
   pass over all of them, a patch bump for each plugin it touches, and each touched
   suite run. Its own PR, after row 13b and before row 14.
+  **Result:** one form, owned by `kit-skill-review` section 5: a file to
+  read, "open it with Read at `<this skill's base directory>/<file>`, not by
+  searching"; a script or template, "at `<this skill's base directory>/<file>`, not
+  in the repo"; another skill's file, "load that skill only to open it at that skill's
+  base directory with Read". Later pointers in a file got their path too, not
+  only the first: 12 more lines after the review (two of them into another skill's file,
+  which a map of each skill's own files missed: the checklist now says to grep each
+  file's name across every plugin), and four after the consistency check. A few lines that
+  send the reader to a file still give less than the whole form (for example, `review-tests` step 2 of
+  quick mode gives `e2e-review.md`'s path alone; `work-step`'s `mutation.md` line lacks
+  "not by searching"): left by the PR's audit, to complete when those skills are next
+  edited, since each edit costs its plugin's suite. Lines
+  that only describe a file (a `kit-agents` report template's example, a sentence
+  saying what another skill reports) were left. Patch bumps: `kit-browser` 0.1.16,
+  `kit-ci` 0.5.3, `kit-dev` 1.14.1, `kit-testing` 0.7.3; the repo's `harvest` skill too.
+  The measurement, `work-step-authorization-reads-server-boundaries` at 20 runs
+  (Sonnet, $2.16 each arm): 18 of 20 on `main`, 20 of 20 on the branch. Both failures
+  on `main` read the repo's files (the profile, the roadmap, the app, its tests) and never
+  opened `server-boundaries.md` or any other file of the skill's. Within noise of the 15 and 17 of 20 measured before,
+  so a hint, not proof: the case stays one to watch.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
   **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
   items (temp locations, where a supporting file is, strict-YAML descriptions) and
@@ -1266,7 +1286,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   eval-reliability PR below, is D15's trial and offer and the validator section (the
   push-prompt case moved into the first on 2026-12-13, the user's call: it stood
   between kit#72 and its `kit-dev` eval stamp).
-  The repeat harvest of the other repos is in none of them: it waits for 5.5's rollout.
+  The repeat harvest of the other repos is in none of them: it comes before 5.5 (D17,
+  row 13d), so V1 carries its lessons and the repos take one rollout.
   The third PR is also the first real use of two of step 5.12's scripts: its eval
   runs go through `scripts/run-evals.sh --unstamped`, and the installs after its merge
   through `scripts/sync-installs.sh`, whose changelog printout goes to each repo.
@@ -1278,12 +1299,12 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   Vitest 5, and Node 26's runner exit 0 with nothing run; pytest 9 exits 5; tried);
   and a repo-local `kit-pr-prep` skill for the order of **Before opening a PR**.
   With them went the README install nits a review of kit#76 left.
-  - **A harvest of the other consuming repos**, once 5.5's rollout has updated
-    them: the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
+  - **A harvest of the other consuming repos**, before 5.5 (D17: row 13d, on the kit
+    as it is after 5.14): the pilot's covers one repo. (A first one ran on 2026-12-09, after all of
     them were updated early at the user's request, and another of three of them on
     2026-12-13, kit#74, ahead of the rollout and outside the three PRs, as is the
     `audit-pr` skill that harvest proposed, kit#75. It's repeated
-    here, when they have used the finished kit: this item stays open.)
+    here, now that the repos have used the kit for longer: this item stays open.)
   - **The README from nothing.** Follow "Use it in a repo" in a new throwaway repo,
     as a stranger would: declare the marketplace, install, create the profile,
     run one skill. `project-profile` gives this advice to consuming repos
@@ -1406,7 +1427,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
     listing on a smaller window is step 5.10, and splitting the skills at the
     length limit is step 5.9.)
-- [ ] **5.5 Declare V1, then roll it out.** Last, after 4.3:
+- [ ] **5.5 Declare V1, then roll it out.** Last, after row 13d:
   - `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` go to 1.0.0 (a
     changelog entry each, saying nothing breaks: the number now promises
     stability), and the README gets a short **Compatibility** section: what a
@@ -1503,10 +1524,16 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - The rollout covers the consuming repos in use and the two that adopted the kit
     since the pilot; the paused one is skipped until the user resumes it. Each
     repo gets its own go-ahead, as before.
-  - The repeat harvest stays after the rollout.
+  - The repeat harvest stays after the rollout (replaced by D17 the next day).
   - Two steps go ahead of V1, each its own PR: 5.13 (allow rules) and 5.14
     (supporting-file pointers).
   - The other deferred ideas keep waiting on their conditions.
+- **D17 (2026-12-17, user):** the repeat harvest (step 5.4) goes between 5.14 and
+  V1, not after the rollout. A read-only scan that day found 68 open candidates
+  in four of the repos, none needing a breaking change, mostly for `work-step`,
+  `review-tests`, and `audit-pr`. With them in V1 the repos take one rollout, not two.
+  It's several PRs; each candidate still goes through the gate, and each new skill
+  is the user's call.
 
 ## 7. Order
 
@@ -1537,10 +1564,11 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, after row 14's rollout (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
+| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos is row 13d, D17) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, row 13d (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | done | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
 | 13b | 5.13 Allow rules for the profile's own commands | done | D16: before V1, so the rollout delivers it. A section of `project-profile` |
-| 13c | 5.14 Supporting-file pointers say how to open the file | next | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
+| 13c | 5.14 Supporting-file pointers say how to open the file | done | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
+| 13d | 5.4's repeat harvest of the consuming repos, in several PRs | next | D17: before V1, so V1 carries the lessons and the repos take one rollout. After 13c, which rewords the files most candidates target |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
@@ -1604,3 +1632,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-14 | 5.12 Faster loops for kit work | kit#78 | `run-evals.sh --unstamped` runs each suite the pre-push hook would warn about and ends with one summary; the hook, that flag, and `audit-claims.sh` get the list from one function. `scripts/tests/run.sh <file> --case '<glob>'` runs only the matching cases (no match: exit 2). `scripts/kit-worktree.sh` makes a worktree with the pinned CLI in one command. `sync-installs.sh` ends with the changelog entries each update brought. `scripts/check.sh --fast` is the check without the script tests, and a pre-commit hook runs it. Scripts only: no plugin changed |
 | 2026-12-15 | 5.4, its last PR: small changes reach `work-step`, a validator against the real tool, the case that failed two runs in nine; four small items and the README's nits | kit#79 | `project-profile` offers a `CLAUDE.md` line that sends every behavior change through `work-step` (D15: on Sonnet, 10 runs of 10 with it, 0 of 10 without; three neighbours kept their requests), with a trigger case. `review-tests` flags a hand-written check of a parsed format tested only on hand-picked strings, with a guardrail case, and says how to open `mutation.md`: the flaky case's 5 failures in 40 had all searched for the file and not found it (0 of 20 searched afterwards). Chosen by the user on 2026-12-15: `check-installs.sh` prints a behind plugin's changelog entries, `work-step` on edits under a running baseline and on which checkout a review reads, a filtered mutation run that runs nothing, a local `kit-pr-prep` skill, and the README's install nits (`kit-dev` 1.13.0, minor for the script's output; `kit-testing` 0.7.2) |
 | 2026-12-16 | 5.13 Allow rules for the profile's own commands (with D16, 5.14 added) | kit#80 | `project-profile`'s **Check installs** step 9 offers `permissions.allow` rules for the **Test** commands, one narrow rule per command, checked against Claude Code's permissions docs (`kit-dev` 1.14.0). D16 records every question settled before V1; 5.5 gets the security decisions; 5.14 joins the order before V1 |
+| 2026-12-17 | 5.14 Supporting-file pointers (with D17: the repeat harvest moves ahead of V1) | kit#81 | Pointers to a skill's supporting file give its path from the skill's base directory, and those that send the reader to it say to open it with Read (a few still give less: the step's Result); `kit-skill-review` owns the form. The flaky server-boundaries case went from 18 to 20 of 20, within noise. Patch bumps to four plugins |

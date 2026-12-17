@@ -12,7 +12,7 @@ for this repo's command, server, port, and directory layout. Where the repo enfo
 convention with lint (`eslint-plugin-playwright` or custom rules), **the lint config
 wins** over this skill. If the repo has a local e2e conventions skill, load it too.
 For a surface drawn in pixels (a canvas, WebGL, a game), where there is nothing to
-locate, read `non-dom-surfaces.md` (in this skill's own directory, not the repo) as well.
+locate, read `non-dom-surfaces.md` (open it with Read at `<this skill's base directory>/non-dom-surfaces.md`, not by searching: it isn't in the repo) as well.
 If the profile is missing or those lines aren't filled in, use `kit-dev:project-profile` (if it's enabled) or ask the user. Don't guess.
 
 ## Which flows get a spec
@@ -34,7 +34,7 @@ item's acceptance checks and the diff: a flow is something a person does and see
 
 `review-tests`' `e2e-review.md` checks the same map afterwards, against what was built.
 
-**Read `cases-and-traps.md` (in this skill's own directory, not the repo)** when the flow
+**Read `cases-and-traps.md` (open it with Read at `<this skill's base directory>/cases-and-traps.md`, not by searching: it isn't in the repo)** when the flow
 has a responsive image, a layout at the narrow viewport, views switched by unmounting,
 a form group, anything read from the user agent, files a test creates, or an Electron app.
 
@@ -211,7 +211,7 @@ and order.
 - **Assert a font weight loaded by reading the loaded faces** (`document.fonts`
   entries of that family with `status === 'loaded'`, and their `weight`), never
   `document.fonts.check()` or `load()`: both succeed for a missing weight, matching the
-  nearest face (in all three engines). Canvas text: `non-dom-surfaces.md`, **Fonts**.
+  nearest face (in all three engines). Canvas text: `<this skill's base directory>/non-dom-surfaces.md`, **Fonts**.
 - **Always `await`** Playwright calls.
 - **Wait for an event before the action that fires it** (`waitForEvent('download')`,
   `'filechooser'`, `'popup'`): start the wait without `await`, act, then await it.
