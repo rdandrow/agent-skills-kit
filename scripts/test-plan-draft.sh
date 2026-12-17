@@ -10,15 +10,18 @@
 #
 # Each log is a run's whole output, stdout and stderr together (`… > <log> 2>&1`):
 #   --check  scripts/check.sh: passed or failed, its script-test cases, every ⚠ line.
-#            A --fast run, or one whose script tests were skipped, isn't the check a
-#            test plan records: it's marked ✘
-#   --prove  scripts/tests/prove.sh: the count of breaks by result, and its table
-#            without the Log column (local paths). Past 20 rows, only the rows that
-#            didn't say "killed"
+#            A --fast run, or one whose script tests were skipped or narrowed
+#            (KIT_TESTS_ONLY), isn't the check a test plan records: it's marked ✘
+#   --prove  scripts/tests/prove.sh: the count of breaks by result, and its whole
+#            table without the Log column (local paths), which the PR's audit reads
 #   --evals  scripts/run-evals.sh, one suite or --unstamped: each suite's line (cases,
 #            cost, CLI version) with its settings and any flags after `--` (which
 #            run-evals.sh prints), whether it was stamped and why not, every failing
-#            case with its graders' lines, and the total
+#            case with its graders' lines and every case that couldn't load, and the
+#            total. A suite passes only with all its cases passed and the stamp line
+#            or the "no stamp written" line, which run-evals.sh prints only when it
+#            exits 0; with --unstamped, a suite its summary marks ✘ fails too, and one
+#            that stopped before its own first line is taken from that summary
 # Each may be given more than once (a check rerun after fixes, two prove.sh specs);
 # their sections come out in the order given, named by the log's file name.
 #
@@ -55,14 +58,16 @@ count_kind() { local k n=0; for k in "${kinds[@]}"; do [ "$k" != "$1" ] || n=$((
 read_check() {
 	awk '
 		/^✔ kit checks passed/ { passed = 1; if ($0 ~ /--fast/) fast = 1 }
-		/^✔ script tests: [0-9]+ cases/ { cases = $4 }
+		/^✔ script tests: [0-9]+ cases/ { cases = $4; if ($0 ~ /\(only: /) { only = $0; sub(/^.*\(only: /, "", only); sub(/\)$/, "", only) } }
 		/^ℹ script tests skipped/ { skipped = 1 }
 		/^⚠ / { warn[++nw] = $0 }
 		/^✘ / { fail[++nf] = $0 }
 		END {
 			if (!passed && !nf) exit 3
 			if (passed && !fast && !skipped && cases == "") exit 3
+			if (only != "") skipped = 1
 			if (passed && !fast && !skipped) line = "passed, " cases " script-test cases"
+			else if (passed && only != "") line = "✘ passed with only some script tests (KIT_TESTS_ONLY=" only "): run the full check for the test plan"
 			else if (passed) line = "✘ passed without the script tests (--fast, or skipped): run the full check for the test plan"
 			else line = "✘ failed"
 			print line
@@ -78,7 +83,7 @@ read_prove() {
 			row = $0
 			sub(/ \| [^|]*\|$/, " |", row)          # the Log column: a local path
 			res = row; sub(/ \|$/, "", res); sub(/.* \| /, "", res)
-			n++; rows[n] = row; result[n] = res; count[res]++
+			n++; rows[n] = row; count[res]++
 			next
 		}
 		/^✘ / { fail[++nf] = $0 }
@@ -97,9 +102,8 @@ read_prove() {
 			for (i = 1; i <= nf; i++) print "- " fail[i]
 			if (n) {
 				print ""
-				if (n > 20) print (bad ? "The rows that did not say killed:" : "Every row said killed (the table is in the log).")
-				if (n <= 20 || bad) { print "| # | File | Mutation | Result |"; print "|---|---|---|---|" }
-				for (i = 1; i <= n; i++) if (n <= 20 || result[i] != "killed") print rows[i]
+				print "| # | File | Mutation | Result |"; print "|---|---|---|---|"
+				for (i = 1; i <= n; i++) print rows[i]
 			}
 			exit (n && !bad && !nf) ? 0 : 1
 		}' "$1"
@@ -131,14 +135,22 @@ read_evals() {
 			c = s; sub(/^[^$]*/, "", c); sub(/,.*$/, "", c); cents += money(c)
 			next
 		}
-		/^✔ run-evals: stamped / { stamp[ns] = "stamped"; next }
+		/^✔ run-evals: stamped / { stamp[ns] = "stamped"; exited0[ns] = 1; next }
+		/^(✗|Couldn.t load)/ { close_case(); cases[ns] = cases[ns] "  - " $0 "\n"; loaderr[ns] = 1; next }
 		/^ℹ run-evals: no stamp written: / {
 			w = $0; sub(/^ℹ run-evals: no stamp written: /, "", w); sub(/\. The pre-push hook.*$/, "", w)
-			stamp[ns] = "no stamp: " w; next
+			stamp[ns] = "no stamp: " w; exited0[ns] = 1; next
 		}
-		/^✘ run-evals: / { close_case(); w = $0; sub(/^✘ run-evals: /, "", w); sub(/;? see .*$/, "", w); err[ns] = err[ns] w; next }
+		/^✘ run-evals: / {
+			close_case(); w = $0; sub(/^✘ run-evals: /, "", w); sub(/;? see .*$/, "", w)
+			# After a stamp line, an error belongs to the next suite, from before its first line.
+			if (exited0[ns]) orphan[++no] = w; else err[ns] = err[ns] w
+			next
+		}
+		/^Eval runs \(/ { close_case(); insum = 1; next }
+		/^  ✘ interrupted/ { stopped = "✘ interrupted: no further suite was started"; next }
+		insum && /^  (✔|✘) [^ :]+: / { m = $1; nm = $2; sub(/:$/, "", nm); r = $0; sub(/^  [^ ]+ [^ ]+: /, "", r); smark[nm] = m; srest[nm] = r; sorder[++nsum] = nm; next }
 		/^  total: \$[0-9]/ { total = $2 }
-		/^  ✘ interrupted/ { stopped = "✘ interrupted: no further suite was started" }
 		/^  not started/ { l = $0; sub(/^ +/, "", l); notstarted = "✘ " l }
 		/^  still with no passing run on record:/ { l = $0; sub(/^ +/, "", l); left = l }
 		END {
@@ -148,7 +160,8 @@ read_evals() {
 			print "(" (same ? param[1] : "settings per suite below") ")"
 			bad = 0
 			for (i = 1; i <= ns; i++) {
-				good = ok[i] && err[i] == ""
+				seen[suite[i]] = 1
+				good = ok[i] && err[i] == "" && exited0[i] && !loaderr[i] && smark[suite[i]] != "✘"
 				if (!good) bad = 1
 				line = (good ? "✔ " : "✘ ") suite[i] ": " (summary[i] != "" ? summary[i] : "no result")
 				if (err[i] != "") line = line "; " err[i]
@@ -157,6 +170,8 @@ read_evals() {
 				print "- " line
 				printf "%s", cases[i]
 			}
+			for (j = 1; j <= nsum; j++) if (!seen[sorder[j]]) { print "- " smark[sorder[j]] " " sorder[j] ": " srest[sorder[j]] " (it printed no result of its own)"; if (smark[sorder[j]] != "✔") bad = 1 }
+			for (j = 1; j <= no; j++) { print "- ✘ " orphan[j]; bad = 1 }
 			if (stopped != "") { print "- " stopped; bad = 1 }
 			if (notstarted != "") { print "- " notstarted; bad = 1 }
 			if (ns > 1) print "- total: " (total != "" ? total : sprintf("$%d.%02d", cents / 100, cents % 100))

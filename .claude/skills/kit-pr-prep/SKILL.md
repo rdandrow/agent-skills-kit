@@ -83,10 +83,12 @@ refusal the tool makes anyway: that one needs `tn` on the tool's message.
 No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
 
 1. `scripts/check.sh` on the last commit first, alone: its script tests and an eval
-   run use the same temp roots (`kit-pr-audit`'s fix order says the same).
+   run use the same temp roots (`kit-pr-audit`'s fix order says the same). Save its
+   output to a new log, as section 3 says: this run, not the first freeze's, is the
+   one the body records.
 2. `scripts/run-evals.sh --unstamped --dry-run` lists the suites the branch changed.
    Run it without `--dry-run`, in the branch's worktree (a stamp is for that tree's
-   content): it runs them in turn. A changed `description` brings the cross-plugin
+   content), with its output saved to a log: it runs them in turn. A changed `description` brings the cross-plugin
    suite in by itself.
 3. **A case that fails:** read its trace in `failed-traces/` before anything else,
    and never run again for green (CLAUDE.md, **Releasing**). A new case is proved

@@ -30,6 +30,7 @@ cat >"$d/check-skipped.log" <<'EOF'
 ✔ kit checks passed
 EOF
 printf '✔ kit checks passed\n' >"$d/check-cut.log"
+printf '✔ script tests: 300 cases (only: check)\n✔ kit checks passed\n' >"$d/check-only.log"
 printf '✔ script tests: 10 cases\n✔ kit checks passed (--fast: without the script tests)\n' >"$d/check-fast-only.log"
 printf '✘ shellcheck found problems (above)\n✔ script tests: 10 cases\n✔ kit checks passed\n' >"$d/check-both.log"
 printf 'hello\nworld\n' >"$d/other.log"
@@ -41,6 +42,7 @@ t  "check: …with each failure listed"                        1 '^- ✘ plugins
 t  "check: a --fast run isn't the check a test plan records" 1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-fast.log"
 t  "check: …marked by its pass line alone, with no skipped line" 1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-fast-only.log"
 t  "check: a log with a pass and a ✘ line (two runs in one file) isn't a pass" 1 '^- ✘ shellcheck found problems' "$draft" --check "$d/check-both.log"
+t  "check: …nor one narrowed to some script tests (KIT_TESTS_ONLY)" 1 'check\.sh`\*\*: ✘ passed with only some script tests \(KIT_TESTS_ONLY=check\)' "$draft" --check "$d/check-only.log"
 t  "check: …nor one whose script tests were skipped"         1 'check\.sh`\*\*: ✘ passed without the script tests' "$draft" --check "$d/check-skipped.log"
 t  "check: a pass with no case count is a cut-off log: refused" 2 "✘ test-plan-draft: $d/check-cut\\.log doesn't read as scripts/check\\.sh output" "$draft" --check "$d/check-cut.log"
 t  "check: a log that isn't check.sh's is refused"           2 "doesn't read as scripts/check\\.sh output" "$draft" --check "$d/other.log"
@@ -62,16 +64,15 @@ t  "prove: …and the table without the Log column"            0 '^\| 2 \| `scri
 tn "prove: …no local log path in it"                         0 'run-[0-9]+\.log|kit-prove|Summary'     "$draft" --prove "$d/prove-pass.log"
 t  "prove: a survivor is counted and marked, exit 1"         1 '^\*\*prove\.sh\*\*: ✘ 2 breaks: 1 killed, 1 SURVIVED$' "$draft" --prove "$d/prove-surv.log"
 t  "prove: a killed? is not a kill, exit 1"                  1 '^\*\*prove\.sh\*\*: ✘ 1 break: 1 killed\?$' "$draft" --prove "$d/prove-doubt.log"
-t  "prove: past 20 rows, only the rows not killed"           1 '^\| 7 \| `scripts/a\.sh` \| `x7` → `y` \| SURVIVED \|$' "$draft" --prove "$d/prove-long.log"
-tn "prove: …and none of the killed ones"                     1 '^\| 1 \|'               "$draft" --prove "$d/prove-long.log"
-t  "prove: past 20 rows all killed, it says so with no table" 0 '^Every row said killed' "$draft" --prove "$d/prove-long-pass.log"
-tn "prove: …and prints no row"                               0 '^\| [0-9]'              "$draft" --prove "$d/prove-long-pass.log"
+t  "prove: a long table is given whole: its survivor"       1 '^\| 7 \| `scripts/a\.sh` \| `x7` → `y` \| SURVIVED \|$' "$draft" --prove "$d/prove-long.log"
+t  "prove: …and its last killed row, for the audit"         0 '^\| 21 \| `scripts/a\.sh` \| `x21` → `y` \| killed \|$' "$draft" --prove "$d/prove-long-pass.log"
 t  "prove: a rejected spec has no breaks, and its error, exit 1" 1 '^\*\*prove\.sh\*\*: ✘ 0 breaks' "$draft" --prove "$d/prove-rejected.log"
 t  "prove: …its error is listed"                             1 '^- ✘ line 2: old text not found in scripts/a\.sh$' "$draft" --prove "$d/prove-rejected.log"
 t  "prove: an escaped pipe in a mutation stays in its cell"  0 '^\| 1 \| `scripts/a\.sh` \| `a \\\| b` → `a` \| killed \|$' "$draft" --prove "$d/prove-pipe.log"
 t  "prove: a check.sh log given as prove.sh's is refused"    2 "doesn't read as prove\\.sh output" "$draft" --prove "$d/check-pass.log"
 
 # --- run-evals.sh -----------------------------------------------------------------------
+st='✔ run-evals: stamped x (1): y' ns='ℹ run-evals: no stamp written: fewer than three runs per case. The pre-push hook will still ask'
 suite_log() {   # <suite dir> <passed>/<total> <cost> [stamp line]
 	printf 'Evals: %s (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n✔ a-trigger  1\n%s cases passed, %s, claude 2.1.332. Results and report: /var/tmp/r\n' "$1" "$2" "$3"
 	[ -z "${4:-}" ] || printf '%s\n' "$4"
@@ -91,11 +92,18 @@ suite_log /w/plugins/kit-ci 5/5 '$0.98' 'ℹ run-evals: no stamp written: a narr
 { printf 'Evals: /w/plugins/kit-ci (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n'
   printf '✘ run-evals: the suite didn'"'"'t finish (claude plugin eval exit 3); see /var/tmp/r/eval.log\n'; } >"$d/evals-unfinished.log"
 suite_log /w/plugins/kit-ci 5/5 '$0.80  PARTIAL: cost ceiling' >"$d/evals-partial.log"
-{ suite_log /w/plugins/kit-ci 5/5 '$0.98'; echo; printf 'Eval runs (2 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✘ interrupted: no further suite was started\n  not started: kit-dev\n  total: $0.98\n'; } >"$d/evals-interrupted.log"
+{ suite_log /w/plugins/kit-ci 5/5 '$0.98' "$st"; echo; printf 'Eval runs (2 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✘ interrupted: no further suite was started\n  not started: kit-dev\n  total: $0.98\n'; } >"$d/evals-interrupted.log"
 { suite_log /w/plugins/kit-ci 5/5 '$0.98' '✔ run-evals: stamped kit-ci (1): x'; echo; printf 'Eval runs (1 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  ✘ interrupted: no further suite was started\n  total: $0.98\n'; } >"$d/evals-interrupted-last.log"
-{ suite_log /w/plugins/kit-ci 5/5 '$0.98'; suite_log /w/plugins/kit-dev 2/2 '$1.05'; } >"$d/evals-two.log"
-{ printf 'Evals: /w (cross-plugin suite, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n2/2 cases passed, $0.70, claude 2.1.332. Results and report: /var/tmp/r\n'; } >"$d/evals-cross.log"
-{ suite_log /w/plugins/kit-ci 5/5 '$0.98'; printf 'Evals: /w/plugins/kit-dev (plugin, model haiku, judge sonnet, 1 runs per case, ceiling $8)\n1/1 cases passed, $0.10, claude 2.1.332. Results and report: /var/tmp/r\n'; } >"$d/evals-mixed.log"
+{ suite_log /w/plugins/kit-ci 5/5 '$0.98' "$st"; suite_log /w/plugins/kit-dev 2/2 '$1.05' "$st"; } >"$d/evals-two.log"
+{ printf 'Evals: /w (cross-plugin suite, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n2/2 cases passed, $0.70, claude 2.1.332. Results and report: /var/tmp/r\n%s\n' "$st"; } >"$d/evals-cross.log"
+{ suite_log /w/plugins/kit-ci 5/5 '$0.98' "$st"; printf 'Evals: /w/plugins/kit-dev (plugin, model haiku, judge sonnet, 1 runs per case, ceiling $8)\n1/1 cases passed, $0.10, claude 2.1.332. Results and report: /var/tmp/r\n%s\n' "$ns"; } >"$d/evals-mixed.log"
+suite_log /w/plugins/kit-ci 5/5 '$0.98' >"$d/evals-exit1.log"
+{ printf 'Evals: /w/plugins/kit-ci (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\n'; printf "Couldn't load case b: no prompt.md\n"; printf '5/5 cases passed, $0.98, claude 2.1.332. Results and report: /var/tmp/r\n'; } >"$d/evals-load.log"
+{ echo "Changed since this branch left origin's default branch (abc1234), with no passing run on record: kit-ci cross-plugin"; echo
+  suite_log /w/plugins/kit-ci 5/5 '$0.98' "$st"; echo
+  printf "✘ run-evals: a case under /w/evals lacks the tag cross-plugin\n\n"
+  printf "Eval runs (2 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, \$0.98\n  ✘ cross-plugin: didn't finish (exit 2), \$0.00 spent\n  total: \$0.98\n  still with no passing run on record: cross-plugin\n"
+} >"$d/evals-stopped-early.log"
 
 t  "evals: each suite's line, stamped, exit 0"               0 '^- ✔ kit-dev: 22/22 cases passed, \$5\.32, claude 2\.1\.332; stamped$' "$draft" --evals "$d/evals-pass.log"
 t  "evals: …the settings once, when every suite shares them" 0 '^\*\*Evals\*\*: \(model sonnet, judge sonnet, 3 runs per case\)$' "$draft" --evals "$d/evals-pass.log"
@@ -109,11 +117,17 @@ t  "evals: a run with no stamp says why"                     0 '; no stamp: a na
 t  "evals: a suite that didn't finish, exit 1"               1 "^- ✘ kit-ci: no result; the suite didn't finish \\(claude plugin eval exit 3\\)\$" "$draft" --evals "$d/evals-unfinished.log"
 t  "evals: a partial result is not a pass, even all passed"  1 '^- ✘ kit-ci: 5/5 cases passed, \$0\.80  PARTIAL' "$draft" --evals "$d/evals-partial.log"
 t  "evals: an interrupted --unstamped run says so, exit 1"   1 '^- ✘ interrupted: no further suite was started$' "$draft" --evals "$d/evals-interrupted.log"
+tn "evals: …and the interrupted line isn't read as a suite"  1 'printed no result of its own' "$draft" --evals "$d/evals-interrupted.log"
 t  "evals: interrupted after the last suite passed is still not a pass" 1 '^- ✘ interrupted' "$draft" --evals "$d/evals-interrupted-last.log"
 t  "evals: …and what wasn't started"                         1 '^- ✘ not started: kit-dev$' "$draft" --evals "$d/evals-interrupted.log"
 t  "evals: two suites with no summary: the total is summed"  0 '^- total: \$2\.03$'     "$draft" --evals "$d/evals-two.log"
 t  "evals: the cross-plugin suite is named so"               0 '^- ✔ cross-plugin: 2/2 cases passed' "$draft" --evals "$d/evals-cross.log"
-t  "evals: settings that differ go with each suite"          0 '^- ✔ kit-dev: 1/1 cases passed, \$0\.10, claude 2\.1\.332 \(model haiku, judge sonnet, 1 runs per case\)$' "$draft" --evals "$d/evals-mixed.log"
+t  "evals: settings that differ go with each suite"          0 '^- ✔ kit-dev: 1/1 cases passed, \$0\.10, claude 2\.1\.332; no stamp: fewer than three runs per case \(model haiku, judge sonnet, 1 runs per case\)$' "$draft" --evals "$d/evals-mixed.log"
+t  "evals: a suite with no stamp line didn't exit 0: not a pass" 1 '^- ✘ kit-ci: 5/5 cases passed' "$draft" --evals "$d/evals-exit1.log"
+t  "evals: a case that couldn't load is listed, and fails the suite" 1 "^  - Couldn't load case b: no prompt\\.md\$" "$draft" --evals "$d/evals-load.log"
+t  "evals: --unstamped: a suite stopped before its first line comes from the summary" 1 "^- ✘ cross-plugin: didn't finish \\(exit 2\\), \\\$0\\.00 spent \\(it printed no result of its own\\)\$" "$draft" --evals "$d/evals-stopped-early.log"
+t  "evals: …the suite before it still shows as passed"      1 '^- ✔ kit-ci: 5/5 cases passed, \$0\.98, claude 2\.1\.332; stamped$' "$draft" --evals "$d/evals-stopped-early.log"
+t  "evals: …and the error that stopped it is listed"        1 '^- ✘ a case under /w/evals lacks the tag cross-plugin$' "$draft" --evals "$d/evals-stopped-early.log"
 t  "evals: a check.sh log given as evals is refused"         2 "doesn't read as Evals output" "$draft" --evals "$d/check-pass.log"
 
 # --- arguments, order, and the exit code ------------------------------------------------
