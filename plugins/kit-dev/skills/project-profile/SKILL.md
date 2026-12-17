@@ -148,11 +148,10 @@ install records them.
    leave it: nothing records the answer, so a later check offers it again.
 9. Offer `permissions.allow` rules for the commands the profile's **Test** section
    names (**Baseline (all gates)**, **Unit / one test**, **Scoped runs**), so a session
-   doesn't stop to ask before each gate run. Skip a line that's
-   `n/a`, still a template comment, or marked `(unverified)` (**Create** step 4). No
-   mark means the command was found in the repo, not that it has run: say which ones
-   you haven't seen run. List the rules, and with the user's
-   go-ahead add those still missing to `.claude/settings.json` (shared through git)
+   doesn't stop to ask before each gate run. Skip a line that's `n/a`, still a template
+   comment, or marked `(unverified)` (**Create** step 4). No mark means the command was
+   found in the repo, not that it has run: say which ones you haven't seen run. List the
+   rules, and with the user's go-ahead add those still missing to `.claude/settings.json` (shared through git)
    or `.claude/settings.local.json` (this user only), keeping what's there. Tell them
    what a rule allows: the gate runs what the repo says it runs (a `package.json`
    script, a test config), and the agent can edit those files, so a rule saves a
@@ -163,8 +162,11 @@ install records them.
      part has its own rule. Where a command takes arguments (a test file, a name
      filter), end its rule with a space and `*`, after the subcommand:
      `Bash(npx vitest run *)`. Without the space, `*` also matches a longer name.
+     A task runner's task and package stay written out, one rule for each
+     (`Bash(pnpm --filter web test)`): `*` there would allow any task or script.
    - **Never a rule that runs anything:** `Bash(npm run *)`, `Bash(npx *)`, an
-     interpreter or a shell with `*` (`Bash(python *)`). `npx` and similar runners
+     interpreter or a shell with `*` (`Bash(python *)`), a task runner or workspace
+     filter with `*` (`Bash(npx turbo run *)`, `Bash(pnpm --filter *)`). `npx` and similar runners
      aren't stripped, so such a rule matches whatever follows.
    - **Auto mode drops broad rules like these, and some narrow ones:** an interpreter
      or `npx` with an option before the `*`, such as `Bash(python -m pytest *)`,

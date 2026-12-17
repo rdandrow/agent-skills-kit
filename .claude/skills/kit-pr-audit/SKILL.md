@@ -129,7 +129,8 @@ measure and its cost, with about $4 more for a case that fails after the fixes;
 any other run the fixing may start (an unstamped suite of a plugin the fixes won't
 touch; a suspected cause tried on a scratch copy, about $2 a try);
 whether a suite that fails only on a case no worse than on `<head>` and `<base>`
-gets one more run; and the push and the report's comment, named in full. Listing those saves a stop to discuss them.
+gets one more run; and the push, the report's comment, and any sentence
+of the author's body a fix corrects, named in full. Listing those saves a stop to discuss them.
 The fix section's steps 5 and 6 say how the push and each post are approved when
 they run: tell the user which of them will stop at a prompt. Then stop. Fixing is
 the user's call, and so is anything the list didn't name.
@@ -233,18 +234,18 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    user's rule, 2026-12-16: the body is the author's test plan). No ask rule covers `gh pr
    comment`: the answer to section 6's decisions approved it, unless it said not to post
    (`audit-pr` section 7). Don't hold it for CI: kit#76's sat drafted through the wait, and a
-   session that ends there leaves fixes on the PR with nothing to say what they were. Write it
-   to a file, under a heading `## Audit report: <branch> at <short sha> (<date>)`: what the
-   audit found, how each finding was resolved, every measurement, the suites' final state, and
-   `Kit checks` on that commit (its run if it has finished, because nothing was pushed and CI
-   was done; otherwise "pending on `<sha>`"). Scan the file with `scripts/scan-terms.sh`, then
-   `gh pr comment <n> --repo <owner/name> --body-file <file>`, in a command of its own. If it
-   said pending, wait for `Kit checks` on the pushed commit (on `<head>`, when nothing was
-   pushed) (`kit-ci:watch-pr-ci`'s approach, without its body edit) and post a second short
-   comment headed "Audit report: CI", with the run, its commit, and any commit pushed since. A
-   finding that the author's test plan says something false is fixed in that sentence, not by
-   adding the report: start from the body the PR has now (`gh pr view <n> --repo <owner/name>
-   --json body -q .body > <file>`), change only that, scan it, say what changes, and `gh pr edit
-   <n> --repo <owner/name> --body-file <file>` (an ask rule prompts for it).
+   session that ends there leaves fixes on the PR with nothing to say what they were. If the
+   decisions named a false sentence in the author's body, correct it first, and only it: start
+   from the body the PR has now (`gh pr view <n> --repo <owner/name> --json body -q .body >
+   <file>`), scan the file, say what changes, then `gh pr edit <n> --repo <owner/name>
+   --body-file <file>` (an ask rule prompts for it). Write the report to a file, under a heading
+   `## Audit report: <branch> at <short sha> (<date>)`: what the audit found, how each finding
+   was resolved, every measurement, the suites' final state, and `Kit checks` on that commit
+   (its run if it has finished, because nothing was pushed and CI was done; otherwise "pending
+   on `<sha>`"). Scan the file with `scripts/scan-terms.sh`, then `gh pr comment <n> --repo
+   <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait for `Kit
+   checks` on the pushed commit (on `<head>`, when nothing was pushed) (`kit-ci:watch-pr-ci`'s
+   approach, without its body edit) and post a second short comment headed "Audit report: CI",
+   with the run, its commit, and any commit pushed since.
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.
