@@ -31,7 +31,9 @@ Rules that apply throughout:
   (event propagation, rendering flags, how a rate limiter keys requests): before a
   fix depends on it, read the installed source (`node_modules`, `vendor`, the
   framework's own classes). In one repo, three guesses about a canvas library were
-  each wrong or unverified, and one grep of its source settled each.
+  each wrong or unverified, and one grep of its source settled each. Before a design
+  or fix rests on a tool's behavior, a trial of one, or a missing tool, read
+  `checking-tools.md` (Read `<this skill's base directory>/checking-tools.md`, not a search).
 - Actions outside the local checkout need the user's OK every time. That means
   creating or deleting hosted repos, changing repo settings or branch rules, domains,
   hosting or deploy accounts, and anything that bills. Pushing and PRs are covered in
@@ -46,6 +48,8 @@ Rules that apply throughout:
   say in the PR that it's stacked. An audit of someone else's PR follows `audit-pr`.
 - Re-read the item's acceptance criteria (**Done when**) and anything the plan says
   about testing requirements or risks that applies to it.
+- **Propose several items as one PR** when one means nothing to a user without the
+  next, or they share machinery and a review level; then one commit and row each.
 
 ## 2. Baseline
 
@@ -55,7 +59,8 @@ started; one you didn't is the user's: ask before going on, and never stop it yo
 the profile's **Baseline (all gates)** command, and make no edit until it ends (it tests the tree as
 it runs), unless it has a worktree of its own. If it isn't green, fix that first, in its own commit.
 
-Make the result readable before you trust it. Use a terse or JSON reporter, or where
+**It's green only when the output shows a test count** (`Tests: N passed`): exit 0
+alone can be a runner that ran nothing. Make the result readable before you trust it. Use a terse or JSON reporter, or where
 the runner has none turn color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so pass and fail
 counts aren't buried in escape codes. A task runner that stops at the first failing task (Turborepo does by
 default) hides every later gate: when one gate fails, rerun with its continue flag
@@ -82,6 +87,10 @@ tests: what to build there, and the tests that are part of it.
 or a build input,** read `removing-code.md` (open it with Read at
 `<this skill's base directory>/removing-code.md`, not by searching: it isn't in the repo) first: how to prove each is unused before it goes.
 
+**If the item restructures code without changing what it does** (splits a large file),
+read `refactoring.md`; **if its output is a design or research page,** `design-step.md`
+(open each with Read at `<this skill's base directory>/<file>`, not by searching).
+
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
    build-output behavior as e2e tests (follow `kit-testing:playwright-e2e` if it's
@@ -91,25 +100,21 @@ or a build input,** read `removing-code.md` (open it with Read at
    A new test that passes before its code exists is suspect, more so one written
    while fixing review findings after a signature change: in one repo, three such
    tests passed only because the old code misread the new argument and did nothing.
-   Give each one a mutation (step 5), including tests added in step 6's fixes.
+   Give each one a mutation (step 5), including tests added in step 6's fixes. Before a
+   tests-only commit, run the type checker too: Vitest strips types without checking.
 3. Implement the smallest change that makes it pass. Prefer pure, testable functions;
    keep framework and template files thin. A plan's or a review's claim about how
    a platform treats an input is a hypothesis: probe it before coding to it.
 4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
    item didn't ask for.
 
-**When something can't run in the test environment**, don't add a heavy dependency
-just to make it testable (for example, a canvas library that needs a native backend jsdom
-lacks, or a native binding). Instead:
-
-- keep the component that touches it a thin wrapper with no branching logic
-- test the logic it calls directly
-- in tests of parent components, mock that wrapper so the rest stays testable
-- check the real rendering in a browser (`kit-browser:browser-check` if it's enabled)
-
-Record the exception so the next session doesn't try to "fix" it. Put it in the
-conventions skill that the profile's **Conventions skill** line points to, or in
-`CLAUDE.md` if that line is "n/a". Never write it into the profile field itself.
+**When something can't run in the test environment** (a canvas library that needs a
+native backend jsdom lacks, a native binding), don't add a heavy dependency to test
+it: keep the component that touches it a thin wrapper with no branching logic, test
+the logic it calls directly, mock the wrapper in parent components' tests, and check
+the real rendering in a browser (`kit-browser:browser-check` if it's enabled). Record
+the exception so the next session doesn't "fix" it, in the conventions skill the
+profile's **Conventions skill** line names (`CLAUDE.md` if "n/a"), never in that field.
 
 When a fix contradicts an existing test, that test is probably encoding the bug.
 Change it on purpose and call it out in the PR. Never delete a test just to get green,
@@ -123,7 +128,8 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   `git commit` onto a gate run. In one repo a hand-typed line ran the e2e suite, then
   the unit gates, then the commit: e2e had a failure, and the commit went in with it.
 - **Mutation check:** break exactly what you added (revert the implementation, blank a
-  field, remove an integration) and confirm a test or the build fails, never while a review
+  field, remove an integration) and confirm the test written for it fails, for the
+  reason it names (another test failing doesn't count), never while a review
   or the baseline reads the tree. Then put it back. Copy the file to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command) first, and restore it from the copy. Never use
   `git checkout -- <file>`, which throws away uncommitted work. A test that still
   passes is vacuous, so fix the test. If the test or build command writes build
@@ -132,6 +138,7 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   mutations, load `kit-testing:review-tests` (if it's enabled): its step 2 sends you
   to the `mutate.sh` script at that skill's base directory, which does the backup, the
   exact-match check, and a byte-identical restore (open `mutation.md` there with Read to see how).
+  Without it, do each by hand as above, one at a time.
 - **No gate checks a link to a site that refuses bots** (999, 401, 403, 429): ask the
   user to open it logged out, and list it under the PR's "Left for the user" until they have.
 - For user-visible changes, run the app (`run-locally`) and look at it
@@ -152,6 +159,8 @@ Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code
 "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or `ultra` unless the
 user asks: they are the costly multi-agent levels. It reads the session's checkout, the files around each
 hunk too: for a branch in another worktree, start there, or give `<base>...<branch>` and nothing after it (a path becomes the target) from a clean checkout, and expect those files to be that checkout's.
+It reads the tree for minutes: make no edit until it returns, even one the user asks
+for meanwhile (note it, and make it after).
 
 **Name `<base>` so the range holds only this branch's commits.** Fetch the remote
 the PR targets first. The candidates are the base branch's remote-tracking ref
@@ -168,6 +177,8 @@ local one.
   fix adds gets its mutation check (step 5) too. When the fixes add behavior, not
   only corrections, run `/code-review` once more at the same level, with the commit
   before the first fix as `<base>`: in one repo that pass found three new defects.
+  If it finds several more in one feature, ask if the design draws them (one redesign
+  removed all seven problems two rounds of patches had found).
 - Rejecting a finding is fine. Say why in the PR.
 - If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
   **full mode** next, and include its report in the PR.
@@ -193,7 +204,8 @@ Then:
 
 - Keep commits small, and commit tests with or before the code they drive. Message: an
   imperative summary line, then a body that explains why, ending with the attribution
-  lines from the system reminder.
+  lines from the system reminder. Say what a fixed bug did to users only once you've
+  reproduced it, or a mutation restoring the old code showed it.
 - **Formatting-only changes, or one change split into several commits:** read
   `commits.md` (open it with Read at `<this skill's base directory>/commits.md`, not by searching: it isn't in the repo) before committing.
 - **Before a push or a PR, read the settings: they decide what the go-ahead is**
@@ -229,22 +241,10 @@ Then:
   PR may conflict with its base: GitHub doesn't run `pull_request` workflows when it
   can't build the merge commit. Check `gh pr view <n> --json mergeable`, fetch, merge
   the base's remote-tracking ref in, and push again.
-- If the change affects commands, conventions, or file layout, update `CLAUDE.md`, the
-  README, and `.claude/project-profile.md`. Don't rely on remembering which docs
-  mention it: for each name the diff changes (a script, a workflow trigger, a config
-  key, a version), run `git grep -n '<name>' -- '*.md'` and fix or confirm every hit
-  in the same PR. In one repo, a PR updated `CLAUDE.md` and the profile but left the
-  README's CI-trigger line wrong. Don't write numbers that change with every PR (test
-  counts, durations) or values copied from config (schedules, versions) into the
-  README or other prose docs (profile lines that ask for them are the exception):
-  link the source file, and put counts in the PR's test plan, where they're dated.
-  In the same repo, every hard-coded test count was stale, and the README gave the
-  wrong Dependabot schedule.
-- When the item finishes a phase of the plan, audit the docs against the code once:
-  scripts that exist, versions, links, claims about CI. A per-PR grep can't catch a
-  claim no diff touches: grep the docs for "not yet", "today", and "no … yet" near what
-  the phase added. Delegate the reading with `kit-agents:delegate` (if it's
-  enabled) and verify each finding. In one repo, a phase-end audit found about ten
-  stale claims, among them a coverage threshold that was never enforced.
+- **If the change affects commands, conventions, or file layout, a doc states what
+  the code enforces, or the item finishes a phase of the plan,** read `docs.md` (open
+  it with Read at `<this skill's base directory>/docs.md`, not by searching: it isn't
+  in the repo): grep every doc for each name the diff changes, and fix each hit in
+  this PR.
 - If the session is ending, run `wrap-up` to clean up, record anything missed
   above, and leave a handoff.

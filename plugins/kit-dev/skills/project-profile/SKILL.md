@@ -72,10 +72,9 @@ means wrong commands everywhere. Fill it in from evidence, not assumptions.
 Do this when setting the kit up, after a kit release, and whenever a kit skill is
 missing (`Unknown skill: kit-dev:work-step`) or seems out of date. `enabledPlugins` in
 `.claude/settings.json` installs nothing by itself, and an enabled plugin that was
-neither installed for this project nor fetched fails silently. Trusting the folder may fetch the enabled plugins from a
-marketplace the settings declare, and their skills load, but no install is recorded
-for this project: the check below calls them `MISSING` until the project-scope
-install records them.
+neither installed for this project nor fetched fails silently. Trusting the folder
+may fetch them from a marketplace the settings declare, and their skills load, but
+the check below calls them `MISSING` until a project-scope install records them.
 
 1. Run `check-installs.sh` (at `<this skill's base directory>/check-installs.sh`, not in the repo) from the repo. It refreshes the
    catalog, then reports each enabled plugin as `ok`, `BEHIND`, `MISSING`,
@@ -91,7 +90,8 @@ install records them.
    if the repo has one). Copy them to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command: a variable doesn't outlive one) first, and if the parsed content is unchanged afterwards, copy it back (never
    `git checkout` it, which would also discard the user's uncommitted edits).
 3. Rerun the check until it exits 0, then tell the user to `/reload-plugins` in open
-   sessions.
+   sessions. An install isn't proof the skills load: `work-step`'s `checking-tools.md`
+   has a free offline check (load `work-step` only to open that file with Read).
 4. The report also lists each local skill that has the name of an enabled kit
    skill (both load). Tell the user, and settle each as **Create** step 3 says,
    with their go-ahead.

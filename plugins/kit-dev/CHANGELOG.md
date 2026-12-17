@@ -4,6 +4,32 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.15.1 (2026-12-19)
+
+Lessons from the repos that use the kit. Nothing to do.
+
+- `work-step` has four new files next to it, each opened when it applies:
+  `checking-tools.md` (before a design or fix rests on a tool's behavior, a trial of
+  one, or an item whose main tool isn't installed), `design-step.md` (an item whose
+  output is a design or research page), `refactoring.md` (splitting a large file
+  without changing what it does), and `docs.md` (step 7's docs rules, moved there,
+  with a test that reads a doc stating what the code enforces).
+- `work-step`'s steps: propose several items as one PR when one needs the next; a
+  baseline is green only with a test count; run the type checker before a tests-only
+  commit; a mutation counts when the test written for it fails, for its reason, and
+  is done by hand without `kit-testing`; no edit while a review reads the tree; a
+  second review finding more in one feature asks about its design; a message says
+  what a bug did to users only once that was reproduced.
+- `audit-pr`: a tenth lens opens `lenses.md`, for validators and parsers, records of
+  what was built, controls that replace themselves, and set-up run on import. A test
+  plan's "tests can fail" claim gets its own row, and the report an **Outside the
+  diff** part, not counted as findings.
+- `run-locally` has **Shell traps**: zsh's word splitting, a `$(a || b)` fallback,
+  and the Unix socket path limit.
+- `wrap-up` removes the sessions headless runs left (`claude purge`), and a handoff
+  says whether something to copy was seen to exist.
+- `project-profile`'s **Check installs** points to a free, offline check that the
+  skills load; `server-boundaries.md`, to the tests for user text in errors and logs.
 ## 1.15.0 (2026-12-19)
 
 - `audit-pr` always posts its report as a new PR comment headed "Audit report", never

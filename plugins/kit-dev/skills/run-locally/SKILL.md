@@ -169,6 +169,25 @@ In your final message, say what you stopped and what you left running.
   profile's **Run → Quirks**. In one repo, ten minutes of restarts went on a content
   schema change that the build had picked up all along.
 
+## Shell traps
+
+These look like a broken repo or a broken tool, and are the shell:
+
+- **zsh, macOS's default shell, doesn't split an unquoted variable into words.**
+  `docker run $OPTS image` passes every flag as one argument ("unknown flag"), and a
+  loop over gates held as strings (`g="e2e -- --reporter=dot"; npm run $g`) gets
+  `Missing script: "e2e -- --reporter=dot"`. Give each command its own line, use an
+  array, or run it through `bash`. In two repos this failed several runs before any
+  of them tested anything.
+- **`v=$(cmd-a || cmd-b)` keeps what `cmd-a` printed before it failed,** so the value
+  is two lines: `git rev-parse HEAD~5` in a shallow clone prints `HEAD~5`, then
+  fails. Check a captured value's shape before you use it. In one repo a trial passed
+  such a value to a pin and read the tool's refusal as the pin not working.
+- **A Unix socket's path is limited to about 100 bytes** (104 on macOS, 108 on
+  Linux), and a session scratchpad's path is longer. A server told to listen there
+  fails, and its client reports only "invalid argument". Start both ends from the
+  socket's directory, and name it by a relative path.
+
 ## Updating the profile
 
 If you hit a quirk that cost time and isn't in the profile (a hang, a port clash, a

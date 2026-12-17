@@ -12,12 +12,10 @@ setup, and how to start the app for a check in the browser). If the profile has 
 missing, use that skill first.
 
 An audit is a second read by a session that didn't write the code. `/code-review` and
-the author's own tests read what the author thought to check; the audit looks where
-that's weakest, runs again what the PR claims, and counts a finding only once it's
-reproduced.
-In one repo an audit with nothing to go on skimmed the tests and skipped both e2e
-suites without saying so; in another, the first audit found no bug in the code but a
-false sentence added after the last review round.
+the author's tests read what the author thought to check; the audit looks where
+that's weakest, reruns what the PR claims, and counts a finding once reproduced. In
+one repo an audit with nothing to go on skipped both e2e suites without saying so;
+in another, the first audit found a false sentence added after the last review.
 
 Rules that hold throughout:
 
@@ -30,8 +28,7 @@ Rules that hold throughout:
   each command; `<scratch>` below).
 - **A finding counts once you made it happen** (section 6). A sub-agent's finding is
   a lead until you have.
-- `/code-review` at `high` at most for a script or code change, never `max` or
-  `ultra` unless the user asks.
+- `/code-review` at `high` at most, never `max` or `ultra` unless the user asks.
 
 ## 1. Get the PR without touching anyone's checkout
 
@@ -111,6 +108,8 @@ what you checked, even when it held: that's half the report.
    only if the user asks. Say plainly if this was skipped.
 9. **Docs the diff made false.** "Only", "not yet", "the one place that" in comments,
    skills, the README, and the profile, near what the diff changed.
+10. **The kind of code** (a parser, a record of a build, a control that replaces itself,
+    set-up on import): Read `<this skill's base directory>/lenses.md`, not a search.
 
 ## 4. Check the PR's claims again
 
@@ -127,6 +126,7 @@ them), and list, one line each with how you'll check it:
 | CI is green | The required checks (**CI → Required checks**) passed on a run for `<head>`, not an earlier commit (`kit-ci:watch-pr-ci` step 1, if it's enabled) |
 | Checked against the tool | Run the comparison again and widen it: inputs the author didn't list, and the value the tool returns, not only whether it accepts the input |
 | A review finding was fixed | For the ones that changed behavior, find the fix in `<head>` |
+| Tests can fail ("each rule has a test that fails without it", "45 mutations, 43 killed") | Run your own mutations over what it covers, data files included, and report each survivor: the ones behind the claim are rarely listed |
 | A fact the diff states | Put the repo in the state the sentence describes and run the thing. (One PR said a check fails in a fresh worktree without a copied file; it passed) |
 | A changelog or release note | It names everything in the diff a user of it would notice |
 
@@ -147,8 +147,7 @@ running app (`run-locally`, and `kit-browser:browser-check` if it's enabled).
 - Probe with the cheapest thing that can show it: a scratch script that imports the
   module (kept in `<scratch>`, not the repo), then a throwaway test, then the app.
   **Audit → Probes** says what this repo offers.
-- A suspicion you couldn't reproduce goes in the report as **not confirmed**, with
-  what you tried. Don't fix it.
+- A suspicion you couldn't reproduce is **not confirmed**: report what you tried; don't fix it.
 - A probe that shows the code is right goes under **checked and held**.
 
 ## 7. Report, then stop
@@ -164,6 +163,7 @@ command or probe and what it printed), and the fix proposed.
 **Checked and held**: each lens and claim, and what was run or read for it.
 **Not confirmed**: suspicions, with what was tried.
 **Not checked**: lenses, gates, or claims skipped, and why.
+**Outside the diff**: problems the branch didn't cause, each with a follow-up (uncounted).
 ```
 
 - **High:** merging would ship a bug users meet, leak something, or a required check

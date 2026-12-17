@@ -31,6 +31,11 @@ Go through the session's own actions, not a guess about the machine:
   scratch specs or checks in the repo (`_scratch-*`), and mutated files from mutation
   checks (`git diff` must show only intended changes).
 - **Stashes**: `git stash list`. Never drop a stash you didn't create.
+- **Sessions left by headless runs** (`claude -p` trials and evals saved without
+  `--no-session-persistence`): each working directory gets one under
+  `~/.claude/projects/`. For each directory the session created, run
+  `claude purge --dry-run <dir>`, then `claude purge -y <dir>`; never `--all`, and
+  never a directory you didn't create.
 - **Scheduled things**: any `/loop`, cron, or scheduled agent you created. Remove it
   unless the user asked for it to keep running.
 
@@ -139,3 +144,6 @@ End with a short summary the next session (or the user) can act on:
 ```
 
 Keep it short. The details live in the PR, the plan, and the notes you just wrote.
+When it tells the next session to copy something from elsewhere (another repo's
+ruleset, a setting, a file), say whether you saw it exist, and when: in one repo a
+handoff said to copy another repo's ruleset, which that repo didn't have.
