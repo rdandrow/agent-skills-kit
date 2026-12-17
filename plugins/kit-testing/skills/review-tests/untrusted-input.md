@@ -29,8 +29,8 @@ real fault in one repo that the existing tests passed.
   `token=` triggered another rule.
 - **What text redaction can't see.** When an export must strip image metadata or an
   SVG's title and comments, feed it an image that carries a known secret there (a PNG
-  with a `tEXt` chunk built at run time, its checksum from `zlib.crc32`, in Node 22.2
-  and later; an SVG with the secret in `<title>`) and scan every exported file's
+  with a `tEXt` chunk built at run time, its checksum from `zlib.crc32`, in Node 20.15,
+  22.2, and later; an SVG with the secret in `<title>`) and scan every exported file's
   bytes as latin1 for it. In one repo a spec of the text fields passed with the
   re-encode skipped; this one failed.
 - **Text with a grammar (JSON, a HAR) masked as plain text can stop parsing:** a
@@ -70,7 +70,7 @@ list, and three review rounds found more parts still printed raw.
 
 - **Escape by Unicode property, not a hand-made list**, where the message is built so
   every caller gets it: for example
-  `/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Default_Ignorable_Code_Point}]/u`, each
+  `/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu`, each
   match written out by code point. Double the backslashes in raw text first, so it
   can't spell out an escape of its own. Cover every printed part: the path the user
   gave, a system error's message, a parser's message.

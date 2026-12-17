@@ -18,7 +18,9 @@ npx playwright test --reporter=line 2>&1 | tail -60
   `N failed` and `N flaky` above `N passed` (1.65's source), and with a setup project
   a run whose every test failed still ends "1 passed" (the setup). A shorter tail, or
   another reporter's list of test names, can show only that line: in one repo four
-  runs were read as passing this way.
+  runs were read as passing this way. The line reporter lists each failed test under
+  `N failed`, so with many failures that count is above the 60 lines too (with 80,
+  only "1 passed" was left): then save the whole output and search it for the counts.
 - Note the assertion, expected vs. received, and the locator in the
   `waiting for …` call log.
 - A timeout or `toHaveCount(0)` on a locator usually means the selector no longer

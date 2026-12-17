@@ -53,11 +53,12 @@ stays.
   over that isn't the thing asserted (a request finished, a counter the app exposes),
   and prove it with a mutation that shows something. In one repo such a spec passed
   nine runs in ten, and failed in CI.
-- **Prove something is saved by opening the app again in a new tab** of the same
-  context (`context.newPage()`), not with `page.reload()`: sessionStorage survives a
-  reload in the same tab, and a new tab shares localStorage but not sessionStorage
+- **Prove something is saved in the browser by opening the app again in a new tab** of
+  the same context (`context.newPage()`), not with `page.reload()`: sessionStorage
+  survives a reload in the same tab, and a new tab shares localStorage but not sessionStorage
   (the HTML spec's storage rules). In one repo a reloading spec passed with the store
-  switched to sessionStorage.
+  switched to sessionStorage. A save on the server can be proved by a reload, and
+  an app that keeps its sign-in in sessionStorage opens the new tab signed out.
 - **`getByText('…')` with a string matches a substring, ignoring case, of an
   element's whole text** (Playwright 1.65's `getByText` doc), so it can match an ancestor whose text
   happens to continue with a button's label: a check that a reply was gone kept

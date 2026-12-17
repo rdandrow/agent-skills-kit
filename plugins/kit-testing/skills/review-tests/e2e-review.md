@@ -75,9 +75,9 @@ never match (they didn't, in the skill this came from, until a review caught it)
 
 - A test with no assertion on the thing its title names, or whose only assertion
   would hold on a page that did nothing (the element is visible; a count unchanged;
-  an empty text or a zero count asserted before the work could run), or a save
-  proved by `page.reload()` (playwright-e2e's `cases-and-traps.md` at that skill's
-  base directory, **Waiting and saving**).
+  an empty text or a zero count asserted before the work could run), or a save in
+  the browser proved by `page.reload()` (playwright-e2e's `cases-and-traps.md` at
+  that skill's base directory, **Waiting and saving**).
 - A tolerance wide enough to accept the bug, or `toBeGreaterThan(0)` where the value
   is known.
 - An input that can't show the change (`<this skill's base directory>/quick-checklist.md`, **Every test**).
