@@ -20,6 +20,16 @@ the flow you're writing a spec for.
   (`scrollHeight <= clientHeight`), and keep a spec at the narrow one. Its mutation
   had to undo every class involved before it failed.
 
+- **A hidden element can make the whole page scroll** in an app-shell layout (a
+  full-height page whose panels scroll inside themselves): an absolutely positioned
+  element with no positioned ancestor, such as a visually hidden file input
+  (`sr-only`), is placed against the page, so the panel's clipping doesn't hold it.
+  Once a panel's content is taller than the window, the page scrolls, seen only with
+  the pointer over a gap between panels. Give each scrolling panel
+  `position: relative`; in a spec, fill the panels past the window and assert
+  `document.scrollingElement.scrollHeight <= clientHeight`. To find the element, list
+  those whose bottom is below `innerHeight`.
+
 ## Views that are switched
 
 When views (tabs, steps) are switched by unmounting them, whatever a hidden view
@@ -34,6 +44,26 @@ stays.
 - For each kind of shared state (a problem shown, a confirmation, a selection),
   decide whether a view change clears it, and test that. In the same repo a header
   message telling the person to switch tabs stayed after they had.
+
+## Waiting and saving
+
+- **"Nothing is shown" passes at once.** `toHaveText('')` or `toHaveCount(0)` right
+  after an action checks before the work has run. Wait first for a sign the work is
+  over that isn't the thing asserted (a request finished, a counter the app exposes),
+  and prove it with a mutation that shows something. In one repo such a spec passed
+  nine runs in ten, and failed in CI.
+- **Prove something is saved by opening the app again in a new tab** of the same
+  context (`context.newPage()`), not with `page.reload()`: sessionStorage survives a
+  reload in the same tab, and a new tab shares localStorage but not sessionStorage
+  (the HTML spec's storage rules). In one repo a reloading spec passed with the store
+  switched to sessionStorage.
+- **`getByText('…')` with a string matches a substring, ignoring case, of an
+  element's whole text** (Playwright 1.65's `getByText` doc), so it can match an ancestor whose text
+  happens to continue with a button's label: a check that a reply was gone kept
+  matching the parent card. Count a scoped element instead, and when a locator fails
+  in a way you don't expect, print what it matched (`evaluateAll(els => els.map(e =>
+  e.outerHTML))`) before anything else: in one repo about six runs went to traces
+  first.
 
 ## Names and environment
 
@@ -64,5 +94,8 @@ with `find test-results \( -type p -o -type s \)` (pipes and sockets) after a ru
   runner-only workarounds).
 - **Click menu items through `electronApp.evaluate`** in the main process: in one
   repo key presses never reached a macOS menu. Stub `dialog.*` the same way.
+- **Cover each call between the page and the shell end to end, through the real
+  IPC, and mutate its handler:** unit tests of the rules the main process applies
+  can't see the wiring (the channel, the preload, the handler's registration).
 - **Check a blocked navigation from the main process** (the `will-navigate` event's
   `defaultPrevented`), not by waiting on the page.

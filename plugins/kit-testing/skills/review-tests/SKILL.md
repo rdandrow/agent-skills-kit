@@ -66,8 +66,8 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
   `<this skill's base directory>/e2e-review.md`, not by searching: it isn't in the repo) now. Its reading list
   joins section 1, its runs section 4, its mutation notes section 2, and it adds a
   map of user flows to specs.
-- **Untrusted text in scope** (code that redacts, masks, parses, or exports text a
-  user or another system supplies): read `untrusted-input.md` (open it with Read at
+- **Untrusted text in scope** (code that redacts, masks, parses, exports, or prints
+  in an error or log text a user or another system supplies): read `untrusted-input.md` (open it with Read at
   `<this skill's base directory>/untrusted-input.md`, not by searching: it isn't in the repo) now. Its checks join sections 1 and 2.
 
 Save the current test list: `vitest list`, `pest --list-tests`,
@@ -117,6 +117,7 @@ claims to check, not the test itself:
 |---|---|
 | forbidden / redirect for a role | delete the policy check or middleware |
 | validation error | remove the rule |
+| a rule kept in data (a schema's pattern, length, or minimum; a config limit) | remove the rule from the data file, not only from code |
 | an element, link, label, or prop exists | remove or rename it at its source |
 | an attribute or state (`aria-current`, `href`, `noindex`) | change the logic that sets it |
 | build output (sitemap, robots, generated files) | remove the integration or file |

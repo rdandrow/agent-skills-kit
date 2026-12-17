@@ -35,8 +35,10 @@ item's acceptance checks and the diff: a flow is something a person does and see
 `review-tests`' `e2e-review.md` checks the same map afterwards, against what was built.
 
 **Read `cases-and-traps.md` (open it with Read at `<this skill's base directory>/cases-and-traps.md`, not by searching: it isn't in the repo)** when the flow
-has a responsive image, a layout at the narrow viewport, views switched by unmounting,
-a form group, anything read from the user agent, files a test creates, or an Electron app.
+has a responsive image, a layout at the narrow viewport or panels that scroll, views
+switched by unmounting, an assertion that nothing is shown, something saved, a text
+locator, a form group, anything read from the user agent, files a test creates, or an
+Electron app.
 
 ## Layout (default; follow the repo's if it differs)
 
