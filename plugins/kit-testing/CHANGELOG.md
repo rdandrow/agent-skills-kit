@@ -4,6 +4,23 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.8.0 (2026-12-17)
+
+`review-tests`' `mutate.sh` gives each mutation's test a time limit, so a mutant that
+loops forever no longer hangs the run with its file left broken.
+
+- The limit is ten times the test command's unmutated run, and at least 60 seconds;
+  `MUTATE_TIMEOUT=<seconds>` sets it (`0`: none). The run prints the limit it uses.
+- A test that runs out of time is stopped with its whole process group, the file is
+  restored, and its row says `timed out`: not a survivor, but a log to read. The exit
+  code is 0 when nothing survived, timed-out rows included.
+- Ctrl-C or a TERM now stops a hanging test and restores the file at once, instead of
+  waiting for the test to exit.
+- Test commands get stdin from `/dev/null`.
+
+The limit needs `perl`, which macOS and most Linux systems have. Without it the script
+refuses to start; set `MUTATE_TIMEOUT=0` to run with no limit, as before.
+
 ## 0.7.4 (2026-12-17)
 
 Lessons from the repos that use the kit, all in the files `review-tests` and

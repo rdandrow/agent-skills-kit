@@ -35,11 +35,25 @@
 # it's fine. It's a hint from common error text in a few languages, not a verdict, so
 # it doesn't change the exit code, and a plain "killed" still needs its log read.
 #
+# Each mutation's test run has a time limit, so a mutant that loops forever can't hang
+# the run with its file still broken: MUTATE_TIMEOUT seconds if set (a whole number;
+# 0 means none), otherwise ten times how long the command took on the unmutated code,
+# and never under 60 seconds. When it runs out, the command's whole process group is
+# stopped (TERM, then KILL two seconds later), the file is restored as usual, and the
+# row says "timed out": the test didn't pass, so it isn't a survivor, but read its log,
+# since a test that only times out is a weak catch. A command that starts processes in
+# a group of its own can leave those running. macOS has no `timeout` command, so the
+# limit comes from perl (on macOS and on GitHub's runners); without perl, the run stops
+# before changing anything unless MUTATE_TIMEOUT=0. Ctrl-C, or a TERM from a tool that
+# gives up on the run, stops the mutant's test and restores the file at once (with
+# MUTATE_TIMEOUT=0, once the test exits). Every test command runs with stdin from
+# /dev/null.
+#
 # After the last mutation each distinct test command runs once more on the restored
 # code. That proves the suite is green again and rebuilds anything the command builds,
 # so build output on disk doesn't come from the last mutation.
 #
-# Exit: 0 all killed, 1 any survived, 2 bad spec, a baseline command failed, or a test
+# Exit: 0 none survived (each killed, killed?, or timed out), 1 any survived, 2 bad spec, a baseline command failed, or a test
 # command rewrote a spec'd file before its mutation (nothing is left changed), 3 a backup or restore failed, or a test command fails on the restored
 # code (the message says what to do).
 set -uo pipefail
@@ -52,8 +66,23 @@ if [ $# -eq 2 ]; then
 else
 	tmp=${TMPDIR:-/tmp}; work=$(mktemp -d "${tmp%/}/mutate.XXXXXX") || exit 2
 fi
+limit_env=${MUTATE_TIMEOUT-}
+if [ -n "$limit_env" ] && ! [[ $limit_env =~ ^[0-9]{1,6}$ ]]; then
+	echo "✘ MUTATE_TIMEOUT must be a whole number of seconds (0 for no limit): $limit_env" >&2; exit 2
+fi
+if [ "$limit_env" != 0 ] && ! command -v perl >/dev/null; then
+	echo "✘ the per-mutation time limit needs perl, which isn't on PATH: install it, or set MUTATE_TIMEOUT=0 to run with no limit" >&2; exit 2
+fi
 echo "Work dir (backups and logs): $work" >&2
-backup="" target=""
+backup="" target="" child=""
+
+# Stop a time-limited test still running (its perl stops the test's process group).
+stop_child() {
+	[ -n "$child" ] || return 0
+	kill -TERM "$child" 2>/dev/null
+	wait "$child" 2>/dev/null
+	child=""
+}
 
 restore() {
 	[ -n "$backup" ] || return 0
@@ -65,8 +94,8 @@ restore() {
 	fi
 	backup=""
 }
-trap 'restore' EXIT
-trap 'restore; exit 130' INT TERM
+trap 'stop_child; restore' EXIT
+trap 'stop_child; restore; exit 130' INT TERM
 
 # Read a file into $REPLY exactly, trailing newlines included. (Not via $(...), which
 # would strip them.)
@@ -96,6 +125,41 @@ matches() {
 		offset=$((offset + ${#before} + 1))
 		hay=${hay:$((${#before} + 1))}
 	done
+}
+
+# run_limited <seconds> <command> <log>: the command under bash -c, output to <log>,
+# stdin from /dev/null. 0 seconds: no limit, in the foreground. Otherwise perl runs it
+# in a process group of its own, in the background (so a trapped signal interrupts the
+# wait at once), and stops that group when the time runs out: exit 124, with a line
+# saying so at the end of the log. Ctrl-C reaches the group through perl, since it
+# isn't the terminal's foreground group.
+run_limited() {
+	if [ "$1" -eq 0 ]; then bash -c "$2" >"$3" 2>&1 </dev/null; return; fi
+	perl -e '
+		use POSIX ":sys_wait_h";
+		my ($limit, $cmd) = @ARGV;
+		my $pid = fork;
+		die "mutate.sh: fork failed: $!\n" unless defined $pid;
+		if (!$pid) { setpgrp(0, 0); exec "bash", "-c", $cmd; die "mutate.sh: exec failed: $!\n" }
+		setpgrp($pid, $pid);
+		sub stop {
+			kill "TERM", -$pid;
+			for (1 .. 20) { last if waitpid($pid, WNOHANG) > 0; select(undef, undef, undef, 0.1) }
+			kill "KILL", -$pid;
+			waitpid($pid, 0);
+		}
+		$SIG{INT} = $SIG{TERM} = sub { stop(); exit 130 };
+		$SIG{ALRM} = sub { stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
+		alarm $limit;
+		waitpid($pid, 0);
+		alarm 0;
+		exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
+	' "$1" "$2" >"$3" 2>&1 </dev/null &
+	child=$!
+	wait "$child"
+	local rc=$?
+	child=""
+	return "$rc"
 }
 
 # Markdown table cell: escape | so it can't split the row.
@@ -147,15 +211,18 @@ done <"$spec"
 # missing env var, or an already-failing test would make every mutation look killed.
 checked=$'\n'
 distinct=()   # index of the first mutation that uses each distinct command
+took=()       # seconds each distinct command took, by that index
 for i in "${!cmds[@]}"; do
 	case "$checked" in *$'\n'"${cmds[$i]}"$'\n'*) continue ;; esac
 	checked+="${cmds[$i]}"$'\n'
 	distinct+=("$i")
-	if ! bash -c "${cmds[$i]}" >"$work/baseline-$i.log" 2>&1; then
+	started=$SECONDS
+	if ! bash -c "${cmds[$i]}" >"$work/baseline-$i.log" 2>&1 </dev/null; then
 		echo "✘ test command fails on the unmutated code: ${cmds[$i]}" >&2
 		echo "  see $work/baseline-$i.log; nothing was changed" >&2
 		exit 2
 	fi
+	took[i]=$((SECONDS - started))
 done
 
 echo "| # | File | Mutation | Result | Log |"
@@ -166,14 +233,31 @@ echo "Summary (TSV): $summary" >&2
 # Error text that usually means the mutated code never ran: it didn't parse, compile,
 # or load. Matched without regard to case. A hint, not a verdict (see the header).
 not_run='syntax ?error|parse ?error|unexpected token|indentationerror|transform failed|failed to (resolve|parse|compile)|could not (resolve|compile)|cannot find module|module not found|modulenotfounderror|importerror|error TS[0-9]+|error\[E[0-9]+\]|compilation (failed|error)|cannot find symbol|fatal error'
-# The baseline log of the command mutation $1 uses (the first mutation with that command).
-baseline_log() {
+# The index of the first mutation that uses mutation $1's command.
+first_with() {
 	local j
 	for j in "${distinct[@]}"; do
-		[ "${cmds[$j]}" = "${cmds[$1]}" ] && { echo "$work/baseline-$j.log"; return; }
+		[ "${cmds[$j]}" = "${cmds[$1]}" ] && { echo "$j"; return; }
 	done
 }
-survived=0 doubtful=0
+# The time limit for mutation $1, in seconds (0: none).
+limit_for() {
+	local t
+	if [ -n "$limit_env" ]; then echo "$limit_env"; return; fi
+	t=$(( ${took[$(first_with "$1")]} * 10 ))
+	[ "$t" -ge 60 ] || t=60
+	echo "$t"
+}
+if [ "$limit_env" = 0 ]; then
+	echo "Time limit per mutation: none (MUTATE_TIMEOUT=0)" >&2
+elif [ -n "$limit_env" ]; then
+	echo "Time limit per mutation: $limit_env s (MUTATE_TIMEOUT)" >&2
+else
+	for j in "${distinct[@]}"; do
+		echo "Time limit per mutation: $(limit_for "$j") s for ${cmds[$j]} (ten times its unmutated run of ${took[$j]} s, at least 60 s)" >&2
+	done
+fi
+survived=0 doubtful=0 slow=0
 for i in "${!files[@]}"; do
 	target=${files[$i]}
 	if ! cmp -s "$work/checked-$i" "$target"; then
@@ -195,9 +279,12 @@ for i in "${!files[@]}"; do
 	suffix=${content:$((START + ${#olds[$i]}))}
 	printf '%s' "$prefix${news[$i]}$suffix" >"$target"
 	log="$work/run-$i.log"
-	if bash -c "${cmds[$i]}" >"$log" 2>&1; then
+	run_limited "$(limit_for "$i")" "${cmds[$i]}" "$log"; rc=$?
+	if [ "$rc" -eq 0 ]; then
 		result="SURVIVED"; survived=1
-	elif grep -Eiq "$not_run" "$log" && ! grep -Eiq "$not_run" "$(baseline_log "$i")"; then
+	elif [ "$rc" -eq 124 ] && [ "$(tail -n 1 "$log")" = "mutate.sh: stopped after $(limit_for "$i") s (the time limit)" ]; then
+		result="timed out"; slow=1
+	elif grep -Eiq "$not_run" "$log" && ! grep -Eiq "$not_run" "$work/baseline-$(first_with "$i").log"; then
 		result="killed?"; doubtful=1
 	else
 		result="killed"
@@ -213,7 +300,7 @@ rm -f "$work"/backup-* "$work"/checked-*
 # Once more on the restored code: proves it's green again, and rebuilds what the
 # command builds, so nothing on disk is left over from the last mutation.
 for j in "${distinct[@]}"; do
-	if ! bash -c "${cmds[$j]}" >"$work/after-$j.log" 2>&1; then
+	if ! bash -c "${cmds[$j]}" >"$work/after-$j.log" 2>&1 </dev/null; then
 		echo "✘ after the restore, the test command fails: ${cmds[$j]}" >&2
 		echo "  see $work/after-$j.log. The source files are restored; rebuild or clean by hand before trusting any output." >&2
 		exit 3
@@ -221,4 +308,5 @@ for j in "${distinct[@]}"; do
 done
 echo "Logs: $work (delete it when you're done)" >&2
 [ $doubtful -eq 0 ] || echo "killed? = that log shows a syntax, compile, or import error the passing run didn't. If the test never ran, rewrite the mutation; if the command is itself a compile or build gate, it's a real kill." >&2
+[ $slow -eq 0 ] || echo "timed out = the test didn't finish within the limit (MUTATE_TIMEOUT, or ten times its unmutated run and at least 60 s): it didn't pass, but read its log; a test that catches a mutation only by hanging is a weak one." >&2
 [ $survived -eq 0 ]

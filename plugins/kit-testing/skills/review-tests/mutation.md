@@ -42,6 +42,15 @@ the mutation so the code still builds (mutate a condition rather than delete a l
 following `else` depends on); if the command is itself a type-check or build gate,
 the error is the kill.
 
+**Each mutation's test has a time limit**, so a mutant that loops forever can't hang
+the run with its file broken: ten times the command's unmutated run, and at least 60
+seconds, or `MUTATE_TIMEOUT` seconds if set (`0`: none). The run prints the limit.
+A row marked **`timed out`** didn't pass, so it isn't a survivor, but read its log: a
+test that catches a mutation only by hanging until the limit is a weak one. On a
+timeout, Ctrl-C, or a TERM, the script stops the test's process group and restores
+the file. The limit needs `perl` (macOS has no `timeout` command); without it the run
+refuses to start unless `MUTATE_TIMEOUT=0`.
+
 **A test command narrowed by a test's name** (`-t`, `--test-name-pattern`, `-k`,
 `--filter`, `-g`): run it once by hand and find the test's own name among those the
 output reports as run: a count can mislead. The script's unmutated run checks only the

@@ -6,6 +6,8 @@
 # shellcheck source=scripts/tests/lib.sh
 . "$(dirname "$0")/lib.sh"
 mutate=$KIT/plugins/kit-testing/skills/review-tests/mutate.sh
+# A caller's limit (prove.sh runs these cases under mutate.sh itself) mustn't change the defaults here.
+unset MUTATE_TIMEOUT
 
 cd "$T" || exit 2
 src() { printf 'total = price + tax\nlabel = "a | b"\nlimit = 10\n' >calc.txt; }
@@ -52,6 +54,56 @@ t  "the command runs once more on the restored code" 0 'matches the restored sou
 spec flaky.tsv "calc.txt|price + tax|price - tax|n=\$(cat count 2>/dev/null); echo x >>count; test -z \"\$n\""
 t  "a command that fails on the restored code: exit 3" 3 'after the restore, the test command fails' run flaky.tsv
 rm -f count
+
+# --- the time limit on each mutation ----------------------------------------------------------
+# A mutant that hangs: the unmutated code passes at once; the mutated one waits on a
+# background child that would leave late.txt behind if its process group survived.
+hang="grep -q 'price + tax' calc.txt && exit 0; (sleep 3; touch late.txt) & wait"
+spec hang.tsv "calc.txt|price + tax|price - tax|$hang"
+limited() { MUTATE_TIMEOUT=1 "$mutate" "$1" "$T/work"; }
+t  "time limit: a hanging mutation is timed out, not a survivor" 0 '\| 1 \| `calc.txt` \| `price \+ tax` → `price - tax` \| timed out \|' limited hang.tsv
+t  "time limit: …and the source is restored exactly" 0 'byte-identical'      intact
+t  "time limit: …and the run says to read its log"  0 'timed out = the test didn.t finish within the limit' limited hang.tsv
+hang_log() { local out; out=$(limited hang.tsv 2>&1); tail -n 1 "$(sed -n 's/^| 1 | .* | \(\/.*run-0\.log\) |$/\1/p' <<<"$out")"; }
+t  "time limit: the log's last line says the limit stopped it" 0 '^mutate\.sh: stopped after 1 s \(the time limit\)$' hang_log
+group_stopped() { rm -f late.txt; limited hang.tsv >/dev/null 2>&1; sleep 3; [ ! -e late.txt ] && echo "nothing the test started ran on"; }
+t  "time limit: the test's whole process group is stopped" 0 'nothing the test started ran on' group_stopped
+t  "time limit: MUTATE_TIMEOUT is the limit when set" 0 'Time limit per mutation: 1 s \(MUTATE_TIMEOUT\)' limited hang.tsv
+spec own124.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; exit 124"
+t  "time limit: a test that exits 124 by itself is killed, not timed out" 0 '\| killed \|' limited own124.tsv
+t  "time limit: by default, at least 60 s"          0 'Time limit per mutation: 60 s for grep -q .price \+ tax. calc\.txt \(ten times its unmutated run of 0 s, at least 60 s\)' run ok.tsv
+spec slow.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && sleep 7 && exit 0; exit 1"
+t  "time limit: by default, ten times the unmutated run" 0 'Time limit per mutation: 70 s for .* \(ten times its unmutated run of 7 s' run slow.tsv
+nolimit() { MUTATE_TIMEOUT=0 "$mutate" "$1" "$T/work"; }
+t  "time limit: MUTATE_TIMEOUT=0 means none"        0 'Time limit per mutation: none \(MUTATE_TIMEOUT=0\)' nolimit ok.tsv
+# A PATH with every tool the script and its test commands use, and no perl.
+mkdir -p "$T/noperl"
+for tool in bash cat cp cmp grep mkdir mktemp rm sed tail; do ln -s "$(type -P "$tool")" "$T/noperl/$tool"; done
+noperl() { PATH="$T/noperl" MUTATE_TIMEOUT=$1 "$T/noperl/bash" "$mutate" ok.tsv "$T/work"; }
+t  "time limit: with no perl, the run refuses before changing anything" 2 'needs perl, which isn.t on PATH.*MUTATE_TIMEOUT=0' noperl ''
+t  "time limit: …which MUTATE_TIMEOUT=0 lets go ahead" 0 '\| killed \|'      noperl 0
+badlimit() { MUTATE_TIMEOUT=$1 "$mutate" ok.tsv "$T/work"; }
+t  "time limit: a MUTATE_TIMEOUT that isn't a whole number" 2 'MUTATE_TIMEOUT must be a whole number of seconds \(0 for no limit\): 1\.5$' badlimit 1.5
+t  "time limit: …and a source left unchanged by it" 0 'byte-identical'      intact
+t  "time limit: an empty MUTATE_TIMEOUT is the default" 0 'Time limit per mutation: 60 s for'  badlimit ''
+# A tool that gives up on the run sends TERM to mutate.sh alone: the hanging test must
+# not hold up the restore until its limit (60 s here).
+term_mid_run() {
+	local pid rc said=""
+	rm -f late.txt
+	"$mutate" hang.tsv "$T/work" >/dev/null 2>&1 & pid=$!
+	until ls "$T"/work/mutate.*/run-0.log >/dev/null 2>&1; do sleep 0.1; done
+	sleep 0.5; SECONDS=0; kill -TERM "$pid"; wait "$pid"; rc=$?
+	[ "$SECONDS" -le 5 ] && said+="stopped in under 5 s; "
+	cmp -s calc.txt calc.orig && said+="source is byte-identical; "
+	sleep 3; [ ! -e late.txt ] && said+="nothing the test started ran on"
+	echo "$said"; rm -rf "$T"/work/mutate.*; return "$rc"
+}
+t  "time limit: a TERM mid-run stops the test and restores at once" 130 '^stopped in under 5 s; source is byte-identical; nothing the test started ran on$' term_mid_run
+# Test commands read nothing from the caller: with stdin from /dev/null, read fails at once.
+spec stdin.tsv "calc.txt|price + tax|price - tax|! read -r x && grep -q 'price + tax' calc.txt"
+piped() { printf 'something on stdin\n' | "$mutate" stdin.tsv "$T/work"; }
+t  "test commands get stdin from /dev/null"         0 '\| killed \|'         piped
 
 # --- the spec's edge cases ------------------------------------------------------------------
 spec delete.tsv "calc.txt|limit = 10||grep -q 'limit = 10' calc.txt"

@@ -27,11 +27,13 @@
 #
 # A break the tests catch is "killed". "SURVIVED" means no case noticed it: add one.
 # "killed?" means its log shows the code didn't parse or load, so the tests may never
-# have run: rewrite that break. An old text that isn't found stops the run before
+# have run: rewrite that break. "timed out" means the tests hung until mutate.sh's time
+# limit (MUTATE_TIMEOUT, or ten times the unbroken run and at least 60 s): read its log,
+# and add a case that fails outright. An old text that isn't found stops the run before
 # anything changes, so a break can't silently do nothing (which a sed loop allows).
 #
 # --keep also leaves the copy in place and prints its path.
-# Exit: mutate.sh's: 0 every break caught, 1 something survived, 2 a bad spec or a test
+# Exit: mutate.sh's: 0 none survived (a timed-out break counts: the table shows it), 1 something survived, 2 a bad spec or a test
 # that fails unbroken, 3 a restore failed or a test fails after the last restore.
 set -uo pipefail
 

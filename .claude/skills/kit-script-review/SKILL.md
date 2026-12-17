@@ -235,6 +235,8 @@ Every row must say `killed`:
 - `SURVIVED`: no case noticed the break. Add one.
 - `killed?`: the log shows the code didn't parse or load (an unbalanced quote, a
   syntax error), so no case may have run. Rewrite the break so the script still runs.
+- `timed out`: the tests hung until `mutate.sh`'s time limit. The break was noticed,
+  but by a hang: read the log, and add a case that fails on it outright.
 
 The table's Log column points at logs prove.sh keeps (outside the copy); read one
 before trusting a kill, then delete the log directory. Put the table in the PR's test
