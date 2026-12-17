@@ -59,10 +59,12 @@
 # code. That proves the suite is green again and rebuilds anything the command builds,
 # so build output on disk doesn't come from the last mutation.
 #
-# Exit: 0 none survived (each killed, killed?, or timed out), 1 any survived, 2 bad spec, a baseline command failed, or a test
-# command rewrote a spec'd file before its mutation, or the time limit's wrapper can't
-# start a test before any mutation (nothing is left changed in any of these), 3 a backup or restore failed, or a test command fails on the restored
-# code (the message says what to do).
+# Exit: 0 none survived (each killed, killed?, or timed out), 1 any survived, 2 nothing
+# was changed: a bad spec, a MUTATE_TIMEOUT that isn't a whole number, no perl for the
+# time limit, a baseline command failed, a test command rewrote a spec'd file before its
+# mutation, or the time limit's wrapper couldn't start a test before any mutation; 3 a
+# backup or restore failed, a test command fails on the restored code, or the wrapper
+# failed after a mutation (the message says what to do).
 set -uo pipefail
 
 [ $# -ge 1 ] && [ $# -le 2 ] && [ -f "$1" ] || { echo "usage: mutate.sh <spec-file> [<work-dir>]" >&2; exit 2; }

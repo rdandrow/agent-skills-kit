@@ -166,9 +166,11 @@ t  "time limit: a second signal during the cleanup still restores" 130 'byte-ide
 t  "time limit: …a signal sent during the mutation's own test" 130 "the mutation's test started" twice
 # TERM ignored when mutate.sh started: a HUP must still stop the test at once, since
 # mutate.sh stops its wrapper with TERM.
+# (Its test hangs for 30 s: hang.tsv's ends by itself within the case's 5 s.)
+spec long.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; sleep 30"
 term_ignored() {
 	local pid rc n=0 wd; wd=$(mktemp -d "$T/mid.XXXXXX")
-	perl -e '$SIG{TERM} = "IGNORE"; exec @ARGV' "$mutate" hang.tsv "$wd" >/dev/null 2>&1 & pid=$!
+	perl -e '$SIG{TERM} = "IGNORE"; exec @ARGV' "$mutate" long.tsv "$wd" >/dev/null 2>&1 & pid=$!
 	while ! ls "$wd"/mutate.*/run-0.log >/dev/null 2>&1 && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
 	sleep 0.5; SECONDS=0; kill -HUP "$pid"; wait "$pid"; rc=$?
 	[ "$SECONDS" -le 5 ] && echo "stopped in under 5 s"
