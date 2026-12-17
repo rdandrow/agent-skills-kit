@@ -174,6 +174,8 @@ t  "evals: a log cut inside its summary is not a pass"       1 '^- ✘ no summar
 t  "evals: an error's local path is replaced"                1 'log: \(local path\)$' "$draft" --evals "$d/evals-path.log"
 tn "evals: …and not printed"                                 1 '/var/x'                 "$draft" --evals "$d/evals-path.log"
 t  "evals: a no-stamp reason's local path is replaced too"   0 "no stamp: \(local path\) isn't this checkout's own suite$" "$draft" --evals "$d/evals-path-stamp.log"
+{ printf 'Evals: /w/plugins/kit-ci (plugin, model sonnet, judge sonnet, 3 runs per case, ceiling $8)\nℹ run-evals: flags after --: --output-dir /var/x/a --config=/var/x/b\n'; printf '5/5 cases passed, $0.98, claude 2.1.332. Results and report: /var/tmp/r\n%s\n' "$ns"; } >"$d/evals-path-flags.log"
+t  "evals: paths in the flags after -- are replaced, after a space or =" 0 'flags after --: --output-dir \(local path\) --config=\(local path\)' "$draft" --evals "$d/evals-path-flags.log"
 t  "evals: a check.sh log given as evals is refused"         2 "doesn't read as Evals output" "$draft" --evals "$d/check-pass.log"
 
 # --- arguments, order, and the exit code ------------------------------------------------

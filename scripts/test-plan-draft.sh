@@ -120,8 +120,8 @@ read_prove() {
 
 read_evals() {
 	awk '
-		# The draft goes into a public PR body: no path from this machine.
-		function nopath(s) { gsub(/ \/[^ ]+/, " (local path)", s); sub(/^\/[^ ]+/, "(local path)", s); return s }
+		# The draft goes into a public PR body: lines run-evals.sh wrote itself lose their paths.
+		function nopath(s) { gsub(/ \/[^ ]+/, " (local path)", s); sub(/^\/[^ ]+/, "(local path)", s); gsub(/=\/[^ ]+/, "=(local path)", s); return s }
 		function money(s) { sub(/^\$/, "", s); return int(s * 100 + 0.5) }
 		function close_case() { if (cs != "") { cases[ns] = cases[ns] cs; cs = "" } }
 		/^Evals: / {
@@ -138,7 +138,7 @@ read_evals() {
 		/^ℹ run-evals: running .*\(KIT_EVAL_CLAUDE\)/ { standin = 1; next }
 		/^Changed .*, with no passing run on record:/ { l = $0; sub(/^.*with no passing run on record: */, "", l); nl = split(l, listed, " "); next }
 		!ns && !/^(✘ run-evals: |Eval runs \(|  )/ { next }
-		/^ℹ run-evals: flags after --: / { l = $0; sub(/^ℹ run-evals: /, "", l); param[ns] = param[ns] ", " l; next }
+		/^ℹ run-evals: flags after --: / { l = $0; sub(/^ℹ run-evals: /, "", l); param[ns] = param[ns] ", " nopath(l); next }
 		/^✘ [^ ]+  [0-9.]+$/ { close_case(); cs = "  - " $0 "\n"; next }
 		/^      / && cs != "" { l = $0; sub(/^ +/, "", l); cs = cs "    - " l "\n"; next }
 		/^✔ [^ ]+  [0-9.]+$/ { close_case(); next }
