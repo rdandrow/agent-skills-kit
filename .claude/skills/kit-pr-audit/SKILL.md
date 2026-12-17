@@ -135,12 +135,13 @@ The fix section's steps 5 and 6 say how the push and each post are approved when
 they run: tell the user which of them will stop at a prompt. Then stop. Fixing is
 the user's call, and so is anything the list didn't name.
 
-**The report goes on the PR unless the user says not to** (`audit-pr` section 7
-owns this rule; the fix section's steps 5 and 6 say how each post is approved
-here): the list says so. With no fix to push (every finding left or a
-follow-up PR), post it as the fix section's step 6 says once they answer and any run
-they approved has finished, with the `Kit checks` run on `<head>`: if it hadn't
-finished, write it as pending and post step 6's second comment once it has. If the fixing stops before its push (step 1's checks, a refused push), make it then, with why it stopped.
+**The report goes on the PR unless the user says not to** (`audit-pr` section 7 owns this rule;
+the fix section's steps 5 and 6 say how each post is approved here): the list says so. With no
+fix to push (every finding left or a follow-up PR), post it as the fix section's step 6 says
+once they answer and any run they approved has finished, with the `Kit checks` run on `<head>`:
+if it hadn't finished, write it as pending and post step 6's second comment once it has. If the
+fixing stops before its push (step 1's checks, a refused push), post it then, with why it
+stopped.
 
 ## 7. Clean up what you made
 
@@ -154,9 +155,10 @@ what you removed.
 
 ## If the user says to fix the findings
 
-Kit#74's fixes took two hours: edits went in three waves, each one cost the stamps,
-and the suites were run between them. The order below does each thing once. The fix
-commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
+Kit#74's fixes took two hours: edits went in three waves, each one cost the stamps, and the
+suites were run between them. The order below does each thing once. The fix commits still get
+CLAUDE.md's **Before opening a PR** in full; this says when, and what they'd record in the test
+plan goes in the report's comment (step 6).
 
 1. **Worktrees of your own.** The PR's branch is usually checked out in the author's
    worktree, and git won't check it out twice:
@@ -238,14 +240,15 @@ commits still get CLAUDE.md's **Before opening a PR** in full; this says when.
    decisions named a false sentence in the author's body, correct it first, and only it: start
    from the body the PR has now (`gh pr view <n> --repo <owner/name> --json body -q .body >
    <file>`), scan the file, say what changes, then `gh pr edit <n> --repo <owner/name>
-   --body-file <file>` (an ask rule prompts for it). Write the report to a file, under a heading
-   `## Audit report: <branch> at <short sha> (<date>)`: what the audit found, how each finding
-   was resolved, every measurement, the suites' final state, and `Kit checks` on that commit
-   (its run if it has finished, because nothing was pushed and CI was done; otherwise "pending
-   on `<sha>`"). Scan the file with `scripts/scan-terms.sh`, then `gh pr comment <n> --repo
-   <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait for `Kit
-   checks` on the pushed commit (on `<head>`, when nothing was pushed) (`kit-ci:watch-pr-ci`'s
-   approach, without its body edit) and post a second short comment headed "Audit report: CI",
-   with the run, its commit, and any commit pushed since.
+   --body-file <file>` (an ask rule prompts for it). The hook refuses that for a body that was
+   never a test plan: put the correction in the comment. Write the report to a file, under a
+   heading `## Audit report: <branch> at <short sha> (<date>)`: what the audit found, how each
+   finding was resolved, every measurement, the suites' final state, and `Kit checks` on that
+   commit (its run if it has finished, because nothing was pushed and CI was done; otherwise
+   "pending on `<sha>`"). Scan the file with `scripts/scan-terms.sh`, then `gh pr comment <n>
+   --repo <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait
+   for `Kit checks` on the pushed commit (on `<head>`, when nothing was pushed)
+   (`kit-ci:watch-pr-ci`'s approach, without its body edit) and post a second short comment
+   headed "Audit report: CI", with the run, its commit, and any commit pushed since.
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.

@@ -1550,7 +1550,7 @@ and open the PR only with the user's go-ahead, and never merge.
 
 **Waiting outside this plan:** nothing now. The pre-push hook follow-up is part of
 step 5.2, and bringing the consuming repos (and two new ones, D16) up to date is step 5.6
-for one of them and the end of step 5.5 for the rest (a first update of all of
+for one of them and the end of step 5.5 for the rest in use, with the paused one waiting for the user (a first update of all of
 them went out on 2026-12-09, ahead of it). The hook follow-up's items, from a review that ran after its last change
 merged (all six done: step 5.2's result says how):
 

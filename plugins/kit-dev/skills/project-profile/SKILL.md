@@ -171,8 +171,8 @@ install records them.
    - **Auto mode drops broad rules like these, and some narrow ones:** an interpreter
      or `npx` with an option before the `*`, such as `Bash(python -m pytest *)`,
      `Bash(node --test *)`, or `Bash(npx --no-install vitest run *)` (observed on CLI
-     2.1.332). Offer the command with no `*` (`Bash(python -m pytest)`), or the
-     tool's own name if the repo runs it that way (`Bash(pytest *)`): both are kept.
+     2.1.332). Kept: the tool's own name, if the repo runs it that way (`Bash(pytest *)`),
+     or the command with no `*`, which still asks when a file or filter is added.
    - **The ask rules from step 6 still win:** a command that matches both prompts.
      Don't add an allow rule for a push or a PR command.
    - A project's allow rules apply only once the folder is trusted.
