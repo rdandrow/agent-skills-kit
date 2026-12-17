@@ -60,8 +60,8 @@ the user points you to. Make no local branch: other worktrees share them, and
 another session may be auditing the same PR. Set the worktree up as **Run →
 Worktree setup** says.
 
-Read the earlier audit reports, where **Audit → Report** says they go, and nothing
-else from the saved file yet. They say what was already checked:
+Read the earlier audit reports (comments, or in an older PR a part of the body), and
+nothing else from the saved file yet. They say what was already checked:
 
 ```sh
 jq -r '.comments[].body | select(test("(^|\n)[#* ]*Audit report"))' <scratch>/pr-<n>-text.json   # a report under a line of other text too
@@ -181,12 +181,14 @@ proposed; each billed run the fixing would start, with its cost; and the push an
 report's posting, named in full. Then stop: fixing waits for the user's answer.
 
 **The report is posted unless the user says not to.** Left in chat, it's lost with
-the session, and the next audit can't read it. So the list says where it will go
-(**Audit → Report**; a PR comment headed "Audit report" when that line doesn't say)
-and that it goes there once they answer, whichever way the findings go: fixed, left,
+the session, and the next audit can't read it. **It goes in a new PR comment headed
+"Audit report", never into the PR body**, whatever an older **Audit → Report** line
+says about the body: the body is the author's, and a comment of its own shows that an
+independent audit came after the PR was opened. So the list says it will be posted
+once they answer, whichever way the findings go: fixed, left,
 or a follow-up. Their answer is the go-ahead for this post and its CI update, unless
-it says not to post; it isn't one for a push (section 8). Say what still asks: a
-body edit stops at a prompt where the repo has the ask rules, a comment at nothing.
+it says not to post; it isn't one for a push (section 8). Say that the comment stops
+at no prompt, even where the repo has ask rules.
 With no fix to push, post once they answer and any run they approved has finished,
 with CI on `<head>` (if pending, section 8's last bullet); with fixes, section 8
 says when. It stays in chat (the list says so) when the **Report** line says chat
@@ -225,21 +227,19 @@ only or asks for its own go-ahead (ask for it then), and for a branch with no PR
   `audit-<n>-fixes` itself for a branch of its own, then its PR into
   `<headRefName>`, opened as `work-step` step 7 says, but with that base) and that
   the author's worktree will be behind the remote.
-- **Post the report right after the push, before waiting for CI** (section 7 says
-  where, and what keeps it in chat): the findings, how each was resolved, the fix
+- **Post the report right after the push, before waiting for CI** (as section 7
+  says, which also says what keeps it in chat): the findings, how each was resolved, the fix
   commits, and "CI: pending on `<sha>`" ("CI: not watched" if it won't be): a
   session can end in the wait. **If the fixing stops before a push** (report only,
   a moved branch, a fork, a refused push, nothing fixed), post it as it stands,
-  with why it stopped. Changing the PR body starts from the body it has now
-  (`work-step` step 7, with `--repo <owner/name>` on each `gh` call).
+  with why it stopped.
 - **Watch CI** for the pushed commit on the branch it went to (`kit-ci:watch-pr-ci`,
   if it's enabled, with that commit and branch for `HEAD` and the local branch), or
   say it wasn't watched. Its re-push loop needs the user's go-ahead here, and the
-  next bullet stands in for its body edit.
+  next bullet stands in for its body edit (leave the body as it is).
 - **Then add CI's result, the commit it's for, and any commit pushed since the
-  report went up:** in the body part, edited again from the body as it is now; for
-  a comment, in a second short one headed "Audit report: CI" (an edit of the first
-  can replace another comment, or the whole report with one line).
+  report went up,** in a second short comment headed "Audit report: CI" (an edit of
+  the first can replace another comment, or the whole report with one line).
 
 ## 9. Clean up what you made
 
