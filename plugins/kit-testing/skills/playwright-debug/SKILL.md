@@ -14,6 +14,13 @@ leftover server on that port is the first thing to rule out. If the profile is m
 npx playwright test --reporter=line 2>&1 | tail -60
 ```
 
+- Read every count in the summary, not its last line: Playwright prints
+  `N failed` and `N flaky` above `N passed` (1.65's source), and with a setup project
+  a run whose every test failed still ends "1 passed" (the setup). A shorter tail, or
+  another reporter's list of test names, can show only that line: in one repo four
+  runs were read as passing this way. The line reporter lists each failed test under
+  `N failed`, so with many failures that count is above the 60 lines too (with 80,
+  only "1 passed" was left): then save the whole output and search it for the counts.
 - Note the assertion, expected vs. received, and the locator in the
   `waiting for …` call log.
 - A timeout or `toHaveCount(0)` on a locator usually means the selector no longer
@@ -79,7 +86,12 @@ npx playwright test <file>:<line> --repeat-each=20 --workers=4
 
 If all 20 pass but it failed once in CI, suspect the environment first: CI slowness,
 fonts, viewport, timezone, locale, and keys that act differently per platform (`Home`
-and `End` in a text field: `playwright-e2e`, **Specs**). If some runs fail, it's flaky, so find the race:
+and `End` in a text field: `playwright-e2e`, **Specs**). For a timeout, time the
+app's own path before calling it CI slowness: put timing marks around each await the
+test waits on. In one repo Chromium's `canvas.toBlob` took 6.7 seconds about one time
+in twenty (it can encode in idle time), a stall a person would meet too; encoding
+with `toDataURL` removed it. A flaky test can also be a real bug that
+`--repeat-each` shows only once the spec waits properly. If some runs fail, it's flaky, so find the race:
 
 - A missing `await` (lint with `no-floating-promises` catches most of these).
 - A non-retrying read (`all()`, `evaluateAll`, `getAttribute`, `isVisible`) used

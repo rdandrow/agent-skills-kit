@@ -71,6 +71,57 @@ matters, and the fix. Severity:
 - **Time and randomness:** `Date.now()`, `new Date()`, `Math.random()`, the current
   time zone, or ordering of unordered results, read without a fixed clock, seed, or
   sort.
+- **A literal for formatted text the code builds in the reader's locale** (a date
+  "Apr 14, 2026", a time "12:05 PM", a number with separators): it passes only where
+  the default locale is the one it was written in. Build the expected text with the
+  same formatting options and an explicit time zone, and run new formatting tests once
+  under another locale (`LC_ALL=de_DE.UTF-8 <single-test command>`). In one repo eight
+  such tests failed under German; pinning the time zone alone had looked enough.
+- **A keyboard shortcut with Shift and a digit or punctuation key, tested with
+  `key` set to the unshifted character** (`{ key: '8', shiftKey: true }`). With Shift
+  held, a browser's `key` is the shifted character (`*` for Shift+8 on a US layout,
+  per the UI Events spec), so code comparing `key` with `'8'` never fires, while that
+  test passes. Test with the pair a browser sends (`key: '*', code: 'Digit8'`), and
+  read layout-independent keys from `code`. In a Playwright spec, `press('Shift+8')`
+  sends that unshifted pair too: write `press('Shift+Digit8')`, which sends `*`
+  (both tried with Playwright 1.65 in Chromium). In one repo three advertised shortcuts
+  had never worked.
+- **A faked timer cancelled by a real function.** A suite that fakes `setTimeout`
+  but not `clearTimeout` can't test a cancelled timer: the real `clearTimeout` never
+  cancels a fake one. Fake both, or neither.
+- **An expected list that holds an asymmetric matcher, then sorted**
+  (`[expect.stringMatching(/…/), 'b.txt'].sort()`): the matcher sorts by its own name
+  (`StringMatching` in Vitest 5), not by the text it stands for, so the order stops
+  matching the sorted actual list and the failure reads like a wrong file. Assert the
+  matched item on its own, and compare the rest sorted.
+- **Expected rules taken from the thing they check** (the limits in a schema, the
+  checks in a config): remove a rule and its case leaves with it, so the test still
+  passes. Deriving *what to cover* from the source is right (a new route or page gets
+  tested; see **Hardcoded expectations** above); the rules the code must enforce need
+  a list the test keeps itself, or at least a count. In one repo a test that walked
+  the schemas for every limit passed with 26 of 31 limits removed; a pinned list made
+  all 51 removals fail.
+- **A refusal case that may be refused for an earlier case's reason.** When cases
+  share set-up (a signed file, a key, a fixture), put an accepted case right before
+  each refusal, so the refusal has one possible cause. In one repo a "revoked key"
+  case passed on the unfixed script because the file was still signed by the previous
+  case's wrong key.
+- **Permissions and guardrails checked as root.** Root reads and writes what the user
+  the software really runs as can't, so such a check passes for the wrong reason. Run
+  it as the least-privileged user the product uses, and say which in the test. In one
+  repo every check passed as root while the first session started as an ordinary user
+  ran with no managed settings at all.
+- **Focus after a control that removes itself.** A button that unmounts on its own
+  press (a Keep that becomes a Redact, an Add that becomes a Remove) drops keyboard
+  focus to the page body, and no behavior test notices. Assert focus on what the row
+  offers next: `toHaveFocus()` in a component test, or `toBeFocused()` in a spec
+  where the repo tests keyboard flows end to end. In one repo focus fell to the body after
+  three such buttons.
+- **A test that runs the repo's whole check inside itself** (a hook test that runs
+  the checks in a throwaway clone) multiplies every slow test added later, and the
+  copies run at once under the same names. A slow or resource-naming test added to
+  such a repo needs that nested run's skip variable from the start. In one repo an
+  image build test would have run seven times in one check, racing for one image name.
 - **A test name that doesn't match what it asserts.**
 - **Debug leftovers:** `console.log`, `print`, `dd()`, `dump()` in tests.
 - **A deleted or skipped test** without its replacement in the diff (full mode's

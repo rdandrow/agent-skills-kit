@@ -4,6 +4,34 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.7.4 (2026-12-17)
+
+Lessons from the repos that use the kit, all in the files `review-tests` and
+`playwright-e2e` already read, and in `playwright-debug`. Nothing to do.
+
+- `review-tests`' quick checklist: literals for locale-formatted text, Shift+digit
+  shortcuts tested with the unshifted `key`, a faked `setTimeout` with a real
+  `clearTimeout`, a sorted list holding an asymmetric matcher, cases taken from the
+  thing they check, a refusal case that may fail for an earlier case's reason,
+  permission checks run as root, focus lost when a control removes itself, and
+  tests that run the whole check inside themselves.
+- `review-tests`' mutation notes: a kill counts only when the test it was written
+  for fails for its reason, and a test plan's "all killed" lists the mutations; a
+  survivor that holds only by today's value, import-time set-up, a check only the
+  real download reaches, and why axe-core's 1:1 contrast doesn't prove a scan. Its
+  mutation table gains rules kept in data files.
+- `review-tests`' untrusted-input checks: secrets percent-encoded, metadata text
+  redaction can't see, structured text that stops parsing, and a new part on user
+  text echoed in errors and logs.
+- `playwright-e2e`'s cases: a hidden element that scrolls the whole page, "nothing is
+  shown" assertions that pass at once, proving a save in the browser in a new tab
+  rather than a reload, `getByText`'s substring match, and Electron calls covered end
+  to end;
+  `review-tests`' e2e review checks for the "nothing is shown" assertion and the
+  browser save proved by a reload.
+- `playwright-debug`: read a run's result from its markers and counts (a setup
+  project's "1 passed"), and time the app's own path before blaming the CI runner.
+
 ## 0.7.3 (2026-12-17)
 
 - `review-tests` and `playwright-e2e` point to each file next to them by its path from

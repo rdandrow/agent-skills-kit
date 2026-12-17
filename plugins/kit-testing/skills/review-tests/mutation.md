@@ -88,6 +88,19 @@ error as an empty result. Under zsh, a command kept in a plain variable
 `mutate.sh`. In one repo, 11 mutations reported nothing until a command was run by
 hand.
 
+## What a kill means
+
+**A mutation counts only when the test it was written for fails, for the reason
+that test names.** Read which tests failed, not the exit code: in one repo a blunt
+mutation for a "does not happen" test failed five other tests, none for that
+behavior, and would have been recorded as killed; a sharper one failed that test
+alone.
+
+**A test plan that says "all killed" lists them:** file, line, what changed, or which
+lines weren't mutated. "Every wiring line and guard" can't be checked, and is easy to
+believe: in one repo an audit of a PR that said so mutated 24 lines of its new code
+and 10 survived.
+
 ## What a survivor means
 
 - **Check that the mutated code runs on the path the test takes** before calling the
@@ -95,6 +108,32 @@ hand.
   mutation of the view's undo handler, because in a text field Undo goes to the
   field's own history and never calls it; mutating where the listener is registered
   failed the test.
+- **A survivor that holds only because of today's value** (a version literal equal to
+  the package's current version, a default that happens to match): name it in the
+  report as equivalent for now, with the condition that ends it. In one repo
+  replacing the package version with `"0.1.0"` survived because the version was
+  0.1.0.
+- **A mutation of import-time set-up** (an import that registers a library's parts
+  or a global plugin) survives a suite whose tests mock the module that does the
+  import. Its test imports that module alone and checks the set-up happened, and
+  resets the library's own state before each case: Vitest's `vi.resetModules()` clears
+  only the modules Vitest itself evaluates (read in its source), not a package it
+  leaves to Node, so the first case's import satisfies the rest. In one repo deleting
+  such an import from two chart components passed all 2000 tests.
+- **A check that only the real thing can reach** (a download's signature or checksum,
+  a call into a native shell): its mutants survive every test that runs the real
+  download. Give the test a stand-in it makes itself (a release it signs with its own
+  key, served by a stub in place of the download tool) and try each way of tampering:
+  a changed file, a changed list, another key's signature, no signature. In one repo
+  removing the checksum comparison passed the full image build; only the stand-in
+  caught it.
+- **An accessibility check proved by colour:** don't mutate text to the background's
+  own colour. axe-core returns a contrast of exactly 1:1 as "incomplete" (needs
+  review), not a violation (axe-core 4.14's source), so a scan asserting on violations
+  still passes. It cuts the ratio to two decimals first, so a near-identical colour
+  counts as 1:1 too (`#fefefe` on white; `#fdfdfd` was a violation). Use a colour
+  that's visibly different and still too faint, and read that the mutated scan reports
+  a violation.
 - **A test that something must *not* happen** (a write that mustn't clear a cache, an
   event that mustn't fire) needs the mutation that makes it happen every time. Check
   that the test's own setup really does the write: an API that silently does nothing
@@ -120,7 +159,9 @@ you're reading a report from one:
   it's installed.
 - **Each survivor is a missing test or an equivalent mutant**, one no input can tell
   from the original (a guard whose fall-through returns the same value). Say which,
-  and why. The fix for an equivalent mutant is often to delete the dead code.
+  and why. The fix for an equivalent mutant is often to delete the dead code; one
+  that's equivalent only for today's value is named as such (**What a survivor
+  means**, above).
   Survivors in auth, policy, or middleware code are findings; elsewhere, judge case by
   case.
 - **A kill, or a score of 100%, shows that a test can fail, not that it expects the

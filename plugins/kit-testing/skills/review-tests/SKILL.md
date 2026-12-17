@@ -66,8 +66,8 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
   `<this skill's base directory>/e2e-review.md`, not by searching: it isn't in the repo) now. Its reading list
   joins section 1, its runs section 4, its mutation notes section 2, and it adds a
   map of user flows to specs.
-- **Untrusted text in scope** (code that redacts, masks, parses, or exports text a
-  user or another system supplies): read `untrusted-input.md` (open it with Read at
+- **Untrusted text in scope** (code that redacts, masks, parses, exports, or prints
+  in an error or log text a user or another system supplies): read `untrusted-input.md` (open it with Read at
   `<this skill's base directory>/untrusted-input.md`, not by searching: it isn't in the repo) now. Its checks join sections 1 and 2.
 
 Save the current test list: `vitest list`, `pest --list-tests`,
@@ -117,6 +117,7 @@ claims to check, not the test itself:
 |---|---|
 | forbidden / redirect for a role | delete the policy check or middleware |
 | validation error | remove the rule |
+| a rule kept in data (a schema's pattern, length, or minimum; a config limit) | remove the rule from the data file, not only from code |
 | an element, link, label, or prop exists | remove or rename it at its source |
 | an attribute or state (`aria-current`, `href`, `noindex`) | change the logic that sets it |
 | build output (sitemap, robots, generated files) | remove the integration or file |
@@ -134,10 +135,14 @@ restored code before trusting what they built.
 For **content-derived expectations**, do a control run first: change only the content
 (flip a flag, edit a title) and confirm everything still passes, which proves the
 expectation follows the source. Then add the code mutation and confirm the test fails.
+A rule kept in data (the table's row above) is not content: removing it must fail a
+test.
 
-A test that still passes under its mutation is vacuous. That's the most important
-finding this review can produce. Covering every new test with at least one mutation
-matters more than trying many mutations on one test.
+A test that still passes under its mutation is vacuous, unless the mutated code isn't
+on the path the test takes, or the mutant is equivalent: no input can tell it from the
+original, or none can by today's value (`<this skill's base directory>/mutation.md`,
+**What a survivor means**). A vacuous test is the most important finding this review can produce. Covering every new test
+with at least one mutation matters more than trying many mutations on one test.
 
 **Automated mutation: only when asked for, or for an Audit of a test suite.** A branch review doesn't
 run the tool on the profile's **Mutation testing** line (Stryker, Infection,
