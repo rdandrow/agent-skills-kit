@@ -73,7 +73,15 @@ spec own124.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt
 t  "time limit: a test that exits 124 by itself is killed, not timed out" 0 '\| killed \|' limited own124.tsv
 t  "time limit: by default, at least 60 s"          0 'Time limit per mutation: 60 s for grep -q .price \+ tax. calc\.txt \(ten times its unmutated run of 0 s, at least 60 s\)' run ok.tsv
 spec slow.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && sleep 7 && exit 0; exit 1"
-t  "time limit: by default, ten times the unmutated run" 0 'Time limit per mutation: 70 s for .* \(ten times its unmutated run of 7 s' run slow.tsv
+# SECONDS counts whole-second ticks, so the 7 s run can measure 7 or 8 (more under load).
+tenfold() {
+	local out limit took
+	out=$(run slow.tsv 2>&1) || return 1
+	limit=$(sed -n 's/^Time limit per mutation: \([0-9]*\) s for .*/\1/p' <<<"$out")
+	took=$(sed -n 's/.*(ten times its unmutated run of \([0-9]*\) s, at least 60 s)$/\1/p' <<<"$out")
+	[ -n "$took" ] && [ "$took" -ge 7 ] && [ "$limit" = "$((took * 10))" ] && echo "limit $limit s is ten times the $took s run"
+}
+t  "time limit: by default, ten times the unmutated run" 0 '^limit [0-9]+0 s is ten times the [0-9]+ s run$' tenfold
 nolimit() { MUTATE_TIMEOUT=0 "$mutate" "$1" "$T/work"; }
 t  "time limit: MUTATE_TIMEOUT=0 means none"        0 'Time limit per mutation: none \(MUTATE_TIMEOUT=0\)' nolimit ok.tsv
 # A PATH with every tool the script and its test commands use, and no perl.
@@ -88,22 +96,61 @@ t  "time limit: …and a source left unchanged by it" 0 'byte-identical'      in
 t  "time limit: an empty MUTATE_TIMEOUT is the default" 0 'Time limit per mutation: 60 s for'  badlimit ''
 # A tool that gives up on the run sends TERM to mutate.sh alone: the hanging test must
 # not hold up the restore until its limit (60 s here).
-term_mid_run() {
-	local pid rc said=""
+# signal_mid_run <signal> [group]: send it to mutate.sh alone, or with "group" to the
+# process group mutate.sh leads (mutate.sh and its perl: what a closed terminal hangs up).
+signal_mid_run() {
+	local sig=$1 pid rc said="" n=0 pgid=""
 	rm -f late.txt
-	"$mutate" hang.tsv "$T/work" >/dev/null 2>&1 & pid=$!
-	until ls "$T"/work/mutate.*/run-0.log >/dev/null 2>&1; do sleep 0.1; done
-	sleep 0.5; SECONDS=0; kill -TERM "$pid"; wait "$pid"; rc=$?
+	if [ "${2:-}" = group ]; then
+		perl -e 'setpgrp(0, 0); exec @ARGV' "$mutate" hang.tsv "$T/work" >/dev/null 2>&1 & pid=$!
+	else
+		"$mutate" hang.tsv "$T/work" >/dev/null 2>&1 & pid=$!
+	fi
+	while [ -z "$pgid" ] && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); pgid=$(cat "$T"/work/mutate.*/running.pgid 2>/dev/null); done
+	[ -n "$pgid" ] && kill -0 -- "-$pgid" 2>/dev/null && said+="running.pgid names a live group; "
+	sleep 0.5; SECONDS=0
+	if [ "${2:-}" = group ]; then kill -"$sig" -- "-$pid"; else kill -"$sig" "$pid"; fi
+	wait "$pid"; rc=$?
 	[ "$SECONDS" -le 5 ] && said+="stopped in under 5 s; "
 	cmp -s calc.txt calc.orig && said+="source is byte-identical; "
 	sleep 3; [ ! -e late.txt ] && said+="nothing the test started ran on"
 	echo "$said"; rm -rf "$T"/work/mutate.*; return "$rc"
 }
-t  "time limit: a TERM mid-run stops the test and restores at once" 130 '^stopped in under 5 s; source is byte-identical; nothing the test started ran on$' term_mid_run
+t  "time limit: a TERM mid-run stops the test and restores at once" 130 '^running.pgid names a live group; stopped in under 5 s; source is byte-identical; nothing the test started ran on$' signal_mid_run TERM
+t  "time limit: a HUP mid-run does the same"        130 '^running.pgid names a live group; stopped in under 5 s; source is byte-identical; nothing the test started ran on$' signal_mid_run HUP
+t  "time limit: a HUP to the whole group (a closed terminal) too" 130 '^running.pgid names a live group; stopped in under 5 s; source is byte-identical; nothing the test started ran on$' signal_mid_run HUP group
+# The test's processes get TERM first, all of them (a chance to clean up), and those
+# that ignore it get KILL. late.txt shows a survivor; termed.txt, a TERM handled.
+spec graceful.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; (trap 'touch termed.txt; exit 1' TERM; sleep 3 & wait) & wait"
+graceful() { rm -f termed.txt; limited graceful.tsv >/dev/null 2>&1; sleep 1; [ -e termed.txt ] && echo "the test's child got TERM"; }
+t  "time limit: every process of the test gets TERM first" 0 "the test's child got TERM" graceful
+spec stubborn.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; (trap '' TERM; sleep 3; touch late.txt) & wait"
+stubborn() { rm -f late.txt; limited stubborn.tsv >/dev/null 2>&1; sleep 4; [ ! -e late.txt ] && echo "a child that ignored TERM was killed"; }
+t  "time limit: a process that ignores TERM gets KILL" 0 'a child that ignored TERM was killed' stubborn
+# The run after the restores has the limit too: here it passes, fails, then hangs.
+spec hangs_after.tsv "calc.txt|price + tax|price - tax|n=\$(cat count 2>/dev/null); echo x >>count; [ -z \"\$n\" ] && exit 0; [ \"\$n\" = x ] && exit 1; sleep 30"
+hangs_after() { local rc; rm -f count; SECONDS=0; limited hangs_after.tsv; rc=$?; rm -f count; [ "$SECONDS" -lt 15 ] && echo "stopped in under 15 s"; return $rc; }
+t  "time limit: the run after the restores has the limit too" 3 'after the restore, the test command fails' hangs_after
+t  "time limit: …and is stopped by it"              3 'stopped in under 15 s' hangs_after
+# A test that relies on Ctrl-C's signal: the shell it starts dies of INT only when INT
+# isn't ignored, as a background command's would be. Every run must see the default.
+spec sigint.tsv "calc.txt|price + tax|price - tax|sh -c 'kill -INT \$\$; exit 0' && exit 1; grep -q 'price + tax' calc.txt"
+t  "time limit: test commands get INT at its default, in every run" 0 '\| killed \|' run sigint.tsv
+# A perl that can't start the wrapper must fail the unmutated run, not kill every mutant.
+broken_perl() { PERL5OPT=-MNo::Such::Module "$mutate" ok.tsv "$T/work"; }
+t  "time limit: a perl that can't run the wrapper fails the unmutated run" 2 'fails on the unmutated code' broken_perl
+t  "time limit: …which changed nothing"             0 'byte-identical'      intact
+# And the wrapper's own failure (here: no bash for it to exec) is an error, not a kill.
+mkdir -p "$T/nobash"
+for tool in perl cat cp cmp grep mkdir mktemp rm sed tail; do ln -s "$(type -P "$tool")" "$T/nobash/$tool"; done
+nobash() { PATH="$T/nobash" "$(type -P bash)" "$mutate" ok.tsv "$T/work"; }
+t  "time limit: a wrapper that can't start the test is an error, exit 3" 3 'couldn.t run a test command under its time limit: mutate\.sh: wrapper: exec failed' nobash
 # Test commands read nothing from the caller: with stdin from /dev/null, read fails at once.
 spec stdin.tsv "calc.txt|price + tax|price - tax|! read -r x && grep -q 'price + tax' calc.txt"
 piped() { printf 'something on stdin\n' | "$mutate" stdin.tsv "$T/work"; }
 t  "test commands get stdin from /dev/null"         0 '\| killed \|'         piped
+piped_nolimit() { printf 'something on stdin\n' | MUTATE_TIMEOUT=0 "$mutate" stdin.tsv "$T/work"; }
+t  "test commands get stdin from /dev/null with no limit too" 0 '\| killed \|' piped_nolimit
 
 # --- the spec's edge cases ------------------------------------------------------------------
 spec delete.tsv "calc.txt|limit = 10||grep -q 'limit = 10' calc.txt"

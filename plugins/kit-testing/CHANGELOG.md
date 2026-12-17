@@ -14,9 +14,11 @@ loops forever no longer hangs the run with its file left broken.
 - A test that runs out of time is stopped with its whole process group, the file is
   restored, and its row says `timed out`: not a survivor, but a log to read. The exit
   code is 0 when nothing survived, timed-out rows included.
-- Ctrl-C or a TERM now stops a hanging test and restores the file at once, instead of
-  waiting for the test to exit.
-- Test commands get stdin from `/dev/null`.
+- Ctrl-C, a TERM, or a HUP (a closed terminal) now stops a hanging test and restores
+  the file at once, instead of waiting for the test to exit.
+- Every run of a test command (the unmutated one, each mutation's, and the one after
+  the restores) goes through the same wrapper, with stdin from `/dev/null`, so a test
+  runs the same way each time.
 
 The limit needs `perl`, which macOS and most Linux systems have. Without it the script
 refuses to start; set `MUTATE_TIMEOUT=0` to run with no limit, as before.

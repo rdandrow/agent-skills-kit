@@ -47,7 +47,7 @@ the run with its file broken: ten times the command's unmutated run, and at leas
 seconds, or `MUTATE_TIMEOUT` seconds if set (`0`: none). The run prints the limit.
 A row marked **`timed out`** didn't pass, so it isn't a survivor, but read its log: a
 test that catches a mutation only by hanging until the limit is a weak one. On a
-timeout, Ctrl-C, or a TERM, the script stops the test's process group and restores
+timeout, Ctrl-C, a TERM, or a HUP, the script stops the test's process group and restores
 the file. The limit needs `perl` (macOS has no `timeout` command); without it the run
 refuses to start unless `MUTATE_TIMEOUT=0`.
 

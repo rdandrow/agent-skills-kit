@@ -152,7 +152,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   background runs to finish, or run a copy. The baseline counts: `check.sh` started
   in the background on a fresh branch was still in its script tests when the first
   edits landed in the scripts they run. Give it a worktree of its own
-  (`scripts/kit-worktree.sh <dir> --detach <start>`), or wait for it.
+  (`scripts/kit-worktree.sh <dir> --detach <start>`), or wait for it. `prove.sh`
+  breaks a copy but runs the checkout's own `mutate.sh`: an edit to `mutate.sh`
+  while it ran broke the run's last step (kit-testing 0.8.0's branch).
 - **A test file can't deliver Ctrl-C to a script that traps it.** `run.sh` starts
   each file in the background, where SIGINT is ignored, and a shell can't trap a
   signal ignored when it started: the trap never runs and the case fails for that

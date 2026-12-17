@@ -44,10 +44,15 @@
 # since a test that only times out is a weak catch. A command that starts processes in
 # a group of its own can leave those running. macOS has no `timeout` command, so the
 # limit comes from perl (on macOS and on GitHub's runners); without perl, the run stops
-# before changing anything unless MUTATE_TIMEOUT=0. Ctrl-C, or a TERM from a tool that
-# gives up on the run, stops the mutant's test and restores the file at once (with
-# MUTATE_TIMEOUT=0, once the test exits). Every test command runs with stdin from
-# /dev/null.
+# before changing anything unless MUTATE_TIMEOUT=0. Ctrl-C, a TERM from a tool that
+# gives up on the run, or a HUP stops the mutant's test and restores the file at once
+# (with MUTATE_TIMEOUT=0, once the test exits). A KILL can't be caught: it leaves the
+# file mutated (the work dir has the backup) and the test running in its group, whose
+# id is in the work dir's running.pgid (`kill -- -<id>`). Every run of a test command,
+# the unmutated one and the one after the restores included, goes through the same
+# wrapper, with stdin from /dev/null and Ctrl-C's signals at their defaults, so it
+# runs the same way each time; a perl that can't run the wrapper fails the unmutated
+# run.
 #
 # After the last mutation each distinct test command runs once more on the restored
 # code. That proves the suite is green again and rebuilds anything the command builds,
@@ -94,8 +99,9 @@ restore() {
 	fi
 	backup=""
 }
+# A signal's exit runs the EXIT trap, which stops the test and restores the file.
 trap 'stop_child; restore' EXIT
-trap 'stop_child; restore; exit 130' INT TERM
+trap 'exit 130' INT TERM HUP
 
 # Read a file into $REPLY exactly, trailing newlines included. (Not via $(...), which
 # would strip them.)
@@ -128,37 +134,52 @@ matches() {
 }
 
 # run_limited <seconds> <command> <log>: the command under bash -c, output to <log>,
-# stdin from /dev/null. 0 seconds: no limit, in the foreground. Otherwise perl runs it
-# in a process group of its own, in the background (so a trapped signal interrupts the
-# wait at once), and stops that group when the time runs out: exit 124, with a line
-# saying so at the end of the log. Ctrl-C reaches the group through perl, since it
-# isn't the terminal's foreground group.
+# stdin from /dev/null. With MUTATE_TIMEOUT=0, plain bash in the foreground. Otherwise
+# perl runs it in a process group of its own, in the background (so a trapped signal
+# interrupts the wait at once), and stops that group when the time runs out (0
+# seconds: never): exit 124, with a line saying so at the end of the log. The child
+# gets INT and QUIT back at their defaults (a background command starts with both
+# ignored, and exec keeps that). Ctrl-C and HUP reach the group through perl, since
+# it isn't the terminal's foreground group. The wrapper's own failure (fork, exec)
+# exits 125 with a "mutate.sh: wrapper" line.
 run_limited() {
-	if [ "$1" -eq 0 ]; then bash -c "$2" >"$3" 2>&1 </dev/null; return; fi
+	if [ "$limit_env" = 0 ]; then bash -c "$2" >"$3" 2>&1 </dev/null; return; fi
 	perl -e '
 		use POSIX ":sys_wait_h";
-		my ($limit, $cmd) = @ARGV;
+		my ($limit, $cmd, $pgfile) = @ARGV;
+		sub fail { print "\nmutate.sh: wrapper: $_[0]\n"; exit 125 }
 		my $pid = fork;
-		die "mutate.sh: fork failed: $!\n" unless defined $pid;
-		if (!$pid) { setpgrp(0, 0); exec "bash", "-c", $cmd; die "mutate.sh: exec failed: $!\n" }
+		fail("fork failed: $!") unless defined $pid;
+		if (!$pid) {
+			setpgrp(0, 0);
+			$SIG{INT} = $SIG{QUIT} = "DEFAULT";
+			exec "bash", "-c", $cmd;
+			fail("exec failed: $!");
+		}
 		setpgrp($pid, $pid);
+		if (open(my $fh, ">", $pgfile)) { print $fh "$pid\n"; close $fh }
 		sub stop {
 			kill "TERM", -$pid;
 			for (1 .. 20) { last if waitpid($pid, WNOHANG) > 0; select(undef, undef, undef, 0.1) }
 			kill "KILL", -$pid;
 			waitpid($pid, 0);
 		}
-		$SIG{INT} = $SIG{TERM} = sub { stop(); exit 130 };
+		$SIG{INT} = $SIG{TERM} = $SIG{HUP} = sub { stop(); exit 130 };
 		$SIG{ALRM} = sub { stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
 		alarm $limit;
 		waitpid($pid, 0);
 		alarm 0;
 		exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
-	' "$1" "$2" >"$3" 2>&1 </dev/null &
+	' "$1" "$2" "$work/running.pgid" >"$3" 2>&1 </dev/null &
 	child=$!
 	wait "$child"
 	local rc=$?
 	child=""
+	rm -f "$work/running.pgid"
+	if [ "$rc" -eq 125 ] && tail -n 1 "$3" | grep -q '^mutate\.sh: wrapper: '; then
+		echo "✘ couldn't run a test command under its time limit: $(tail -n 1 "$3"). Files are restored; see $3" >&2
+		exit 3
+	fi
 	return "$rc"
 }
 
@@ -217,7 +238,7 @@ for i in "${!cmds[@]}"; do
 	checked+="${cmds[$i]}"$'\n'
 	distinct+=("$i")
 	started=$SECONDS
-	if ! bash -c "${cmds[$i]}" >"$work/baseline-$i.log" 2>&1 </dev/null; then
+	if ! run_limited 0 "${cmds[$i]}" "$work/baseline-$i.log"; then
 		echo "✘ test command fails on the unmutated code: ${cmds[$i]}" >&2
 		echo "  see $work/baseline-$i.log; nothing was changed" >&2
 		exit 2
@@ -300,7 +321,7 @@ rm -f "$work"/backup-* "$work"/checked-*
 # Once more on the restored code: proves it's green again, and rebuilds what the
 # command builds, so nothing on disk is left over from the last mutation.
 for j in "${distinct[@]}"; do
-	if ! bash -c "${cmds[$j]}" >"$work/after-$j.log" 2>&1 </dev/null; then
+	if ! run_limited "$(limit_for "$j")" "${cmds[$j]}" "$work/after-$j.log"; then
 		echo "✘ after the restore, the test command fails: ${cmds[$j]}" >&2
 		echo "  see $work/after-$j.log. The source files are restored; rebuild or clean by hand before trusting any output." >&2
 		exit 3
