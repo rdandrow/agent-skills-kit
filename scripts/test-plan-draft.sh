@@ -13,7 +13,8 @@
 #            A --fast run, or one whose script tests were skipped (by a switch, or
 #            for want of jq) or narrowed (KIT_TESTS_ONLY), isn't the check a test plan records: it's marked ✘
 #   --prove  scripts/tests/prove.sh: the count of breaks by result, and its whole
-#            table without the Log column (local paths), which the PR's audit reads
+#            table without the Log column (local paths), which the PR's audit reads.
+#            A table with no "Logs:" line after it is a run that didn't finish: ✘
 #   --evals  scripts/run-evals.sh, one suite or --unstamped: each suite's line (cases,
 #            cost, CLI version) with its settings and any flags after `--` (which
 #            run-evals.sh prints), whether it was stamped and why not, every failing
@@ -21,7 +22,10 @@
 #            total. A suite passes only with all its cases passed and the stamp line
 #            or the "no stamp written" line, which run-evals.sh prints only when it
 #            exits 0; with --unstamped, a suite its summary marks ✘ fails too, and one
-#            that stopped before its own first line is taken from that summary
+#            that stopped before its own first line is taken from that summary. An
+#            --unstamped log with no summary at its end fails, naming each suite it
+#            listed and has no result for, and so does a summary that says the stamps
+#            couldn't be checked again. A suite run with KIT_EVAL_CLAUDE says so
 # Each may be given more than once (a check rerun after fixes, two prove.sh specs);
 # their sections come out in the order given, named by the log's file name.
 #
@@ -79,6 +83,8 @@ read_check() {
 
 read_prove() {
 	awk '
+		/^\| # \| File \| / { open = 1; next }
+		/^Logs: / { open = 0; next }
 		/^\| [0-9]+ \| / {
 			row = $0
 			sub(/ \| [^|]*\|$/, " |", row)          # the Log column: a local path
@@ -89,6 +95,8 @@ read_prove() {
 		/^✘ / { fail[++nf] = $0 }
 		END {
 			if (!n && !nf) exit 3
+			# mutate.sh prints its Logs line last: without it the run stopped partway.
+			if (n && open) fail[++nf] = "✘ the run did not finish: no Logs line after its table (stopped, or saved without 2>&1)"
 			line = (n + 0) " break" (n == 1 ? "" : "s")
 			if (n) {
 				line = line ":"; sep = " "
@@ -115,7 +123,7 @@ read_evals() {
 		function close_case() { if (cs != "") { cases[ns] = cases[ns] cs; cs = "" } }
 		/^Evals: / {
 			close_case()
-			ns++; head = $0; sub(/^Evals: /, "", head)
+			ns++; if (standin) alt[ns] = 1; standin = 0; head = $0; sub(/^Evals: /, "", head)
 			dir = head; sub(/ \(.*$/, "", dir)
 			what = head; sub(/^[^(]*\(/, "", what); params = what
 			sub(/,.*$/, "", what); sub(/^[^,]*, /, "", params); sub(/, ceiling.*$/, "", params); sub(/\)$/, "", params)
@@ -123,6 +131,9 @@ read_evals() {
 			suite[ns] = (what == "plugin") ? name : "cross-plugin"; param[ns] = params
 			next
 		}
+		# Both come before the first "Evals:" line, so before the rule that skips that part.
+		/^ℹ run-evals: running .*\(KIT_EVAL_CLAUDE\)/ { standin = 1; next }
+		/^Changed .*, with no passing run on record:/ { l = $0; sub(/^.*with no passing run on record: */, "", l); nl = split(l, listed, " "); next }
 		!ns && !/^(✘ run-evals: |Eval runs \(|  )/ { next }
 		/^ℹ run-evals: flags after --: / { l = $0; sub(/^ℹ run-evals: /, "", l); param[ns] = param[ns] ", " l; next }
 		/^✘ [^ ]+  [0-9.]+$/ { close_case(); cs = "  - " $0 "\n"; next }
@@ -151,6 +162,7 @@ read_evals() {
 		/^  ✘ interrupted/ { stopped = "✘ interrupted: no further suite was started"; next }
 		insum && /^  (✔|✘) [^ :]+: / { m = $1; nm = $2; sub(/:$/, "", nm); r = $0; sub(/^  [^ ]+ [^ ]+: /, "", r); smark[nm] = m; srest[nm] = r; sorder[++nsum] = nm; next }
 		/^  total: \$[0-9]/ { total = $2 }
+		insum && /^  ⚠ couldn.t check the stamps again/ { unchecked = 1 }
 		/^  not started/ { l = $0; sub(/^ +/, "", l); notstarted = "✘ " l }
 		/^  still with no passing run on record:/ { l = $0; sub(/^ +/, "", l); left = l }
 		END {
@@ -170,6 +182,7 @@ read_evals() {
 				line = (good ? "✔ " : "✘ ") suite[i] ": " (summary[i] != "" ? summary[i] : "no result")
 				if (err[i] != "") line = line "; " err[i]
 				if (stamp[i] != "") line = line "; " stamp[i]
+				if (alt[i]) line = line "; run with KIT_EVAL_CLAUDE, not the pinned CLI"
 				if (!same) line = line " (" param[i] ")"
 				print "- " line
 				printf "%s", cases[i]
@@ -178,6 +191,12 @@ read_evals() {
 			for (j = 1; j <= no; j++) { print "- ✘ " orphan[j]; bad = 1 }
 			if (stopped != "") { print "- " stopped; bad = 1 }
 			if (notstarted != "") { print "- " notstarted; bad = 1 }
+			# --unstamped lists its suites first and ends with a summary.
+			if (nl && !insum) {
+				for (j = 1; j <= nl; j++) if (!seen[listed[j]]) print "- ✘ " listed[j] ": listed to run, with no result in the log"
+				print "- ✘ no summary at the end: the run did not finish, or the log was cut off"; bad = 1
+			}
+			if (unchecked) { print "- ✘ the summary could not check the stamps again"; bad = 1 }
 			if (ns > 1 || nsum) print "- total: " (total != "" ? total : sprintf("$%d.%02d", cents / 100, cents % 100))
 			if (left != "") print "- " left
 			exit bad
