@@ -143,6 +143,10 @@ t  "evals: …with the error it printed"                       1 '^- ✘ needs t
 t  "evals: …and what wasn't started"                         1 "^- ✘ not started, after a suite that didn't finish: kit-dev\$" "$draft" --evals "$d/evals-first-stopped.log"
 printf '✔ a-trigger  1\n\nEval runs (1 suite(s)). Results: /var/tmp/r/<suite>\n  ✔ kit-ci: 5/5 cases passed, $0.98\n  total: $0.98\n' >"$d/evals-summary-only.log"
 t  "evals: a log with only the summary, all ✔ (saved without 2>&1), is refused" 2 "doesn't read as Evals output" "$draft" --evals "$d/evals-summary-only.log"
+printf '✘ b  0.6\n\nEval runs (1 suite(s)). Results: /var/tmp/r/<suite>\n  ✘ kit-ci: 4/5 cases passed, $0.98\n  total: $0.98\n' >"$d/evals-summary-fail-only.log"
+printf '✘ run-evals: needs the claude CLI\n' >"$d/evals-error-only.log"
+t  "evals: a summary-only log that marks a suite ✘ is drafted as failed" 1 '^- ✘ kit-ci: 4/5 cases passed, \$0\.98 \(it printed no result of its own\)$' "$draft" --evals "$d/evals-summary-fail-only.log"
+t  "evals: a lone run-evals error (one suite, no CLI) is drafted as failed" 1 '^- ✘ needs the claude CLI$' "$draft" --evals "$d/evals-error-only.log"
 t  "evals: a check.sh log given as evals is refused"         2 "doesn't read as Evals output" "$draft" --evals "$d/check-pass.log"
 
 # --- arguments, order, and the exit code ------------------------------------------------
