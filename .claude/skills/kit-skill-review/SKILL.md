@@ -191,7 +191,9 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   without the file; with the path form, 0 of 20 searched (plan step 5.4).
   When sending the reader to another plugin's skill's file, say to load that skill
   only to open the file at that skill's base directory with Read, not
-  "`<plugin>:<skill>`'s `<file>`" (kit#74's audit).
+  "`<plugin>:<skill>`'s `<file>`" (kit#74's audit). To find every pointer, `git grep`
+  each supporting file's name across all plugins and `.claude/`, not only its own
+  skill's files: plan step 5.14's first map missed four in other skills.
 - **A new supporting file a skill must open gets a `supporting-file` case:** a
   request the file is for, graded by a `tool_used` Read of its path (no judge), with
   a fixture that holds what the request names. Try it on a copy where nothing points to

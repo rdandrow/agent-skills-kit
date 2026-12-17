@@ -6,7 +6,7 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
 
 ## 0.7.3 (2026-12-17)
 
-- `review-tests` and `playwright-e2e` point to each file next to them by its path from
+- `review-tests`, `playwright-e2e`, and `db-integration-tests` point to each file next to them by its path from
   the skill's base directory, and say to open it with Read rather than search for it,
   the wording that stopped `review-tests` missing `mutation.md`. Nothing to do.
 

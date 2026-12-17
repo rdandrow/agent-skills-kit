@@ -42,7 +42,7 @@ repeated calls can make the hang worse. Instead:
 1. Check the page list or banner that comes with the next result. If the title or URL
    changed to the target, the call worked, so carry on from there.
 2. If a screenshot call hung, don't retry it. Switch to a scratch check (section 2),
-   or the run-code tool when the repo has no Playwright CLI (`without-browser-tools.md`).
+   or the run-code tool when the repo has no Playwright CLI (`<this skill's base directory>/without-browser-tools.md`).
 3. Retry an MCP call at most once, and only after confirming the first attempt had no
    effect.
 

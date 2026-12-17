@@ -211,7 +211,7 @@ and order.
 - **Assert a font weight loaded by reading the loaded faces** (`document.fonts`
   entries of that family with `status === 'loaded'`, and their `weight`), never
   `document.fonts.check()` or `load()`: both succeed for a missing weight, matching the
-  nearest face (in all three engines). Canvas text: `non-dom-surfaces.md`, **Fonts**.
+  nearest face (in all three engines). Canvas text: `<this skill's base directory>/non-dom-surfaces.md`, **Fonts**.
 - **Always `await`** Playwright calls.
 - **Wait for an event before the action that fires it** (`waitForEvent('download')`,
   `'filechooser'`, `'popup'`): start the wait without `await`, act, then await it.

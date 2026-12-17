@@ -240,8 +240,8 @@ has a `## Kit candidates` section, move it first (**The Kit candidates file**):
    named one (the kit now holds that skill: delete the local one once this repo has
    the release); keep a deferred or declined line whole, since its evidence still
    matters. Never delete a line: its ID would be reused.
-4. Replace the file's opening comment with the one in `kit-candidates-template.md` (in this
-   skill's base directory) if the two differ, or add it if there's none.
+4. Replace the file's opening comment with the one in
+   `<this skill's base directory>/kit-candidates-template.md` if the two differ, or add it if there's none.
 
 ## Keep it short
 

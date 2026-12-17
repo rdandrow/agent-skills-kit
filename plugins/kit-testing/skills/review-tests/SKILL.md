@@ -37,7 +37,7 @@ show only intended changes: no scratch specs, mutated sources, or stashes.
    List the changed source files and the changed test files. If neither tests nor
    behavior changed, say so and stop.
 2. **Go through `quick-checklist.md`** (open it with Read at `<this skill's base directory>/quick-checklist.md`, not by searching: it isn't in the repo; with e2e in scope, as
-   section 0 defines it, part 1 of `e2e-review.md`, next to it, too) for every changed test,
+   section 0 defines it, part 1 of `<this skill's base directory>/e2e-review.md` too) for every changed test,
    and for every changed source file ask whether a test covers the change. Read the
    repo's lint config too. A rule lint enforces is still a finding unless lint runs
    before this commit or push (a pre-commit or pre-push hook): CI is too late for
@@ -125,7 +125,7 @@ claims to check, not the test itself:
 | CSS or reduced-motion behavior | delete the rule |
 
 **Procedure: read `mutation.md` (open it with Read at `<this skill's base directory>/mutation.md`, not by searching: it isn't in the repo) before the first mutation.** It
-covers `mutate.sh` (in the same directory) for single-line mutations, how to read its
+covers `mutate.sh` (at `<this skill's base directory>/mutate.sh`) for single-line mutations, how to read its
 kills, the manual procedure for the rest, and a mutation tool's run. Either way, run
 them where no review or baseline is reading the tree, restore every file from a backup taken before its first mutation, never with
 `git checkout -- <file>`, and rerun the tests, and any build no test runs, on the
@@ -212,7 +212,7 @@ Any failure is a finding. Fix it without hard waits, retries, or looser assertio
   what's still due in a later item. A requirement whose item is already done but has no
   test is a finding.
 - **A protection the e2e setup switches off has no test** (rate limits, email,
-  captchas): check it on any branch, whatever the e2e runner. `e2e-review.md`, part 1.
+  captchas): check it on any branch, whatever the e2e runner. `<this skill's base directory>/e2e-review.md`, part 1.
 - Ask "what breaks when real content arrives?" Look for loops or filters that could
   yield zero items without anything failing, and lint rules the conventions claim but
   the config doesn't enforce (put a scratch test with the forbidden pattern through
@@ -234,6 +234,6 @@ replace the one an earlier run added), and post it with
   equivalent, and resolution>; <what the tests' expected values were checked against>
 - Coverage: N old → M new; <mapping, or "no tests removed">
 - Flakiness: <repeat results>
-- E2E (if in scope): the three lines from `e2e-review.md`
+- E2E (if in scope): the three lines from `<this skill's base directory>/e2e-review.md`
 - Requirements: <covered>; pending: <list>
 ```

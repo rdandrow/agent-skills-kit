@@ -74,8 +74,8 @@ database by accident often pass in file order and fail shuffled.
   an exclusion constraint). Not "it throws": a typo in the query also throws.
 - **Prove the test reads the real schema.** In a throwaway run, mutate the migration
   itself (drop the constraint from the SQL), run the constraint test, and confirm it
-  fails. Restore the file and confirm it's byte-identical (the `mutate.sh` helper in
-  `review-tests` does this). A test that still passes is testing application code or
+  fails. Restore the file and confirm it's byte-identical (the `mutate.sh` at `review-tests`'
+  base directory does this: load that skill only to run it). A test that still passes is testing application code or
   a mock, not the database.
 - App-level checks (a friendly "already taken" message) are a second layer. Test the
   constraint without them, so removing the app check can't hide a missing constraint.

@@ -24,13 +24,13 @@ This skill relies on gitignored local files:
   `.unmarked`), all the scan's and never edited by hand; this
   harvest's decisions (`.decisions`: you write it, section 6), the cleanup patch
   (`.patch`: `scripts/harvest-cleanup.sh` writes it), and the local skills
-  already decided (`.local-skills`: you write it, `promotion-gate.md` section 4). Also
+  already decided (`.local-skills`: you write it, `<this skill's base directory>/promotion-gate.md` section 4). Also
   `ideas.status`: the ideas that met their bar at the last scan, for the status.
 - `.forbidden-terms`: names that must never appear in anything published here. Every
   source repo's name, former names, and product names belong in it. Add any that are
   missing.
 - `.harvest-ideas`: kit changes waiting on a decision or on more evidence (the format
-  is in `scripts/harvest-scan.sh`'s header; what a block must hold, in `promotion-gate.md`). Repo names are fine in it; it's never
+  is in `scripts/harvest-scan.sh`'s header; what a block must hold, in `<this skill's base directory>/promotion-gate.md`). Repo names are fine in it; it's never
   published.
 
 ## 1. Scan
@@ -119,7 +119,7 @@ someone already flagged as general. Each entry is
 | A workflow or guidance no kit skill holds | Follow `promotion-gate.md` (at `<this skill's base directory>/promotion-gate.md`): sort it (workflow, guidance, or one framework's how-to), then take it through the gate. One repo's evidence is enough; a second repo is extra evidence, not a requirement |
 
 The scan also flags **local skills**: one the kit duplicates or took (`⚠`), and one no
-harvest has decided (`●`). Decide each before the harvest ends (`promotion-gate.md`, section 4).
+harvest has decided (`●`). Decide each before the harvest ends (`<this skill's base directory>/promotion-gate.md`, section 4).
 
 ## 4. Write the kit changes
 
