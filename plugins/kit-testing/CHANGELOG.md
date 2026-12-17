@@ -15,7 +15,8 @@ loops forever no longer hangs the run with its file left broken.
   restored, and its row says `timed out`: not a survivor, but a log to read. The exit
   code is 0 when nothing survived, timed-out rows included.
 - Ctrl-C, a TERM, or a HUP (a closed terminal) now stops a hanging test and restores
-  the file at once, instead of waiting for the test to exit.
+  the file at once, instead of waiting for the test to exit (under `nohup`, a hangup
+  is still ignored).
 - Every run of a test command (the unmutated one, each mutation's, and the one after
   the restores) goes through the same wrapper, with stdin from `/dev/null`, so a test
   runs the same way each time.

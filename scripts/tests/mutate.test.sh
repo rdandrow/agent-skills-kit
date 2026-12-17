@@ -106,7 +106,9 @@ signal_mid_run() {
 	else
 		"$mutate" hang.tsv "$T/work" >/dev/null 2>&1 & pid=$!
 	fi
-	while [ -z "$pgid" ] && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); pgid=$(cat "$T"/work/mutate.*/running.pgid 2>/dev/null); done
+	# The unmutated run writes running.pgid too: wait for the mutation's own log first.
+	while ! ls "$T"/work/mutate.*/run-0.log >/dev/null 2>&1 && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
+	while [ -z "$pgid" ] && [ $n -lt 200 ]; do sleep 0.1; n=$((n + 1)); pgid=$(cat "$T"/work/mutate.*/running.pgid 2>/dev/null); done
 	[ -n "$pgid" ] && kill -0 -- "-$pgid" 2>/dev/null && said+="running.pgid names a live group; "
 	sleep 0.5; SECONDS=0
 	if [ "${2:-}" = group ]; then kill -"$sig" -- "-$pid"; else kill -"$sig" "$pid"; fi
@@ -144,7 +146,30 @@ t  "time limit: …which changed nothing"             0 'byte-identical'      in
 mkdir -p "$T/nobash"
 for tool in perl cat cp cmp grep mkdir mktemp rm sed tail; do ln -s "$(type -P "$tool")" "$T/nobash/$tool"; done
 nobash() { PATH="$T/nobash" "$(type -P bash)" "$mutate" ok.tsv "$T/work"; }
-t  "time limit: a wrapper that can't start the test is an error, exit 3" 3 'couldn.t run a test command under its time limit: mutate\.sh: wrapper: exec failed' nobash
+t  "time limit: a wrapper that can't start the test is an error, exit 2" 2 'couldn.t run a test command under its time limit: mutate\.sh: wrapper: exec failed.*Nothing was changed' nobash
+t  "time limit: …which changed nothing either"      0 'byte-identical'      intact
+# A second signal during the cleanup (a second Ctrl-C; a closed terminal's two HUPs)
+# must not skip the restore. The test ignores TERM, so stopping it takes 2 s.
+spec deaf.tsv "calc.txt|price + tax|price - tax|trap '' TERM; grep -q 'price + tax' calc.txt && exit 0; sleep 30"
+twice() {
+	local pid rc
+	"$mutate" deaf.tsv "$T/work" >/dev/null 2>&1 & pid=$!
+	until ls "$T"/work/mutate.*/run-0.log >/dev/null 2>&1; do sleep 0.1; done
+	sleep 0.5; kill -TERM "$pid"; sleep 0.5; kill -HUP "$pid"; wait "$pid"; rc=$?
+	cmp -s calc.txt calc.orig && echo "source is byte-identical"
+	rm -rf "$T"/work/mutate.*; return "$rc"
+}
+t  "time limit: a second signal during the cleanup still restores" 130 'byte-identical' twice
+# Under nohup, HUP is ignored from the start: a hangup must leave the test running,
+# not stop it and count the stop as a kill.
+# Each run takes 2 s, so the HUP at 3 s lands during the mutation's.
+spec slowsurvive.tsv "calc.txt|limit = 10|limit = 11|sleep 2; grep -q 'price + tax' calc.txt"
+nohup_hup() {
+	local pid rc
+	perl -e '$SIG{HUP} = "IGNORE"; setpgrp(0, 0); exec @ARGV' "$mutate" slowsurvive.tsv "$T/work" >"$T/nohup.out" 2>&1 & pid=$!
+	sleep 3; kill -HUP -- "-$pid" 2>/dev/null; wait "$pid"; rc=$?; cat "$T/nohup.out"; return $rc
+}
+t  "time limit: a HUP ignored from the start (nohup) doesn't make a kill" 1 '\| SURVIVED \|' nohup_hup
 # Test commands read nothing from the caller: with stdin from /dev/null, read fails at once.
 spec stdin.tsv "calc.txt|price + tax|price - tax|! read -r x && grep -q 'price + tax' calc.txt"
 piped() { printf 'something on stdin\n' | "$mutate" stdin.tsv "$T/work"; }

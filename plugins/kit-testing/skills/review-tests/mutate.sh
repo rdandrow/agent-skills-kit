@@ -46,7 +46,8 @@
 # limit comes from perl (on macOS and on GitHub's runners); without perl, the run stops
 # before changing anything unless MUTATE_TIMEOUT=0. Ctrl-C, a TERM from a tool that
 # gives up on the run, or a HUP stops the mutant's test and restores the file at once
-# (with MUTATE_TIMEOUT=0, once the test exits). A KILL can't be caught: it leaves the
+# (with MUTATE_TIMEOUT=0, once the test exits); a signal ignored when the run started,
+# as nohup ignores HUP, is left ignored. A KILL can't be caught: it leaves the
 # file mutated (the work dir has the backup) and the test running in its group, whose
 # id is in the work dir's running.pgid (`kill -- -<id>`). Every run of a test command,
 # the unmutated one and the one after the restores included, goes through the same
@@ -59,7 +60,8 @@
 # so build output on disk doesn't come from the last mutation.
 #
 # Exit: 0 none survived (each killed, killed?, or timed out), 1 any survived, 2 bad spec, a baseline command failed, or a test
-# command rewrote a spec'd file before its mutation (nothing is left changed), 3 a backup or restore failed, or a test command fails on the restored
+# command rewrote a spec'd file before its mutation, or the time limit's wrapper can't
+# start a test before any mutation (nothing is left changed in any of these), 3 a backup or restore failed, or a test command fails on the restored
 # code (the message says what to do).
 set -uo pipefail
 
@@ -79,7 +81,7 @@ if [ "$limit_env" != 0 ] && ! command -v perl >/dev/null; then
 	echo "✘ the per-mutation time limit needs perl, which isn't on PATH: install it, or set MUTATE_TIMEOUT=0 to run with no limit" >&2; exit 2
 fi
 echo "Work dir (backups and logs): $work" >&2
-backup="" target="" child=""
+backup="" target="" child="" mutated=0
 
 # Stop a time-limited test still running (its perl stops the test's process group).
 stop_child() {
@@ -99,8 +101,10 @@ restore() {
 	fi
 	backup=""
 }
-# A signal's exit runs the EXIT trap, which stops the test and restores the file.
-trap 'stop_child; restore' EXIT
+# A signal's exit runs the EXIT trap, which stops the test and restores the file. It
+# ignores further signals first: a second Ctrl-C or HUP would otherwise end it before
+# the restore.
+trap "trap '' INT TERM HUP; stop_child; restore" EXIT
 trap 'exit 130' INT TERM HUP
 
 # Read a file into $REPLY exactly, trailing newlines included. (Not via $(...), which
@@ -164,7 +168,9 @@ run_limited() {
 			kill "KILL", -$pid;
 			waitpid($pid, 0);
 		}
-		$SIG{INT} = $SIG{TERM} = $SIG{HUP} = sub { stop(); exit 130 };
+		# Only signals not ignored at start (nohup ignores HUP; bash ignores INT for a
+		# background command): mutate.sh cannot trap those, and would count the stop as a kill.
+		for my $s (qw(INT TERM HUP)) { $SIG{$s} = sub { stop(); exit 130 } unless ($SIG{$s} // "") eq "IGNORE" }
 		$SIG{ALRM} = sub { stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
 		alarm $limit;
 		waitpid($pid, 0);
@@ -177,6 +183,10 @@ run_limited() {
 	child=""
 	rm -f "$work/running.pgid"
 	if [ "$rc" -eq 125 ] && tail -n 1 "$3" | grep -q '^mutate\.sh: wrapper: '; then
+		if [ "$mutated" -eq 0 ]; then
+			echo "✘ couldn't run a test command under its time limit: $(tail -n 1 "$3"). Nothing was changed; see $3" >&2
+			exit 2
+		fi
 		echo "✘ couldn't run a test command under its time limit: $(tail -n 1 "$3"). Files are restored; see $3" >&2
 		exit 3
 	fi
@@ -289,7 +299,7 @@ for i in "${!files[@]}"; do
 		echo "✘ couldn't back up $target; it was not changed" >&2
 		exit 3
 	fi
-	backup="$work/backup-$i"
+	backup="$work/backup-$i" mutated=1
 	slurp "$target"; content=$REPLY
 	# Split around the match by offset instead of ${var/old/new}: on bash 3.2 a quoted
 	# replacement keeps its quotes, and bash 5.2 treats & in it specially. The file is
