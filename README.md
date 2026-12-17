@@ -124,11 +124,12 @@ What each plugin needs beyond that:
    shell path, once.
 2. Create the profile by asking Claude to "set up the project profile". The
    `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
-   any existing local skills. It also checks the installs, and offers three things you
-   can decline: the `permissions.ask` rules, the listing setting below, and a
+   any existing local skills. It also checks the installs, and offers four things you
+   can decline: the `permissions.ask` rules, the listing setting below, a
    `CLAUDE.md` line that sends every change to how the app behaves through
    `kit-dev:work-step`, however small (without it, a small change is often made with
-   no skill loaded).
+   no skill loaded), and `permissions.allow` rules for the profile's own test
+   commands, so a session doesn't stop to ask before each gate run.
 3. Delete local skills the kit now covers, once the repo facts they hold are in the
    profile (`check-installs.sh`, below, lists each one that has a kit skill's name).
    Keep the ones that are truly project-only,

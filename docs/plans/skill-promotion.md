@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 14 (5.5: declare V1, then the rollout, which step 5.4's repeat harvest follows). Phase 3, step 4.3, step 5.12, and all three of step 5.4's PRs are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 13c (5.14: supporting-file pointers), then row 14 (5.5: declare V1, then the rollout, which step 5.4's repeat harvest follows). Phase 3, step 4.3, steps 5.12 and 5.13, and all three of step 5.4's PRs are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1222,6 +1222,43 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
       repos are behind by. **Left for row 13's last PR** (step 5.4 says so too): the
       first billed `--unstamped` run, and the first real `sync-installs.sh` run
       after it.
+- [x] **5.13 Allow rules for the profile's own commands** (added 2026-12-16, D16;
+  from the deferred idea `permissions-allowlist`, which one consuming repo raised
+  in real work and then met by allowlisting the kit's read-only and test commands by
+  hand). A section of `kit-dev:project-profile`, not a new skill: **Check installs**
+  gains a step that offers `permissions.allow` rules for the commands the profile
+  names under **Test** (**Baseline (all gates)**, **Unit / one test**, **Scoped
+  runs**), so a session doesn't stop to ask before each gate run. Checked against
+  Claude Code's permissions docs first (rule syntax, compound commands, precedence
+  against the ask rules of D12, what the modes do with them), and pointing to the
+  built-in `fewer-permission-prompts` skill for the rest. With the user's go-ahead,
+  like every settings change there. A new step in a skill, with no new profile line
+  or script: a minor `kit-dev` bump. Its own PR, before row 14.
+  **Result:** **Check installs** step 9 (`kit-dev` 1.14.0, minor: a new step that
+  offers something to every repo). From the docs: one rule per command, since a
+  chained baseline runs without a prompt only when each part is allowed; ` *` after
+  the subcommand for arguments; no rule that runs anything (`npm run *`, `npx *`),
+  which auto mode drops anyway, with some narrow ones (`python -m pytest *`,
+  observed on 2.1.332: the step says what to offer instead); ask rules still win, so none for a push or a PR; a
+  project's allow rules apply only once the folder is trusted. The
+  pointer to `fewer-permission-prompts` covers read-only commands and MCP calls, which
+  is all it scans for (the commands docs). The skill's
+  description is unchanged: the step runs with every **Check installs**, which the
+  rollout (row 14) brings to each repo.
+- [ ] **5.14 Supporting-file pointers say how to open the file** (added 2026-12-16,
+  D16). Step 5.4's last PR fixed one flaky case by changing `review-tests`' pointer
+  to "open it with Read at `<this skill's base directory>/<file>`, not by
+  searching" (`kit-skill-review` section 5 has the measurement). About 27 other
+  lines in skill text point to a file next to their skill the old way (a rough
+  count on 2026-12-16: count them again in the step, by every wording a pointer uses). **Whether
+  this helps `work-step-authorization-reads-server-boundaries` isn't known:** the
+  wording was measured on runs that searched for the file and missed it, and in that
+  case's failures (one on kit#80, eight on kit#75) the agent never opened the file;
+  kit#80's never searched for it either. It passed 15 of 20 on `main` and 17 of 20 on the branch at kit#75. Measure
+  it before and after (20 runs each, about $2 an arm); if it doesn't move, the cause
+  is something else, and the step says so. One wording
+  pass over all of them, a patch bump for each plugin it touches, and each touched
+  suite run. Its own PR, after row 13b and before row 14.
 - [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
   **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
   items (temp locations, where a supporting file is, strict-YAML descriptions) and
@@ -1380,13 +1417,22 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     and add a short `SECURITY.md` (the kit ships scripts that run with a
     consumer's `gh` login), and consider a tag ruleset so a release tag can't be
     pushed by hand (CLAUDE.md says nothing stops one today; check that it can
-    still let the `Release tags` job through).
-  - The rollout of the final versions to every consuming repo, with the user's go-ahead for each: `scripts/sync-installs.sh`,
-    then the `permissions.ask` rules `check-installs.sh` lists as missing (D12) and
-    `skillListingBudgetFraction` where it isn't at least 0.03 (step 5.10),
+    still let the `Release tags` job through). **Decided (D16):** the reporting
+    is on (2026-12-16), and this step's `SECURITY.md` will point to it, with no
+    email address. The user adds a ruleset that protects released tags from being
+    moved or deleted, and leaves creation open: a ruleset can exempt roles, teams, GitHub Apps, deploy keys, and Dependabot, not the
+    workflow token the `Release tags` job pushes with, and an App's key or a deploy
+    key isn't worth holding for one maintainer. CLAUDE.md's sentence changes to say a new tag can
+    still be pushed by hand, and why.
+  - The rollout of the final versions to every consuming repo in use (D16: the
+    paused one waits until the user resumes it), with the user's go-ahead for each: `scripts/sync-installs.sh`,
+    then the `permissions.ask` rules `check-installs.sh` lists as missing (D12),
+    `skillListingBudgetFraction` where it isn't at least 0.03 (step 5.10), and the
+    rest **Check installs** offers: the `CLAUDE.md` line (D15) and the allow rules
+    (step 5.13),
     then `scripts/harvest-cleanup.sh` and each repo's patch, the cleanup again once
     each patch is merged (to delete the decisions files it calls spent), then the
-    new source repo. This is the "waiting outside this plan" item, made the plan's last act.
+    two new source repos (D16). This is the "waiting outside this plan" item, made the plan's last act.
 
 ## 6. Decisions
 
@@ -1448,6 +1494,19 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   `project-profile` offers a consuming repo a `CLAUDE.md` line sending every behavior
   change, however small, through `work-step`: always loaded, on every model. A trial
   on Sonnet comes first.
+- **D16 (2026-12-16, user):** every open question is settled before V1 (row 14):
+  - `kit-agents`' read-only agents keep running on the session's model: no `model:`
+    line. The deferred idea for a cheaper one is declined.
+  - Step 5.5's settings: `SECURITY.md` points to GitHub's private vulnerability
+    reporting (on since 2026-12-16), and the tag ruleset will protect released
+    tags only (5.5 says why). Both come with row 14.
+  - The rollout covers the consuming repos in use and the two that adopted the kit
+    since the pilot; the paused one is skipped until the user resumes it. Each
+    repo gets its own go-ahead, as before.
+  - The repeat harvest stays after the rollout.
+  - Two steps go ahead of V1, each its own PR: 5.13 (allow rules) and 5.14
+    (supporting-file pointers).
+  - The other deferred ideas keep waiting on their conditions.
 
 ## 7. Order
 
@@ -1480,6 +1539,8 @@ it does because a later one needs it.
 | 12 | 4.3 README | done | After the building, so it describes what was built |
 | 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos waits for row 14's rollout) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, after row 14's rollout (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | done | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
+| 13b | 5.13 Allow rules for the profile's own commands | done | D16: before V1, so the rollout delivers it. A section of `project-profile` |
+| 13c | 5.14 Supporting-file pointers say how to open the file | next | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
@@ -1488,8 +1549,8 @@ Every row: its own branch and PR unless the row says rows may share one, CLAUDE.
 and open the PR only with the user's go-ahead, and never merge.
 
 **Waiting outside this plan:** nothing now. The pre-push hook follow-up is part of
-step 5.2, and bringing the consuming repos (and a new one) up to date is step 5.6
-for one of them and the end of step 5.5 for the rest (a first update of all of
+step 5.2, and bringing the consuming repos (and two new ones, D16) up to date is step 5.6
+for one of them and the end of step 5.5 for the rest in use, with the paused one waiting for the user (a first update of all of
 them went out on 2026-12-09, ahead of it). The hook follow-up's items, from a review that ran after its last change
 merged (all six done: step 5.2's result says how):
 
@@ -1542,3 +1603,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-14 | 5.4 in part: the README from nothing | kit#76 | Followed "Use it in a repo" as a stranger, with a fresh Claude config; the user ran the interactive half. The README's step 1 said opening the repo prompts to install: on 2.1.332 trusting the folder installed silently, without recording it (`check-installs.sh` says `MISSING` until the project-scope install), and from a shell `claude plugin install` needs `claude plugin marketplace add` first. Step 1 now gives both paths, and `project-profile` says why a trust-folder install reads `MISSING` (`kit-dev` 1.11.1). An audit from a second session narrowed the README's sentence on `settings.local.json` to what the installs did (they left it alone), and brought this plan's list of what the trial didn't exercise in step with the PR's |
 | 2026-12-14 | 5.12 Faster loops for kit work | kit#78 | `run-evals.sh --unstamped` runs each suite the pre-push hook would warn about and ends with one summary; the hook, that flag, and `audit-claims.sh` get the list from one function. `scripts/tests/run.sh <file> --case '<glob>'` runs only the matching cases (no match: exit 2). `scripts/kit-worktree.sh` makes a worktree with the pinned CLI in one command. `sync-installs.sh` ends with the changelog entries each update brought. `scripts/check.sh --fast` is the check without the script tests, and a pre-commit hook runs it. Scripts only: no plugin changed |
 | 2026-12-15 | 5.4, its last PR: small changes reach `work-step`, a validator against the real tool, the case that failed two runs in nine; four small items and the README's nits | kit#79 | `project-profile` offers a `CLAUDE.md` line that sends every behavior change through `work-step` (D15: on Sonnet, 10 runs of 10 with it, 0 of 10 without; three neighbours kept their requests), with a trigger case. `review-tests` flags a hand-written check of a parsed format tested only on hand-picked strings, with a guardrail case, and says how to open `mutation.md`: the flaky case's 5 failures in 40 had all searched for the file and not found it (0 of 20 searched afterwards). Chosen by the user on 2026-12-15: `check-installs.sh` prints a behind plugin's changelog entries, `work-step` on edits under a running baseline and on which checkout a review reads, a filtered mutation run that runs nothing, a local `kit-pr-prep` skill, and the README's install nits (`kit-dev` 1.13.0, minor for the script's output; `kit-testing` 0.7.2) |
+| 2026-12-16 | 5.13 Allow rules for the profile's own commands (with D16, 5.14 added) | kit#80 | `project-profile`'s **Check installs** step 9 offers `permissions.allow` rules for the **Test** commands, one narrow rule per command, checked against Claude Code's permissions docs (`kit-dev` 1.14.0). D16 records every question settled before V1; 5.5 gets the security decisions; 5.14 joins the order before V1 |
