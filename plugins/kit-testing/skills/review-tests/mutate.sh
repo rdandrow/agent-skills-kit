@@ -168,9 +168,11 @@ run_limited() {
 			kill "KILL", -$pid;
 			waitpid($pid, 0);
 		}
-		# Only signals not ignored at start (nohup ignores HUP; bash ignores INT for a
-		# background command): mutate.sh cannot trap those, and would count the stop as a kill.
-		for my $s (qw(INT TERM HUP)) { $SIG{$s} = sub { stop(); exit 130 } unless ($SIG{$s} // "") eq "IGNORE" }
+		# TERM always: it is how mutate.sh stops the wrapper. INT and HUP only when not
+		# ignored at start (nohup ignores HUP; bash ignores INT for a background command):
+		# mutate.sh cannot trap those either, and would count the stop as a kill.
+		$SIG{TERM} = sub { stop(); exit 130 };
+		for my $s (qw(INT HUP)) { $SIG{$s} = $SIG{TERM} unless ($SIG{$s} // "") eq "IGNORE" }
 		$SIG{ALRM} = sub { stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
 		alarm $limit;
 		waitpid($pid, 0);

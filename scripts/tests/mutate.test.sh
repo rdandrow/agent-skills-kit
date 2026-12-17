@@ -101,14 +101,16 @@ t  "time limit: an empty MUTATE_TIMEOUT is the default" 0 'Time limit per mutati
 signal_mid_run() {
 	local sig=$1 pid rc said="" n=0 pgid=""
 	rm -f late.txt
+	# A work dir of its own: earlier cases leave their run logs in $T/work.
+	local wd; wd=$(mktemp -d "$T/mid.XXXXXX")
 	if [ "${2:-}" = group ]; then
-		perl -e 'setpgrp(0, 0); exec @ARGV' "$mutate" hang.tsv "$T/work" >/dev/null 2>&1 & pid=$!
+		perl -e 'setpgrp(0, 0); exec @ARGV' "$mutate" hang.tsv "$wd" >/dev/null 2>&1 & pid=$!
 	else
-		"$mutate" hang.tsv "$T/work" >/dev/null 2>&1 & pid=$!
+		"$mutate" hang.tsv "$wd" >/dev/null 2>&1 & pid=$!
 	fi
 	# The unmutated run writes running.pgid too: wait for the mutation's own log first.
-	while ! ls "$T"/work/mutate.*/run-0.log >/dev/null 2>&1 && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
-	while [ -z "$pgid" ] && [ $n -lt 200 ]; do sleep 0.1; n=$((n + 1)); pgid=$(cat "$T"/work/mutate.*/running.pgid 2>/dev/null); done
+	while ! ls "$wd"/mutate.*/run-0.log >/dev/null 2>&1 && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
+	while [ -z "$pgid" ] && [ $n -lt 200 ]; do sleep 0.1; n=$((n + 1)); pgid=$(cat "$wd"/mutate.*/running.pgid 2>/dev/null); done
 	[ -n "$pgid" ] && kill -0 -- "-$pgid" 2>/dev/null && said+="running.pgid names a live group; "
 	sleep 0.5; SECONDS=0
 	if [ "${2:-}" = group ]; then kill -"$sig" -- "-$pid"; else kill -"$sig" "$pid"; fi
@@ -116,7 +118,7 @@ signal_mid_run() {
 	[ "$SECONDS" -le 5 ] && said+="stopped in under 5 s; "
 	cmp -s calc.txt calc.orig && said+="source is byte-identical; "
 	sleep 3; [ ! -e late.txt ] && said+="nothing the test started ran on"
-	echo "$said"; rm -rf "$T"/work/mutate.*; return "$rc"
+	echo "$said"; rm -rf "$wd"; return "$rc"
 }
 t  "time limit: a TERM mid-run stops the test and restores at once" 130 '^running.pgid names a live group; stopped in under 5 s; source is byte-identical; nothing the test started ran on$' signal_mid_run TERM
 t  "time limit: a HUP mid-run does the same"        130 '^running.pgid names a live group; stopped in under 5 s; source is byte-identical; nothing the test started ran on$' signal_mid_run HUP
@@ -152,14 +154,27 @@ t  "time limit: …which changed nothing either"      0 'byte-identical'      in
 # must not skip the restore. The test ignores TERM, so stopping it takes 2 s.
 spec deaf.tsv "calc.txt|price + tax|price - tax|trap '' TERM; grep -q 'price + tax' calc.txt && exit 0; sleep 30"
 twice() {
-	local pid rc
-	"$mutate" deaf.tsv "$T/work" >/dev/null 2>&1 & pid=$!
-	until ls "$T"/work/mutate.*/run-0.log >/dev/null 2>&1; do sleep 0.1; done
+	local pid rc n=0 wd; wd=$(mktemp -d "$T/mid.XXXXXX")
+	"$mutate" deaf.tsv "$wd" >/dev/null 2>&1 & pid=$!
+	while ! ls "$wd"/mutate.*/run-0.log >/dev/null 2>&1 && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
+	[ $n -lt 100 ] && echo "the mutation's test started"
 	sleep 0.5; kill -TERM "$pid"; sleep 0.5; kill -HUP "$pid"; wait "$pid"; rc=$?
 	cmp -s calc.txt calc.orig && echo "source is byte-identical"
-	rm -rf "$T"/work/mutate.*; return "$rc"
+	rm -rf "$wd"; return "$rc"
 }
 t  "time limit: a second signal during the cleanup still restores" 130 'byte-identical' twice
+t  "time limit: …a signal sent during the mutation's own test" 130 "the mutation's test started" twice
+# TERM ignored when mutate.sh started: a HUP must still stop the test at once, since
+# mutate.sh stops its wrapper with TERM.
+term_ignored() {
+	local pid rc n=0 wd; wd=$(mktemp -d "$T/mid.XXXXXX")
+	perl -e '$SIG{TERM} = "IGNORE"; exec @ARGV' "$mutate" hang.tsv "$wd" >/dev/null 2>&1 & pid=$!
+	while ! ls "$wd"/mutate.*/run-0.log >/dev/null 2>&1 && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
+	sleep 0.5; SECONDS=0; kill -HUP "$pid"; wait "$pid"; rc=$?
+	[ "$SECONDS" -le 5 ] && echo "stopped in under 5 s"
+	rm -rf "$wd"; return "$rc"
+}
+t  "time limit: with TERM ignored from the start, a HUP still stops the test" 130 'stopped in under 5 s' term_ignored
 # Under nohup, HUP is ignored from the start: a hangup must leave the test running,
 # not stop it and count the stop as a kill.
 # Each run takes 2 s, so the HUP at 3 s lands during the mutation's.
