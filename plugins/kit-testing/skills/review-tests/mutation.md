@@ -52,7 +52,9 @@ the file. Under the limit the test has no controlling terminal, so opening `/dev
 limit, no such session, and a signal waits for the test to exit). The limit needs `perl` (macOS has no `timeout` command). Without a working
 perl the run goes ahead with no limit and says so, and a mutant that hangs then hangs the
 run, so install perl if the tests can loop; a `MUTATE_TIMEOUT` above 0 is refused instead.
-The note about `timed out` rows is printed on stdout, under the table.
+The note about `timed out` rows is printed on stdout, under the table. The exit code is
+still 0 for such a row (it didn't survive), so a script that checks only the exit code
+counts it as caught: read the rows.
 
 **A test command narrowed by a test's name** (`-t`, `--test-name-pattern`, `-k`,
 `--filter`, `-g`): run it once by hand and find the test's own name among those the

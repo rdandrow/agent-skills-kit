@@ -210,7 +210,8 @@ t  "time limit: …and is stopped by it"              3 'stopped in under 15 s' 
 # isn't ignored, as a background command's would be. Every run must see the default.
 spec sigint.tsv "calc.txt|price + tax|price - tax|sh -c 'kill -INT \$\$; exit 0' && exit 1; grep -q 'price + tax' calc.txt"
 t  "time limit: test commands get INT at its default, in every run" 0 '\| killed \|' run sigint.tsv
-# A perl that can't start the wrapper must fail the unmutated run, not kill every mutant.
+# A perl that can't load what the wrapper needs: no limit (or a refusal, if one was asked
+# for), never a baseline "failure" or every mutant looking killed.
 broken_perl() { PERL5OPT=-MNo::Such::Module "$mutate" ok.tsv "$T/work"; }
 t  "time limit: a perl that can't load what the wrapper needs: no limit, said so" 0 'Time limit per mutation: none \(the perl here can.t load what the time limit needs' broken_perl
 broken_perl_asked() { PERL5OPT=-MNo::Such::Module MUTATE_TIMEOUT=5 "$mutate" ok.tsv "$T/work"; }

@@ -58,8 +58,8 @@
 # id is in the work dir's running.pgid (`kill -- -<id>`). Every run of a test command,
 # the unmutated one and the one after the restores included, goes through the same
 # wrapper, with stdin from /dev/null and Ctrl-C's signals at their defaults, so it
-# runs the same way each time; a perl that can't run the wrapper fails the unmutated
-# run.
+# runs the same way each time; a wrapper that can't start the test (fork or exec failed)
+# fails the unmutated run before anything is changed.
 #
 # After the last mutation each distinct test command runs once more on the restored
 # code. That proves the suite is green again and rebuilds anything the command builds,
@@ -200,6 +200,7 @@ run_limited() {
 			fail("exec failed: $!");
 		}
 		if (open(my $fh, ">", $pgfile)) { print $fh "$pid\n"; close $fh }
+		sub finish { exit(($? & 127) ? 128 + ($? & 127) : $? >> 8) }
 		sub stop {
 			# The child itself if its group is not there yet (stopped right after the fork).
 			kill("TERM", -$pid) || kill("TERM", $pid);
@@ -216,12 +217,14 @@ run_limited() {
 		for my $s (qw(INT HUP)) { $SIG{$s} = $SIG{TERM} unless ($SIG{$s} // "") eq "IGNORE" }
 		# The marker says the limit stopped it: the last line of the log cannot, since a
 		# process the test put in a session of its own can write after it.
-		$SIG{ALRM} = sub { if (open(my $m, ">", $marker)) { close $m } stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
+		# The alarm can land just after the test finished and before waitpid returned: a test
+		# that passed must not be recorded as stopped.
+		$SIG{ALRM} = sub { finish() if waitpid($pid, WNOHANG) == $pid; if (open(my $m, ">", $marker)) { close $m } stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
 		sigprocmask(SIG_UNBLOCK, $held);
 		alarm $limit;
 		waitpid($pid, 0);
 		alarm 0;
-		exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
+		finish();
 	' "$1" "$2" "$work/running.pgid" "$work/timed-out" >"$3" 2>&1 </dev/null &
 	child=$!
 	wait "$child"
