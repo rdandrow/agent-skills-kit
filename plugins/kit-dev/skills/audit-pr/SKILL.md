@@ -238,9 +238,8 @@ only or asks for its own go-ahead (ask for it then), and for a branch with no PR
   if it's enabled, with that commit and branch for `HEAD` and the local branch), or
   say it wasn't watched. Its re-push loop needs the user's go-ahead here, and the
   next bullet stands in for its body edit (leave the body as it is).
-- **Then add CI's result, the commit it's for, and any commit pushed since the
-  report went up,** in a second short comment headed "Audit report: CI" (an edit of
-  the first can replace another comment, or the whole report with one line).
+- **Then post CI's result, its commit, and any commit pushed since,** in a second short
+  comment headed "Audit report: CI" (an edit of the first can replace the whole report).
 
 ## 9. Clean up what you made
 
