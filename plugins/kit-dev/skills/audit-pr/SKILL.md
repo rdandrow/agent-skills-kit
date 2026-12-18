@@ -184,7 +184,9 @@ report's posting, named in full. Then stop: fixing waits for the user's answer.
 the session, and the next audit can't read it. **It goes in a new PR comment headed
 "Audit report", never into the PR body**, whatever an older **Audit → Report** line
 says about the body: the body is the author's, and a comment of its own shows that an
-independent audit came after the PR was opened. So the list says it will be posted
+independent audit came after the PR was opened. Post it from a file, in a command of
+its own: `gh pr comment <n> --repo <owner/name> --body-file <file>` (and the CI
+comment in section 8 the same way). So the list says it will be posted
 once they answer, whichever way the findings go: fixed, left,
 or a follow-up. Their answer is the go-ahead for this post and its CI update, unless
 it says not to post; it isn't one for a push (section 8). Say that the comment stops
