@@ -16,16 +16,13 @@ Rules that apply throughout:
   placeholder and list it in the PR. The interaction model is one too: modal tools or
   direct manipulation, what's selected after creating something, what survives when
   the inputs change. Confirm it before building, against the reference app the user
-  names if there is one (an image editor, a design tool), and record the conventions
-  chosen in the skill the profile's **Conventions skill** line names, or in
-  `CLAUDE.md` if that line is "n/a". In one repo, a feature built on
-  guessed interactions was reworked in the same branch once the owner compared it with
-  the app they had in mind.
-- So do facts nobody has confirmed (measurements read off an approximate drawing,
-  prices, a business name). Leave them empty or marked as placeholders in code and
-  data, never guessed, and list each under the PR's "Left for the user" (step 7's PR body). Put your
-  reading of an approximate source in the PR as a reference, not into the data.
-  Measure options against a limit (a page count, a size budget) before offering them.
+  names if there is one, and record the conventions chosen in the skill the profile's
+  **Conventions skill** line names (`CLAUDE.md` if "n/a"). In one repo, a feature built
+  on guessed interactions was reworked once the owner compared it with their app.
+- So do facts nobody has confirmed (measurements off an approximate drawing, prices, a
+  business name): empty or marked as placeholders, never guessed, each listed under the
+  PR's "Left for the user" (step 7's PR body), your reading of the source in the PR as a
+  reference. Measure options against a limit (a page count, a budget) before offering them.
 - Tooling may be newer than your training data. Check `--help` and the official docs
   instead of relying on flags you remember. The same goes for how a library behaves
   (event propagation, rendering flags, how a rate limiter keys requests): before a
@@ -178,8 +175,7 @@ local one.
   fix adds gets its mutation check (step 5) too. When the fixes add behavior, not
   only corrections, run `/code-review` once more at the same level, with the commit
   before the first fix as `<base>`: in one repo that pass found three new defects.
-  If it finds several more in one feature, ask if the design draws them (one redesign
-  removed all seven problems two rounds of patches had found).
+  If it finds several more in one feature, ask if the design draws them (a redesign fixed seven).
 - Rejecting a finding is fine. Say why in the PR.
 - If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
   **full mode** next, and include its report in the PR.
@@ -230,21 +226,25 @@ Then:
   or the parent branch for stacked work. Use the profile's **PR body** if it defines
   one. Otherwise read `pr-body.md` (open it with Read at `<this skill's base directory>/pr-body.md`, not by searching: it isn't in the repo) and use
   its template.
-- **Changing the body of an open PR: start from the body it has now.**
-  `gh pr view <n> --json body -q .body > <file>`, edit that file, then
-  `gh pr edit <n> --body-file <file>`. Several skills add a section after the PR is
-  open (CI results, screenshots, a test review), and a body written from scratch
-  erases the ones before it.
-- After pushing, CI must be green before the work counts as done. Use
-  `kit-ci:watch-pr-ci` if it's enabled. "No checks reported" right after a push
-  usually means the run hasn't registered yet, and `gh pr checks --watch` then returns
-  at once: find the run by the pushed SHA (`kit-ci:watch-pr-ci` step 1). If none appears, the
-  PR may conflict with its base: GitHub doesn't run `pull_request` workflows when it
-  can't build the merge commit. Check `gh pr view <n> --json mergeable`, fetch, merge
-  the base's remote-tracking ref in, and push again.
-- **If the change affects commands, conventions, or file layout, a doc states what
-  the code enforces, or the item finishes a phase of the plan,** read `docs.md` (open
-  it with Read at `<this skill's base directory>/docs.md`, not by searching: it isn't
-  in the repo): grep the docs for each name the diff changes; fix or confirm each hit.
+- **Changing the body of an open PR: start from the body it has now** (`gh pr view <n>
+  --json body -q .body > <file>`, edit it, `gh pr edit <n> --body-file <file>`): skills
+  add sections after it opens (CI results, a test review) that a new body would erase.
+- After pushing, CI must be green before the work counts as done (`kit-ci:watch-pr-ci`
+  if it's enabled). "No checks reported" right after a push means the run hasn't
+  registered: find it by the pushed SHA (`kit-ci:watch-pr-ci` step 1). If none appears,
+  the PR may conflict with its base (no `pull_request` run without a merge commit):
+  check `gh pr view <n> --json mergeable`, merge the base's remote-tracking ref in, push.
+- **If the change affects commands, conventions, or file layout,** update `CLAUDE.md`,
+  the README, and the profile. For each name the diff changes (a script, a workflow
+  trigger, a config key, a version), run `git grep -n '<name>' -- '*.md'` and fix or
+  confirm every hit in this PR (one PR left the README's CI-trigger line wrong). Keep
+  counts and durations, and values copied from config, out of prose docs (profile lines
+  that ask for them excepted): link the source; counts go in the PR's test plan.
+- **A doc that states what the code enforces** (an example file, a table of
+  defaults): a test reads it and checks it against the code, e.g. parses the example
+  with the real validator. One such test failed as soon as a default changed alone.
+- **When the item finishes a phase of the plan,** audit the docs against the code once,
+  and grep them for "not yet", "today", and "no … yet" near what the phase added
+  (delegate with `kit-agents:delegate` if enabled, and verify each finding).
 - If the session is ending, run `wrap-up` to clean up, record anything missed
   above, and leave a handoff.
