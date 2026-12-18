@@ -22,7 +22,7 @@ false sentence added after the last review round.
 Rules that hold throughout:
 
 - **The PR is read-only until the user has answered the report's decisions**
-  (section 7): no push, no comment, no body edit before that. Nothing billed (a
+  (section 7): no push, no comment before that, and no body edit ever. Nothing billed (a
   paid service, a model or eval run) without asking first, with its cost.
 - **Never work in another session's checkout.** `git worktree list` shows them: the
   author's may have uncommitted work, and the main checkout may be in use. Use a
@@ -183,8 +183,8 @@ report's posting, named in full. Then stop: fixing waits for the user's answer.
 **The report is posted unless the user says not to.** Left in chat, it's lost with
 the session, and the next audit can't read it. **It goes in a new PR comment headed
 "Audit report", never into the PR body**, whatever an older **Audit → Report** line
-says: the body is the author's, and a comment of its own shows that an independent
-audit came after the PR was opened. Post it from a file, in a command of its own:
+says: the body is the author's (a false sentence in it is named in the comment), and
+a comment of its own shows that an independent audit came after the PR was opened. Post it from a file, in a command of its own:
 `gh pr comment <n> --repo <owner/name> --body-file <file>` (section 8's CI comment
 too). So the list says it will be posted once they answer, whichever way the findings
 go. Their answer is the go-ahead for this post and its CI update, unless it says not
