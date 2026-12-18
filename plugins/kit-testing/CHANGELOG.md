@@ -25,8 +25,8 @@ loops forever no longer hangs the run with its file left broken.
 Under the limit a test runs in a session of its own, with no controlling terminal: one
 that opens `/dev/tty` gets an error. With `MUTATE_TIMEOUT=0` it keeps the terminal.
 
-The limit needs `perl`, which macOS and most Linux systems have. Without it the script
-refuses to start; set `MUTATE_TIMEOUT=0` to run with no limit.
+The limit needs `perl`, which macOS and most Linux systems have. Without it, or with a
+perl that can't load its `POSIX` module, the script refuses to start; set `MUTATE_TIMEOUT=0` to run with no limit.
 
 ## 0.7.4 (2026-12-17)
 

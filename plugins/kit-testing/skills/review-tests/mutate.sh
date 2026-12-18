@@ -60,12 +60,14 @@
 # code. That proves the suite is green again and rebuilds anything the command builds,
 # so build output on disk doesn't come from the last mutation.
 #
-# Exit: 0 none survived (each killed, killed?, or timed out), 1 any survived, 2 nothing
-# was changed: a bad spec, a MUTATE_TIMEOUT that isn't a whole number, no perl for the
-# time limit, a baseline command failed, a test command rewrote a spec'd file before its
-# mutation, or the time limit's wrapper couldn't start a test before any mutation; 3 a
-# backup or restore failed, a test command fails or runs out of time on the restored code, or the wrapper
-# failed after a mutation (the message says what to do).
+# Exit: 0 none survived (each killed, killed?, or timed out), 1 any survived, 2 no
+# mutation was left applied: a bad spec, a MUTATE_TIMEOUT that isn't a whole number, no
+# perl (or one that can't load what the time limit needs), a baseline command failed, or
+# the time limit's wrapper couldn't start a test before any mutation; and a test command
+# that rewrote a spec'd file before its mutation (that rewrite stays; earlier mutations
+# are restored); 3 a backup or restore failed, a test command fails or runs out of time
+# on the restored code, or the wrapper failed after a mutation (the message says what to
+# do); 130 stopped by Ctrl-C, TERM, or HUP (the file is restored).
 set -uo pipefail
 
 [ $# -ge 1 ] && [ $# -le 2 ] && [ -f "$1" ] || { echo "usage: mutate.sh <spec-file> [<work-dir>]" >&2; exit 2; }
@@ -80,8 +82,17 @@ limit_env=${MUTATE_TIMEOUT-}
 if [ -n "$limit_env" ] && ! [[ $limit_env =~ ^[0-9]{1,6}$ ]]; then
 	echo "✘ MUTATE_TIMEOUT must be a whole number of seconds (0 for no limit): $limit_env" >&2; exit 2
 fi
+# 00 is 0, 010 is ten (not octal).
+[ -z "$limit_env" ] || limit_env=$((10#$limit_env))
 if [ "$limit_env" != 0 ] && ! command -v perl >/dev/null; then
 	echo "✘ the per-mutation time limit needs perl, which isn't on PATH: install it, or set MUTATE_TIMEOUT=0 to run with no limit" >&2; exit 2
+fi
+if [ "$limit_env" != 0 ]; then
+	# Perl that is there but can't load what the wrapper uses (a split package, a bad
+	# PERL5OPT) would otherwise look like the user's test failing on the unmutated code.
+	perl_err=$(perl -e 'use POSIX qw(:sys_wait_h :signal_h setsid); 1' 2>&1) || {
+		echo "✘ the perl here can't load what the time limit needs (${perl_err%%$'\n'*}): fix it, or set MUTATE_TIMEOUT=0 to run with no limit" >&2; exit 2
+	}
 fi
 echo "Work dir (backups and logs): $work" >&2
 backup="" target="" child="" starting=0 mutated=0
@@ -153,10 +164,11 @@ matches() {
 # exits 125 with a "mutate.sh: wrapper" line.
 run_limited() {
 	if [ "$limit_env" = 0 ]; then bash -c "$2" >"$3" 2>&1 </dev/null; return; fi
+	rm -f "$work/timed-out"
 	starting=1
 	perl -e '
 		use POSIX qw(:sys_wait_h :signal_h setsid);
-		my ($limit, $cmd, $pgfile) = @ARGV;
+		my ($limit, $cmd, $pgfile, $marker) = @ARGV;
 		sub fail { print "\nmutate.sh: wrapper: $_[0]\n"; exit 125 }
 		# Hold these until the handlers below are in place: one that came in between would
 		# end the wrapper and leave the test running.
@@ -188,13 +200,15 @@ run_limited() {
 		# mutate.sh cannot trap those either, and would count the stop as a kill.
 		$SIG{TERM} = sub { stop(); exit 130 };
 		for my $s (qw(INT HUP)) { $SIG{$s} = $SIG{TERM} unless ($SIG{$s} // "") eq "IGNORE" }
-		$SIG{ALRM} = sub { stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
+		# The marker says the limit stopped it: the last line of the log cannot, since a
+		# process the test put in a session of its own can write after it.
+		$SIG{ALRM} = sub { if (open(my $m, ">", $marker)) { close $m } stop(); print "\nmutate.sh: stopped after $limit s (the time limit)\n"; exit 124 };
 		sigprocmask(SIG_UNBLOCK, $held);
 		alarm $limit;
 		waitpid($pid, 0);
 		alarm 0;
 		exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
-	' "$1" "$2" "$work/running.pgid" >"$3" 2>&1 </dev/null &
+	' "$1" "$2" "$work/running.pgid" "$work/timed-out" >"$3" 2>&1 </dev/null &
 	child=$! starting=0
 	wait "$child"
 	local rc=$?
@@ -282,9 +296,9 @@ echo "Summary (TSV): $summary" >&2
 # Error text that usually means the mutated code never ran: it didn't parse, compile,
 # or load. Matched without regard to case. A hint, not a verdict (see the header).
 not_run='syntax ?error|parse ?error|unexpected token|indentationerror|transform failed|failed to (resolve|parse|compile)|could not (resolve|compile)|cannot find module|module not found|modulenotfounderror|importerror|error TS[0-9]+|error\[E[0-9]+\]|compilation (failed|error)|cannot find symbol|fatal error'
-# Whether the limit of $2 seconds stopped the run that exited $1 and logged to $3.
+# Whether the limit stopped the run that exited $1: the wrapper left its marker.
 stopped_by_limit() {
-	[ "$1" -eq 124 ] && [ "$(tail -n 1 "$3")" = "mutate.sh: stopped after $2 s (the time limit)" ]
+	[ "$1" -eq 124 ] && [ -e "$work/timed-out" ]
 }
 # The index of the first mutation that uses mutation $1's command.
 first_with() {
@@ -335,7 +349,7 @@ for i in "${!files[@]}"; do
 	run_limited "$(limit_for "$i")" "${cmds[$i]}" "$log"; rc=$?
 	if [ "$rc" -eq 0 ]; then
 		result="SURVIVED"; survived=1
-	elif stopped_by_limit "$rc" "$(limit_for "$i")" "$log"; then
+	elif stopped_by_limit "$rc"; then
 		result="timed out"; slow=1
 	elif grep -Eiq "$not_run" "$log" && ! grep -Eiq "$not_run" "$work/baseline-$(first_with "$i").log"; then
 		result="killed?"; doubtful=1
@@ -355,7 +369,7 @@ rm -f "$work"/backup-* "$work"/checked-*
 for j in "${distinct[@]}"; do
 	run_limited "$(limit_for "$j")" "${cmds[$j]}" "$work/after-$j.log"; rc=$?
 	if [ "$rc" -ne 0 ]; then
-		if stopped_by_limit "$rc" "$(limit_for "$j")" "$work/after-$j.log"; then
+		if stopped_by_limit "$rc"; then
 			echo "✘ after the restore, the time limit ($(limit_for "$j") s) stopped the test command: ${cmds[$j]}" >&2
 			echo "  if it just needs longer, set MUTATE_TIMEOUT higher (0: no limit)" >&2
 		else
