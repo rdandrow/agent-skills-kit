@@ -32,9 +32,6 @@ Rules that apply throughout:
   fix depends on it, read the installed source (`node_modules`, `vendor`, the
   framework's own classes). In one repo, three guesses about a canvas library were
   each wrong or unverified, and one grep of its source settled each.
-- **If a tool the item needs isn't installed, or a design, fix, or trial rests on how a
-  tool behaves,** open `checking-tools.md` first, with Read at
-  `<this skill's base directory>/checking-tools.md`, not by searching: it isn't in the repo.
 - Actions outside the local checkout need the user's OK every time. That means
   creating or deleting hosted repos, changing repo settings or branch rules, domains,
   hosting or deploy accounts, and anything that bills. Pushing and PRs are covered in
@@ -90,7 +87,9 @@ or a build input,** read `removing-code.md` (open it with Read at
 **If the item restructures code without changing what it does** (splits a large file),
 open `refactoring.md` with Read at `<this skill's base directory>/refactoring.md`; **if
 its output is a design or research page,** `design-step.md` at
-`<this skill's base directory>/design-step.md`. Not by searching: neither is in the repo.
+`<this skill's base directory>/design-step.md`; **if a tool it needs isn't installed, or a
+design, fix, or trial rests on how a tool behaves,** `checking-tools.md` at
+`<this skill's base directory>/checking-tools.md`. Not by searching: none is in the repo.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
