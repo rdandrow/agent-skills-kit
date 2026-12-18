@@ -87,9 +87,11 @@ or a build input,** read `removing-code.md` (open it with Read at
 **If the item restructures code without changing what it does** (splits a large file),
 open `refactoring.md` with Read at `<this skill's base directory>/refactoring.md`; **if
 its output is a design or research page,** `design-step.md` at
-`<this skill's base directory>/design-step.md`; **if a tool it needs isn't installed, or a
-design, fix, or trial rests on how a tool behaves,** `checking-tools.md` at
-`<this skill's base directory>/checking-tools.md`. Not by searching: none is in the repo.
+`<this skill's base directory>/design-step.md`. Not by searching: neither is in the repo.
+
+**If a tool the item needs isn't installed, or a design, fix, or trial rests on how a
+tool behaves,** open `checking-tools.md` with Read at
+`<this skill's base directory>/checking-tools.md`, not by searching: it isn't in the repo.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
@@ -159,8 +161,7 @@ Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code
 "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or `ultra` unless the
 user asks: they are the costly multi-agent levels. It reads the session's checkout, the files around each
 hunk too: for a branch in another worktree, start there, or give `<base>...<branch>` and nothing after it (a path becomes the target) from a clean checkout, and expect those files to be that checkout's.
-It reads the tree for minutes: make no edit until it returns, even one the user asks
-for meanwhile (note it, and make it after).
+It reads the tree for minutes: make no edit until it returns, even one asked for.
 
 **Name `<base>` so the range holds only this branch's commits.** Fetch the remote
 the PR targets first. The candidates are the base branch's remote-tracking ref
