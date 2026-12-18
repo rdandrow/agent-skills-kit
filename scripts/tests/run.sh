@@ -19,7 +19,7 @@
 # scripts/check.sh runs this, so the pre-push hook and CI do too (and CI's macOS job
 # runs it directly). The tests need bash, git, and jq; under CI, ShellCheck and
 # actionlint too (python3 for check-installs, sync-installs, and harvest-cleanup, whose
-# cases are skipped locally without it), and their own scratch term lists: they never read the real
+# cases are skipped locally without it, as is mutate's terminal case), and their own scratch term lists: they never read the real
 # .forbidden-terms file.
 #
 # Exit: 0 every case passed, 1 a case failed, 2 a test file couldn't run, or no case

@@ -4,6 +4,37 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.8.0 (2026-12-17)
+
+`review-tests`' `mutate.sh` gives each mutation's test a time limit, so a mutant that
+loops forever no longer hangs the run with its file left broken.
+
+- The limit is ten times the test command's unmutated run, and at least 60 seconds;
+  `MUTATE_TIMEOUT=<seconds>` sets it (`0`: none). The run prints the limit it uses.
+- A test that runs out of time is stopped with its whole process group (TERM, then
+  KILL for what is left two seconds later), the file is
+  restored, and its row says `timed out`: not a survivor, but a log to read. The exit
+  code is 0 when nothing survived, timed-out rows included.
+- Under the limit, Ctrl-C, a TERM, or a HUP (a closed terminal) now stops a hanging test and restores
+  the file at once, instead of waiting for the test to exit (under `nohup`, a hangup
+  is still ignored).
+- Every run of a test command (the unmutated one, each mutation's, and the one after
+  the restores) goes through the same wrapper, with stdin from `/dev/null`, so a test
+  runs the same way each time.
+
+**Check your spec's test commands:** every run now has its stdin from `/dev/null`, so a
+command that reads standard input gets nothing, and under the limit it runs in a session
+of its own with no controlling terminal, so one that opens `/dev/tty` gets an error
+(`MUTATE_TIMEOUT=0` keeps the terminal, but stdin is still `/dev/null`). Commands that
+do neither need nothing.
+
+The limit needs `perl`, which macOS and most Linux systems have. Without it, or with a
+perl that can't load its `POSIX` module, the run goes ahead as before, with no limit, and
+says so in a warning: a mutant that hangs then hangs the run, so install perl if your tests
+can loop. If you set `MUTATE_TIMEOUT` above 0 and there is no working perl, the script
+refuses to start, since it can't do what you asked. The note about `timed out` rows is
+now on stdout, under the table, instead of stderr.
+
 ## 0.7.4 (2026-12-17)
 
 Lessons from the repos that use the kit, all in the files `review-tests` and

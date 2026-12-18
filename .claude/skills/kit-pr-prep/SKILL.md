@@ -58,7 +58,10 @@ drafts the test plan from those logs.
   review's target), with that checkout clean.
 
 Then verify each finding yourself. A prove.sh survivor is a missing case, or a
-refusal the tool makes anyway: that one needs `tn` on the tool's message.
+refusal the tool makes anyway: that one needs `tn` on the tool's message. A `timed
+out` row is a case that catches the break only by hanging: add one that fails
+outright (`kit-script-review` section 5). prove.sh runs the checkout's own
+`mutate.sh`: don't edit it while prove.sh runs.
 
 ## 4. Fixes, the second round, the other skills
 

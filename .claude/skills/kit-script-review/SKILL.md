@@ -152,7 +152,8 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   background runs to finish, or run a copy. The baseline counts: `check.sh` started
   in the background on a fresh branch was still in its script tests when the first
   edits landed in the scripts they run. Give it a worktree of its own
-  (`scripts/kit-worktree.sh <dir> --detach <start>`), or wait for it.
+  (`scripts/kit-worktree.sh <dir> --detach <start>`), or wait for it. `prove.sh` runs
+  the checkout's own `mutate.sh`: editing it mid-run broke the run's last step.
 - **A test file can't deliver Ctrl-C to a script that traps it.** `run.sh` starts
   each file in the background, where SIGINT is ignored, and a shell can't trap a
   signal ignored when it started: the trap never runs and the case fails for that
@@ -235,6 +236,8 @@ Every row must say `killed`:
 - `SURVIVED`: no case noticed the break. Add one.
 - `killed?`: the log shows the code didn't parse or load (an unbalanced quote, a
   syntax error), so no case may have run. Rewrite the break so the script still runs.
+- `timed out`: noticed, but only by a hang until the time limit: add a case that fails
+  on it outright.
 
 The table's Log column points at logs prove.sh keeps (outside the copy); read one
 before trusting a kill, then delete the log directory. Put the table in the PR's test

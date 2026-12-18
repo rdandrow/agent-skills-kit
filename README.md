@@ -63,7 +63,7 @@ What each plugin needs beyond that:
 | Plugin | Needs |
 |---|---|
 | `kit-dev` | `lsof` and `curl` for `run-locally` (find what's listening, wait for the app to answer). `jq` only to check a Homebrew service |
-| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests`. `lsof` and `curl` for `playwright-debug` (an old server still answering) |
+| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests`. `lsof` and `curl` for `playwright-debug` (an old server still answering). `perl` for `review-tests`' `mutate.sh`, which uses it to time-limit each mutation (without it the run has no limit, and says so; a `MUTATE_TIMEOUT` above 0 is refused) |
 | `kit-browser` | Playwright in the repo, or browser MCP tools (with neither, it says it did no visual check). `gh` to publish screenshots to a PR; macOS `sips`, if present, turns PNGs into smaller JPEGs first. `curl` on the path with no browser tools |
 | `kit-ci` | `gh` for the GitHub Actions and Dependabot skills. The repo's Lighthouse CI setup for `lighthouse-ci` |
 | `kit-agents` | Nothing more |
