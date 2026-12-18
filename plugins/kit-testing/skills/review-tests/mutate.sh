@@ -35,6 +35,9 @@
 # it's fine. It's a hint from common error text in a few languages, not a verdict, so
 # it doesn't change the exit code, and a plain "killed" still needs its log read.
 #
+# The unmutated runs have no limit: a test command that hangs on the unmutated code
+# stalls the run before anything is changed (Ctrl-C ends it).
+#
 # Each mutation's test run has a time limit, so a mutant that loops forever can't hang
 # the run with its file still broken: MUTATE_TIMEOUT seconds if set (a whole number;
 # 0 means none), otherwise ten times how long the command took on the unmutated code,
@@ -95,12 +98,13 @@ if [ "$limit_env" != 0 ]; then
 	}
 fi
 echo "Work dir (backups and logs): $work" >&2
-backup="" target="" child="" starting=0 mutated=0
+backup="" target="" child="" mutated=0
 
 # Stop a time-limited test still running (its perl stops the test's process group).
 stop_child() {
-	# A signal between starting the wrapper and noting its id: it is the last one started.
-	[ "$starting" -eq 0 ] || child=${!-}
+	# A signal between starting the wrapper and noting its id: the shell's one live job
+	# (not $!, which can be an earlier run's pid, reaped and perhaps reused, or unset).
+	[ -n "$child" ] || child=$(jobs -p | tail -n 1)
 	[ -n "$child" ] || return 0
 	kill -TERM "$child" 2>/dev/null
 	wait "$child" 2>/dev/null
@@ -165,7 +169,6 @@ matches() {
 run_limited() {
 	if [ "$limit_env" = 0 ]; then bash -c "$2" >"$3" 2>&1 </dev/null; return; fi
 	rm -f "$work/timed-out"
-	starting=1
 	perl -e '
 		use POSIX qw(:sys_wait_h :signal_h setsid);
 		my ($limit, $cmd, $pgfile, $marker) = @ARGV;
@@ -209,7 +212,7 @@ run_limited() {
 		alarm 0;
 		exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
 	' "$1" "$2" "$work/running.pgid" "$work/timed-out" >"$3" 2>&1 </dev/null &
-	child=$! starting=0
+	child=$!
 	wait "$child"
 	local rc=$?
 	child=""

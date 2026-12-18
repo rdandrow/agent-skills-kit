@@ -71,7 +71,7 @@ t  "time limit: the test's whole process group is stopped" 0 'nothing the test s
 t  "time limit: MUTATE_TIMEOUT is the limit when set" 0 'Time limit per mutation: 1 s \(MUTATE_TIMEOUT\)' limited hang.tsv
 spec own124.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && exit 0; exit 124"
 t  "time limit: a test that exits 124 by itself is killed, not timed out" 0 '\| killed \|' limited own124.tsv
-t  "time limit: by default, at least 60 s"          0 'Time limit per mutation: 60 s for grep -q .price \+ tax. calc\.txt \(ten times its unmutated run of 0 s, at least 60 s\)' run ok.tsv
+t  "time limit: by default, at least 60 s"          0 'Time limit per mutation: 60 s for grep -q .price \+ tax. calc\.txt \(ten times its unmutated run of [01] s, at least 60 s\)' run ok.tsv
 spec slow.tsv "calc.txt|price + tax|price - tax|grep -q 'price + tax' calc.txt && sleep 7 && exit 0; exit 1"
 # SECONDS counts whole-second ticks, so the 7 s run can measure 7 or 8 (more under load).
 tenfold() {

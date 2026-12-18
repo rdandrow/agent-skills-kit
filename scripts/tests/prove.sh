@@ -33,11 +33,13 @@
 # anything changes, so a break can't silently do nothing (which a sed loop allows).
 #
 # --keep also leaves the copy in place and prints its path.
-# Exit: mutate.sh's: 0 none survived, 1 something survived, 2 nothing was broken (a bad
-# spec, a test that fails unbroken, no working perl or a bad MUTATE_TIMEOUT for mutate.sh's
-# time limit; or a test command that rewrote a spec'd file, which stays rewritten), 3 a restore failed, a test fails after the last restore, or the time limit's
-# wrapper failed (a run the limit stops after the last restore is a failing test). Exit 0 can still hold a "timed out" or "killed?" row, which a test
-# plan doesn't count as proved (kit-script-review section 5): read the table.
+# Exit: mutate.sh's: 0 none survived, 1 something survived, 2 no break was left applied
+# (a bad spec, a test that fails unbroken, no working perl or a bad MUTATE_TIMEOUT for
+# mutate.sh's time limit); or a test command that rewrote a spec'd file, which stays
+# rewritten; 3 a restore failed, a test fails or is stopped by the limit after the last
+# restore, or the time limit's wrapper failed; 130 stopped by Ctrl-C, TERM, or HUP. Exit 0
+# can still hold a "timed out" or "killed?" row, which a test plan doesn't count as
+# proved (kit-script-review section 5): read the table.
 set -uo pipefail
 
 usage() { echo "usage: prove.sh <spec-file> [--keep]" >&2; exit 2; }
