@@ -183,14 +183,13 @@ report's posting, named in full. Then stop: fixing waits for the user's answer.
 **The report is posted unless the user says not to.** Left in chat, it's lost with
 the session, and the next audit can't read it. **It goes in a new PR comment headed
 "Audit report", never into the PR body**, whatever an older **Audit → Report** line
-says about the body: the body is the author's, and a comment of its own shows that an
-independent audit came after the PR was opened. Post it from a file, in a command of
-its own: `gh pr comment <n> --repo <owner/name> --body-file <file>` (and the CI
-comment in section 8 the same way). So the list says it will be posted
-once they answer, whichever way the findings go: fixed, left,
-or a follow-up. Their answer is the go-ahead for this post and its CI update, unless
-it says not to post; it isn't one for a push (section 8). Say that the comment stops
-at no prompt, even where the repo has ask rules.
+says: the body is the author's, and a comment of its own shows that an independent
+audit came after the PR was opened. Post it from a file, in a command of its own:
+`gh pr comment <n> --repo <owner/name> --body-file <file>` (section 8's CI comment
+too). So the list says it will be posted once they answer, whichever way the findings
+go. Their answer is the go-ahead for this post and its CI update, unless it says not
+to post; it isn't one for a push (section 8). Say that the comment stops at no
+prompt, even where the repo has ask rules.
 With no fix to push, post once they answer and any run they approved has finished,
 with CI on `<head>` (if pending, section 8's last bullet); with fixes, section 8
 says when. It stays in chat (the list says so) when the **Report** line says chat
