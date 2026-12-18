@@ -47,8 +47,10 @@
 # since a test that only times out is a weak catch. A command that starts processes in
 # a group of its own can leave those running. The command runs in a session of its own,
 # so it has no controlling terminal: opening /dev/tty fails. macOS has no `timeout` command, so the
-# limit comes from perl (on macOS and on GitHub's runners); without perl, the run stops
-# before changing anything unless MUTATE_TIMEOUT=0. Ctrl-C, a TERM from a tool that
+# limit comes from perl (on macOS and on GitHub's runners). Without a working perl and
+# with no MUTATE_TIMEOUT set, the run goes ahead with no limit, as with MUTATE_TIMEOUT=0,
+# and says so; a MUTATE_TIMEOUT above 0 with no working perl is refused before anything
+# changes. Ctrl-C, a TERM from a tool that
 # gives up on the run, or a HUP stops the mutant's test and restores the file at once
 # (with MUTATE_TIMEOUT=0, once the test exits); a signal ignored when the run started,
 # as nohup ignores HUP, is left ignored. A KILL can't be caught: it leaves the
@@ -64,9 +66,9 @@
 # so build output on disk doesn't come from the last mutation.
 #
 # Exit: 0 none survived (each killed, killed?, or timed out), 1 any survived, 2 no
-# mutation was left applied: a bad spec, a MUTATE_TIMEOUT that isn't a whole number, no
-# perl (or one that can't load what the time limit needs), a baseline command failed, or
-# the time limit's wrapper couldn't start a test before any mutation; and a test command
+# mutation was left applied: a bad spec, a MUTATE_TIMEOUT that isn't a whole number,
+# a MUTATE_TIMEOUT above 0 with no working perl, a baseline command failed, or the time
+# limit's wrapper couldn't start a test before any mutation; and a test command
 # that rewrote a spec'd file before its mutation (that rewrite stays; earlier mutations
 # are restored); 3 a backup or restore failed, a test command fails or runs out of time
 # on the restored code, or the wrapper failed after a mutation (the message says what to
@@ -87,15 +89,24 @@ if [ -n "$limit_env" ] && ! [[ $limit_env =~ ^[0-9]{1,6}$ ]]; then
 fi
 # 00 is 0, 010 is ten (not octal).
 [ -z "$limit_env" ] || limit_env=$((10#$limit_env))
-if [ "$limit_env" != 0 ] && ! command -v perl >/dev/null; then
-	echo "✘ the per-mutation time limit needs perl, which isn't on PATH: install it, or set MUTATE_TIMEOUT=0 to run with no limit" >&2; exit 2
-fi
+# The limit comes from perl. Perl that is there but can't load what the wrapper uses (a
+# split package, a bad PERL5OPT) would otherwise look like the user's test failing on the
+# unmutated code, so it is tried here. With no limit asked for, a missing or broken perl
+# means no limit, said so; a limit asked for is refused rather than quietly not applied.
+no_limit_why=""
 if [ "$limit_env" != 0 ]; then
-	# Perl that is there but can't load what the wrapper uses (a split package, a bad
-	# PERL5OPT) would otherwise look like the user's test failing on the unmutated code.
-	perl_err=$(perl -e 'use POSIX qw(:sys_wait_h :signal_h setsid); 1' 2>&1) || {
-		echo "✘ the perl here can't load what the time limit needs (${perl_err%%$'\n'*}): fix it, or set MUTATE_TIMEOUT=0 to run with no limit" >&2; exit 2
-	}
+	if ! command -v perl >/dev/null; then
+		no_limit_why="no perl on PATH"
+	elif ! perl_err=$(perl -e 'use POSIX qw(:sys_wait_h :signal_h setsid); 1' 2>&1); then
+		no_limit_why="the perl here can't load what the time limit needs (${perl_err%%$'\n'*})"
+	fi
+fi
+if [ -n "$no_limit_why" ]; then
+	if [ -n "$limit_env" ]; then
+		echo "✘ MUTATE_TIMEOUT=$limit_env needs perl, but $no_limit_why: fix that, or set MUTATE_TIMEOUT=0 to run with no limit" >&2; exit 2
+	fi
+	echo "⚠ $no_limit_why: no time limit on the mutations' tests, so a mutant that hangs will hang the run (install perl, or set MUTATE_TIMEOUT=0 to say you want none)" >&2
+	limit_env=0
 fi
 echo "Work dir (backups and logs): $work" >&2
 backup="" target="" child="" mutated=0
@@ -318,7 +329,9 @@ limit_for() {
 	[ "$t" -ge 60 ] || t=60
 	echo "$t"
 }
-if [ "$limit_env" = 0 ]; then
+if [ -n "$no_limit_why" ]; then
+	echo "Time limit per mutation: none ($no_limit_why)" >&2
+elif [ "$limit_env" = 0 ]; then
 	echo "Time limit per mutation: none (MUTATE_TIMEOUT=0)" >&2
 elif [ -n "$limit_env" ]; then
 	echo "Time limit per mutation: $limit_env s (MUTATE_TIMEOUT)" >&2
@@ -384,5 +397,9 @@ for j in "${distinct[@]}"; do
 done
 echo "Logs: $work (delete it when you're done)" >&2
 [ $doubtful -eq 0 ] || echo "killed? = that log shows a syntax, compile, or import error the passing run didn't. If the test never ran, rewrite the mutation; if the command is itself a compile or build gate, it's a real kill." >&2
-[ $slow -eq 0 ] || echo "timed out = the test didn't finish within the limit (MUTATE_TIMEOUT, or ten times its unmutated run and at least 60 s): it didn't pass, but read its log; a test that catches a mutation only by hanging is a weak one." >&2
+# On stdout, beside the table: a timed-out row is a weak catch, easy to miss on stderr.
+if [ $slow -ne 0 ]; then
+	echo
+	echo "timed out = the test didn't finish within the limit (MUTATE_TIMEOUT, or ten times its unmutated run and at least 60 s): it didn't pass, but read its log; a test that catches a mutation only by hanging is a weak one."
+fi
 [ $survived -eq 0 ]

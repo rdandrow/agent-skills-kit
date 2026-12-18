@@ -26,7 +26,11 @@ Under the limit a test runs in a session of its own, with no controlling termina
 that opens `/dev/tty` gets an error. With `MUTATE_TIMEOUT=0` it keeps the terminal.
 
 The limit needs `perl`, which macOS and most Linux systems have. Without it, or with a
-perl that can't load its `POSIX` module, the script refuses to start; set `MUTATE_TIMEOUT=0` to run with no limit.
+perl that can't load its `POSIX` module, the run goes ahead as before, with no limit, and
+says so in a warning: a mutant that hangs then hangs the run, so install perl if your tests
+can loop. If you set `MUTATE_TIMEOUT` above 0 and there is no working perl, the script
+refuses to start, since it can't do what you asked. The note about `timed out` rows is
+now on stdout, under the table, not only on stderr.
 
 ## 0.7.4 (2026-12-17)
 

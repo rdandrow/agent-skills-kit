@@ -34,8 +34,8 @@
 #
 # --keep also leaves the copy in place and prints its path.
 # Exit: mutate.sh's: 0 none survived, 1 something survived, 2 no break was left applied
-# (a bad spec, a test that fails unbroken, no working perl or a bad MUTATE_TIMEOUT for
-# mutate.sh's time limit); or a test command that rewrote a spec'd file, which stays
+# (a bad spec, a test that fails unbroken, a bad MUTATE_TIMEOUT, or one above 0 with no
+# working perl); or a test command that rewrote a spec'd file, which stays
 # rewritten; 3 a restore failed, a test fails or is stopped by the limit after the last
 # restore, or the time limit's wrapper failed; 130 stopped by Ctrl-C, TERM, or HUP. Exit 0
 # can still hold a "timed out" or "killed?" row, which a test plan doesn't count as

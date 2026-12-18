@@ -49,8 +49,10 @@ A row marked **`timed out`** didn't pass, so it isn't a survivor, but read its l
 test that catches a mutation only by hanging until the limit is a weak one. On a
 timeout, Ctrl-C, a TERM, or a HUP, the script stops the test's process group and restores
 the file. Under the limit the test has no controlling terminal, so opening `/dev/tty` fails (with `0` there is no
-limit, no such session, and a signal waits for the test to exit). The limit needs `perl` (macOS has no `timeout` command); without it the run
-refuses to start unless `MUTATE_TIMEOUT=0`.
+limit, no such session, and a signal waits for the test to exit). The limit needs `perl` (macOS has no `timeout` command). Without a working
+perl the run goes ahead with no limit and says so, and a mutant that hangs then hangs the
+run, so install perl if the tests can loop; a `MUTATE_TIMEOUT` above 0 is refused instead.
+The note about `timed out` rows is printed on stdout, under the table.
 
 **A test command narrowed by a test's name** (`-t`, `--test-name-pattern`, `-k`,
 `--filter`, `-g`): run it once by hand and find the test's own name among those the

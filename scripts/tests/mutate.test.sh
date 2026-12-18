@@ -64,6 +64,8 @@ limited() { MUTATE_TIMEOUT=1 "$mutate" "$1" "$T/work"; }
 t  "time limit: a hanging mutation is timed out, not a survivor" 0 '\| 1 \| `calc.txt` \| `price \+ tax` → `price - tax` \| timed out \|' limited hang.tsv
 t  "time limit: …and the source is restored exactly" 0 'byte-identical'      intact
 t  "time limit: …and the run says to read its log"  0 'timed out = the test didn.t finish within the limit' limited hang.tsv
+limited_stdout() { MUTATE_TIMEOUT=1 "$mutate" hang.tsv "$T/work" 2>/dev/null; }
+t  "time limit: …on stdout, beside the table"       0 'timed out = the test didn.t finish within the limit' limited_stdout
 hang_log() { local out; out=$(limited hang.tsv 2>&1); tail -n 1 "$(sed -n 's/^| 1 | .* | \(\/.*run-0\.log\) |$/\1/p' <<<"$out")"; }
 t  "time limit: the log's last line says the limit stopped it" 0 '^mutate\.sh: stopped after 1 s \(the time limit\)$' hang_log
 group_stopped() { rm -f late.txt; limited hang.tsv >/dev/null 2>&1; sleep 3; [ ! -e late.txt ] && echo "nothing the test started ran on"; }
@@ -88,7 +90,12 @@ t  "time limit: MUTATE_TIMEOUT=0 means none"        0 'Time limit per mutation: 
 mkdir -p "$T/noperl"
 for tool in bash cat cp cmp grep mkdir mktemp rm sed tail; do ln -s "$(type -P "$tool")" "$T/noperl/$tool"; done
 noperl() { PATH="$T/noperl" MUTATE_TIMEOUT=$1 "$T/noperl/bash" "$mutate" ok.tsv "$T/work"; }
-t  "time limit: with no perl, the run refuses before changing anything" 2 'needs perl, which isn.t on PATH.*MUTATE_TIMEOUT=0' noperl ''
+# With no limit asked for, no perl means no limit, said so; a limit asked for is refused.
+t  "time limit: with no perl, the run goes ahead and says it has no limit" 0 'Time limit per mutation: none \(no perl on PATH\)' noperl ''
+t  "time limit: …with a warning that says how to silence it" 0 'no perl on PATH.*no time limit.*MUTATE_TIMEOUT=0' noperl ''
+t  "time limit: …and the mutations still run"       0 '\| killed \|'      noperl ''
+t  "time limit: a limit asked for, with no perl, is refused" 2 'MUTATE_TIMEOUT=5 needs perl, but no perl on PATH' noperl 5
+t  "time limit: …before changing anything"          0 'byte-identical'      intact
 t  "time limit: …which MUTATE_TIMEOUT=0 lets go ahead" 0 '\| killed \|'      noperl 0
 t  "time limit: …and so does 00, which is the same" 0 'Time limit per mutation: none \(MUTATE_TIMEOUT=0\)' noperl 00
 badlimit() { MUTATE_TIMEOUT=$1 "$mutate" ok.tsv "$T/work"; }
@@ -205,7 +212,9 @@ spec sigint.tsv "calc.txt|price + tax|price - tax|sh -c 'kill -INT \$\$; exit 0'
 t  "time limit: test commands get INT at its default, in every run" 0 '\| killed \|' run sigint.tsv
 # A perl that can't start the wrapper must fail the unmutated run, not kill every mutant.
 broken_perl() { PERL5OPT=-MNo::Such::Module "$mutate" ok.tsv "$T/work"; }
-t  "time limit: a perl that can't load what the wrapper needs is refused up front" 2 'perl here can.t load what the time limit needs.*MUTATE_TIMEOUT=0' broken_perl
+t  "time limit: a perl that can't load what the wrapper needs: no limit, said so" 0 'Time limit per mutation: none \(the perl here can.t load what the time limit needs' broken_perl
+broken_perl_asked() { PERL5OPT=-MNo::Such::Module MUTATE_TIMEOUT=5 "$mutate" ok.tsv "$T/work"; }
+t  "time limit: …and with a limit asked for, refused up front" 2 'MUTATE_TIMEOUT=5 needs perl, but the perl here can.t load what the time limit needs' broken_perl_asked
 t  "time limit: …which changed nothing"             0 'byte-identical'      intact
 # And the wrapper's own failure (here: no bash for it to exec) is an error, not a kill.
 mkdir -p "$T/nobash"
