@@ -14,7 +14,7 @@ Lessons from the repos that use the kit. Nothing to do.
   output is a design or research page), and `refactoring.md` (splitting a large file
   without changing what it does).
 - `work-step`'s steps: propose several items as one PR when one needs the next, or they share machinery and a review level; a
-  baseline is green only with a test count; run the type checker before a tests-only
+  gate that runs tests is green only with a test count; run the type checker before a tests-only
   commit; a mutation counts when the test written for it fails, for its reason, and
   is done by hand without `kit-testing`; no edit while a review reads the tree; a
   second review finding more in one feature asks about its design; a message says
@@ -26,7 +26,8 @@ Lessons from the repos that use the kit. Nothing to do.
   diff** part, not counted as findings.
 - `run-locally` has **Shell traps**: zsh's word splitting, a `$(a || b)` fallback,
   and the Unix socket path limit.
-- `wrap-up` removes the sessions headless runs left (`claude purge`), and a handoff
+- `wrap-up` removes the sessions headless runs left in the directories made for them
+  (`claude purge`), and a handoff
   says whether something to copy was seen to exist.
 - `project-profile`'s **Check installs** points to a free, offline check that the
   skills load; `server-boundaries.md`, to the tests for user text in errors and logs.
