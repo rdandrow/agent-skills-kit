@@ -100,11 +100,12 @@ A `claude -p` run saves its session under `~/.claude/projects/`, one directory p
 working directory. Pass `--no-session-persistence` to runs that don't test resuming.
 Otherwise remove what your trials left with `claude purge --dry-run <dir>`, then
 `claude purge -y <dir>`, for each directory the session created, never another
-(`wrap-up` step 1). Give it **the directory's resolved path** (`cd <dir> && pwd -P`),
-which the session is recorded under: on macOS `/private/tmp/…`, not `/tmp/…`. For a
-directory already removed, write that form out: given `/tmp/…` then, purge prints "No
-Claude Code project data found" and exits 1, while the `/private/tmp/…` form still
-finds the session (2.1.345, tried).
+(`wrap-up` step 1). Do it **before removing the directory, with its resolved path**
+(`cd <dir> && pwd -P`), which the session is recorded under: on macOS `/tmp` and
+`/var` (where `mktemp -d` makes them) are under `/private`. For one already removed,
+write the resolved form out: given `/tmp/…` then, purge prints "No Claude Code project
+data found" and exits 1, while `/private/tmp/…` still finds the session (2.1.345,
+tried).
 
 ## When the item's main tool isn't installed
 

@@ -93,7 +93,9 @@ tool behaves,** open `checking-tools.md` with Read at
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
    build-output behavior as e2e tests (follow `kit-testing:playwright-e2e` if it's
-   enabled).
+   enabled). A doc that states what the code enforces (an example file, a table of
+   defaults) gets a test that checks it against the code (parses the example with the
+   real validator): one failed when a default changed.
 2. **Run it and confirm it fails for the right reason.** It should be the assertion or
    a missing module, not a typo or a bad import. Save the failure line for the PR.
    A new test that passes before its code exists is suspect, more so one written
@@ -240,9 +242,6 @@ Then:
   confirm every hit in this PR (one PR left the README's CI-trigger line wrong). Keep
   counts and durations, and values copied from config, out of prose docs (profile lines
   that ask for them excepted): link the source; counts go in the PR's test plan.
-- **A doc that states what the code enforces** (an example file, a table of
-  defaults): a test, written in step 4 so steps 5 and 6 cover it, reads it and checks it
-  against the code (parses the example with the real validator). One failed when a default changed.
 - **When the item finishes a phase of the plan,** audit the docs against the code once,
   and grep them for "not yet", "today", and "no … yet" near what the phase added
   (delegate with `kit-agents:delegate` if enabled, and verify each finding).

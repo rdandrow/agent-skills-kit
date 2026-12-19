@@ -29,10 +29,10 @@ Go through the session's own actions, not a guess about the machine:
   Never the user's own browser, and not the server process.
 - **Sessions left by headless runs** (`claude -p` trials and evals saved without
   `--no-session-persistence`): each working directory gets one under
-  `~/.claude/projects/`. For each directory the session created, run
-  `claude purge --dry-run <dir>`, then `claude purge -y <dir>`, with `<dir>` as
-  `pwd -P` prints it there, or for one already removed, that form written out
-  (macOS's `/tmp` is `/private/tmp`: given `/tmp/…` for a removed directory, purge finds
+  `~/.claude/projects/`. For each directory the session created, before removing it,
+  run `claude purge --dry-run <dir>`, then `claude purge -y <dir>`, with `<dir>` as
+  `pwd -P` prints it there; for one already removed, write that form out (on macOS,
+  `/tmp` and `/var` are under `/private`, and purge given the short form finds
   nothing); never `--all`, nor another's directory.
 - **Worktrees and scratch files**: `git worktree list` (remove the ones you added),
   scratch specs or checks in the repo (`_scratch-*`), and mutated files from mutation
