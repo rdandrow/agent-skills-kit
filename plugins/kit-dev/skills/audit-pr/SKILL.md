@@ -4,7 +4,7 @@ description: Audit a pull request or branch that another session or person wrote
 ---
 
 Read `.claude/project-profile.md` first: **Audit** (gates, the lenses this repo has
-added, its probes, where the report goes), **Test** (the baseline), **Plan** (the conventions skill), **Branching**
+added, its probes, whether the report stays off the PR), **Test** (the baseline), **Plan** (the conventions skill), **Branching**
 (base branch, **Audit fixes**), **CI** (required checks), and **Run** (worktree
 setup, and how to start the app for a check in the browser). If the profile has no
 **Audit** section, go on without it and say so in the report; use the
@@ -22,7 +22,7 @@ false sentence added after the last review round.
 Rules that hold throughout:
 
 - **The PR is read-only until the user has answered the report's decisions**
-  (section 7): no push, no comment, no body edit before that. Nothing billed (a
+  (section 7): no push, no comment before that, and no body edit ever. Nothing billed (a
   paid service, a model or eval run) without asking first, with its cost.
 - **Never work in another session's checkout.** `git worktree list` shows them: the
   author's may have uncommitted work, and the main checkout may be in use. Use a
@@ -60,8 +60,8 @@ the user points you to. Make no local branch: other worktrees share them, and
 another session may be auditing the same PR. Set the worktree up as **Run →
 Worktree setup** says.
 
-Read the earlier audit reports, where **Audit → Report** says they go, and nothing
-else from the saved file yet. They say what was already checked:
+Read the earlier audit reports (comments, or in an older PR a part of the body), and
+nothing else from the saved file yet. They say what was already checked:
 
 ```sh
 jq -r '.comments[].body | select(test("(^|\n)[#* ]*Audit report"))' <scratch>/pr-<n>-text.json   # a report under a line of other text too
@@ -181,12 +181,15 @@ proposed; each billed run the fixing would start, with its cost; and the push an
 report's posting, named in full. Then stop: fixing waits for the user's answer.
 
 **The report is posted unless the user says not to.** Left in chat, it's lost with
-the session, and the next audit can't read it. So the list says where it will go
-(**Audit → Report**; a PR comment headed "Audit report" when that line doesn't say)
-and that it goes there once they answer, whichever way the findings go: fixed, left,
-or a follow-up. Their answer is the go-ahead for this post and its CI update, unless
-it says not to post; it isn't one for a push (section 8). Say what still asks: a
-body edit stops at a prompt where the repo has the ask rules, a comment at nothing.
+the session, and the next audit can't read it. **It goes in a new PR comment headed
+"Audit report", never into the PR body**, whatever an older **Audit → Report** line
+says: the body is the author's (a false sentence in it is named in the comment), and
+a comment of its own shows that an independent audit came after the PR was opened. Post it from a file, in a command of its own:
+`gh pr comment <n> --repo <owner/name> --body-file <file>` (section 8's CI comment
+too). So the list says it will be posted once they answer, whichever way the findings
+go. Their answer is the go-ahead for this post and its CI update, unless it says not
+to post; it isn't one for a push (section 8). Say that the comment stops at no
+prompt, even where the repo has ask rules.
 With no fix to push, post once they answer and any run they approved has finished,
 with CI on `<head>` (if pending, section 8's last bullet); with fixes, section 8
 says when. It stays in chat (the list says so) when the **Report** line says chat
@@ -225,21 +228,18 @@ only or asks for its own go-ahead (ask for it then), and for a branch with no PR
   `audit-<n>-fixes` itself for a branch of its own, then its PR into
   `<headRefName>`, opened as `work-step` step 7 says, but with that base) and that
   the author's worktree will be behind the remote.
-- **Post the report right after the push, before waiting for CI** (section 7 says
-  where, and what keeps it in chat): the findings, how each was resolved, the fix
+- **Post the report right after the push, before waiting for CI** (as section 7
+  says, which also says what keeps it in chat): the findings, how each was resolved, the fix
   commits, and "CI: pending on `<sha>`" ("CI: not watched" if it won't be): a
   session can end in the wait. **If the fixing stops before a push** (report only,
   a moved branch, a fork, a refused push, nothing fixed), post it as it stands,
-  with why it stopped. Changing the PR body starts from the body it has now
-  (`work-step` step 7, with `--repo <owner/name>` on each `gh` call).
+  with why it stopped.
 - **Watch CI** for the pushed commit on the branch it went to (`kit-ci:watch-pr-ci`,
   if it's enabled, with that commit and branch for `HEAD` and the local branch), or
   say it wasn't watched. Its re-push loop needs the user's go-ahead here, and the
-  next bullet stands in for its body edit.
-- **Then add CI's result, the commit it's for, and any commit pushed since the
-  report went up:** in the body part, edited again from the body as it is now; for
-  a comment, in a second short one headed "Audit report: CI" (an edit of the first
-  can replace another comment, or the whole report with one line).
+  next bullet stands in for its body edit (leave the body as it is).
+- **Then post CI's result, its commit, and any commit pushed since,** in a second short
+  comment headed "Audit report: CI" (an edit of the first can replace the whole report).
 
 ## 9. Clean up what you made
 

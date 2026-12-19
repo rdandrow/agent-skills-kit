@@ -81,6 +81,7 @@ the head's instead when `<base>` has none, and beside it when the diff changes h
 | The sentences changed after the trial | `git diff <the commit the trial ran on> <head>` on each skill it ran: every changed sentence that alters what the trialled request does is on the body's list (kit#75's left out two) |
 | A script reads another run's log | Feed it real logs cut off partway (kit#82's drafted two as clean passes) |
 | A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>`, then try it on the finding's other forms (kit#77's fixed doubled slashes in absolute `--touch` paths only; a relative one was still called free) |
+| An eval case stands in for the trial run | Read the case's fixture and graders against `<base>`'s skill: if they pass there too, the case doesn't show the change (kit#85's fixture already asked for the new behavior). The trial is still owed (CLAUDE.md step 3 names nothing that replaces it). To prove the case, one narrowed run on a copy of the plugin with `<head>`'s case and `<base>`'s skill text, on section 6's list |
 | A fact the diff states | Put the repo in the state the sentence describes and run the thing. (kit#72's profile said `check.sh` fails in a worktree without a copied `.forbidden-terms`; it passed) |
 
 ## 4. Which commits did each review cover?
@@ -238,7 +239,7 @@ plan goes in the report's comment (step 6).
    comment`: the answer to section 6's decisions approved it, unless it said not to post
    (`audit-pr` section 7). Don't hold it for CI: kit#76's sat drafted through the wait, and a
    session that ends there leaves fixes on the PR with nothing to say what they were. If the
-   decisions named a false sentence in the author's body, correct it first, and only it: start
+   decisions named a false sentence in the author's body, correct it first, and only it (this repo's one exception to `audit-pr`'s "no body edit ever"): start
    from the body the PR has now (`gh pr view <n> --repo <owner/name> --json body -q .body >
    <file>`), scan the file, say what changes, then `gh pr edit <n> --repo <owner/name>
    --body-file <file>` (an ask rule prompts for it). The hook refuses that for a body that was

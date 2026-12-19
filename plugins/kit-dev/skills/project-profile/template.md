@@ -83,4 +83,4 @@ shared configs live, the package naming scope, and a reference package to copy. 
 - **Gates:** <!-- what an audit runs beyond Test → Baseline (an e2e or desktop suite), and that it names each one it skipped -->
 - **Lenses:** <!-- checks this repo adds to audit-pr's own list, each with the finding that led to it; "n/a" until the first one -->
 - **Probes:** <!-- the cheapest ways to reproduce a suspected bug here: a scratch script that imports a module, and how to run it; a faked native bridge in the browser; "n/a" if none -->
-- **Report:** <!-- where the audit report goes once the user has answered its decisions (a PR comment headed "Audit report", or a part of the PR body), or "chat only" to keep it off the PR unless the user asks; say so if the post needs a go-ahead of its own -->
+- **Report:** <!-- the audit report is a new PR comment headed "Audit report", posted once the user has answered its decisions; write "chat only" to keep it off the PR unless the user asks; say so if the post needs a go-ahead of its own -->

@@ -74,7 +74,9 @@ validation.
 
 - **Source of work:** the active plan in `docs/plans/`, if there is one (now:
   `docs/plans/skill-promotion.md`; `docs/plans/harvest-automation.md` is done apart
-  from step 1.5, which waits for its trigger), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
+  from step 1.5, which waits for its trigger;
+  `docs/plans/review-and-audit-feedback.md` is decided and not started: the active
+  plan's row 13e is its first three rows), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
   candidates in consuming repos (`.claude/kit-candidates.md` there; this repo has
   none: its lessons go straight into kit PRs).
 - **Picking the next item:** the next unchecked step in the active plan's **Order**
