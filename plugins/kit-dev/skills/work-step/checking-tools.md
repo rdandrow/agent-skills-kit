@@ -67,11 +67,11 @@ a model request (checked on 2.1.345): a placeholder key and a base URL on a loop
 port nothing listens on, with no settings of yours loaded. Settings matter: an `env`
 in them overrides the variables on the command line (tried: a base URL from settings
 got the request), and they can start MCP servers. So the check runs with an empty
-config directory and no setting sources, and passes each plugin to try by path:
+config directory (from a `mktemp -d` run on its own, or one under the scratchpad) and
+no setting sources, and passes each plugin to try by path:
 
 ```sh
-d=$(mktemp -d)   # or a directory under the scratchpad
-CLAUDE_CONFIG_DIR="$d" ANTHROPIC_API_KEY=placeholder ANTHROPIC_BASE_URL=http://127.0.0.1:9 \
+CLAUDE_CONFIG_DIR=<empty dir> ANTHROPIC_API_KEY=placeholder ANTHROPIC_BASE_URL=http://127.0.0.1:9 \
   perl -e 'alarm 25; exec @ARGV' claude -p hi --setting-sources "" \
   --plugin-dir <plugin dir> --output-format stream-json --verbose \
   --no-session-persistence </dev/null 2>/dev/null | head -1
