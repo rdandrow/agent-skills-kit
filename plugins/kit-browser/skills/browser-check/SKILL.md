@@ -159,8 +159,9 @@ repo). It's how to make the two runs differ only in the branch.
    real install of dependencies, then generated code and marker files). **Don't symlink dependency directories** whose
    tools resolve paths from their real location (Composer's `vendor/` is the known
    case), or the "before" server ends up running the branch's code. Build it, then
-   serve it on a different port from the branch (background task), and wait on a
-   ready check.
+   serve it on a different port from the branch's build (background task), and wait
+   on a ready check. Both sides are builds, never one a dev server (`before-after.md`
+   section 1).
 2. Capture the baseline with `toHaveScreenshot` and `--update-snapshots=all`, pointing
    at the baseline port and an output dir in the scratchpad. Do this from a
    `_scratch-` spec, never from a harness spec whose baselines are committed:
@@ -168,14 +169,13 @@ repo). It's how to make the two runs differ only in the branch.
    baseline images themselves are written **beside the spec**, in
    `<spec file>-snapshots/`, inside the repo (unless the config sets
    `expect.toHaveScreenshot.pathTemplate`, `snapshotPathTemplate`, or `snapshotDir`;
-   then find them with `git status --short`). Step 3 needs them there.
+   then find them with `git status --short`). Step 3 needs them there. Take noise
+   out of the shots and prove you did, rather than raise the threshold
+   (`before-after.md` sections 3 and 5).
 3. Run the same check against the branch's port, without the update flag. Failures
    write `-expected.png`, `-actual.png`, and `-diff.png`. Read the diff, then decide
    whether each difference is intended, a regression, or noise.
-4. Take noise out of the shots, and prove you did, instead of raising the diff
-   threshold (`before-after.md`, sections 3 and 5).
-5. Serve both sides as production builds, never one from a dev server (section 1 there).
-6. **Clean up:** stop the baseline server you started, then
+4. **Clean up:** stop the baseline server you started, then
    `git worktree remove --force <dir>`, and delete the baseline images step 2 wrote.
    Only delete what this run created: `git ls-files <snapshots dir>` must print
    nothing first. An ignore rule for `_scratch-*.spec.ts` doesn't cover
@@ -190,8 +190,8 @@ sharing that file, can delete it while the dev server keeps running.
   dev URL unless the dev server's marker exists and the server it names answers, with
   an explicit opt-in variable for intentional build checks. Note the guard in the
   profile's **Browser → Stale-build guard**.
-- If a check fails in a way your edit should have fixed, confirm the page HTML
-  contains the dev client (for Vite, `@vite/client`) before debugging anything else.
+- If a dev-server check fails in a way your edit should have fixed, confirm the page
+  HTML has the dev client (for Vite, `@vite/client`); a build has none: rebuild it.
 
 ## 4. Screenshots as PR evidence
 
@@ -236,7 +236,7 @@ first-screen shots, plus a full-page shot only when the whole layout is the poin
 
 ## Cleanup
 
-- Delete scratch checks, the `-snapshots/` directories they created (section 3 step 6),
+- Delete scratch checks, the `-snapshots/` directories they created (section 3 step 4),
   and large scratch output.
 - Stop any extra servers you started and remove worktrees.
 - **Close the browser a browser MCP server opened for this session**, once its last

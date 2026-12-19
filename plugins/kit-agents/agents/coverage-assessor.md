@@ -29,6 +29,9 @@ outcome**:
 - the thing under test isn't mocked away (a test that mocks the database can't cover a
   rule the database enforces)
 
+**If Glob or Grep fails** (an error, not an empty result), say so in your summary's
+first line: a test you couldn't find makes a row look untested.
+
 Mark a test **possibly vacuous** when its assertion would still hold if the behavior
 broke (it asserts a constant, a mock's return value, or only that something exists).
 

@@ -32,6 +32,7 @@ CI time" is not.
 **No run after about 5 minutes?** Check `gh pr view --json mergeable`. GitHub doesn't
 run `pull_request` workflows when the PR conflicts with its base: fetch, merge
 `<remote>/<base>` in, and push again (`kit-dev:work-step` step 7, if it's enabled).
+A Dependabot PR is never pushed to: comment `@dependabot rebase` (`dependency-upgrades`).
 Otherwise check the workflow's `on:` filters (paths, branches).
 
 ## 2. Wait without polling
@@ -48,7 +49,8 @@ gh run view "$RUN" --json jobs -q '.jobs[] | "\(.name): \(.conclusion)"'
 does, and a job that waited for a runner until GitHub cancelled it marks the whole
 run failed (seen with a macOS job that wasn't a required check). Compare the jobs with
 the profile's **CI → Required checks**: a job cancelled with no steps run wasn't run,
-which is the Infrastructure row in step 4, not a failure of the code.
+which is the Infrastructure row in step 4, not a failure of the code. Rerun that job
+by its id (`gh run rerun "$RUN" --job <databaseId from --json jobs>`).
 
 Do other independent work while you wait, and tell the user what you're waiting on. If
 the session has to end before CI finishes, say so and give the run URL. Don't leave a

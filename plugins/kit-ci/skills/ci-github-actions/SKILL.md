@@ -118,7 +118,8 @@ skip when it's missing, but only off CI. Where the runner is known to have the t
 a missing tool fails the test: key on `CI` and the platform (unlike a runner-only
 workaround, `CI=1` on a laptop should fail the same way). Otherwise CI passes by
 skipping it. In one repo the image build test skips on a laptop and on the macOS
-runner, and fails without Docker on the Linux one. A local run is read the same way:
+runner, and fails without Docker on the Linux one. The skip's message says which tool
+is missing. A local run is read the same way:
 a skipped test or a "not installed" warning is not a pass, so look for them in the
 output before calling the gates green.
 
@@ -161,7 +162,7 @@ limits page).
 ```sh
 gh pr checks <n>            # a snapshot; to wait for a run, see kit-ci's watch-pr-ci
 gh run list --workflow <file>.yml --branch "$(git branch --show-current)" --limit 5
-gh run view <run-id> --log-failed
+gh run view <run-id> --log-failed   # nothing for a job cancelled in the queue: watch-pr-ci step 2
 gh run download <run-id> -n <artifact> -D "$SCRATCH/<artifact>"
 gh run rerun <run-id> --failed       # only after diagnosing, never to "fix" flakes
 gh workflow run <file>.yml           # trigger a scheduled or manual workflow by hand

@@ -6,8 +6,9 @@ tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the g
 
 ## 0.1.9 (2026-12-18)
 
-- `codebase-auditor` says first when Glob or Grep failed, since its answer about every
-  file is then a sample; `delegate` pastes the file list into a brief about every file.
+- `codebase-auditor` and `coverage-assessor` say first when Glob or Grep failed: an
+  answer about every file is then a sample, and a test not found looks like a gap.
+  `delegate` pastes the file list into a brief about every file.
 - `coverage-assessor` suggests mutations of rules kept in data files (a schema, a
   config limit) as well as app code. Nothing to do.
 
