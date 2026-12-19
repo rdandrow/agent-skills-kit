@@ -30,6 +30,7 @@ Lessons from the repos that use the kit. Nothing to do.
   says whether something to copy was seen to exist.
 - `project-profile`'s **Check installs** points to a free, offline check that the
   skills load; `server-boundaries.md`, to the tests for user text in errors and logs.
+
 ## 1.15.0 (2026-12-19)
 
 - `audit-pr` always posts its report as a new PR comment headed "Audit report", never
