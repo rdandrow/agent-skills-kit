@@ -212,7 +212,7 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   case from 17 of 20 to 10 of 20, while the suite's three runs had passed; moved after
   it, 19 of 20 (kit#74's audit). A pointer in the skill's opening rules counts as ahead
   of every step's: a bold one there for `checking-tools.md` took the same case to 13
-  of 20; moved into step 4 after the others, kit#86.
+  of 20; moved into step 4 after the others, 20 of 20 (kit#86).
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 
