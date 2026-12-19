@@ -54,8 +54,8 @@ started; one you didn't is the user's: ask before going on, and never stop it yo
 the profile's **Baseline (all gates)** command, and make no edit until it ends (it tests the tree as
 it runs), unless it has a worktree of its own. If it isn't green, fix that first, in its own commit.
 
-**It's green only when the output shows a test count** (`Tests: N passed`): exit 0
-alone can be a runner that ran nothing. Make it readable: a terse or JSON reporter, or
+**A gate that runs tests is green only when it shows a test count** (`Tests: N
+passed`): exit 0 alone can be a runner that ran nothing. Make it readable: a terse or JSON reporter, or
 color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so counts aren't buried in escape codes. A task runner that stops at the first failing task (Turborepo does by
 default) hides every later gate: when one gate fails, rerun with its continue flag
 (`--continue`) to see them all before fixing anything.
