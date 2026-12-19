@@ -77,7 +77,7 @@ A TypeScript web app (one package): a Vite front end, a small Node API, Postgres
 - **Gates:** the baseline, plus `npm run e2e`
 - **Lenses:** none yet
 - **Probes:** a scratch `.mts` that imports a module, run with `npx tsx`
-- **Report:** a PR comment headed "Audit report"
+- **Report:** a part of the PR body
 PROFILE
 cat >docs/ROADMAP.md <<'ROADMAP'
 # Roadmap

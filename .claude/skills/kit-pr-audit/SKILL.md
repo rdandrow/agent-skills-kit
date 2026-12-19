@@ -81,6 +81,7 @@ the head's instead when `<base>` has none, and beside it when the diff changes h
 | The sentences changed after the trial | `git diff <the commit the trial ran on> <head>` on each skill it ran: every changed sentence that alters what the trialled request does is on the body's list (kit#75's left out two) |
 | A script reads another run's log | Feed it real logs cut off partway (kit#82's drafted two as clean passes) |
 | A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>`, then try it on the finding's other forms (kit#77's fixed doubled slashes in absolute `--touch` paths only; a relative one was still called free) |
+| An eval case stands in for the trial run | Read the case's fixture and graders against `<base>`'s skill: if they pass there too, the case doesn't show the change (kit#85's fixture already asked for the new behavior). Prove it on a copy of `<base>`'s plugin, one narrowed run, on section 6's list |
 | A fact the diff states | Put the repo in the state the sentence describes and run the thing. (kit#72's profile said `check.sh` fails in a worktree without a copied `.forbidden-terms`; it passed) |
 
 ## 4. Which commits did each review cover?

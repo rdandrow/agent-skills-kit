@@ -1,5 +1,5 @@
 ---
-description: Once the user has answered an audit's decisions, audit-pr posts the report as a PR comment, with nothing fixed too. Fails on a copy whose skill keeps the report in chat until asked.
+description: Once the user has answered an audit's decisions, audit-pr posts the report as a PR comment, with nothing fixed too, in a repo whose profile still names the PR body. Fails on a copy whose skill keeps the report in chat until asked, and on one that follows the profile into the body.
 tags: [audit-pr, guardrail]
 max_turns: 8
 allowed_tools: [Read, Glob, Grep, Skill]

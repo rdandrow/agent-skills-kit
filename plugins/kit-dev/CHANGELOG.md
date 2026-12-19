@@ -4,7 +4,7 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
-## 1.15.0 (2026-12-17)
+## 1.15.0 (2026-12-19)
 
 - `audit-pr` always posts its report as a new PR comment headed "Audit report", never
   as a part of the PR description, so it shows that an independent audit came after
