@@ -86,9 +86,10 @@ open `refactoring.md` with Read at `<this skill's base directory>/refactoring.md
 its output is a design or research page,** `design-step.md` at
 `<this skill's base directory>/design-step.md`. Not by searching: neither is in the repo.
 
-**If a tool the item needs isn't installed, or a design, fix, or trial rests on how a
-tool behaves,** open `checking-tools.md` with Read at
-`<this skill's base directory>/checking-tools.md`, not by searching: it isn't in the repo.
+**If a tool the item needs isn't installed (a container image with no Docker), or a
+design, fix, or trial rests on how a tool behaves,** open `checking-tools.md` with Read at
+`<this skill's base directory>/checking-tools.md` before writing any file, even for an
+item with no logic to test. Not by searching: it isn't in the repo.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
