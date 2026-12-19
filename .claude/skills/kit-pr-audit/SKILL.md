@@ -239,7 +239,7 @@ plan goes in the report's comment (step 6).
    comment`: the answer to section 6's decisions approved it, unless it said not to post
    (`audit-pr` section 7). Don't hold it for CI: kit#76's sat drafted through the wait, and a
    session that ends there leaves fixes on the PR with nothing to say what they were. If the
-   decisions named a false sentence in the author's body, correct it first, and only it: start
+   decisions named a false sentence in the author's body, correct it first, and only it (this repo's one exception to `audit-pr`'s "no body edit ever"): start
    from the body the PR has now (`gh pr view <n> --repo <owner/name> --json body -q .body >
    <file>`), scan the file, say what changes, then `gh pr edit <n> --repo <owner/name>
    --body-file <file>` (an ask rule prompts for it). The hook refuses that for a body that was
