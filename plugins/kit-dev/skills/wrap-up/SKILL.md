@@ -27,7 +27,7 @@ Go through the session's own actions, not a guess about the machine:
 - **A browser that a browser MCP server opened for this session**: close it with the
   server's close tool (`kit-browser:browser-check`'s **Cleanup**, if it's enabled).
   Never the user's own browser, and not the server process.
-- **Sessions left by headless runs** (`claude -p` trials and evals saved without
+- **Sessions left by headless runs** (`claude -p` trials run without
   `--no-session-persistence`): each working directory gets one under
   `~/.claude/projects/`. For each directory the session created, before removing it,
   run `claude purge --dry-run <dir>`, then `claude purge -y <dir>`, with `<dir>` as
