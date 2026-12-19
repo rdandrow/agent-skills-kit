@@ -125,9 +125,8 @@ not by searching: **Layout and images** has the first two cases.
 on the page's side in a plain browser: give the page a fake of the bridge object
 before it loads (`page.addInitScript` setting a `Proxy`: the real members for what's
 under test, no-ops for the rest, and the command listener kept on `window`), then
-call the listener. It doesn't replace the shell's own tests: each call between the
-page and the shell still needs one end to end, through the real bridge
-(`cases-and-traps.md`'s **An Electron app**, opened the same way).
+call the listener. Each call between page and shell still needs a test end to end,
+through the real bridge (`cases-and-traps.md`'s **An Electron app**, opened the same way).
 
 **Logged-in pages:** use the profile's **URLs / accounts** approach, usually a
 seeded or throwaway local-only test account created by a helper script. Never use a
@@ -191,7 +190,8 @@ sharing that file, can delete it while the dev server keeps running.
   an explicit opt-in variable for intentional build checks. Note the guard in the
   profile's **Browser → Stale-build guard**.
 - If a dev-server check fails in a way your edit should have fixed, confirm the page
-  HTML has the dev client (for Vite, `@vite/client`); a build has none: rebuild it.
+  HTML has the dev client (for Vite, `@vite/client`): without it the dev server isn't
+  serving, so restart it or restore its marker. A build check rebuilds after each edit.
 
 ## 4. Screenshots as PR evidence
 

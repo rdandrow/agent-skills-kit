@@ -12,7 +12,8 @@ tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git h
   Hub's pull limit for image builds off CI. Locale-formatted literals and timing marks
   in "passes locally, fails in CI".
 - `watch-pr-ci`: read each job's result, not only the run's (a job cancelled while it
-  waited for a runner fails the run without having run: rerun that job by its id);
+  waited for a runner fails the run without having run: the Infrastructure row reruns
+  it once, by its id);
   with no run because the PR conflicts, fetch and merge `<remote>/<base>`, or for a
   Dependabot PR comment `@dependabot rebase`.
 - `dependency-upgrades` points to the base-image rule. Nothing to do.
