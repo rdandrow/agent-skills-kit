@@ -29,6 +29,9 @@ outcome**:
 - the thing under test isn't mocked away (a test that mocks the database can't cover a
   rule the database enforces)
 
+**If Glob or Grep fails** (an error, not an empty result), say so in your summary's
+first line: a test you couldn't find makes a row look untested.
+
 Mark a test **possibly vacuous** when its assertion would still hold if the behavior
 broke (it asserts a constant, a mock's return value, or only that something exists).
 
@@ -47,9 +50,10 @@ broke (it asserts a constant, a mock's return value, or only that something exis
 <test, file:line, and why the assertion wouldn't catch a break; "none found">
 
 ## Suggested mutations
-<for each covered row worth proving: the one-line change to the app code that should
-make that test fail, so the caller can run it (for example with the `mutate.sh`
-script from `kit-testing:review-tests`, if it's enabled)>
+<for each covered row worth proving: the one-line change to the app code, or to a rule
+kept in a data file (a schema, a config limit), that should make that test fail, so
+the caller can run it (for example with the `mutate.sh` script from
+`kit-testing:review-tests`, if it's enabled)>
 
 ## Not checked
 <test types, directories, or runtime behavior you couldn't assess>

@@ -57,6 +57,9 @@ The brief is all it knows. Include:
 1. **The goal**, as a question with a usable answer ("list every route that changes
    state without a policy check"), not a topic ("look at auth").
 2. **Scope:** directories, files, or URLs to start from, and what's out of scope.
+   For a question about every file in a set, paste the list (`git ls-files <dir>`):
+   an agent whose search tools fail can read only the paths it can name, and in one
+   repo an auditor's "no file over 400 lines" was a sample of 39 files.
 3. **What you already know or have ruled out**, so it doesn't redo it, but **not
    your suspected answer.** A sub-agent handed a hypothesis tends to come back with
    it confirmed.
