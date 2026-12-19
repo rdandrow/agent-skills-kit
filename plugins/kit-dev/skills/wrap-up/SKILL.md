@@ -27,6 +27,14 @@ Go through the session's own actions, not a guess about the machine:
 - **A browser that a browser MCP server opened for this session**: close it with the
   server's close tool (`kit-browser:browser-check`'s **Cleanup**, if it's enabled).
   Never the user's own browser, and not the server process.
+- **Sessions left by headless runs** (`claude -p` trials run without
+  `--no-session-persistence`): each working directory gets one under
+  `~/.claude/projects/`. For each directory made only for such runs (purge deletes
+  every session recorded there: never a worktree you or another session worked in),
+  before removing it, run `claude purge --dry-run <dir>`, then `claude purge -y <dir>`, with `<dir>` as
+  `pwd -P` prints it there; for one already removed, write that form out (on macOS,
+  `/tmp` and `/var` are under `/private`, and purge given the short form finds
+  nothing); never `--all`, nor another's directory.
 - **Worktrees and scratch files**: `git worktree list` (remove the ones you added),
   scratch specs or checks in the repo (`_scratch-*`), and mutated files from mutation
   checks (`git diff` must show only intended changes).
@@ -139,3 +147,6 @@ End with a short summary the next session (or the user) can act on:
 ```
 
 Keep it short. The details live in the PR, the plan, and the notes you just wrote.
+When it tells the next session to copy something from elsewhere (another repo's
+ruleset, a setting, a file), say whether you saw it exist, and when: in one repo a
+handoff said to copy another repo's ruleset, which that repo didn't have.

@@ -16,16 +16,13 @@ Rules that apply throughout:
   placeholder and list it in the PR. The interaction model is one too: modal tools or
   direct manipulation, what's selected after creating something, what survives when
   the inputs change. Confirm it before building, against the reference app the user
-  names if there is one (an image editor, a design tool), and record the conventions
-  chosen in the skill the profile's **Conventions skill** line names, or in
-  `CLAUDE.md` if that line is "n/a". In one repo, a feature built on
-  guessed interactions was reworked in the same branch once the owner compared it with
-  the app they had in mind.
-- So do facts nobody has confirmed (measurements read off an approximate drawing,
-  prices, a business name). Leave them empty or marked as placeholders in code and
-  data, never guessed, and list each under the PR's "Left for the user" (step 7's PR body). Put your
-  reading of an approximate source in the PR as a reference, not into the data.
-  Measure options against a limit (a page count, a size budget) before offering them.
+  names if there is one, and record the conventions chosen in the skill the profile's
+  **Conventions skill** line names (`CLAUDE.md` if "n/a"). In one repo, a feature built
+  on guessed interactions was reworked once the owner compared it with their app.
+- So do facts nobody has confirmed (measurements off an approximate drawing, prices, a
+  business name): empty or marked as placeholders, never guessed, each listed under the
+  PR's "Left for the user" (step 7's PR body), your reading of the source in the PR as a
+  reference. Measure options against a limit (a page count, a budget) before offering them.
 - Tooling may be newer than your training data. Check `--help` and the official docs
   instead of relying on flags you remember. The same goes for how a library behaves
   (event propagation, rendering flags, how a rate limiter keys requests): before a
@@ -46,6 +43,8 @@ Rules that apply throughout:
   say in the PR that it's stacked. An audit of someone else's PR follows `audit-pr`.
 - Re-read the item's acceptance criteria (**Done when**) and anything the plan says
   about testing requirements or risks that applies to it.
+- **Propose several items as one PR** when one means nothing to a user without the
+  next, or they share machinery and a review level; then one commit and row each.
 
 ## 2. Baseline
 
@@ -55,9 +54,9 @@ started; one you didn't is the user's: ask before going on, and never stop it yo
 the profile's **Baseline (all gates)** command, and make no edit until it ends (it tests the tree as
 it runs), unless it has a worktree of its own. If it isn't green, fix that first, in its own commit.
 
-Make the result readable before you trust it. Use a terse or JSON reporter, or where
-the runner has none turn color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so pass and fail
-counts aren't buried in escape codes. A task runner that stops at the first failing task (Turborepo does by
+**A gate that runs tests is green only when it shows a test count** (`Tests: N
+passed`): exit 0 alone can be a runner that ran nothing. Make it readable: a terse or JSON reporter, or
+color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so counts aren't buried in escape codes. A task runner that stops at the first failing task (Turborepo does by
 default) hides every later gate: when one gate fails, rerun with its continue flag
 (`--continue`) to see them all before fixing anything.
 
@@ -82,34 +81,42 @@ tests: what to build there, and the tests that are part of it.
 or a build input,** read `removing-code.md` (open it with Read at
 `<this skill's base directory>/removing-code.md`, not by searching: it isn't in the repo) first: how to prove each is unused before it goes.
 
+**If the item restructures code without changing what it does** (splits a large file),
+open `refactoring.md` with Read at `<this skill's base directory>/refactoring.md`; **if
+its output is a design or research page,** `design-step.md` at
+`<this skill's base directory>/design-step.md`. Not by searching: neither is in the repo.
+
+**If a tool the item needs isn't installed (a container image with no Docker), or a
+design, fix, or trial rests on how a tool behaves,** open `checking-tools.md` with Read at
+`<this skill's base directory>/checking-tools.md` before writing any file, even for an
+item with no logic to test. Not by searching: it isn't in the repo.
+
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
    build-output behavior as e2e tests (follow `kit-testing:playwright-e2e` if it's
-   enabled).
+   enabled). A doc that states what the code enforces (an example file, a table of
+   defaults) gets a test that checks it against the code (parses the example with the
+   real validator): one failed when a default changed.
 2. **Run it and confirm it fails for the right reason.** It should be the assertion or
    a missing module, not a typo or a bad import. Save the failure line for the PR.
    A new test that passes before its code exists is suspect, more so one written
    while fixing review findings after a signature change: in one repo, three such
    tests passed only because the old code misread the new argument and did nothing.
-   Give each one a mutation (step 5), including tests added in step 6's fixes.
+   Give each one a mutation (step 5), including tests added in step 6's fixes. Before a
+   tests-only commit, run the type checker too: Vitest strips types without checking.
 3. Implement the smallest change that makes it pass. Prefer pure, testable functions;
    keep framework and template files thin. A plan's or a review's claim about how
    a platform treats an input is a hypothesis: probe it before coding to it.
 4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
    item didn't ask for.
 
-**When something can't run in the test environment**, don't add a heavy dependency
-just to make it testable (for example, a canvas library that needs a native backend jsdom
-lacks, or a native binding). Instead:
-
-- keep the component that touches it a thin wrapper with no branching logic
-- test the logic it calls directly
-- in tests of parent components, mock that wrapper so the rest stays testable
-- check the real rendering in a browser (`kit-browser:browser-check` if it's enabled)
-
-Record the exception so the next session doesn't try to "fix" it. Put it in the
-conventions skill that the profile's **Conventions skill** line points to, or in
-`CLAUDE.md` if that line is "n/a". Never write it into the profile field itself.
+**When something can't run in the test environment** (a canvas library that needs a
+native backend jsdom lacks, a native binding), don't add a heavy dependency to test
+it: keep the component that touches it a thin wrapper with no branching logic, test
+the logic it calls directly, mock the wrapper in parent components' tests, and check
+the real rendering in a browser (`kit-browser:browser-check` if it's enabled). Record
+the exception so the next session doesn't "fix" it, in the conventions skill the
+profile's **Conventions skill** line names (`CLAUDE.md` if "n/a"), never in that field.
 
 When a fix contradicts an existing test, that test is probably encoding the bug.
 Change it on purpose and call it out in the PR. Never delete a test just to get green,
@@ -123,8 +130,9 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   `git commit` onto a gate run. In one repo a hand-typed line ran the e2e suite, then
   the unit gates, then the commit: e2e had a failure, and the commit went in with it.
 - **Mutation check:** break exactly what you added (revert the implementation, blank a
-  field, remove an integration) and confirm a test or the build fails, never while a review
-  or the baseline reads the tree. Then put it back. Copy the file to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command) first, and restore it from the copy. Never use
+  field, remove an integration) and confirm the test written for it fails, for its
+  reason (an unrelated test failing doesn't count; for a type or build input, the
+  type check or build failing does), never while a review or the baseline reads the tree. Then put it back. Copy the file to the scratchpad (or a `mktemp -d` if there isn't one, its printed path written into each command) first, and restore it from the copy. Never use
   `git checkout -- <file>`, which throws away uncommitted work. A test that still
   passes is vacuous, so fix the test. If the test or build command writes build
   output, run it once more after restoring: otherwise what's on disk was built from
@@ -132,6 +140,7 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
   mutations, load `kit-testing:review-tests` (if it's enabled): its step 2 sends you
   to the `mutate.sh` script at that skill's base directory, which does the backup, the
   exact-match check, and a byte-identical restore (open `mutation.md` there with Read to see how).
+  Without it, do each by hand as above, one at a time.
 - **No gate checks a link to a site that refuses bots** (999, 401, 403, 429): ask the
   user to open it logged out, and list it under the PR's "Left for the user" until they have.
 - For user-visible changes, run the app (`run-locally`) and look at it
@@ -152,6 +161,7 @@ Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code
 "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or `ultra` unless the
 user asks: they are the costly multi-agent levels. It reads the session's checkout, the files around each
 hunk too: for a branch in another worktree, start there, or give `<base>...<branch>` and nothing after it (a path becomes the target) from a clean checkout, and expect those files to be that checkout's.
+It reads the tree for minutes: make no edit until it returns, even one asked for.
 
 **Name `<base>` so the range holds only this branch's commits.** Fetch the remote
 the PR targets first. The candidates are the base branch's remote-tracking ref
@@ -168,6 +178,7 @@ local one.
   fix adds gets its mutation check (step 5) too. When the fixes add behavior, not
   only corrections, run `/code-review` once more at the same level, with the commit
   before the first fix as `<base>`: in one repo that pass found three new defects.
+  If it finds several more in one feature, ask if the design draws them (a redesign fixed seven).
 - Rejecting a finding is fine. Say why in the PR.
 - If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
   **full mode** next, and include its report in the PR.
@@ -193,7 +204,8 @@ Then:
 
 - Keep commits small, and commit tests with or before the code they drive. Message: an
   imperative summary line, then a body that explains why, ending with the attribution
-  lines from the system reminder.
+  lines from the system reminder. Say what a fixed bug did to users only once you've
+  reproduced it, or a mutation restoring the old code showed it.
 - **Formatting-only changes, or one change split into several commits:** read
   `commits.md` (open it with Read at `<this skill's base directory>/commits.md`, not by searching: it isn't in the repo) before committing.
 - **Before a push or a PR, read the settings: they decide what the go-ahead is**
@@ -217,34 +229,22 @@ Then:
   or the parent branch for stacked work. Use the profile's **PR body** if it defines
   one. Otherwise read `pr-body.md` (open it with Read at `<this skill's base directory>/pr-body.md`, not by searching: it isn't in the repo) and use
   its template.
-- **Changing the body of an open PR: start from the body it has now.**
-  `gh pr view <n> --json body -q .body > <file>`, edit that file, then
-  `gh pr edit <n> --body-file <file>`. Several skills add a section after the PR is
-  open (CI results, screenshots, a test review), and a body written from scratch
-  erases the ones before it.
-- After pushing, CI must be green before the work counts as done. Use
-  `kit-ci:watch-pr-ci` if it's enabled. "No checks reported" right after a push
-  usually means the run hasn't registered yet, and `gh pr checks --watch` then returns
-  at once: find the run by the pushed SHA (`kit-ci:watch-pr-ci` step 1). If none appears, the
-  PR may conflict with its base: GitHub doesn't run `pull_request` workflows when it
-  can't build the merge commit. Check `gh pr view <n> --json mergeable`, fetch, merge
-  the base's remote-tracking ref in, and push again.
-- If the change affects commands, conventions, or file layout, update `CLAUDE.md`, the
-  README, and `.claude/project-profile.md`. Don't rely on remembering which docs
-  mention it: for each name the diff changes (a script, a workflow trigger, a config
-  key, a version), run `git grep -n '<name>' -- '*.md'` and fix or confirm every hit
-  in the same PR. In one repo, a PR updated `CLAUDE.md` and the profile but left the
-  README's CI-trigger line wrong. Don't write numbers that change with every PR (test
-  counts, durations) or values copied from config (schedules, versions) into the
-  README or other prose docs (profile lines that ask for them are the exception):
-  link the source file, and put counts in the PR's test plan, where they're dated.
-  In the same repo, every hard-coded test count was stale, and the README gave the
-  wrong Dependabot schedule.
-- When the item finishes a phase of the plan, audit the docs against the code once:
-  scripts that exist, versions, links, claims about CI. A per-PR grep can't catch a
-  claim no diff touches: grep the docs for "not yet", "today", and "no … yet" near what
-  the phase added. Delegate the reading with `kit-agents:delegate` (if it's
-  enabled) and verify each finding. In one repo, a phase-end audit found about ten
-  stale claims, among them a coverage threshold that was never enforced.
+- **Changing the body of an open PR: start from the body it has now** (`gh pr view <n>
+  --json body -q .body > <file>`, edit it, `gh pr edit <n> --body-file <file>`): skills
+  add sections after it opens (CI results, a test review) that a new body would erase.
+- After pushing, CI must be green before the work counts as done (`kit-ci:watch-pr-ci`
+  if it's enabled). "No checks reported" right after a push means the run hasn't
+  registered: find it by the pushed SHA (`kit-ci:watch-pr-ci` step 1). If none appears,
+  the PR may conflict with its base (no `pull_request` run without a merge commit):
+  check `gh pr view <n> --json mergeable`, fetch, merge `<remote>/<base>` in, push.
+- **If the change affects commands, conventions, or file layout,** update `CLAUDE.md`,
+  the README, and the profile. For each name the diff changes (a script, a workflow
+  trigger, a config key, a version), run `git grep -n '<name>' -- '*.md'` and fix or
+  confirm every hit in this PR (one PR left the README's CI-trigger line wrong). Keep
+  counts and durations, and values copied from config, out of prose docs (profile lines
+  that ask for them excepted): link the source; counts go in the PR's test plan.
+- **When the item finishes a phase of the plan,** audit the docs against the code once,
+  and grep them for "not yet", "today", and "no … yet" near what the phase added
+  (delegate with `kit-agents:delegate` if enabled, and verify each finding).
 - If the session is ending, run `wrap-up` to clean up, record anything missed
   above, and leave a handoff.
