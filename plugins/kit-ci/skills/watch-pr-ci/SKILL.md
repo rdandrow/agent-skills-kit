@@ -30,8 +30,9 @@ A bounded until-loop that waits for a condition is fine. A fixed `sleep 300` "to
 CI time" is not.
 
 **No run after about 5 minutes?** Check `gh pr view --json mergeable`. GitHub doesn't
-run `pull_request` workflows when the PR conflicts with its base. Merge the base in and
-push again. Otherwise check the workflow's `on:` filters (paths, branches).
+run `pull_request` workflows when the PR conflicts with its base: fetch, merge
+`<remote>/<base>` in, and push again (`kit-dev:work-step` step 7, if it's enabled).
+Otherwise check the workflow's `on:` filters (paths, branches).
 
 ## 2. Wait without polling
 
@@ -42,6 +43,12 @@ notified when it exits, so don't re-read its output in the meantime:
 gh run watch "$RUN" --exit-status --interval 20 >/dev/null 2>&1; echo "exit=$?"
 gh run view "$RUN" --json jobs -q '.jobs[] | "\(.name): \(.conclusion)"'
 ```
+
+**Read each job's result, not only the run's.** `--exit-status` fails when any job
+does, and a job that waited for a runner until GitHub cancelled it marks the whole
+run failed (seen with a macOS job that wasn't a required check). Compare the jobs with
+the profile's **CI → Required checks**: a job cancelled with no steps run wasn't run,
+which is the Infrastructure row in step 4, not a failure of the code.
 
 Do other independent work while you wait, and tell the user what you're waiting on. If
 the session has to end before CI finishes, say so and give the run URL. Don't leave a
@@ -73,9 +80,9 @@ one, its path written into each command (a variable doesn't outlive one); never 
 | Kind | Signs | Action |
 |---|---|---|
 | **Real failure** | Reproduces locally with `CI=1 <command>`. The assertion names app behavior | Fix the cause with the matching skill (`kit-testing:playwright-debug` if it's enabled, `lighthouse-ci`, `ci-github-actions`). Run the local baseline, read each gate's result, then commit, push, and go back to step 1 |
-| **CI-only real failure** | Doesn't reproduce locally, but fails the same way every run (Linux fonts, case-sensitive paths, timezone, runner speed) | Same as a real failure, because CI is the truth here. See "passes locally, fails in CI" in `ci-github-actions` |
+| **CI-only real failure** | Doesn't reproduce locally, but fails the same way every run (Linux fonts, case-sensitive paths, timezone, runner speed) | Same as a real failure, because CI is the truth here. See "passes locally, fails in CI" in `ci-github-actions`; for a timeout, time the app's own path before blaming the runner |
 | **Flaky test** | Marked flaky (passed on retry), or different failures across runs | A bug to fix (`--repeat-each`, `kit-testing:playwright-debug` if it's enabled), not something to re-run away. Report it even if the run went green on retry |
-| **Infrastructure** | Registry or apt 5xx, action download errors, lost runner, timeout with no test output | One `gh run rerun "$RUN" --failed`, and say so in the PR. If it fails the same way again, stop and report |
+| **Infrastructure** | Registry or apt 5xx, action download errors, lost runner, a job cancelled while it waited for a runner, timeout with no test output | One `gh run rerun "$RUN" --failed`, and say so in the PR. If it fails the same way again, stop and report |
 | **Invalid workflow** | Fails within seconds with "Invalid workflow file", or no jobs | Fix the YAML or expression (`ci-github-actions`) |
 
 ## 5. Limits: when to stop and hand back

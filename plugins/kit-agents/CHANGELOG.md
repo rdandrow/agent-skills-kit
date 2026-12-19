@@ -4,6 +4,13 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the git history.
 
+## 0.1.9 (2026-12-18)
+
+- `codebase-auditor` says first when Glob or Grep failed, since its answer about every
+  file is then a sample; `delegate` pastes the file list into a brief about every file.
+- `coverage-assessor` suggests mutations of rules kept in data files (a schema, a
+  config limit) as well as app code. Nothing to do.
+
 ## 0.1.8 (2026-12-14)
 
 - `delegate`: an audit of a PR or branch another session wrote, and its fixes,

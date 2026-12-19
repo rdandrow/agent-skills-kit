@@ -75,9 +75,8 @@ baseline uses are free.
 A fresh worktree has none of the gitignored local files: `.env`, local config,
 generated code, certificates. Apply the profile's **Run → Worktree setup** before the
 baseline (or, if that line is missing, work it out from **Run** and **Test** and add
-it). If the baseline can't run without
-state you can't reproduce, verify in your own checkout instead (see below) and say so
-in the record.
+it). If the baseline can't run without state you can't reproduce, verify in your own
+checkout instead (see below) and say so in the record.
 
 For tooling or framework changes, also run the app (`kit-dev:run-locally`) and use
 `kit-browser:browser-check` on the key pages (each if it's enabled). For CSS, UI-library, or build-tool bumps,
@@ -134,7 +133,8 @@ made earlier. Check before you pin:
 3. **Declare it in the package that uses it.** In a monorepo, every tool a package's
    scripts and tests run is listed in that package, not borrowed from the root.
 4. **For GitHub Actions**, read the action's inputs at the tag you pin (its
-   `action.yml` at that SHA), not the README on its default branch.
+   `action.yml` at that SHA), not the README on its default branch. **For a base
+   image** (`FROM`), pin and watch it as `ci-github-actions` **Conventions** says.
 5. **Record every hold** at the moment you make it: the profile's
    **Dependencies → Held packages** line (version, reason, re-check condition), plus a
    matching Dependabot `ignore` if the hold must survive grouped updates. A review that

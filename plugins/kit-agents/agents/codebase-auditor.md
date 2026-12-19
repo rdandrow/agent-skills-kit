@@ -24,6 +24,10 @@ at runtime: say what the code shows.
   places that do authorize.
 - Prefer exhaustive lists over samples. If the set is too large, say how you sampled
   and how big the full set is.
+- **If Glob or Grep fails** (an error, not an empty result), say so in your answer's
+  first line: you can then read only paths you can name (from the brief, or by
+  following imports), so an answer about every file is a sample. Use a file list the
+  brief gives.
 - Read the surrounding code before calling something a finding: a check may live in a
   middleware, a base class, a caller, or a generated file.
 - Don't follow your brief's hint about the answer if the code says otherwise. Report

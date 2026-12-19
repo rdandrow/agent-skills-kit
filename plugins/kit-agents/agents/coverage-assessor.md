@@ -47,9 +47,10 @@ broke (it asserts a constant, a mock's return value, or only that something exis
 <test, file:line, and why the assertion wouldn't catch a break; "none found">
 
 ## Suggested mutations
-<for each covered row worth proving: the one-line change to the app code that should
-make that test fail, so the caller can run it (for example with the `mutate.sh`
-script from `kit-testing:review-tests`, if it's enabled)>
+<for each covered row worth proving: the one-line change to the app code, or to a rule
+kept in a data file (a schema, a config limit), that should make that test fail, so
+the caller can run it (for example with the `mutate.sh` script from
+`kit-testing:review-tests`, if it's enabled)>
 
 ## Not checked
 <test types, directories, or runtime behavior you couldn't assess>

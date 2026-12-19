@@ -31,6 +31,11 @@ can fail.
   updates cover `uses:` lines, so check whether anything in the repo bumps these
   images. If nothing does, record the pin under the profile's
   **Dependencies → Held packages** with when to re-check it.
+- **Pin a base image the repo builds from** (a Dockerfile's `FROM`) the same way, tag
+  plus digest, and add a Dependabot entry with `package-ecosystem: "docker"` and the
+  `directory` holding that Dockerfile, one per directory: it updates the tag and
+  digest of `FROM` lines in a Dockerfile or Containerfile (dependabot-core's source).
+  A digest pin nothing updates goes stale without a sign.
 - **Least privilege:** set top-level `permissions: contents: read` and
   `persist-credentials: false` on checkout. Grant more per job, only where a step needs
   it. Never use `pull_request_target` to reach secrets.
@@ -108,6 +113,15 @@ as a failure to fix (Playwright's `failOnFlakyTests` makes the run fail on one:
 for runner-specific workarounds such as Chrome's `--no-sandbox`, so `CI=1` locally
 stays faithful.
 
+**A test that needs a daemon or a heavy tool** (a container engine, a browser) may
+skip when it's missing, but only off CI. Where the runner is known to have the tool,
+a missing tool fails the test: key on `CI` and the platform (unlike a runner-only
+workaround, `CI=1` on a laptop should fail the same way). Otherwise CI passes by
+skipping it. In one repo the image build test skips on a laptop and on the macOS
+runner, and fails without Docker on the Linux one. A local run is read the same way:
+a skipped test or a "not installed" warning is not a pass, so look for them in the
+output before calling the gates green.
+
 ## Reproduce a CI failure locally
 
 ```sh
@@ -117,10 +131,15 @@ CI=1 <failing script>
 
 If it passes locally but fails in CI, suspect:
 
-- **Timing:** CI runners are slower. Look for races, not timeouts to raise.
+- **Timing:** CI runners are slower. Look for races, not timeouts to raise, and time
+  the app's own path before blaming the runner (`kit-testing:playwright-debug` step 4,
+  if it's enabled).
 - **Fonts:** Linux renders fonts differently, which causes layout and overflow
   differences.
-- **Timezone and locale:** pin `TZ` where tests depend on dates.
+- **Timezone and locale:** pin `TZ` where tests depend on dates. A literal for text
+  the code formats in the reader's locale passes only under the locale it was written
+  in (load `kit-testing:review-tests`, if it's enabled, only to open
+  `quick-checklist.md` at that skill's base directory with Read, not by searching).
 - **Case-sensitive paths:** macOS is case-insensitive and Linux isn't, so
   `import './Foo'` for `foo.ts` breaks only in CI.
 - **Generated code that's gitignored.** Locally a dev server or build plugin has
@@ -129,6 +148,13 @@ If it passes locally but fails in CI, suspect:
   the local build config and the CI step call, so the options live in one place and an
   options change can't make CI type-check different code. Run it in CI before the
   type-check. The profile's **Test → Generated code** line names that script.
+
+**Image builds that fail with `429` off CI:** Docker Hub limits pulls with no sign-in
+to 100 per IP address in six hours, and 200 for a free account (Docker's docs). A
+long run of local image builds (one repo's batch of mutations made about 40) ends in
+"You have reached your pull rate limit"; `docker login` raises it. GitHub-hosted
+runners aren't limited for public images; self-hosted ones are (GitHub's Actions
+limits page).
 
 ## Read a failed run
 
