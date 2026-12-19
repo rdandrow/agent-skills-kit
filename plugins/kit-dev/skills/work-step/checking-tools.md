@@ -99,8 +99,9 @@ it elsewhere, so don't run it where an administrator sets the API's address.
 A `claude -p` run saves its session under `~/.claude/projects/`, one directory per
 working directory. Pass `--no-session-persistence` to runs that don't test resuming.
 Otherwise remove what your trials left with `claude purge --dry-run <dir>`, then
-`claude purge -y <dir>`, for each directory the session created, never another
-(`wrap-up` step 1). Do it **before removing the directory, with its resolved path**
+`claude purge -y <dir>`, for each directory made only for those runs, never another:
+purge deletes every session recorded under it, so never a worktree that you or another
+session worked in (`wrap-up` step 1). Do it **before removing the directory, with its resolved path**
 (`cd <dir> && pwd -P`), which the session is recorded under: on macOS `/tmp` and
 `/var` (where `mktemp -d` makes them) are under `/private`. For one already removed,
 write the resolved form out: given `/tmp/…` then, purge prints "No Claude Code project

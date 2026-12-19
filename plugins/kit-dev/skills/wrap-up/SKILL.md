@@ -29,8 +29,9 @@ Go through the session's own actions, not a guess about the machine:
   Never the user's own browser, and not the server process.
 - **Sessions left by headless runs** (`claude -p` trials run without
   `--no-session-persistence`): each working directory gets one under
-  `~/.claude/projects/`. For each directory the session created, before removing it,
-  run `claude purge --dry-run <dir>`, then `claude purge -y <dir>`, with `<dir>` as
+  `~/.claude/projects/`. For each directory made only for such runs (purge deletes
+  every session recorded there: never a worktree you or another session worked in),
+  before removing it, run `claude purge --dry-run <dir>`, then `claude purge -y <dir>`, with `<dir>` as
   `pwd -P` prints it there; for one already removed, write that form out (on macOS,
   `/tmp` and `/var` are under `/private`, and purge given the short form finds
   nothing); never `--all`, nor another's directory.
