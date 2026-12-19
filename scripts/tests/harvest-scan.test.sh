@@ -329,7 +329,10 @@ t  "a pattern without a bar reports the new evidence" 0 '\[evidence-only\] also 
 tn "…and is never counted as met"                    0 'evidence-only\] meets'             on 2026-12-01
 t  "how many ideas have a bar is recorded for kit-status.sh" 0 '^bars 1$'           recorded
 t  "…and the bar line counts only those"              0 '1 of 1 ideas meet their bar'      on 2026-12-01
-tn "review dates aren't cached: kit-status.sh reads the file" 0 '2026-12-19'         recorded
+# The scan's own date is the one date the file holds: without its line, no date at all
+# (the case once named the fixture's review date, and failed on the day that date came).
+recorded_ideas() { recorded | grep -v '^scanned '; }
+tn "review dates aren't cached: kit-status.sh reads the file" 0 '[0-9]{4}-[0-9]{2}-[0-9]{2}' recorded_ideas
 t  "the scan says when the date is overridden"       0 'compared with HARVEST_TODAY=2026-12-01' on 2026-12-01
 tn "…and says nothing when it isn't"                 0 'HARVEST_TODAY'                     run
 t  "a HARVEST_TODAY that isn't a date stops the scan" 2 "HARVEST_TODAY must be a date like 2026-12-19, not 'tomorrow'" on tomorrow
