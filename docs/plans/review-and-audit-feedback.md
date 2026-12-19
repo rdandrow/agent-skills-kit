@@ -1,9 +1,14 @@
 # Plan: what the audits keep finding, moved earlier
 
 Status: **written, not started** (2026-12-18). It isn't the active plan:
-`docs/plans/skill-promotion.md` is. **Next: decision R1 (section 5), which is the
-user's: whether rows 1 to 3 of section 6 go before that plan's row 14 (V1) or after
-it.** Until R1 is answered, nothing here is built. The steps are done in the order of
+`docs/plans/skill-promotion.md` is, and its own status line still says what's next
+there. **Next here: decision R1 (section 5), which is the user's: whether rows 1 to
+3 of section 6 go before that plan's row 14 (V1) or after it, and whether they stay
+here or become rows of that plan's Order.** Until R1 is answered, nothing here is
+built. The user asked for this file on 2026-12-18, as a handoff written into kit#85's
+branch; the active plan's D8 puts a gap found along the way into that plan as a step,
+and its D16 wants every open question settled before V1, so R1 to R4 need their
+answers before its row 14 starts. The steps are done in the order of
 section 6's table, not in number order. Tick a step's checkbox and its row in section
 6, and add its **Progress log** row, in the PR that completes it, with `kit#?` as the
 PR until it's open (CLAUDE.md, **Layout**).
@@ -40,7 +45,7 @@ kind. Step 2.2's ledger replaces it with rows a script wrote.
 | `false-claim` | A sentence in the PR body or test plan that isn't so: "all killed", a count, "the consistency check covered the final diff", a cause given as known | The body is written after the review, by hand, and nothing reads it against the runs' output |
 | `tool-fact` | A fact about an outside tool that the tool contradicts: a doc quoted to its first sentence, a flag tried only where it's accepted, a runner that reports a file as a passing test | The review reads the diff, not the tool (CLAUDE.md step 2 says so). The author tries the input the tool accepts, not the value it returns or what it does on failure |
 | `hostile-input` | Wrong output on input the tests don't share: an encoded value, a quote in a URL, a credential in a field, an emoji at a cut, a log cut short, a doubled slash, a child process | It takes making the input and running it. A review reasons about the samples in front of it |
-| `stale-elsewhere` | A rule, count, or doc fixed in one place of several; a sentence outside the diff that the diff made false; a later commit dropping an earlier fix | The stale line isn't in the diff. This repo has `kit-consistency-checker`; a consuming repo has `audit-pr`'s lens 9 and nothing before the PR |
+| `stale-elsewhere` | A rule, count, or doc fixed in one place of several; a sentence outside the diff that the diff made false; a later commit dropping an earlier fix | The stale line isn't in the diff. This repo has `kit-consistency-checker`. A consuming repo has `work-step` step 7's search (`git grep` for each name the diff changes, in the Markdown files), which finds a renamed thing and not a sentence the change made false under the same name, and then `audit-pr`'s lens 9 |
 | `weak-test` | A new test, eval case, or mutation list that passes with the behavior removed | The review looks for bugs, not for an assertion that's missing. The author's mutation list holds what the author thought of |
 | `ci-not-run` | A job cancelled in the queue, or failed, on the head, while the body says CI is green or "not watched". Once it hid two real failures | The job isn't a required check, so nothing stops on it, and `audit-claims.sh` prints it as a `·` line |
 
@@ -79,14 +84,15 @@ Two things about the audits themselves:
 
 - **`work-step/SKILL.md` and `audit-pr/SKILL.md` are at 250 lines** (rule 6). A step
   that adds to either moves text into a file next to it, or trims as much as it adds.
-  `work-step` has `pr-body.md` (29 lines) and `commits.md` (44) next to it.
+  `work-step` has four files next to it; `pr-body.md` (29 lines) and `commits.md`
+  (44) are the two these steps add to.
 - **Every plugin's descriptions are at their budget** (`scripts/description-budgets.tsv`).
   A new skill or agent pays for its description by shortening others, or the user
   raises the number (the promotion gate's G4). No step here needs a new skill; step
   3.3 may need a new agent, and says so.
 - **A change to a plugin costs its eval suite** before release. `scripts/audit-claims.sh
-  <pr> --touch <file>` and `scripts/run-evals.sh --unstamped --dry-run` say which, with
-  the cost. The rows of section 6 batch the `kit-dev` changes so its suite runs once
+  <pr> --touch <file>` says which, with the cost; `scripts/run-evals.sh --unstamped
+  --dry-run` lists the suites a branch owes, without one. The rows of section 6 batch the `kit-dev` changes so its suite runs once
   per row.
 - **No consuming-repo names**, here or in any PR. The ledger of step 2.2 names them,
   so it's a local, gitignored file, like the harvest's state.
@@ -107,7 +113,8 @@ Two things about the audits themselves:
   (comments, a test's name, a count in prose), or the stop in decision R2 is reached;
   the PR body then lists each commit no round read and what it touches. Every place
   that states the rule, changed in the one commit (`git grep -n 'add behavior'` found
-  the first two; search again before editing):
+  the first two and `git grep -n 'always uncovered'` the audit's two; search again
+  before editing):
   - `plugins/kit-dev/skills/work-step/SKILL.md`, step 6's first bullet (the owner of
     the rule; the others point to it)
   - `.claude/skills/kit-pr-prep/SKILL.md`, section 4, point 2
@@ -116,8 +123,13 @@ Two things about the audits themselves:
   - `plugins/kit-dev/skills/audit-pr/SKILL.md`, section 8 ("Review the fixes"), and
     `.claude/skills/kit-pr-audit/SKILL.md`, fix step 3: the audit's own last fix
     commit gets the same round
-  - `kit-dev`'s changelog, and an eval case that grades the plan after a round's
-    fixes (a `guardrail` case, proved on a copy whose skill keeps the old condition)
+  - `audit-pr` section 5 and `kit-pr-audit` section 4, which both say the commit that
+    fixed the last round's findings "is always uncovered": after this step it's
+    uncovered only when the rounds stopped at R2's limit or its fixes changed no code
+  - `kit-dev`'s changelog, and the case that's there,
+    `plugins/kit-dev/evals/work-step-reviews-again`, whose description and request
+    state the old condition: change it to a round whose fixes are corrections, and
+    prove it on a copy whose skill keeps the old wording
 
   **Version:** `kit-dev` minor (it changes what `work-step` and `audit-pr` ask for).
   **Trial:** one headless run of `work-step` on a throwaway repo whose first round
@@ -136,14 +148,18 @@ Two things about the audits themselves:
   commit under `scripts/`, `plugins/`, or `.claude/` has no round. `scripts/audit-claims.sh`
   can't read another clone's stamps: it keeps its own commit list, and says so.
   Cases in `scripts/tests/` for each behavior, with `prove.sh`. `kit-pr-prep`
-  sections 3 and 4 say when to record. **The record is the author's word** (nothing
+  sections 3 and 4 say when to record; its section 6 and the profile's **Branching →
+  PR body** line, which both list the draft's parts and what stays hand-written,
+  change with the new part. **The record is the author's word** (nothing
   can see that `/code-review` ran): it replaces a list written by hand, not the
   audit. **Relies on:** 1.1's rule, for what "covered" means. **Left for later:** a
   shipped form for consuming repos, only after it has been used here for three PRs
   and through the promotion gate.
 - [ ] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
-  section says to run `scripts/audit-claims.sh <pr>` as soon as the PR is open, and
-  to fix what it marks before asking for a merge (today only the audit runs it).
+  section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head
+  (before that it marks a pending `Kit checks` ✘, with nothing to fix), and to fix
+  what it marks before asking for a merge. Today only the audit runs it, and the
+  script's header says so (who runs it, and when): the header changes too.
   Consuming repos: `plugins/kit-dev/skills/work-step/pr-body.md` gains a rule: each
   count, and each "all", "every", or "none", names the command whose saved output
   shows it; a line about mutations says how many were tried and which; a line about a
@@ -167,8 +183,11 @@ Two things about the audits themselves:
   `kit-dev` minor. **Relies on:** nothing. **Says for later:** step 2.2 parses this
   table, so change the two together after that.
 - [ ] **2.2 A ledger.** `scripts/audit-ledger.sh` (kit only): for this repo and each
-  repo in `.harvest-sources`, list merged PRs (`gh pr list --state merged --json
-  number,mergedAt,comments,body`, with `--repo` taken from the repo's `origin`), find
+  repo in `.harvest-sources`, list merged PRs (`gh pr list --state merged --limit <n> --json
+  number,mergedAt,comments,body`, with `--repo` taken from the repo's `origin`:
+  without `--limit`, `gh` returns 30 and the summary would count those as the whole
+  repo, so the script asks for more than it expects and says when the answer is as
+  long as the limit), find
   the "Audit report" comments (and, for PRs before kit#85's rule, the body's part),
   parse step 2.1's table, and append one row per finding to
   `.harvest-state/audits.tsv` (`.harvest-state/` is gitignored): repo id, PR, date,
@@ -176,11 +195,14 @@ Two things about the audits themselves:
   gets one row marked `unparsed`, so it's counted and read by hand. `--summary`
   prints PRs audited, merged PRs with no report, and findings by kind since a date.
   Read-only on every repo; it needs `gh` and `jq`, and says which is missing. Cases
-  against saved `gh` JSON (made up, no real names), with `prove.sh`. Then one line in
+  against saved `gh` JSON (made up, no real names; one with as many PRs as the
+  limit), with `prove.sh`. CLAUDE.md's **Harvesting from consuming repos** lists what
+  `.harvest-state/` holds: add the file there. Then one line in
   `scripts/kit-status.sh` (from the saved file only: it makes no network call) and a
   section in `scripts/harvest-scan.sh`'s output; the `harvest` skill treats a kind
   that keeps coming back as a candidate for a check before the PR. **Relies on:** 2.1.
-  **The first 19 reports** have no table: section 2 above is their record.
+  **The first 19 reports** have no table in step 2.1's form: section 2 above is
+  their record.
 - [ ] **2.3 (Optional) An `audited` label.** `audit-pr` would add it when it posts
   the report. It makes audited PRs a one-click filter on GitHub, but `gh pr edit
   --add-label` stops at the ask rule's prompt, each repo needs the label made (the
@@ -191,8 +213,8 @@ Two things about the audits themselves:
 
 - [ ] **3.1 List the facts and the inputs before the review.** Baseline first (three
   runs of a `work-step` request whose diff states a tool fact and parses outside
-  text, without new guidance; estimate $15 to $25 with the trial, as step 3.3 of the
-  active plan cost). If agents skip it: a file next to `work-step` that step 6 points
+  text, without new guidance; as step 3.3 of the active plan did; for the baseline, the trial, and the suite's
+  run, expect $15 to $25, and give the user the figure before starting). If agents skip it: a file next to `work-step` that step 6 points
   to, asking for two lists before `/code-review`. One, each sentence the branch adds
   (docs, comments, a skill) that states what an outside tool does: each gets a probe
   on a case where the tool should refuse or return something odd, or the word
@@ -208,22 +230,28 @@ Two things about the audits themselves:
   with the count tried and the survivors named" (what five audits did in its place),
   with `review-tests` in full mode kept for a diff that changes many tests; or it
   stays, and the report's **Not checked** line for it needs a reason beyond "stood
-  in". `plugins/kit-dev/skills/audit-pr/SKILL.md` section 3, its changelog, and the
+  in". `plugins/kit-dev/skills/audit-pr/SKILL.md` section 3, its changelog, the
   `audit-pr-beside-review-tests` cross-plugin case (`evals/`), whose graders name
-  what loads. **Version:** `kit-dev` minor. Batch with 2.1: same file, one suite run.
+  what loads, and the three places in `kit-testing` that say what a PR audit does
+  with `review-tests` (`review-tests/SKILL.md`'s scope paragraph and its mutation
+  line, and `review-tests/mutation.md`'s "not a PR audit, unless the user asks").
+  **Version:** `kit-dev` minor; `kit-testing` patch if those lines change. Batch with 2.1: same file, one suite run.
 - [ ] **3.3 Docs the diff made false, before the PR, in a consuming repo.** A
   proposal through the promotion gate, cheapest form first: a brief in
   `kit-agents:delegate` that sends `codebase-auditor` the diff and asks for every
   other place that states what it changes (no new description). Only if a trial shows
   that doesn't work: a generic `consistency-checker` agent in `kit-agents`, whose
-  description has to be paid for (section 3). `work-step` step 6 points to it. **The
+  description has to be paid for (section 3). It's pointed to from `work-step` step 7's bullet on docs the change made false,
+  which has the search by name today: the brief adds what that search can't find. **The
   user approves the proposal before it's built.** **Relies on:** nothing.
 - [ ] **3.4 A job that didn't run isn't green.** `plugins/kit-ci/skills/watch-pr-ci/SKILL.md`:
   a check that was cancelled, timed out in the queue, or is still waiting is "not
-  run", for a required check or not; the PR's CI line names it, and a rerun is
-  offered once, with the user's go-ahead. `scripts/audit-claims.sh`: a check that
-  isn't required and ended as anything but success, or skipped where it always is
-  (`Release tags` on a PR), gets a ✘ and exit 1 in place of a `·` (check the values
+  run", for a required check or not, and the PR's CI line names it. The skill's
+  triage table already reruns an infrastructure failure once and says so in the PR:
+  the step says whether a job no runner took is that row's case, and doesn't add a
+  second rerun rule beside it. `scripts/audit-claims.sh`: a check that isn't required
+  gets a ✘ and exit 1, in place of a `·`, unless it succeeded or was skipped where
+  it's skipped on every PR (`Release tags`) (check the values
   `gh pr view --json statusCheckRollup` returns for a cancelled job before writing
   the test: a cancelled job was met on kit#75, and the value it carries there is unverified). Cases and
   `prove.sh` for the script. **Version:** `kit-ci` minor.
@@ -233,11 +261,18 @@ Two things about the audits themselves:
 - [ ] **4.1 `kit-pr-audit/SKILL.md` back under 250 lines** (255 on `main` since
   kit#80's audit; 256 with the row kit#85's audit added). Move section 3's claims
   table into a file next to it. Repo-local: no bump, no eval run.
+- [ ] **4.2 An audit's screenshots don't go into the body either.** `audit-pr`
+  section 6 sends a confirmation in the browser to `kit-browser:browser-check`, whose
+  last step puts screenshot links in the PR body with `gh pr edit`. `audit-pr`
+  already sets aside `review-tests`' and `watch-pr-ci`'s body edits; this one isn't
+  named. Add it with row 1 (same file). Found by the consistency check on kit#85's
+  fixes; no audit has done it yet.
 
 ## 5. Decisions
 
 - **R1 (open, the user's):** rows 1 to 3 of section 6 before the active plan's row 14
-  (V1), or after. For before: V1 is meant to need no immediate change, and
+  (V1), or after; and whether they're built from this file or moved into that plan's
+  Order as its rows (D8 there). For before: V1 is meant to need no immediate change, and
   `unreviewed-commit` is in 14 of 19 audits. For after: three more PRs and about three
   `kit-dev` suite runs ahead of V1.
 - **R2 (open, the user's):** where step 1.1's rounds stop when fixes keep changing
@@ -255,7 +290,7 @@ Two things about the audits themselves:
 
 | # | Steps | State | Why it's here |
 |---|---|---|---|
-| 1 | 1.1 with 2.1 and 3.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 7, 8) | waits on R1, R2, R4 | The largest kind first; the three share two files and one suite run |
+| 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8) | waits on R1, R2, R4 | The largest kind first; the three share two files and one suite run |
 | 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump) | | Needs 1.1's meaning of "covered" |
 | 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | | Independent; small |
 | 4 | 1.3 | | Needs 1.2's review lines |
