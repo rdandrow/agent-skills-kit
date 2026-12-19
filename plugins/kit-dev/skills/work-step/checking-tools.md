@@ -81,15 +81,17 @@ Managed settings (an organization's) still apply: unverified whether they can se
 it elsewhere, so don't run it where an administrator sets the API's address.
 
 - The first line (`"subtype":"init"`) lists each plugin with its source and version,
-  every skill, every agent, the tools, and the MCP servers. It's the proof that an
-  plugin's skills load, which a check of the install alone isn't. Point
+  every skill, every agent, the tools, and the MCP servers. It's the proof that a
+  plugin's own files load, which a check of the install alone isn't; whether a repo's
+  settings enable it is the install check's part (`project-profile`). Point
   `--plugin-dir` at the copy to try, or at the installed one (its `installPath` in
   `claude plugin list --json`).
 - The run then retries the dead port for minutes; the `perl` alarm stops it (macOS
   has no `timeout` command).
 - A fresh config directory acts like a first run, which can differ from a second run
   on the same directory: in one repo a first headless run started without a
-  pre-installed plugin that the second had. Run it twice on the same one. `claude plugin …` commands make no model request either, but write
+  pre-installed plugin that the second had. Run it twice on the same one: make it
+  once, and write its path into both runs. `claude plugin …` commands make no model request either, but write
   to the config directory: isolate it the same way.
 
 ## Headless runs leave sessions behind
@@ -98,10 +100,11 @@ A `claude -p` run saves its session under `~/.claude/projects/`, one directory p
 working directory. Pass `--no-session-persistence` to runs that don't test resuming.
 Otherwise remove what your trials left with `claude purge --dry-run <dir>`, then
 `claude purge -y <dir>`, for each directory the session created, never another
-(`wrap-up` step 1). Do it **before deleting the directory, with its resolved path**
-(`cd <dir> && pwd -P`): the session is recorded under that path (on macOS
-`/private/tmp/…`, not `/tmp/…`), and once the directory is gone, purge given the other
-form prints "No Claude Code project data found" and exits 0 (2.1.345, tried).
+(`wrap-up` step 1). Give it **the directory's resolved path** (`cd <dir> && pwd -P`),
+which the session is recorded under: on macOS `/private/tmp/…`, not `/tmp/…`. For a
+directory already removed, write that form out: given `/tmp/…` then, purge prints "No
+Claude Code project data found" and exits 1, while the `/private/tmp/…` form still
+finds the session (2.1.345, tried).
 
 ## When the item's main tool isn't installed
 

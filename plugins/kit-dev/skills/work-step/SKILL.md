@@ -233,7 +233,7 @@ Then:
   if it's enabled). "No checks reported" right after a push means the run hasn't
   registered: find it by the pushed SHA (`kit-ci:watch-pr-ci` step 1). If none appears,
   the PR may conflict with its base (no `pull_request` run without a merge commit):
-  check `gh pr view <n> --json mergeable`, merge the base's remote-tracking ref in, push.
+  check `gh pr view <n> --json mergeable`, fetch, merge `<remote>/<base>` in, push.
 - **If the change affects commands, conventions, or file layout,** update `CLAUDE.md`,
   the README, and the profile. For each name the diff changes (a script, a workflow
   trigger, a config key, a version), run `git grep -n '<name>' -- '*.md'` and fix or
@@ -241,8 +241,8 @@ Then:
   counts and durations, and values copied from config, out of prose docs (profile lines
   that ask for them excepted): link the source; counts go in the PR's test plan.
 - **A doc that states what the code enforces** (an example file, a table of
-  defaults): a test reads it and checks it against the code, e.g. parses the example
-  with the real validator. One such test failed as soon as a default changed alone.
+  defaults): a test, written in step 4 so steps 5 and 6 cover it, reads it and checks it
+  against the code (parses the example with the real validator). One failed when a default changed.
 - **When the item finishes a phase of the plan,** audit the docs against the code once,
   and grep them for "not yet", "today", and "no … yet" near what the phase added
   (delegate with `kit-agents:delegate` if enabled, and verify each finding).
