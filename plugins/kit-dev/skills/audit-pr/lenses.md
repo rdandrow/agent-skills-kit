@@ -19,6 +19,9 @@ script, what it should refuse:
   see which test fails (the mutation table in `kit-testing:review-tests`, if it's
   enabled).
 - **Its output fed back:** what it writes, it should read back unchanged.
+- **A change to a format others read:** the version rule, and the schema, type, doc,
+  and example agreeing (`work-step`'s `published-format.md`: load `work-step` only to
+  open it at that skill's base directory with Read, not by searching).
 
 ## Code that records what it built
 
@@ -30,6 +33,18 @@ neither shows in a diff:
   different commits.
 - **Use the older record after a newer run.** In the same repo a rebuild made the
   earlier lock's image impossible to run, after two reviews.
+
+## Code that builds a container image
+
+A Dockerfile, a build argument, a file copied into an image, a program that builds
+images of other projects. Read `work-step`'s `container-image.md` (load `work-step`
+only to open it at that skill's base directory with Read, not by searching) and check
+the diff against it. The probes that need the built image:
+
+- **Run it as the user it runs as** and read what the program loaded; try each thing
+  it must refuse (a write to a protected file, an update).
+- **`docker history --no-trunc`** on the built image: no secret in a build argument or
+  a layer.
 
 ## A control that replaces itself when pressed
 
