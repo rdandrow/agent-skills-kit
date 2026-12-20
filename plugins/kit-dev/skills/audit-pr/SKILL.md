@@ -104,7 +104,7 @@ what you checked, even when it held: that's half the report.
    adds, chosen before you've seen the author's list: break the code, run the test
    written for it, and report the count tried and each survivor by name (section 4's
    "Tests can fail" row sets them beside the author's list, and adds to them). Only
-   for a diff that is mostly tests, or changes more than about 25 test files, also
+   for a diff that is mostly tests, or changes more than about 30 test files, also
    run `kit-testing:review-tests` in full mode (if it's enabled), in its Branch
    scope, sections 0 to 5 only: its section 6 commits fixes and edits the PR body,
    and here its findings go in the audit's report. Its mutation tool runs only if
@@ -221,7 +221,7 @@ only or asks for its own go-ahead (ask for it then), and for a branch with no PR
   the author's worktree will be behind the remote.
 - **Post the report right after the push, before waiting for CI** (as section 7
   says, which also says what keeps it in chat): the findings, how each was resolved, the fix
-  commits, and "CI: pending on `<sha>`" ("CI: not watched" if it won't be): a
+  commits (and any of them no round read), and "CI: pending on `<sha>`" ("CI: not watched" if it won't be): a
   session can end in the wait. **If the fixing stops before a push** (report only,
   a moved branch, a fork, a refused push, nothing fixed), post it as it stands,
   with why it stopped.

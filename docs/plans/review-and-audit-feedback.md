@@ -81,9 +81,9 @@ Two things about the audits themselves:
 
 ## 3. Constraints
 
-- **`work-step/SKILL.md` and `audit-pr/SKILL.md` are at 250 lines** (rule 6). A step
+- **`work-step/SKILL.md` is at 250 lines, and `audit-pr/SKILL.md` was** (241 since row 1; rule 6). A step
   that adds to either moves text into a file next to it, or trims as much as it adds.
-  `work-step` has nine files next to it; `pr-body.md` (29 lines) and `commits.md`
+  `work-step` has nine files next to it; `pr-body.md` (30 lines) and `commits.md`
   (44) are the two these steps add to.
 - **Every plugin's descriptions are at their budget** (`scripts/description-budgets.tsv`).
   A new skill or agent pays for its description by shortening others, or the user
@@ -192,7 +192,7 @@ Two things about the audits themselves:
   table, so change the two together after that.
   **Result (2026-12-20):** `audit-pr/report-form.md` holds the template, the six
   columns, the eight kinds, and the severities; section 7 keeps the decisions list
-  and the posting rule, and `SKILL.md` went from 250 lines to 240. Two things differ
+  and the posting rule, and `SKILL.md` went from 250 lines to 241. Two things differ
   from the text above. The resolution column has a fourth and fifth form: `proposed:
   …` before the user answers, and `not fixed` for a finding that went back to them.
   And `unreviewed-commit` is the kind only when the finding is the unread commit
@@ -259,9 +259,9 @@ Two things about the audits themselves:
   sets the two beside each other and asks for another mutation wherever the
   auditor's repeated the author's, so R4's "outside the author's list" is met in
   two steps (the first two review rounds' findings). "Many" is a diff that is mostly tests, or changes more than
-  about 25 test files. The eight consuming-repo audits' diffs changed 1 to 26 test
+  about 30 test files. The eight consuming-repo audits' diffs changed 1 to 26 test
   files, and none ran full mode at any size: five said targeted mutations stood in,
-  and the other three didn't name it. So the number sits at the top of what those
+  and the other three didn't name it. So the number sits just above what those
   audits handled without it: a guess from that, for the ledger (step 2.2) to check.
   The three `kit-testing` lines still hold as written (a PR audit that runs
   `review-tests` uses Branch scope, and its mutation tool only when the user asks),
@@ -332,7 +332,7 @@ Two things about the audits themselves:
 
 | # | Steps | State | Why it's here |
 |---|---|---|---|
-| 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8) | done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
+| 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8, and one row of its section 4) | done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
 | 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump) | next | Needs 1.1's meaning of "covered". Before V1 (R1) |
 | 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
 | 4 | 1.3 | after V1 | Needs 1.2's review lines |

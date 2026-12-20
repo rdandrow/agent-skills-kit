@@ -1435,7 +1435,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
     listing on a smaller window is step 5.10, and splitting the skills at the
     length limit is step 5.9.)
-- [ ] **5.5 Declare V1, then roll it out.** Last, after row 13d:
+- [ ] **5.5 Declare V1, then roll it out.** Last, after row 13e:
   - `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` go to 1.0.0 (a
     changelog entry each, saying nothing breaks: the number now promises
     stability), and the README gets a short **Compatibility** section: what a

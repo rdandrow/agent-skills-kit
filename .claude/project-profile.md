@@ -108,7 +108,7 @@ validation.
   and the help text, doc page, or source that confirmed it), the **Trial run** summary
   for a behavior change (or "n/a (wording only)"), each `/code-review` round with its level (written "/code-review high: …": the PR-text hook looks for it) and the commit it ended at,
   every finding with its resolution, each commit no round read, the "other-skills search" for each changed
-  topic (both from CLAUDE.md "Before opening a PR"), for a script change
+  topic (all from CLAUDE.md "Before opening a PR"), for a script change
   the new `scripts/tests/` cases and what was broken to prove they can fail, the eval
   runs (**Releasing**), and the `Kit checks` run. `scripts/test-plan-draft.sh` drafts
   the check, prove.sh, and eval parts from the runs' saved logs. **Never name a consuming repo.** This repo is

@@ -244,8 +244,8 @@ plan goes in the report's comment (step 6).
    <file>`), scan the file, say what changes, then `gh pr edit <n> --repo <owner/name>
    --body-file <file>` (an ask rule prompts for it). The hook refuses that for a body that was
    never a test plan: put the correction in the comment. Write the report to a file, under a
-   heading `## Audit report: <branch> at <short sha> (<date>)`: what the audit found, how each
-   finding was resolved, every measurement, the suites' final state, and `Kit checks` on that
+   heading `## Audit report: <branch> at <short sha> (<date>)`, in section 6's form: what the audit found, how each
+   finding was resolved (the table's `fixed <short sha>`), any fix commit no round read, every measurement, the suites' final state, and `Kit checks` on that
    commit (its run if it has finished, because nothing was pushed and CI was done; otherwise
    "pending on `<sha>`"). Scan the file with `scripts/scan-terms.sh`, then `gh pr comment <n>
    --repo <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait

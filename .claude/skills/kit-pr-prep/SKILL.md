@@ -79,6 +79,8 @@ outright (`kit-script-review` section 5). prove.sh runs the checkout's own
    `kit-consistency-checker` agent with the topics the branch changes and the
    worktree's path. Open each line it cites before changing anything.
 4. Each fault a checklist didn't list goes into that checklist, in this branch.
+   These commits, and the consistency check's, come after the last round: each goes
+   on the body's list of commits no round read, with what it touches.
 5. **If a fix changed what a skill does,** run the trial again (section 2's last
    point): the PR's Trial run is of the branch as it will merge, or says which
    sentences came later.
@@ -110,8 +112,8 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
    failing cases, and total, so no number is copied by hand, and it exits 1 when a
    log shows something that didn't pass. Then add what no log holds: which commit
    each run was on, "Checked against the tool", "Trial run" (or why none), each
-   `/code-review` round with its level and every finding's resolution, the
-   "other-skills search", and for a plan step its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
+   `/code-review` round with its level, the commit it ended at, and every finding's
+   resolution, each commit no round read, the "other-skills search", and for a plan step its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
 2. `scripts/scan-terms.sh <body file>`, and the title piped to `scripts/scan-terms.sh -`.
 3. Say what the push does, then push, then `gh pr create` with `--repo` and
    `--body-file` (this repo has the ask rules, so Claude Code's prompt is the
