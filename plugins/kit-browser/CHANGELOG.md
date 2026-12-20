@@ -10,7 +10,8 @@ tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the 
   read before a before/after comparison: both sides served as production builds,
   content that differs per request routed to one fixed response, noise taken out of
   the shots and proved (a mask whose locator matches nothing raises no error), canvas
-  charts that redraw on resize, and an exact diff from a clean folder.
+  charts that redraw on resize, and an exact diff from a clean folder. A dev server
+  the session didn't start is left running.
 - Section 2 also measures what a screenshot can't show: an app-shell page that
   scrolls as a whole, and a list whose height jumps when a row changes state. A faked
   native bridge doesn't replace an end-to-end test of each call through the real one.

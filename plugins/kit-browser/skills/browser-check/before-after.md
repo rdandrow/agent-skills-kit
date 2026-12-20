@@ -13,9 +13,11 @@ client, and a minifier can round computed sizes (in one repo an `em` size became
 1% tolerance hides that; an exact diff reports it on every shot of the page. There, 20
 of 92 shots differed until the branch was served from its build; then all 92 matched.
 
-Stop the whole dev stack the way you started it, because killing one process of a
-multi-process dev command can take the rest down with it. Then build, and serve each
-build on its own port in the background. Rebuild the branch after each change.
+Build each side and serve it on its own port in the background: a dev server that's
+already running can stay up. If the build needs it stopped, stop only one this session
+started, and the whole stack the way you started it (killing one process of a
+multi-process dev command can take the rest down with it); one you didn't start is
+the user's, so ask. Rebuild the branch after each change.
 
 ## 2. Content that differs per request
 

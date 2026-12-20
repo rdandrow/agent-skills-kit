@@ -171,10 +171,10 @@ repo). It's how to make the two runs differ only in the branch.
    then find them with `git status --short`). Step 3 needs them there. Take noise
    out of the shots and prove you did, rather than raise the threshold
    (`before-after.md` sections 3 and 5).
-3. Run the same check against the branch's port, without the update flag. Failures
-   write `-expected.png`, `-actual.png`, and `-diff.png`. Read the diff, then decide
-   whether each difference is intended, a regression, or noise.
-4. **Clean up:** stop the baseline server you started, then
+3. Build the branch and serve it on its own port (background task, ready check), then
+   run the same check against it, without the update flag. Failures write `-expected.png`,
+   `-actual.png`, and `-diff.png`. Read the diff: is each difference intended, a regression, or noise?
+4. **Clean up:** stop the build servers you started, then
    `git worktree remove --force <dir>`, and delete the baseline images step 2 wrote.
    Only delete what this run created: `git ls-files <snapshots dir>` must print
    nothing first. An ignore rule for `_scratch-*.spec.ts` doesn't cover
@@ -190,8 +190,8 @@ sharing that file, can delete it while the dev server keeps running.
   an explicit opt-in variable for intentional build checks. Note the guard in the
   profile's **Browser → Stale-build guard**.
 - If a dev-server check fails in a way your edit should have fixed, confirm the page
-  HTML has the dev client (for Vite, `@vite/client`): without it the dev server isn't
-  serving, so restart it or restore its marker. A build check rebuilds after each edit.
+  HTML has the dev client (for Vite, `@vite/client`): without it the dev server isn't serving,
+  so restart it if you started it (ask if you didn't) or restore its marker. A build check rebuilds after each edit.
 
 ## 4. Screenshots as PR evidence
 

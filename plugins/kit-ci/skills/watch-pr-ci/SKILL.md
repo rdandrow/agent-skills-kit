@@ -42,14 +42,19 @@ notified when it exits, so don't re-read its output in the meantime:
 
 ```sh
 gh run watch "$RUN" --exit-status --interval 20 >/dev/null 2>&1; echo "exit=$?"
-gh run view "$RUN" --json jobs -q '.jobs[] | "\(.name): \(.conclusion)"'
+gh run view "$RUN" --json jobs -q '.jobs[] | "\(.name): \(.conclusion), \(.steps | length) steps, id \(.databaseId)"'
 ```
 
 **Read each job's result, not only the run's.** `--exit-status` fails when any job
-does, and a job that waited for a runner until GitHub cancelled it marks the whole
-run failed (seen with a macOS job that wasn't a required check). Compare the jobs with
-the profile's **CI → Required checks**: a job cancelled with no steps run wasn't run,
-which is the Infrastructure row in step 4, not a failure of the code.
+does, and a job that waited for a runner until GitHub cancelled it ends the whole
+run as `cancelled` (seen with a macOS job that wasn't a required check). Compare the
+jobs with the profile's **CI → Required checks**, so the report says which of those
+passed: a job cancelled with no steps run wasn't run, required or not. Find out what
+cancelled it before acting. A newer push cancels the run it replaces
+(`ci-github-actions`, **Conventions**, on concurrency): go back to step 1 with the new
+commit. Another job's failure can cancel the jobs still waiting (a matrix's
+`fail-fast`): triage the job that failed. With neither, it's the Infrastructure row
+in step 4, not a failure of the code.
 
 Do other independent work while you wait, and tell the user what you're waiting on. If
 the session has to end before CI finishes, say so and give the run URL. Don't leave a
