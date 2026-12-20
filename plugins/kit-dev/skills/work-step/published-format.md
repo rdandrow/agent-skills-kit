@@ -58,9 +58,10 @@ passed. Try each of these on a new format or parser, and on a new kind of field:
   with no fields. Where callers pass values and not only text, walk the value before
   validating it and allow only plain objects, arrays, strings, finite numbers,
   booleans, and null, at every depth.
-- **A value that contains itself** (`a.self = a`) passes that check, then overflows
-  whatever walks it. Keep a set of the objects already seen while walking, and refuse
-  one met again.
+- **A value that contains itself** (`a.self = a`) overflows that walk, and anything
+  else that walks it. Track the objects on the current path (add on the way in, remove
+  on the way out) and refuse one that is its own ancestor: a set of every object seen
+  would also refuse `{a: x, b: x}`, which is valid.
 - **Field names every object inherits** (`constructor`, `toString`, `__proto__`).
   `additionalProperties: false` refuses them; `unevaluatedProperties: false` didn't,
   in that repo's validator.
