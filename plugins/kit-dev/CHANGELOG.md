@@ -4,6 +4,17 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.16.0 (2026-12-20)
+
+- `work-step` has two new files next to it, opened from step 4 when the item changes
+  one: `published-format.md` (a format other programs or people read or write: the
+  version rule, the files that change together in one commit, the tests that tie the
+  doc to the schema) and `container-image.md` (any image the project builds, and a
+  program that builds images of other projects).
+- `audit-pr`'s lenses: a format change, and code that builds a container image.
+- Two new profile lines: **Stack → Published formats** and **Run → Images**. To do:
+  fill them in, or write "n/a" (`project-profile`'s `check-profile.sh` lists them).
+
 ## 1.15.1 (2026-12-19)
 
 Lessons from the repos that use the kit. Nothing to do.

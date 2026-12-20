@@ -12,6 +12,14 @@ A Claude Code plugin marketplace: Markdown skills, JSON manifests, and Bash scri
 No app, no build. `package.json` exists only to pin the Claude Code CLI used for plugin
 validation.
 
+- **Published formats:** the Kit candidates line, which consuming repos write: its one
+  copy is the comment in `plugins/kit-dev/skills/project-profile/kit-candidates-template.md`,
+  `scripts/kit-candidates.sh` parses it (its cases are in
+  `scripts/tests/harvest-scan.test.sh`), and the scripts CLAUDE.md's **Layout** names
+  compare a repo's copy of the comment with it. No version number: a new form is a minor
+  release, and a change to what an existing line means is a major one (CLAUDE.md,
+  **Releasing**)
+
 ## Run
 
 - **Start:** n/a (nothing to serve)
@@ -20,6 +28,7 @@ validation.
 - **Status / stop:** n/a
 - **Services:** n/a
 - **Production build:** n/a
+- **Images:** n/a
 - **Worktree setup:** `scripts/kit-worktree.sh <dir> <branch> [<start>]` (or
   `<dir> --detach <commit>`), with `<dir>` a new directory under the scratchpad: it
   fetches, adds the worktree (a new branch from `origin/main`, untracked; a branch only origin

@@ -445,9 +445,17 @@ for h, ti in t_heads:
         after = o_labels[h][-1][1]
         while after < len(old) and re.match(r"^[ \t]+\S", old[after]):
             after += 1
+        inserts.append((after, [tpl_line[(h, lab)] for lab in missing]))
     else:
-        after = dict(o_heads)[h] + 1
-    inserts.append((after, [tpl_line[(h, lab)] for lab in missing]))
+        # No labels yet (a section of prose, such as Stack): after its last non-blank
+        # line, past a blank one, as the template orders them. Right under the heading,
+        # prose that follows would read as part of the new bullet.
+        start = dict(o_heads)[h]
+        later = [i for _, i in o_heads if i > start]
+        after = (later[0] - 1) if later else len(old)
+        while after > start and not old[after - 1].strip():
+            after -= 1
+        inserts.append((after, [""] + [tpl_line[(h, lab)] for lab in missing]))
     for lab in missing:
         say(f"template: added {h} → {lab} (TODO)")
 

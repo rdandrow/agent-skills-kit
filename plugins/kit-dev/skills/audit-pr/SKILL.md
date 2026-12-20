@@ -107,8 +107,8 @@ what you checked, even when it held: that's half the report.
    only if the user asks. Say plainly if this was skipped.
 9. **Docs the diff made false.** "Only", "not yet", "the one place that" in comments,
    skills, the README, and the profile, near what the diff changed.
-10. **The kind of code** (a parser, a record of a build, a control that replaces itself,
-    set-up on import): open `lenses.md` with Read at `<this skill's base directory>/lenses.md`,
+10. **The kind of code** (a parser, a record of a build, an image build, a control that
+    replaces itself, set-up on import): open `lenses.md` with Read at `<this skill's base directory>/lenses.md`,
     not by searching: it isn't in the repo.
 
 ## 4. Check the PR's claims again

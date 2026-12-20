@@ -91,6 +91,10 @@ design, fix, or trial rests on how a tool behaves,** open `checking-tools.md` wi
 `<this skill's base directory>/checking-tools.md` before writing any file, even for an
 item with no logic to test. Not by searching: it isn't in the repo.
 
+**If the item changes a published format or a container image,** open
+`<this skill's base directory>/published-format.md` or `.../container-image.md` with
+Read, not by searching: neither is in the repo.
+
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
    build-output behavior as e2e tests (follow `kit-testing:playwright-e2e` if it's
@@ -110,13 +114,11 @@ item with no logic to test. Not by searching: it isn't in the repo.
 4. Remove code the change leaves unused. Don't add abstractions, caching, or docs the
    item didn't ask for.
 
-**When something can't run in the test environment** (a canvas library that needs a
-native backend jsdom lacks, a native binding), don't add a heavy dependency to test
-it: keep the component that touches it a thin wrapper with no branching logic, test
-the logic it calls directly, mock the wrapper in parent components' tests, and check
-the real rendering in a browser (`kit-browser:browser-check` if it's enabled). Record
-the exception so the next session doesn't "fix" it, in the conventions skill the
-profile's **Conventions skill** line names (`CLAUDE.md` if "n/a"), never in that field.
+**When something can't run in the test environment** (a canvas library needing a native
+backend jsdom lacks, a native binding), add no heavy dependency: keep what touches it a
+thin wrapper with no branching, test the logic it calls, mock the wrapper in parents'
+tests, and check it in a browser (`kit-browser:browser-check` if it's enabled). Record
+why where the rules above put conventions, never in the profile, so no one "fixes" it.
 
 When a fix contradicts an existing test, that test is probably encoding the bug.
 Change it on purpose and call it out in the PR. Never delete a test just to get green,
@@ -146,8 +148,7 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
 - For user-visible changes, run the app (`run-locally`) and look at it
   (`kit-browser:browser-check` if it's enabled) at the profile's viewports and themes.
   Read the screenshots: a passing run only proves there were no errors.
-- Tick the item's **Done when** explicitly, and tick it in the plan file if the plan
-  is a checklist.
+- Tick the item's **Done when** explicitly, and in the plan file if it's a checklist.
 
 ## 6. Review before pushing
 
@@ -163,16 +164,15 @@ user asks: they are the costly multi-agent levels. It reads the session's checko
 hunk too: for a branch in another worktree, start there, or give `<base>...<branch>` and nothing after it (a path becomes the target) from a clean checkout, and expect those files to be that checkout's.
 It reads the tree for minutes: make no edit until it returns, even one asked for.
 
-**Name `<base>` so the range holds only this branch's commits.** Fetch the remote
-the PR targets first. The candidates are the base branch's remote-tracking ref
-(`<remote>/<base branch>`; `git branch -r` lists them, and the remote isn't always
-`origin`) and its local branch; for stacked work, the parent branch's two. Use the
-one that leaves the fewest commits in `git rev-list --count <candidate>..HEAD` (`..<branch>` from another checkout),
-and the remote-tracking ref on a tie. A local base that's behind the remote, under
-a branch cut from or rebased onto the newer one, puts everything merged in between
-into the range: a review once read another PR's code this way. A stacked parent
-with commits you haven't pushed is the opposite case, and the count picks the
-local one.
+**Name `<base>` so the range holds only this branch's commits.** Fetch the remote the PR
+targets first. The candidates are the base branch's remote-tracking ref (`<remote>/<base
+branch>`; `git branch -r` lists them, and the remote isn't always `origin`) and its
+local branch; for stacked work, the parent branch's two. Use the one that leaves the
+fewest commits in `git rev-list --count <candidate>..HEAD` (`..<branch>` from another
+checkout), and the remote-tracking ref on a tie. A local base that's behind the remote,
+under a branch cut from or rebased onto the newer one, puts everything merged in between
+into the range: a review once read another PR's code this way. A stacked parent with
+commits you haven't pushed is the opposite case, and the count picks the local one.
 
 - Fix confirmed findings in follow-up commits and re-run the baseline. A test a
   fix adds gets its mutation check (step 5) too. When the fixes add behavior, not

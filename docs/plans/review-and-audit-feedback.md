@@ -83,7 +83,7 @@ Two things about the audits themselves:
 
 - **`work-step/SKILL.md` and `audit-pr/SKILL.md` are at 250 lines** (rule 6). A step
   that adds to either moves text into a file next to it, or trims as much as it adds.
-  `work-step` has four files next to it; `pr-body.md` (29 lines) and `commits.md`
+  `work-step` has nine files next to it; `pr-body.md` (29 lines) and `commits.md`
   (44) are the two these steps add to.
 - **Every plugin's descriptions are at their budget** (`scripts/description-budgets.tsv`).
   A new skill or agent pays for its description by shortening others, or the user
