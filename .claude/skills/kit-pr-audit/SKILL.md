@@ -90,8 +90,8 @@ The script's commit list (`git log --format='%h %ci %s' <base>..<head>`, each
 marked by whether the body mentions its hash), beside the test plan's review rounds,
 consistency check, trial run, and eval runs. For each, find the commit it ended at.
 Every commit after it is uncovered: list what it touches. A script change or a new
-fact in an uncovered commit the body doesn't list as read by no round is a finding by
-itself; one it lists, read yourself, a finding only for what's wrong in it. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the
+fact in an uncovered commit is a finding by itself, unless the body lists it after rounds
+that stopped as `kit-dev:work-step` step 6 allows: read that one, a finding only if wrong. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the
 consistency check after the review, on the diff with its fixes; `kit-skill-review`
 puts the trial run after the last change to behavior, unless the PR says which
 sentences came later. The commit that fixes a round's findings is covered only when a

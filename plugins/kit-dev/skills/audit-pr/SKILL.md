@@ -102,7 +102,7 @@ what you checked, even when it held: that's half the report.
    (load `kit-testing:review-tests`, if it's enabled, only to open `untrusted-input.md` at its base directory with Read, not by searching).
 8. **The tests themselves.** Mutations of your own, one for each behavior the diff
    adds, chosen before you've seen the author's list: break the code as
-   `mutation.md` says (load `kit-testing:review-tests`, if it's enabled, to open it at its base
+   `mutation.md` says (load `kit-testing:review-tests`, if it's enabled, only to open it at its base
    directory with Read: its `mutate.sh` or by hand, restored from a backup, never with
    `git checkout -- <file>`), run the test written for it, and report the count tried and each survivor by name (section 4's
    "Tests can fail" row sets them beside the author's list, and adds to them). Only
@@ -141,9 +141,10 @@ them), and list, one line each with how you'll check it:
 `git log --format='%h %ci %s' <base>..<head>`, beside what the test plan says was
 reviewed, trialled, or run. For each, find the commit it ended at: every commit after
 it is uncovered, so list what each touches. A code change or a new stated fact in an
-uncovered commit the PR doesn't list as read by no round is a finding by itself. One it
-lists (`work-step` step 6 lets the rounds stop) you read yourself: it's a finding only
-for what's wrong in it. The commit that fixed a round's findings is
+uncovered commit is a finding by itself, unless the PR lists it as read by no round
+after rounds that stopped as `work-step` step 6 allows (three rounds, or a last round
+whose fixes changed no code and no rule): that one you read yourself, and it's a
+finding only for what's wrong in it. The commit that fixed a round's findings is
 covered only when a later round read it (`work-step` step 6 asks for one, up to three
 rounds): where none did, say so, and say what it changed.
 
