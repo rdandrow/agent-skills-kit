@@ -101,10 +101,9 @@ what you checked, even when it held: that's half the report.
    or matched by a pattern: long input, markup, text shaped like the app's own markers
    (load `kit-testing:review-tests`, if it's enabled, only to open `untrusted-input.md` at its base directory with Read, not by searching).
 8. **The tests themselves.** Mutations of your own, one for each behavior the diff
-   adds, chosen before you've seen the author's list: break the code as
-   `mutation.md` says (load `kit-testing:review-tests`, if it's enabled, only to open it at its base
-   directory with Read: its `mutate.sh` or by hand, restored from a backup, never with
-   `git checkout -- <file>`), run the test written for it, and report the count tried and each survivor by name (section 4's
+   adds, chosen before you've seen the author's list: break the code (copy
+   the file first and restore it from that copy, never with `git checkout -- <file>`; give a
+   test a mutant may hang a time limit), run the test written for it, and report the count tried and each survivor by name (section 4's
    "Tests can fail" row sets them beside the author's list, and adds to them). Only
    for a diff that is mostly tests, or changes more than about 30 test files, also
    run `kit-testing:review-tests` in full mode (if it's enabled), in its Branch

@@ -21,7 +21,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   diff that is mostly tests or changes more than about 30 test files. Section 4's
   "Tests can fail" row sets those mutations beside the PR's own list, adds another
   where one repeats it, and says what to do when the PR lists none. The lens's
-  mutations follow `kit-testing:review-tests`' `mutation.md` (restored from a backup).
+  mutations are restored from a copy, never with `git checkout`, and a report for a diff
+  that doesn't call for full mode says it wasn't run.
 - `audit-pr` section 5: a commit the PR lists as read by no round, after rounds
   that stopped as `work-step` allows, is read by the auditor, and its missing round
   isn't a finding; an unlisted one, or one after the last trial or run, still is.
