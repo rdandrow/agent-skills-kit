@@ -16,7 +16,8 @@
 #           origin/main...<branch> from another checkout), else the one checked out.
 #           **The record is the author's word**: nothing can see that /code-review ran,
 #           or what it found. It replaces a list written by hand, not the audit.
-# --list    the rounds that read a commit listed here, numbered in the order they
+# --list    the rounds that read a commit listed here (another branch's round only
+#           when no earlier one had read it), numbered in the order they
 #           were recorded, then every commit of <base>..HEAD, oldest first, with the
 #           round that read it or "no round" and, for those, the files it touches.
 #           <base> defaults to where HEAD left origin's default branch: for a stacked
@@ -158,22 +159,28 @@ case $mode in
 	# commit two rounds read is labelled with the earlier one.
 	all=$(every_range)
 	list=$(git rev-list --reverse "$base..$head") || die "can't list $base..$head"
-	rows=""
+	rows="" used=" "
 	for c in $list; do
 		r=$(round_of "$c" "$all")
 		rows="$rows$c ${r:-0}
 "
+		[ -z "$r" ] || used="$used$r "
 	done
 	n=0 k=0 map=" "
 	while IFS=$tab read -r b e s lvl day; do
 		[ -n "$e" ] || continue
 		if ! git cat-file -e "$e^{commit}" 2>/dev/null || ! git cat-file -e "$s^{commit}" 2>/dev/null; then continue; fi
 		n=$((n + 1))
-		# Shown when its own range holds a listed commit, even one an earlier round read too.
+		# Shown when it was the first to read a listed commit, or when it is this
+		# branch's own and its range holds one an earlier round read too. Another
+		# branch's round over the same commits (a stacked child's) isn't this one's.
 		holds=0
-		for c in $list; do
-			if [ -n "$(round_of "$c" "1 $e $s")" ]; then holds=1; break; fi
-		done
+		case $used in *" $n "*) holds=1 ;; esac
+		if [ "$holds" -eq 0 ] && [ "$b" = "$name" ]; then
+			for c in $list; do
+				if [ -n "$(round_of "$c" "1 $e $s")" ]; then holds=1; break; fi
+			done
+		fi
 		[ "$holds" -eq 1 ] || continue
 		k=$((k + 1)); map="$map$n=$k "
 		echo "  round $k: $lvl $(git rev-parse --short "$s")...$(git rev-parse --short "$e") ($day)"

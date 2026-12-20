@@ -53,6 +53,11 @@ t  "record: three dots start where the branch left the left side, not at its tip
 git switch -q topic
 t  "list: a later round over commits an earlier one read is still shown" 0 '^  round 4: low ' "$rs" --list
 t  "list: …while each commit keeps the first round that read it" 0 '^  [0-9a-f]+ round 1  first change$' "$rs" --list
+cp "$KIT_REVIEW_STAMPS/rounds" "$T/rounds.kept"
+printf 'child\t%s\t%s\tmedium\t2026-01-02\n' "$(git rev-parse HEAD)" "$(git rev-parse origin/main)" >>"$KIT_REVIEW_STAMPS/rounds"
+tn "list: another branch's round over commits already read isn't shown here" 0 '^  round 5: ' "$rs" --list
+t  "list: …and this branch's own are, as before"         0 '^  round 4: low '        "$rs" --list
+cp "$T/rounds.kept" "$KIT_REVIEW_STAMPS/rounds"
 t  "record: a level it doesn't know is refused"           2 "unknown level 'big'"     "$rs" --record big origin/main...HEAD
 t  "record: text with no dots isn't a range"              2 "'HEAD' isn't a range"    "$rs" --record high HEAD
 t  "record: a side that names no commit is refused"       2 "'nope' names no commit"  "$rs" --record high nope...HEAD
@@ -79,9 +84,9 @@ g commit -q --amend -m "a fix, amended"
 t  "list: an amended commit is one no round read"         0 '^  [0-9a-f]+ no round  a fix, amended$' "$rs" --list
 t  "list: …and the commits before it keep the round whose last commit it replaced" 0 '^  [0-9a-f]+ round 1  second change$' "$rs" --list
 cp "$KIT_REVIEW_STAMPS/rounds" "$T/rounds.kept"
-printf 'topic\t%s\t%s\thigh\t2026-01-02\n' "$old_tip" "$(git rev-parse origin/main)" >"$KIT_REVIEW_STAMPS/rounds"
+printf 'elsewhere\t%s\t%s\thigh\t2026-01-02\n' "$old_tip" "$(git rev-parse origin/main)" >"$KIT_REVIEW_STAMPS/rounds"
 t  "list: a round whose last commit was amended away still counts for the rest" 0 '^  [0-9a-f]+ round 1  second change$' "$rs" --list
-t  "list: …and is shown as a round"                       0 '^  round 1: high '       "$rs" --list
+t  "list: …and is shown as a round, whichever branch it names"                     0 '^  round 1: high '       "$rs" --list
 t  "list: …with only the amended commit unread"           0 '^3 commit\(s\), 1 read by no round$' "$rs" --list
 printf 'topic\t%s\t%s\thigh\t2026-01-02\n' "$(git rev-parse main)" "$(git rev-parse origin/main)" >"$KIT_REVIEW_STAMPS/rounds"
 t  "list: a round that read none of these commits isn't shown" 0 '^  \(none recorded\)$' "$rs" --list
