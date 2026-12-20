@@ -255,8 +255,10 @@ Two things about the audits themselves:
   **Version:** `kit-dev` minor; `kit-testing` patch if those lines change. Batch with 2.1: same file, one suite run.
   **Result (2026-12-20):** the lens asks for the auditor's own mutations, chosen
   before the author's list is read: the list is in the test plan, which `audit-pr`
-  keeps closed until section 4, where the "Tests can fail" row compares the two (the
-  first review round's finding). "Many" is a diff that is mostly tests, or changes more than
+  keeps closed until section 4. There the "Tests can fail" row, reworded with it,
+  sets the two beside each other and asks for another mutation wherever the
+  auditor's repeated the author's, so R4's "outside the author's list" is met in
+  two steps (the first two review rounds' findings). "Many" is a diff that is mostly tests, or changes more than
   about 25 test files. The eight consuming-repo audits' diffs changed 1 to 26 test
   files, and none ran full mode at any size: five said targeted mutations stood in,
   and the other three didn't name it. So the number sits at the top of what those
@@ -319,7 +321,8 @@ Two things about the audits themselves:
   their heading and lists merged PRs with none.
 - **R4 (2026-12-18, user):** lens 8 asks for targeted mutations outside the author's
   list, with `review-tests` in full mode kept for a diff that changes many tests
-  (step 3.2).
+  (step 3.2). As built: the lens picks its mutations before the author's list may be
+  read, and `audit-pr` section 4 adds the ones outside it (the step's Result).
 - **R5 (2026-12-18, user):** an audit's report is always a new PR comment (kit#85).
   It's what makes step 2.2's search one rule for every repo.
 

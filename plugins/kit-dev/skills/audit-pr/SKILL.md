@@ -103,7 +103,7 @@ what you checked, even when it held: that's half the report.
 8. **The tests themselves.** Mutations of your own, one for each behavior the diff
    adds, chosen before you've seen the author's list: break the code, run the test
    written for it, and report the count tried and each survivor by name (section 4's
-   "Tests can fail" row then sets them beside what the author claims). Only
+   "Tests can fail" row sets them beside the author's list, and adds to them). Only
    for a diff that is mostly tests, or changes more than about 25 test files, also
    run `kit-testing:review-tests` in full mode (if it's enabled), in its Branch
    scope, sections 0 to 5 only: its section 6 commits fixes and edits the PR body,
@@ -130,7 +130,7 @@ them), and list, one line each with how you'll check it:
 | CI is green | The required checks (**CI → Required checks**) passed on a run for `<head>`, not an earlier commit (`kit-ci:watch-pr-ci` step 1, if it's enabled) |
 | Checked against the tool | Run the comparison again and widen it: inputs the author didn't list, and the value the tool returns, not only whether it accepts the input |
 | A review finding was fixed | For the ones that changed behavior, find the fix in `<head>` |
-| Tests can fail ("each rule has a test that fails without it", "45 mutations, 43 killed") | Run your own mutations over what it covers, data files included, and report each survivor: the ones behind the claim are rarely listed |
+| Tests can fail ("each rule has a test that fails without it", "45 mutations, 43 killed") | Set lens 8's mutations beside the author's list. Where one of yours repeats one of theirs, try another the list doesn't hold; then mutate what the claim covers and lens 8 didn't, data files included. Report each survivor, and which "killed" line it contradicts: the mutations behind the claim are rarely listed |
 | A fact the diff states | Put the repo in the state the sentence describes and run the thing. (One PR said a check fails in a fresh worktree without a copied file; it passed) |
 | A changelog or release note | It names everything in the diff a user of it would notice |
 
