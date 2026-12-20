@@ -142,7 +142,11 @@ Two things about the audits themselves:
   **Run** for the two files that PR added, and `scripts/run-evals.sh`'s ceiling goes
   from 8 to 12 dollars (the suite cost $7.58 at 28 cases, and this row adds one). And
   one deferred idea whose condition was "the next `kit-dev` PR": step 2 reads the
-  baseline's skips and "not installed" warnings.
+  baseline's skips and "not installed" warnings. **The trial** (headless, a
+  throwaway repo, the first round's one finding handed over): after its fix commit
+  the run reviewed from the last commit a round had read, fixed what that found,
+  reviewed that fix the same way, stopped at three rounds, and named its last
+  commit as read by no round. The case, on a copy with the old wording: 0 of 3.
 - [ ] **1.2 A record of what each round read, kept by a script.** The body's list of
   review rounds is written from memory, and audits kept correcting it (kit#75, kit#80,
   kit#81). Add
