@@ -341,6 +341,16 @@ gno_file() { gapply; [ -e "$T/gapply/$file" ] && echo "a file" || echo "no file"
 t  "…and no candidates file is made for it"         0 '^no file$'          gno_file
 same_as_template() { gapply; cmp "$T/gapply/$prof" "$template" && echo same; }
 t  "…leaving exactly the template"                  0 '^same$'             same_as_template
+# A section of prose with no labels (Stack, before it had one): the missing line goes
+# after the prose, past a blank line, not under the heading where the prose would
+# continue the bullet.
+{ awk '/^- \*\*Published formats:\*\*/ { print "A TypeScript app, prose only."; next } { print }' "$template"
+	printf '\n## Kit candidates\n\nnone yet\n'; } >"$T/gamma/$prof"
+push gamma "stack as prose"
+"$clean" >/dev/null 2>&1
+stack() { gprofile | awk '/^## Stack/ { on = 1; next } /^## / { on = 0 } on' | tr '\n' '|'; }
+t  "a line missing from a section of prose goes after the prose" 0 '\|A TypeScript app, prose only\.\|\|- \*\*Published formats:\*\* <!-- TODO:[^|]*\|\|$' stack
+tn "…not under the heading"                         0 '^\|- \*\*'          stack
 # A section that only says it doesn't apply: it goes, and no file is made to hold the note.
 { cat "$template"; printf '\n## Kit candidates\n\nn/a. Lessons go straight into PRs here.\n'; } >"$T/gamma/$prof"
 push gamma "a note, not candidates"

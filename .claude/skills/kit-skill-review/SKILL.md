@@ -88,6 +88,13 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
 - **If the text says a script will do something, check that script's gate for the
   exact state described.** One message said "harvest-cleanup.sh writes the patch"
   for a repo the cleanup skipped.
+- **A pointer that says another file holds a probe is checked against that file**,
+  and a rewrite keeps its instruction to open it: a format file's "the rest is in
+  `lenses.md`" named two probes `lenses.md` didn't have, and its fix turned "go
+  through both" into "more are in", which nothing makes the reader open.
+- **A new template line goes through `harvest-cleanup.sh` too:** it writes the line
+  into each repo's profile. The first label in a section of prose (Stack) went under
+  the heading, where the prose read as part of the bullet, until a case caught it.
 - **A format the text introduces is checked against what reads it.** A note after
   `#` on a line of an idea's block, as the gate's own example showed, was counted
   as repo names by the scan. Write the example, then feed it to the parser.

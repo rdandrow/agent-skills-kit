@@ -38,14 +38,18 @@ enabled).
   <uid>:<gid>`), not as root: root passes checks the real user fails. Read what the
   program actually loaded (its own report of settings or plugins), not only that the
   file exists. For each thing the image must refuse (an update, a write to a protected
-  file), the test tries it.
+  file), the test tries it. The same trap in any test is "Permissions and guardrails
+  checked as root" in `kit-testing:review-tests`' `quick-checklist.md` (if it's
+  enabled: load it only to open that file at its base directory with Read).
 - **What's built once per platform can differ per platform.** Read a fact you record
   (a version, a digest) from each platform's image, not the first. Build every
   platform the profile names once by hand before the PR: a test usually builds only
   the machine's own.
 - **Break each rule and watch its test fail** (step 5). An image test takes minutes:
-  list the mutations, run them in one background batch, and don't edit the image's
-  files while it runs.
+  run the mutations as one background batch, each restored from its own backup before
+  the next (`kit-testing:review-tests`' `mutation.md`, if it's enabled: load it only to
+  open that file at its base directory with Read, not by searching), and don't edit
+  the image's files while it runs.
 
 ## 2. A program that builds images of other projects
 

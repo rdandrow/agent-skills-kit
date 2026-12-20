@@ -91,8 +91,9 @@ design, fix, or trial rests on how a tool behaves,** open `checking-tools.md` wi
 `<this skill's base directory>/checking-tools.md` before writing any file, even for an
 item with no logic to test. Not by searching: it isn't in the repo.
 
-**If the item changes a published format or a container image,** open `published-format.md`
-or `container-image.md` with Read at `<this skill's base directory>/<file>`, not by searching.
+**If the item changes a published format or a container image,** open
+`<this skill's base directory>/published-format.md` or `.../container-image.md` with
+Read, not by searching: neither is in the repo.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
@@ -116,8 +117,8 @@ or `container-image.md` with Read at `<this skill's base directory>/<file>`, not
 **When something can't run in the test environment** (a canvas library needing a native
 backend jsdom lacks, a native binding), add no heavy dependency: keep what touches it a
 thin wrapper with no branching, test the logic it calls, mock the wrapper in parents'
-tests, and check it in a browser (`kit-browser:browser-check` if it's enabled). Record why,
-so no one "fixes" it, where the rules above put conventions (never in the profile line).
+tests, and check it in a browser (`kit-browser:browser-check` if it's enabled). Record
+why where the rules above put conventions, never in the profile, so no one "fixes" it.
 
 When a fix contradicts an existing test, that test is probably encoding the bug.
 Change it on purpose and call it out in the PR. Never delete a test just to get green,
@@ -147,8 +148,7 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
 - For user-visible changes, run the app (`run-locally`) and look at it
   (`kit-browser:browser-check` if it's enabled) at the profile's viewports and themes.
   Read the screenshots: a passing run only proves there were no errors.
-- Tick the item's **Done when** explicitly, and tick it in the plan file if the plan
-  is a checklist.
+- Tick the item's **Done when** explicitly, and in the plan file if it's a checklist.
 
 ## 6. Review before pushing
 

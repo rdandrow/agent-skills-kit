@@ -55,8 +55,12 @@ first version found ten inputs its JSON Schema validator accepted, after 44 test
 passed. Try each of these on a new format or parser, and on a new kind of field:
 
 - **A value that isn't plain data:** a `Date`, a `Set`, a `Map` passes `type: object`
-  with no fields, and so does a value that contains itself. Where callers pass values
-  and not only text, refuse anything but plain objects and arrays before validating.
+  with no fields. Where callers pass values and not only text, walk the value before
+  validating it and allow only plain objects, arrays, strings, finite numbers,
+  booleans, and null, at every depth.
+- **A value that contains itself** (`a.self = a`) passes that check, then overflows
+  whatever walks it. Keep a set of the objects already seen while walking, and refuse
+  one met again.
 - **Field names every object inherits** (`constructor`, `toString`, `__proto__`).
   `additionalProperties: false` refuses them; `unevaluatedProperties: false` didn't,
   in that repo's validator.
@@ -75,11 +79,13 @@ passed. Try each of these on a new format or parser, and on a new kind of field:
   so the schema checks less than it says. `strict: true` makes that an error; look for
   the same setting in other validators.
 
-More probes (a YAML tag turning a key into another field, each limit at its edge,
-escaping what's printed) are in `audit-pr`'s `lenses.md`, **Code that validates or
-parses input** (load `audit-pr` only to open it at that skill's base directory with
-Read, not by searching), and in `kit-testing:review-tests`' `untrusted-input.md` (if
-it's enabled, opened the same way).
+Then go through two more lists, for a new format or parser and for a new kind of
+field: `audit-pr`'s `lenses.md`, **Code that validates or parses input** (a YAML tag
+turning a key into another field, the bug one audit found after two reviews; each
+limit at its edge), and `kit-testing:review-tests`' `untrusted-input.md` (escaping
+what's printed). Load `audit-pr` only to open its file at that skill's base directory
+with Read, not by searching, and `kit-testing:review-tests` (if it's enabled) only to
+open its file at that skill's base directory with Read, not by searching.
 
 ## 4. Check it
 

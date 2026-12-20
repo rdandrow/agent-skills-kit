@@ -14,8 +14,9 @@ validation.
 
 - **Published formats:** the Kit candidates line, which consuming repos write: its one
   copy is the comment in `plugins/kit-dev/skills/project-profile/kit-candidates-template.md`,
-  `scripts/kit-candidates.sh` parses it, and its tests are in
-  `scripts/tests/kit-candidates.test.sh`. No version number: a new form is a minor
+  `scripts/kit-candidates.sh` parses it (its cases are in
+  `scripts/tests/harvest-scan.test.sh`), and the scripts CLAUDE.md's **Layout** names
+  compare a repo's copy of the comment with it. No version number: a new form is a minor
   release, and a change to what an existing line means is a major one (CLAUDE.md,
   **Releasing**)
 
