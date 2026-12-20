@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 13d (step 5.4's repeat harvest, ahead of V1 since D17), then row 13e (three rows of `docs/plans/review-and-audit-feedback.md`, D18), then row 14 (5.5: declare V1, then the rollout). Phase 3, step 4.3, steps 5.12 to 5.14, and all three of step 5.4's PRs are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 13e (three rows of `docs/plans/review-and-audit-feedback.md`, D18; its row 1 is in progress, and that file says what's next there), then row 14 (5.5: declare V1, then the rollout). Phase 3, step 4.3, steps 5.12 to 5.14, and step 5.4 with its repeat harvest (row 13d) are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1279,7 +1279,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   on `main` read the repo's files (the profile, the roadmap, the app, its tests) and never
   opened `server-boundaries.md` or any other file of the skill's. Within noise of the 15 and 17 of 20 measured before,
   so a hint, not proof: the case stays one to watch.
-- [ ] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
+- [x] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
   **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
   items (temp locations, where a supporting file is, strict-YAML descriptions) and
   the push-prompt case (kit#72); the second is the README from nothing; the third, still called the
@@ -1304,7 +1304,15 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     them were updated early at the user's request, and another of three of them on
     2026-12-13, kit#74, ahead of the rollout and outside the three PRs, as is the
     `audit-pr` skill that harvest proposed, kit#75. It's repeated
-    here, now that the repos have used the kit for longer: this item stays open.)
+    here, now that the repos have used the kit for longer.)
+    **Done (see the Progress log, 2026-12-17 to 2026-12-20):** the harvest of
+    2026-12-17, in five PRs: kit#83 (`kit-testing`), kit#84 (`mutate.sh`'s time
+    limit), kit#86 (`kit-dev`), kit#87 (`kit-browser`, `kit-ci`, `kit-agents`), and
+    kit#88 (two procedures a consuming repo kept as local skills, taken as files next
+    to `work-step`: the user's choice, with a skill of its own for either only if a
+    later harvest finds the procedure skipped). None of the five changed this file:
+    the checkbox, the order rows, and the five Progress log rows came in the next
+    PR, row 13e's first.
   - **The README from nothing.** Follow "Use it in a repo" in a new throwaway repo,
     as a stranger would: declare the marketplace, install, create the profile,
     run one skill. `project-profile` gives this advice to consuming repos
@@ -1570,12 +1578,12 @@ it does because a later one needs it.
 | 10j | 5.10 The listing on a smaller window | done | Before row 11: Phase 3 should know what a repo on a smaller model loses before it proposes anything that adds to the listing. |
 | 11 | 3.1 to 3.8, in that order | done (3.7 and 3.8 ahead of 3.5 and 3.6, in 3.4's PR: 3.7 came to one sentence in the file 3.4 changes, and 3.8 changes only the local ideas file; 3.5 and 3.6 shared a PR: 3.6 came to one sentence) | The gate is complete only after rows 5, 8, and 10, and rows 10g to 10j are done first (D11). One proposal at a time, each starting from "a section or a supporting file of which skill?": the user approves each before anything is built, and each new skill is its own PR |
 | 12 | 4.3 README | done | After the building, so it describes what was built |
-| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos is row 13d, D17) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); only the repeat harvest is open, row 13d (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
+| 13 | 5.4 Use it before calling it done: three PRs (its repeat harvest of the other repos is row 13d, D17) | its three PRs are done (kit#72, kit#76, and the eval-reliability PR, which also took four small items the user chose on 2026-12-15); and so is the repeat harvest, row 13d (kit#74, a harvest of three repos ahead of the rollout, and the audit-pr skill it proposed, are none of the three) | Needs everything above; what it shows gets fixed before the next row |
 | 13a | 5.12 Faster loops for kit work: `run-evals.sh --unstamped`, a case filter for prove.sh rounds, a worktree in one command, what `sync-installs.sh` delivered, a fast pre-commit check | done | Scripts only. Before 5.4's third PR, whose eval runs it speeds up |
 | 13b | 5.13 Allow rules for the profile's own commands | done | D16: before V1, so the rollout delivers it. A section of `project-profile` |
 | 13c | 5.14 Supporting-file pointers say how to open the file | done | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
-| 13d | 5.4's repeat harvest of the consuming repos, in several PRs | next | D17: before V1, so V1 carries the lessons and the repos take one rollout. After 13c, which rewords the files most candidates target. First, outside step 5.4, `scripts/test-plan-draft.sh` (a deferred idea whose condition kit#80 and kit#81 met; the user's call on 2026-12-17), so the harvest's PRs draft their test plans from their logs |
-| 13e | Rows 1 to 3 of `docs/plans/review-and-audit-feedback.md` (its section 6), three PRs: every review fix commit gets a round, the audit report's findings table, and lens 8; a record of what each round read; a CI job that didn't run isn't green | | D18: before V1, so V1 ships with the checks the audits showed were missing. After 13d, whose `kit-dev` PR touches the same two skills. The steps and their state are in that file, not here |
+| 13d | 5.4's repeat harvest of the consuming repos, in several PRs | done: five PRs (kit#83, kit#84, kit#86, kit#87, kit#88). Its rows here and in the Progress log came later, in row 13e's first PR | D17: before V1, so V1 carries the lessons and the repos take one rollout. After 13c, which rewords the files most candidates target. First, outside step 5.4, `scripts/test-plan-draft.sh` (a deferred idea whose condition kit#80 and kit#81 met; the user's call on 2026-12-17), so the harvest's PRs draft their test plans from their logs |
+| 13e | Rows 1 to 3 of `docs/plans/review-and-audit-feedback.md` (its section 6), three PRs: every review fix commit gets a round, the audit report's findings table, and lens 8; a record of what each round read; a CI job that didn't run isn't green | in progress: its first PR (that file's row 1) | D18: before V1, so V1 ships with the checks the audits showed were missing. After 13d, whose `kit-dev` PR touches the same two skills. The steps and their state are in that file, not here |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
@@ -1641,3 +1649,8 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-16 | 5.13 Allow rules for the profile's own commands (with D16, 5.14 added) | kit#80 | `project-profile`'s **Check installs** step 9 offers `permissions.allow` rules for the **Test** commands, one narrow rule per command, checked against Claude Code's permissions docs (`kit-dev` 1.14.0). D16 records every question settled before V1; 5.5 gets the security decisions; 5.14 joins the order before V1 |
 | 2026-12-17 | 5.14 Supporting-file pointers (with D17: the repeat harvest moves ahead of V1) | kit#81 | Pointers to a skill's supporting file give its path from the skill's base directory, and those that send the reader to it say to open it with Read (a few still give less: the step's Result); `kit-skill-review` owns the form. The flaky server-boundaries case went from 18 to 20 of 20, within noise. Patch bumps to four plugins |
 | 2026-12-17 | Before row 13d's harvest PRs: a test-plan draft from saved logs (a deferred idea, not a plan step) | kit#82 | `scripts/test-plan-draft.sh --check/--prove/--evals <log>` prints the check's result, prove.sh's table, and each eval suite's line, failures, and total; `run-evals.sh` prints the flags after `--`, which its first line didn't name. `kit-pr-prep` saves each run's log and starts the body from the draft. No plugin changed |
+| 2026-12-17 | 5.4's repeat harvest (row 13d), its first PR: `kit-testing` | kit#83 | Lessons from three consuming repos for `review-tests` (the quick checklist, `mutation.md`, the control run), `playwright-e2e`, and `playwright-debug`, each checked against the tool. `kit-testing` 0.7.4, a patch. A page-to-native-shell procedure was declined as one framework's. This row was added later, with the next four, in row 13e's first PR |
+| 2026-12-18 | Row 13d, second PR: a time limit on each mutation's test | kit#84 | `review-tests`' `mutate.sh` gives each mutation's test ten times the unmutated run (at least 60 s; `MUTATE_TIMEOUT` sets it), stops the test's whole process group, restores the file, and reports `timed out`; a signal restores at once. A mutant's hung test had outlasted the agent's tool limit in a consuming repo. `kit-testing` 0.8.0, minor |
+| 2026-12-19 | Row 13d, third PR: `kit-dev` | kit#86 | Lessons for `work-step`'s steps, and three files next to it, each with a pointer and a `supporting-file` case: `checking-tools.md`, `design-step.md`, `refactoring.md`. `kit-dev` 1.15.1, a patch |
+| 2026-12-20 | Row 13d, fourth PR: `kit-browser`, `kit-ci`, `kit-agents` | kit#87 | `browser-check` gains `before-after.md` (both sides served as production builds, per-request content routed to one response, charts that redraw on resize) and a measurement a screenshot can't show; `ci-github-actions` and `watch-pr-ci` say a skipped or cancelled job isn't a pass (part of the other plan's step 3.4, ahead of its row); `codebase-auditor` and `delegate` report a failed search tool first. `kit-browser` 0.1.17, `kit-ci` 0.5.4, `kit-agents` 0.1.9 |
+| 2026-12-20 | Row 13d, fifth PR: two proposals taken as files next to `work-step` | kit#88 | `published-format.md` and `container-image.md`, one pointer from step 4, lens 10 in `audit-pr`'s `lenses.md`, and two profile lines (**Stack → Published formats**, **Run → Images**). `kit-dev` 1.16.0, minor. The harvest is closed: every candidate line decided, the scan marked |

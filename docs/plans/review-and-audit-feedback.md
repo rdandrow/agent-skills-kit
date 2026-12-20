@@ -1,9 +1,9 @@
 # Plan: what the audits keep finding, moved earlier
 
-Status: **decided, not started** (2026-12-18). It isn't the active plan:
+Status: **started** (2026-12-20; decided 2026-12-18). It isn't the active plan:
 `docs/plans/skill-promotion.md` is, and its own status line says what's next there.
-**Next here: row 1 of section 6, when that plan's Order reaches its row 13e**, which
-is rows 1 to 3 here: they go before V1 (R1). Rows 4 to 7 come after V1. The user
+**Next here: row 1 of section 6, in progress** (that plan's Order has reached its row 13e, which
+is rows 1 to 3 here): they go before V1 (R1). Rows 4 to 7 come after V1. The user
 asked for this file on 2026-12-18, as a handoff written into kit#85's branch, and
 chose to keep its steps here; the active plan's D18 records that beside its D8 (a
 gap becomes a step there), and R1 to R4 were answered the same day, so its D16
@@ -294,7 +294,7 @@ Two things about the audits themselves:
 
 | # | Steps | State | Why it's here |
 |---|---|---|---|
-| 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8) | next, once the active plan's row 13d is done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
+| 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8) | in progress | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
 | 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump) | | Needs 1.1's meaning of "covered". Before V1 (R1) |
 | 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
 | 4 | 1.3 | after V1 | Needs 1.2's review lines |
