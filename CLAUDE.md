@@ -474,7 +474,7 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   run too, and neither the hook nor `--unstamped` can see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about a quarter
-  a case: from about seventy cents for `kit-browser` to about five dollars for `kit-dev`, and
+  a case: from about ninety cents for `kit-browser` to about five dollars for `kit-dev`, and
   about ten dollars for every suite; `KIT_EVAL_MAX_USD` caps each run, at 8 by default, with room above `kit-dev`'s; a run it stops is partial and leaves no stamp). A case passes only if all of its runs
   do. A run that failed leaves its trace (what the agent said and did) in the
   results directory, under `failed-traces/`: read it before deciding whose fault

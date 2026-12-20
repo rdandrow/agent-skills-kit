@@ -251,6 +251,11 @@ Two things about the audits themselves:
   `gh pr view --json statusCheckRollup` returns for a cancelled job before writing
   the test: a cancelled job was met on kit#75, and the value it carries there is unverified). Cases and
   `prove.sh` for the script. **Version:** `kit-ci` minor.
+  **Done ahead of this step:** the 2026-12-17 harvest's kit-ci PR (kit-ci 0.5.4, a
+  consuming repo's lesson) made `watch-pr-ci` step 2 read each job's result against
+  **CI → Required checks**, call a job cancelled with no steps run "not run", and send
+  it to the triage table's Infrastructure row, rerun by job id. Left for this step:
+  "the PR's CI line names it", and the whole `audit-claims.sh` half.
 
 ### Phase 4: Housekeeping this audit met
 
@@ -291,7 +296,7 @@ Two things about the audits themselves:
 |---|---|---|---|
 | 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8) | next, once the active plan's row 13d is done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
 | 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump) | | Needs 1.1's meaning of "covered". Before V1 (R1) |
-| 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | | Independent; small. Before V1 (R1) |
+| 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
 | 4 | 1.3 | after V1 | Needs 1.2's review lines |
 | 5 | 2.2 | after V1 | Parses 2.1's table |
 | 6 | 3.1 | after V1 | Baseline and spend: the user's yes first |

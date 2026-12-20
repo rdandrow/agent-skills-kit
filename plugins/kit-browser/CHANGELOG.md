@@ -4,6 +4,19 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
 
+## 0.1.17 (2026-12-20)
+
+- `browser-check` has a new file next to it, `before-after.md`, which section 3 says to
+  read before a before/after comparison: both sides served as production builds,
+  content that differs per request routed to one fixed response, noise taken out of
+  the shots and proved (a mask whose locator matches nothing raises no error), canvas
+  charts that redraw on resize, and an exact diff from a clean folder. A dev server
+  the session didn't start is left running.
+- Section 2 also measures what a screenshot can't show: an app-shell page that
+  scrolls as a whole, and a list whose height jumps when a row changes state. A faked
+  native bridge doesn't replace an end-to-end test of each call through the real one.
+  Nothing to do.
+
 ## 0.1.16 (2026-12-17)
 
 - `browser-check` says where each file next to it is by its path from the skill's base
