@@ -51,6 +51,8 @@ commit "main moves on" README.md "more"
 t  "record: from another checkout, the branch is the range's right side" 0 'recorded a high round on topic: ' "$rs" --record high origin/main...topic
 t  "record: three dots start where the branch left the left side, not at its tip" 0 'recorded a low round on topic: [0-9a-f]+\.\.\.[0-9a-f]+ \(3 commit\(s\)\)' "$rs" --record low main...topic
 git switch -q topic
+t  "list: a later round over commits an earlier one read is still shown" 0 '^  round 4: low ' "$rs" --list
+t  "list: …while each commit keeps the first round that read it" 0 '^  [0-9a-f]+ round 1  first change$' "$rs" --list
 t  "record: a level it doesn't know is refused"           2 "unknown level 'big'"     "$rs" --record big origin/main...HEAD
 t  "record: text with no dots isn't a range"              2 "'HEAD' isn't a range"    "$rs" --record high HEAD
 t  "record: a side that names no commit is refused"       2 "'nope' names no commit"  "$rs" --record high nope...HEAD
@@ -104,6 +106,8 @@ tn "unread: a commit a round read isn't"                  0 'first change'      
 t  "unread: a tip that names no commit is refused"        2 "'nope' names no commit"  "$rs" --unread origin/main nope
 in_sub() { (cd scripts && "$rs" --unread origin/main HEAD); }
 t  "unread: from a subdirectory the three directories are still the repo's" 0 '^[0-9a-f]+ a fix, amended$' in_sub
+literal() { GIT_LITERAL_PATHSPECS=1 "$rs" --unread origin/main HEAD; }
+t  "unread: with git's literal pathspecs set the directories still match" 0 '^[0-9a-f]+ a fix, amended$' literal
 t  "unread: it needs both arguments"                      2 '^usage: review-stamp\.sh' "$rs" --unread origin/main
 
 # --- the record file, and arguments -------------------------------------------------------

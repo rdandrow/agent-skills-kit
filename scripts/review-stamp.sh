@@ -154,22 +154,27 @@ case $mode in
 	echo "Review rounds on $name ($(git rev-parse --short "$base")..$(git rev-parse --short "$head")):"
 	# A commit is read when any record's range holds it (as --unread decides it), so a
 	# round whose last commit was amended or dropped since still counts for the rest.
-	# The rounds shown, and numbered, are the ones that read a commit listed here.
+	# The rounds shown, and numbered, are the ones that read a commit listed here; a
+	# commit two rounds read is labelled with the earlier one.
 	all=$(every_range)
 	list=$(git rev-list --reverse "$base..$head") || die "can't list $base..$head"
-	rows="" used=" "
+	rows=""
 	for c in $list; do
 		r=$(round_of "$c" "$all")
 		rows="$rows$c ${r:-0}
 "
-		[ -z "$r" ] || used="$used$r "
 	done
 	n=0 k=0 map=" "
 	while IFS=$tab read -r b e s lvl day; do
 		[ -n "$e" ] || continue
 		if ! git cat-file -e "$e^{commit}" 2>/dev/null || ! git cat-file -e "$s^{commit}" 2>/dev/null; then continue; fi
 		n=$((n + 1))
-		case $used in *" $n "*) ;; *) continue ;; esac
+		# Shown when its own range holds a listed commit, even one an earlier round read too.
+		holds=0
+		for c in $list; do
+			if [ -n "$(round_of "$c" "1 $e $s")" ]; then holds=1; break; fi
+		done
+		[ "$holds" -eq 1 ] || continue
 		k=$((k + 1)); map="$map$n=$k "
 		echo "  round $k: $lvl $(git rev-parse --short "$s")...$(git rev-parse --short "$e") ($day)"
 	done <<<"$records"
@@ -198,7 +203,10 @@ case $mode in
 	tip=$(commit_of "$2") || die "'$2' names no commit"
 	load_records
 	ranges=$(every_range)
-	list=$(git rev-list --reverse --no-merges "$base..$tip" -- ':(top)scripts' ':(top)plugins' ':(top).claude') || die "can't list $base..$tip"
+	# From the top of the checkout, with plain paths: a path is read from where git
+	# runs, and ":(top)" is taken as a file's name under GIT_LITERAL_PATHSPECS.
+	top=$(git rev-parse --show-toplevel 2>/dev/null) || die "--unread needs a checkout (no working tree here)"
+	list=$(git -C "$top" rev-list --reverse --no-merges "$base..$tip" -- scripts plugins .claude) || die "can't list $base..$tip"
 	for c in $list; do
 		[ -z "$(round_of "$c" "$ranges")" ] || continue
 		echo "$(git rev-parse --short "$c") $(git log -1 --format=%s "$c")"

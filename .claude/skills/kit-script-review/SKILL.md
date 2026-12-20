@@ -165,7 +165,7 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   was still five days off).
 - **The user's git config reaches `git grep` and `git diff` too** (`grep.patternType`,
   `grep.lineNumber`, a diff prefix): when their output is hashed or parsed, pass the
-  flags that pin it (`-G`, `--no-color`, `-c grep.lineNumber=false`).
+  flags that pin it (`-G`, `--no-color`, `-c grep.lineNumber=false`). A path after `--` is read from the directory git runs in, and `:(top)` is a file's name under `GIT_LITERAL_PATHSPECS`: run git at the top (`git -C "$top"`) with plain paths (`review-stamp.sh --unread` printed nothing, exit 0, both ways).
 - **Git ref names:** `%(refname:short)` prints a remote's HEAD symref as just `origin`.
   Use `%(refname)` and skip `refs/remotes/*/HEAD`. `git ls-remote --heads origin
   <name>` matches a ref's last parts, so `fixes` finds `refs/heads/team/fixes`: ask
