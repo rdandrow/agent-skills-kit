@@ -4,7 +4,7 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
-## 0.5.4 (2026-12-18)
+## 0.5.4 (2026-12-20)
 
 - `ci-github-actions`: pin a Dockerfile's base image by tag and digest, and add
   Dependabot's `docker` ecosystem for its directory. A test that needs a heavy tool

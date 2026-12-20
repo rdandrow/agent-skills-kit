@@ -4,7 +4,7 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
 
-## 0.1.17 (2026-12-18)
+## 0.1.17 (2026-12-20)
 
 - `browser-check` has a new file next to it, `before-after.md`, which section 3 says to
   read before a before/after comparison: both sides served as production builds,
