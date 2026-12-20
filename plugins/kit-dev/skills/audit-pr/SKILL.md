@@ -130,7 +130,7 @@ them), and list, one line each with how you'll check it:
 | CI is green | The required checks (**CI → Required checks**) passed on a run for `<head>`, not an earlier commit (`kit-ci:watch-pr-ci` step 1, if it's enabled) |
 | Checked against the tool | Run the comparison again and widen it: inputs the author didn't list, and the value the tool returns, not only whether it accepts the input |
 | A review finding was fixed | For the ones that changed behavior, find the fix in `<head>` |
-| Tests can fail ("each rule has a test that fails without it", "45 mutations, 43 killed") | Set lens 8's mutations beside the author's list. Where one of yours repeats one of theirs, try another the list doesn't hold; then mutate what the claim covers and lens 8 didn't, data files included. Report each survivor, and which "killed" line it contradicts: the mutations behind the claim are rarely listed |
+| Tests can fail ("each rule has a test that fails without it", "45 mutations, 43 killed") | If the PR lists its mutations, set lens 8's beside them, and where one of yours repeats one of theirs, try another the list doesn't hold. With no list (the usual case), say the claim can't be checked line by line. Either way, mutate what the claim covers and lens 8 didn't, data files included, and report each survivor, with the "killed" line it contradicts where there is one |
 | A fact the diff states | Put the repo in the state the sentence describes and run the thing. (One PR said a check fails in a fresh worktree without a copied file; it passed) |
 | A changelog or release note | It names everything in the diff a user of it would notice |
 
