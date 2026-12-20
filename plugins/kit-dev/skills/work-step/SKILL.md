@@ -3,22 +3,21 @@ name: work-step
 description: Fix a bug in how the app behaves, build a feature, or do the next roadmap or build-order item, end to end (branch, green baseline, test-first, /code-review, commit, PR). Use when asked to "fix this bug", "X is wrong, can you fix it?", "add X", "do the next step", or "continue the roadmap/build". Load it before looking for the cause.
 ---
 
-Read `.claude/project-profile.md` first. You need **Plan** (where the work comes from),
-**Test** (the baseline command), **Branching** (base branch, names, PR body), and, for
-an item that touches a service such as a database, **Run**. If the
-profile names a **Conventions skill**, load it too: it holds decisions that are already
-made. If the profile is missing, use the `project-profile` skill or ask.
+Read `.claude/project-profile.md` first. You need **Plan** (where the work comes from), **Test**
+(the baseline command), **Branching** (base branch, names, PR body), and, for an item that touches a
+service such as a database or builds an image, **Run**; for one that changes a published format,
+**Stack**. If the profile names a **Conventions skill**, load it too: it holds decisions that are
+already made. If the profile is missing, use the `project-profile` skill or ask.
 
 Rules that apply throughout:
 
-- Product decisions belong to the user. If the item needs one (copy, naming, who can
-  see what, a budget to relax), ask before writing code, or leave a clearly marked
-  placeholder and list it in the PR. The interaction model is one too: modal tools or
-  direct manipulation, what's selected after creating something, what survives when
-  the inputs change. Confirm it before building, against the reference app the user
-  names if there is one, and record the conventions chosen in the skill the profile's
-  **Conventions skill** line names (`CLAUDE.md` if "n/a"). In one repo, a feature built
-  on guessed interactions was reworked once the owner compared it with their app.
+- Product decisions belong to the user. If the item needs one (copy, naming, who can see what, a
+  budget to relax), ask before writing code, or leave a clearly marked placeholder and list it in
+  the PR. The interaction model is one too: modal tools or direct manipulation, what's selected
+  after creating something, what survives when the inputs change. Confirm it before building,
+  against the reference app the user names if there is one, and record the conventions chosen in the
+  skill the profile's **Conventions skill** line names (`CLAUDE.md` if "n/a"). In one repo, a
+  feature built on guessed interactions was reworked once the owner compared it with their app.
 - So do facts nobody has confirmed (measurements off an approximate drawing, prices, a
   business name): empty or marked as placeholders, never guessed, each listed under the
   PR's "Left for the user" (step 7's PR body), your reading of the source in the PR as a
@@ -54,11 +53,12 @@ started; one you didn't is the user's: ask before going on, and never stop it yo
 the profile's **Baseline (all gates)** command, and make no edit until it ends (it tests the tree as
 it runs), unless it has a worktree of its own. If it isn't green, fix that first, in its own commit.
 
-**A gate that runs tests is green only when it shows a test count** (`Tests: N
-passed`): exit 0 alone can be a runner that ran nothing. Make it readable: a terse or JSON reporter, or
-color off (`NO_COLOR=1`, `FORCE_COLOR=0`), so counts aren't buried in escape codes. A task runner that stops at the first failing task (Turborepo does by
-default) hides every later gate: when one gate fails, rerun with its continue flag
-(`--continue`) to see them all before fixing anything.
+**A gate that runs tests is green only when it shows a test count** (`Tests: N passed`): exit 0
+alone can be a runner that ran nothing. Read its skips and "not installed" warnings too: a skipped
+test isn't a pass. Make it readable: a terse or JSON reporter, or color off (`NO_COLOR=1`,
+`FORCE_COLOR=0`), so counts aren't buried in escape codes. A task runner that stops at the first
+failing task (Turborepo does by default) hides every later gate: when one gate fails, rerun with its
+continue flag (`--continue`) to see them all before fixing anything.
 
 ## 3. Branch
 
@@ -152,11 +152,10 @@ entry): fix the code, or follow `kit-ci:quality-gates` step 5 (if it's enabled).
 
 ## 6. Review before pushing
 
-Before **each** commit that adds or changes tests or behavior, this first one and
-the follow-up commits that fix review findings alike, run `kit-testing:review-tests`
-in **quick mode** (if it's enabled) on what you're about to commit, and fix its
-blockers yourself first: a test left focused, a behavior with no test, a hard wait
-are cheaper to catch now than in review.
+Before **each** commit that adds or changes tests or behavior, this first one and the follow-up
+commits that fix review findings alike, run `kit-testing:review-tests` in **quick mode** (if it's
+enabled) on what you're about to commit, and fix its blockers yourself first: a test left focused, a
+behavior with no test, a hard wait are cheaper to catch now than in review.
 
 Commit locally, then run `/code-review` on the branch (Skill tool, `skill: "code-review"`, `args:
 "high <base>...HEAD"`; `medium` for docs- or config-only changes). Never use `max` or `ultra` unless the
@@ -174,22 +173,23 @@ under a branch cut from or rebased onto the newer one, puts everything merged in
 into the range: a review once read another PR's code this way. A stacked parent with
 commits you haven't pushed is the opposite case, and the count picks the local one.
 
-- Fix confirmed findings in follow-up commits and re-run the baseline. A test a
-  fix adds gets its mutation check (step 5) too. When the fixes add behavior, not
-  only corrections, run `/code-review` once more at the same level, with the commit
-  before the first fix as `<base>`: in one repo that pass found three new defects.
-  If it finds several more in one feature, ask if the design draws them (a redesign fixed seven).
+- Fix confirmed findings in follow-up commits and re-run the baseline. A test a fix adds gets its
+  mutation check (step 5) too. **Then review the fix commits, corrections too:** run `/code-review`
+  again at the same level, with the last commit a round read as `<base>`. Repeat until a round's
+  fixes change no code and no rule (a comment, a test's name, a count in prose), or three rounds
+  have run: the PR then lists each commit no round read and what it touches. In one repo a second
+  round found three new defects, and audits kept finding more in fixes no round had read. If it
+  finds several more in one feature, ask if the design draws them (a redesign fixed seven).
 - Rejecting a finding is fine. Say why in the PR.
 - If the branch changes tests, run `kit-testing:review-tests` (if it's enabled) in
   **full mode** next, and include its report in the PR.
 
 ## 7. Commit and PR
 
-**First, record what the item taught.** Before the PR, not at the end of the
-session: sessions often end without a wrap-up, and a lesson not written down by
-then is lost. Look back over this item for what cost time and what the user
-corrected, and record each one where `wrap-up` step 3's table says it goes (load
-that skill; do only its step 3). Two rows feed the shared kit:
+**First, record what the item taught.** Before the PR, not at the end of the session: sessions often
+end without a wrap-up, and a lesson not written down by then is lost. Look back over this item for
+what cost time and what the user corrected, and record each one where `wrap-up` step 3's table says
+it goes (load that skill; do only its step 3). Two rows feed the shared kit:
 
 - **a lesson that would help any repo** (a trap in a common tool, a better step in
   a kit skill): a Kit candidate line in `.claude/kit-candidates.md`

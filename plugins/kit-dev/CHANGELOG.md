@@ -4,6 +4,30 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.17.0 (2026-12-20)
+
+- **`work-step` step 6 reviews every fix commit.** After a `/code-review` round's
+  fixes are committed, it runs another round on those commits, corrections included
+  (before, only when the fixes added behavior). It stops when a round's fixes change
+  no code and no rule, or after three rounds, and the PR then lists each commit no
+  round read. `pr-body.md`'s review line asks for each round and those commits.
+  Expect one or two more review rounds on an item whose first round had findings.
+- **`audit-pr`'s report has one form,** in a new file next to the skill,
+  `report-form.md`: a table with a row for each finding (severity, kind, the commit
+  it came from and whether a review had read it, how it was shown, the resolution),
+  then a paragraph each. Reports written before this stay as they are.
+- `audit-pr`'s lens 8 asks for mutations the author's list doesn't hold, one for each
+  behavior the diff adds, and runs `kit-testing:review-tests` in full mode only for a
+  diff that is mostly tests or changes more than about 25 test files.
+- `audit-pr` reviews its own fix commits by the same rounds, counts a fix commit as
+  covered when a later round read it, and puts a browser check's screenshot links in
+  the report, never in the PR body.
+- `work-step`'s opening names the profile's **Stack** and **Run** sections for an
+  item that changes a published format or builds an image, and step 2 reads the
+  baseline's skips and "not installed" warnings: a skipped test isn't a pass.
+
+Nothing to do.
+
 ## 1.16.0 (2026-12-20)
 
 - `work-step` has two new files next to it, opened from step 4 when the item changes

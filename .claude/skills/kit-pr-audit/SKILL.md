@@ -94,8 +94,8 @@ fact in an uncovered commit is a finding by itself, whatever the commit turns ou
 hold. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the
 consistency check after the review, on the diff with its fixes; `kit-skill-review`
 puts the trial run after the last change to behavior, unless the PR says which
-sentences came later. The commit that fixes the last round's findings is always
-uncovered: say so, and say whether it changes a script.
+sentences came later. The commit that fixes a round's findings is covered only when a
+later round read it (`kit-dev:work-step` step 6): if none did, say so, and whether it changes a script.
 
 ## 5. The plan and the body tell one story
 
@@ -110,8 +110,8 @@ When the diff touches `docs/plans/`, go through `kit-plan-review` section 4, the
 
 ## 6. Report, then stop
 
-In `audit-pr` section 7's form, with these severities: each finding with what's
-wrong, the command that showed it and what it printed, and the fix.
+In the form `audit-pr` section 7 points to (its `report-form.md`, opened with Read at that
+skill's base directory: the findings table and the kinds), with these severities in place of its own.
 
 - **High:** merging would send something wrong to consuming repos, publish a name,
   or a required check didn't really pass.
@@ -191,7 +191,7 @@ plan goes in the report's comment (step 6).
    fixes won't touch can start now, in the head worktree
    (its stamp is for content the fixes leave as it is); the cross-plugin suite only
    if no fix touches a description or the root `evals/`.
-3. **Map, every edit, then one review.** Load the checklists. Then, before the first
+3. **Map, every edit, then the review.** Load the checklists. Then, before the first
    edit, do CLAUDE.md's "map it", with the topics the fixes change given to the
    `kit-consistency-checker` agent with no diff (here for any fix to a rule,
    crossing plugins or not): open each place it lists, and change the ones that
@@ -203,7 +203,7 @@ plan goes in the report's comment (step 6).
    kit#77's first full run failed on a lint line after five minutes. Commit. Then `/code-review` on the
    whole diff from `<base>`, given as CLAUDE.md step 4 says for a branch in another worktree (not from `<head>`, as `audit-pr` has it: here the
    author's text is in scope), with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
-   in the audit's own commits and anything important; a nit in the author's text
+   in the audit's own commits and anything important, then review those fix commits as `kit-dev:work-step` step 6 says (three rounds at most; the report lists a commit no round read); a nit in the author's text
    goes on a list for the user unless the decisions said to fix those too. Then the
    `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
    orders the two (section 4 counts a commit after it as uncovered); fix what holds.

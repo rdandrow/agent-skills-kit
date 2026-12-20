@@ -13,7 +13,8 @@ Use this when the profile's **Branching → PR body** line doesn't define one.
 - [x] Failing test first: <test> failed with <reason>
 - [x] Mutation check: <what was broken, what caught it>
 - [x] Baseline: <each gate, with pass counts>
-- [x] /code-review (<level>): <N findings, how resolved>
+- [x] /code-review (<level>): <each round: the commit it ended at, N findings, how
+      each was resolved; then each commit no round read and what it touches, or "none">
 - [x] review-tests (if tests changed): see below
 - [x] Browser check (if user-visible): <pages, viewports, themes looked at, or
       what the user checked by eye when no browser tools were available>

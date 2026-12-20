@@ -63,15 +63,17 @@ out` row is a case that catches the break only by hanging: add one that fails
 outright (`kit-script-review` section 5). prove.sh runs the checkout's own
 `mutate.sh`: don't edit it while prove.sh runs.
 
-## 4. Fixes, the second round, the other skills
+## 4. Fixes, the later rounds, the other skills
 
 1. Fix confirmed findings in follow-up commits, each fix with its case and its
    prove.sh line. A rejected finding gets its reason, for the PR.
-2. **When the fixes add behavior** (a new path, not a correction), review once more
-   at the same level, from the commit before the first fix: `<that commit>...<branch>`
-   (`kit-dev:work-step` step 6's rule).
+2. **Review the fix commits, corrections too,** at the same level, from the last
+   commit a round read: `<that commit>...<branch>`. Repeat until a round's fixes
+   change no code and no rule, or three rounds have run; the body then lists each
+   commit no round read (`kit-dev:work-step` step 6 owns the rule).
    On one script branch the second round found as many faults as the first, two of
-   them in the first round's fixes.
+   them in the first round's fixes, and ten audits of eleven found a commit no round
+   had read.
 3. **Then the consistency check,** so it covers the fixes too: save
    `git diff origin/main...HEAD` (run in the branch's worktree) to `$SCRATCH` and hand it to the
    `kit-consistency-checker` agent with the topics the branch changes and the

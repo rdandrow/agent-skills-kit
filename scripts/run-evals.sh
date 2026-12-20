@@ -55,7 +55,7 @@
 #
 # Every run is a real model session billed to the account the claude CLI is logged in
 # to (or ANTHROPIC_API_KEY): three runs of each case, about a quarter a case on the
-# default model (about five dollars for kit-dev, about ten for every suite, judge included). KIT_EVAL_MAX_USD (default 8, with room above kit-dev's) is a hard ceiling.
+# default model (about eight dollars for kit-dev, about fifteen for every suite, judge included). KIT_EVAL_MAX_USD (default 12, with room above kit-dev's) is a hard ceiling.
 #
 # What the flags below mean, from `claude plugin eval --help` and the "Test plugins
 # with evals" docs page:
@@ -86,7 +86,7 @@
 #                     sonnet alias, not the CLI's own default, haiku: that one marked
 #                     right plans wrong often enough to fail a good release run)
 #   KIT_EVAL_RUNS     runs per case (default 3; a case passes only if every run does)
-#   KIT_EVAL_MAX_USD  cost ceiling in dollars (default 8)
+#   KIT_EVAL_MAX_USD  cost ceiling in dollars (default 12)
 #   KIT_EVAL_OUT      where results go (default: a new directory under $TMPDIR); an
 #                     earlier run's result.json, eval.log, and failed-traces/ there
 #                     are replaced
@@ -332,13 +332,13 @@ scratch_dirs() {
 	done | LC_ALL=C sort -u
 }
 scratch_before=$(scratch_dirs)
-echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, judge ${KIT_EVAL_JUDGE_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-8})" >&2
+echo "Evals: $dir ($what, model ${KIT_EVAL_MODEL:-sonnet}, judge ${KIT_EVAL_JUDGE_MODEL:-sonnet}, ${KIT_EVAL_RUNS:-3} runs per case, ceiling \$${KIT_EVAL_MAX_USD:-12})" >&2
 # Flags after --, on a line of their own (the header comment says why).
 [ "$extra_flags" -eq 0 ] || echo "ℹ run-evals: flags after --: $*" >&2
 "$claude_bin" plugin eval "$dir" \
 	--scaffold --trust-plugin --no-publish --ablation none \
 	--model "${KIT_EVAL_MODEL:-sonnet}" --judge-model "${KIT_EVAL_JUDGE_MODEL:-sonnet}" --runs "${KIT_EVAL_RUNS:-3}" --concurrency 4 \
-	--max-cost-usd "${KIT_EVAL_MAX_USD:-8}" --keep-temp \
+	--max-cost-usd "${KIT_EVAL_MAX_USD:-12}" --keep-temp \
 	--output-dir "$out" --json "$out/result.json" ${tag_args[@]+"${tag_args[@]}"} "$@" </dev/null >"$out/eval.log" 2>&1
 rc=$?
 

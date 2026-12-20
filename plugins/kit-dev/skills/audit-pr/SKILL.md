@@ -100,11 +100,14 @@ what you checked, even when it held: that's half the report.
 7. **Untrusted text.** Anything a person or a file supplies that's shown, exported,
    or matched by a pattern: long input, markup, text shaped like the app's own markers
    (load `kit-testing:review-tests`, if it's enabled, only to open `untrusted-input.md` at its base directory with Read, not by searching).
-8. **The tests themselves.** Run `kit-testing:review-tests` in full mode on the
-   branch's tests (if it's enabled), in its Branch scope, sections 0 to 5 only: its
-   section 6 commits fixes and edits the PR body, and here its findings go in the
-   audit's report. Its "audit" is of a whole test suite, and its mutation tool runs
-   only if the user asks. Say plainly if this was skipped.
+8. **The tests themselves.** Mutations the author's list doesn't hold, one for each
+   behavior the diff adds: break the code, run the test written for it (section 4's
+   "Tests can fail" row), and report the count tried and each survivor by name. Only
+   for a diff that is mostly tests, or changes more than about 25 test files, also
+   run `kit-testing:review-tests` in full mode (if it's enabled), in its Branch
+   scope, sections 0 to 5 only: its section 6 commits fixes and edits the PR body,
+   and here its findings go in the audit's report. Its mutation tool runs only if
+   the user asks. For any other diff the report says full mode wasn't run.
 9. **Docs the diff made false.** "Only", "not yet", "the one place that" in comments,
    skills, the README, and the profile, near what the diff changed.
 10. **The kind of code** (a parser, a record of a build, an image build, a control that
@@ -135,14 +138,16 @@ them), and list, one line each with how you'll check it:
 `git log --format='%h %ci %s' <base>..<head>`, beside what the test plan says was
 reviewed, trialled, or run. For each, find the commit it ended at: every commit after
 it is uncovered, so list what each touches. A code change or a new stated fact in an
-uncovered commit is a finding by itself. The commit that fixed the last review round's
-findings is always uncovered: say so, and say what it changed.
+uncovered commit is a finding by itself. The commit that fixed a round's findings is
+covered only when a later round read it (`work-step` step 6 asks for one, up to three
+rounds): where none did, say so, and say what it changed.
 
 ## 6. Confirm before reporting
 
 A finding is **confirmed** when you made it happen: a failing test, a scratch probe
 that prints the wrong result, a command run in the state the PR describes, or the
-running app (`run-locally`, and `kit-browser:browser-check` if it's enabled).
+running app (`run-locally`, and `kit-browser:browser-check` if it's enabled; its last
+step's screenshot links go in the report, never into the PR body).
 
 - Probe with the cheapest thing that can show it: a scratch script that imports the
   module (kept in `<scratch>`, not the repo), then a throwaway test, then the app.
@@ -152,29 +157,12 @@ running app (`run-locally`, and `kit-browser:browser-check` if it's enabled).
 
 ## 7. Report, then stop
 
-Mark any finding the author's review notes already had. Then report in this form,
-to the user:
-
-```
-## Audit report: <branch> at <short sha> (<date>)
-
-**Findings** (<n>): each with its severity, what's wrong, how it was shown (the
-command or probe and what it printed), and the fix proposed.
-**Checked and held**: each lens and claim, and what was run or read for it.
-**Not confirmed**: suspicions, with what was tried.
-**Not checked**: lenses, gates, or claims skipped, and why.
-**Outside the diff**: problems the branch didn't cause, each with a follow-up (uncounted).
-```
-
-- **High:** merging would ship a bug users meet, leak something, or a required check
-  didn't really pass.
-- **Medium:** a path no test takes that's wrong, a false sentence in a file people or
-  agents follow, a required step not done on the final commit.
-- **Low:** a gap nothing realistic reaches, wording, numbers that disagree.
-
-Every line says how it's known: "reproduced in the browser", "probe script", "read
-only". "Read only" is the weakest, and should be the shortest list. Don't write "no
-issues found": write what was checked.
+Mark any finding the author's review notes already had. Then write the report, to
+the user, in the form `report-form.md` gives (open it with Read at
+`<this skill's base directory>/report-form.md`, not by searching: it isn't in the
+repo): its headings, one table row for each finding, the kinds, and the severities.
+Open it each time, and don't write the table from memory: its words are fixed, so
+that reports can be counted side by side.
 
 **End with one list of decisions**: each finding with "fix", "leave", or "follow-up"
 proposed; each billed run the fixing would start, with its cost; and the push and the
@@ -221,7 +209,9 @@ only or asks for its own go-ahead (ask for it then), and for a branch with no PR
   candidate (`wrap-up` step 3's table; its "commit only with the go-ahead" is met
   by the user's "fix", and the push still waits for its own).
 - **Review the fixes** as `work-step` step 6 does, as `<head>...audit-<n>-fixes` (they're
-  in another worktree: name the branch, not `HEAD`): this audit's own code.
+  in another worktree: name the branch, not `HEAD`): this audit's own code. That
+  step's later rounds apply too: a round's fix commits get the next one, three
+  rounds at most, and the report lists each commit no round read.
 - **Run the gates** (section 4's first row) on the last commit, and read each result.
 - **Push** as `work-step` step 7 says (the settings decide what the go-ahead is):
   first say what goes where (`git push <remote> audit-<n>-fixes:<headRefName>`, or

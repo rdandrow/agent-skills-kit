@@ -272,7 +272,10 @@ one thing that isn't a refusal:
    says the same for any repo: the base's remote-tracking ref, not the local name): `high` if the branch touches `scripts/`,
    workflows, or shell commands inside skills; `medium` for skill wording only. Never
    `max` or `ultra` unless the user asks. Verify each finding yourself before fixing
-   it, then fix confirmed findings in follow-up commits on the branch. With no target the
+   it, then fix confirmed findings in follow-up commits on the branch, and review
+   those commits too: a round for each round's fixes, until one's fixes change no
+   code and no rule, or three rounds have run (`kit-dev:work-step` step 6 owns the
+   rule; the test plan lists each commit no round read). With no target the
    review diffs the session's checkout (`origin/HEAD...HEAD`, plus what's
    uncommitted); a target (a range, a branch, a PR number, or a file path) replaces
    that (the skill's Phase 0), and the files it opens around the diff still come from
@@ -295,8 +298,9 @@ one thing that isn't a refusal:
 6. **The PR's test plan** records the check run, a **Checked against the tool**
    list (each command, flag, or behavior, and the help text, doc page, or source that
    confirmed it; "none" for a branch that recommends no commands), the **Trial run**
-   summary or why none was needed, the review level,
-   each finding with how it was resolved (or why it was rejected), and the
+   summary or why none was needed, each review round with its level and the commit
+   it ended at, each finding with how it was resolved (or why it was rejected), each
+   commit no round read, and the
    other-skills search. `scripts/test-plan-draft.sh` drafts the parts that come from
    a run's saved output (the check, prove.sh's table, the eval runs) from those logs;
    the rest is written by hand.
@@ -474,8 +478,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   run too, and neither the hook nor `--unstamped` can see that one (the profile's **Dependencies** section). The warning is a reminder, not proof: the output still goes in the
   test plan. It isn't in
   CI: every run is a real model session billed to whoever runs it (about a quarter
-  a case: from about ninety cents for `kit-browser` to about five dollars for `kit-dev`, and
-  about ten dollars for every suite; `KIT_EVAL_MAX_USD` caps each run, at 8 by default, with room above `kit-dev`'s; a run it stops is partial and leaves no stamp). A case passes only if all of its runs
+  a case: from about ninety cents for `kit-browser` to about eight dollars for `kit-dev`, and
+  about fifteen dollars for every suite; `KIT_EVAL_MAX_USD` caps each run, at 12 by default, with room above `kit-dev`'s; a run it stops is partial and leaves no stamp). A case passes only if all of its runs
   do. A run that failed leaves its trace (what the agent said and did) in the
   results directory, under `failed-traces/`: read it before deciding whose fault
   the failure is. Most often the change altered what the skill makes an agent do: fix
