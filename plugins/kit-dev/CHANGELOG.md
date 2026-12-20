@@ -21,8 +21,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   diff that is mostly tests or changes more than about 30 test files. Section 4's
   "Tests can fail" row sets those mutations beside the PR's own list, adds another
   where one repeats it, and says what to do when the PR lists none.
-- `audit-pr` reviews its own fix commits by the same rounds, counts a fix commit as
-  covered when a later round read it, and puts a browser check's screenshot links in
+- `audit-pr` reviews its own fix commits by the same rounds (its report lists any
+  no round read), counts a fix commit as covered when a later round read it, and puts a browser check's screenshot links in
   the report, never in the PR body.
 - `work-step`'s opening names the profile's **Stack** and **Run** sections for an
   item that changes a published format or builds an image, and step 2 reads the
