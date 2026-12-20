@@ -132,9 +132,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   may need them. (The pre-push hook's `check.sh` run missed a file dropped from
   the index this way.)
 - **Files the script reads by default** (`.forbidden-terms`, `.harvest-sources`,
-  `.harvest-state/`, `~/.claude`, the eval stamps in the git dir): give tests a
+  `.harvest-state/`, `~/.claude`, the eval stamps and review rounds in the git dir): give tests a
   variable to move them (`FORBIDDEN_TERMS_FILE`, `HARVEST_SOURCES`,
-  `HARVEST_STATE_DIR`, `CLAUDE_CONFIG_DIR`, `KIT_EVAL_STAMPS`), and add a case that the real one isn't
+  `HARVEST_STATE_DIR`, `CLAUDE_CONFIG_DIR`, `KIT_EVAL_STAMPS`, `KIT_REVIEW_STAMPS`), and add a case that the real one isn't
   touched.
 - **A script that runs something billed or outward-facing gets an override for the
   command itself** (`KIT_EVAL_CLAUDE`), and its tests set it to a stub that records

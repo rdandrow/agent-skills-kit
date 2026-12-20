@@ -111,7 +111,7 @@ validation.
   topic (all from CLAUDE.md "Before opening a PR"), for a script change
   the new `scripts/tests/` cases and what was broken to prove they can fail, the eval
   runs (**Releasing**), and the `Kit checks` run. `scripts/test-plan-draft.sh` drafts
-  the check, prove.sh, and eval parts from the runs' saved logs. **Never name a consuming repo.** This repo is
+  the check, prove.sh, and eval parts from the runs' saved logs, and the review rounds with the commits no round read from `scripts/review-stamp.sh --list` (the author's record, made after each round). **Never name a consuming repo.** This repo is
   public. No "Lessons recorded" section: this is the kit, so a lesson goes into the
   kit PR itself (a skill, a checklist, CLAUDE.md) or into `.harvest-ideas`.
 - **Audit fixes:** the audited PR's own branch, only when the user says to fix (the

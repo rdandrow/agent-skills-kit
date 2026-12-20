@@ -116,6 +116,7 @@ tn "…before any other check"                            1 'Names|Evals|CI on' 
 # --- which commits the body mentions -----------------------------------------------------------
 # shellcheck disable=SC2016  # $named below is jq's variable, not the shell's
 {
+t  "the commit list says the author's review record can't be read here" 0 "review rounds are recorded in the author's clone \(scripts/review-stamp\.sh\), not readable from here" with '.body = "x"' 7
 t  "a hash inside a longer run of hex isn't a mention"  0 'change the skill \[NOT mentioned in the body\]' with '.body = ("run 99" + $named + "55 ok")' 7
 t  "nor is one in an earlier audit's report"            0 'change the skill \[NOT mentioned in the body\]' with '.body = ("## Test plan\nfine\n\n## Audit report: b at " + $named + "\nfixed\n")' 7
 t  "…while one after that report's part is"             0 'change the skill \[mentioned in the body\]'  with '.body = ("## Audit report: b\nfixed\n\n## Later\nsee " + $named + "\n")' 7

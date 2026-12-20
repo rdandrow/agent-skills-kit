@@ -2,11 +2,11 @@
 # Drafts the mechanical half of a kit PR's test plan (CLAUDE.md, "Before opening a PR",
 # step 6) from the logs the branch's runs saved: what each run printed, put in the form
 # a test plan gives it, so no number is copied by hand. The other half stays
-# hand-written: what was checked against the tool, the trial run, each review round
-# and how each finding was resolved, the other-skills search.
+# hand-written: what was checked against the tool, the trial run, what each review
+# round found and how each finding was resolved, the other-skills search.
 #
 # Usage:
-#   scripts/test-plan-draft.sh [--check <log>]... [--prove <log>]... [--evals <log>]...
+#   scripts/test-plan-draft.sh [--check <log>]... [--prove <log>]... [--evals <log>]... [--reviews <log>]...
 #
 # Each log is a run's whole output, stdout and stderr together (`… > <log> 2>&1`):
 #   --check  scripts/check.sh: passed or failed, its script-test cases, every ⚠ line.
@@ -27,6 +27,12 @@
 #            listed and has no result for, and so does a summary that says the stamps
 #            couldn't be checked again. A suite run with KIT_EVAL_CLAUDE says so.
 #            A run-evals.sh message's absolute paths are replaced: the draft is public
+#   --reviews  scripts/review-stamp.sh --list: each recorded round (its level, its range,
+#            its date) and each commit no round read, with what it touches. It's the
+#            author's record, and the section says so. ✘ when the list has commits and
+#            no round at all, and when it lacks its last line (cut short). Commits no
+#            round read are listed, not failed: three rounds is the limit, and the
+#            commits after the last one are named for the audit
 # Each may be given more than once (a check rerun after fixes, two prove.sh specs);
 # their sections come out in the order given, named by the log's file name.
 #
@@ -39,11 +45,11 @@
 set -uo pipefail
 export LC_ALL=C
 
-usage() { echo "usage: test-plan-draft.sh [--check <log>]... [--prove <log>]... [--evals <log>]..." >&2; exit 2; }
+usage() { echo "usage: test-plan-draft.sh [--check <log>]... [--prove <log>]... [--evals <log>]... [--reviews <log>]..." >&2; exit 2; }
 kinds=() logs=()
 while [ $# -gt 0 ]; do
 	case $1 in
-		--check|--prove|--evals)
+		--check|--prove|--evals|--reviews)
 			[ $# -ge 2 ] || { echo "✘ test-plan-draft: $1 needs a log file" >&2; usage; }
 			kinds+=("${1#--}"); logs+=("$2"); shift 2 ;;
 		-h|--help) sed -n '2,/^# shellcheck/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -207,8 +213,36 @@ read_evals() {
 		}' "$1"
 }
 
+read_reviews() {
+	awk '
+		/^Review rounds on / { seen = 1; next }
+		!seen { next }
+		/^  round [0-9]+: / {
+			l = $0; sub(/^  round /, "", l); num = l; sub(/:.*$/, "", num); sub(/^[0-9]+: /, "", l)
+			lvl = l; sub(/ .*$/, "", lvl); rng = l; sub(/^[^ ]+ /, "", rng); day = rng; sub(/ .*$/, "", rng); sub(/^[^ ]+ /, "", day)
+			round[++nr] = "- round " num ": " lvl ", `" rng "` " day
+			next
+		}
+		/^  [0-9a-f]+ no round  / { l = $0; sub(/^  /, "", l); id = l; sub(/ .*$/, "", id); sub(/^[0-9a-f]+ no round  /, "", l); un[++nu] = "- no round: `" id "` " l; next }
+		/^      touches: / && nu { l = $0; sub(/^ +/, "", l); un[nu] = un[nu] " (" l ")"; next }
+		/^[0-9]+ commit\(s\), [0-9]+ read by no round$/ { total = $1; unread = $3; ended = 1 }
+		END {
+			if (!seen) exit 3
+			bad = 0
+			if (!ended) { print "✘ the list did not finish: no count on its last line (cut short, or not review-stamp.sh --list output)"; bad = 1 }
+			else {
+				line = (nr + 0) " round" (nr == 1 ? "" : "s") " recorded, " unread " of " total " commit" (total == 1 ? "" : "s") " read by no round (the author'"'"'s record, from `scripts/review-stamp.sh`)"
+				if (!nr && total > 0) { line = "✘ " line ": record each round after it returns"; bad = 1 }
+				print line
+			}
+			for (i = 1; i <= nr; i++) print round[i]
+			for (i = 1; i <= nu; i++) print un[i]
+			exit bad
+		}' "$1"
+}
+
 title() {
-	case $1 in check) echo "\`scripts/check.sh\`" ;; prove) echo "prove.sh" ;; evals) echo "Evals" ;; esac
+	case $1 in check) echo "\`scripts/check.sh\`" ;; prove) echo "prove.sh" ;; evals) echo "Evals" ;; reviews) echo "Review rounds" ;; esac
 }
 
 worst=0 out=""

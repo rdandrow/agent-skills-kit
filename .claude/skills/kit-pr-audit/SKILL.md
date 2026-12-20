@@ -59,7 +59,8 @@ One line each, with how it will be checked:
 Start with `scripts/audit-claims.sh <n>`, from the worktree: in seconds it runs the
 rows marked **script** the same way every time, and exits 1 when one needs a look.
 Run it here, not at section 1: it marks each commit by whether the body mentions it,
-which is the author's claim. A line it prints is a lead: open what a ✘ points to.
+which is the author's claim (so is a "Review rounds" part drafted from the author's
+`scripts/review-stamp.sh`: that record is in their clone, and section 4 checks it against the commits). A line it prints is a lead: open what a ✘ points to.
 When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
 `lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`scripts/kit-worktree.sh
 <scratch>/wt-<n>-base --detach <base>`, which also runs `npm ci` there; kept for fix step 1's measuring; the script reads the PR
@@ -67,22 +68,10 @@ from git and GitHub, not its own files): a PR isn't checked by the copy it edits
 the head's instead when `<base>` has none, and beside it when the diff changes how
 `lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
 
-| The PR says | Check |
-|---|---|
-| `check.sh` passes | Run it in the worktree, in the background (it takes minutes). It also covers versions, changelog entries, and budgets |
-| CI is green | **script:** `Kit checks` passed on the checks GitHub holds for `<head>` |
-| No consuming repo is named | **script:** `scripts/scan-terms.sh` on the diff, the body, the title and branch name, and every commit's message, identities, and added lines (a name one commit adds and a later one removes is still published) |
-| The evals passed and are stamped | **script:** each suite is unchanged since the branch left its base, stamped for `<head>`, or has no stamp. Stamps exist only in the clone that ran the evals: for a PR built on another machine, say it can't be checked here. A bump of the pinned CLI needs every suite whatever it prints (the profile's **Dependencies** section) |
-| "Checked against the tool" | Run the comparison again and widen it: inputs the author didn't list, and the **value** the tool returns, not only whether it accepts the input (Ruby parses `true` and `~`, as something other than text) |
-| A suite isn't stamped, or a case failed | Read the kept trace (`failed-traces/` in the run's results directory, if it's on this machine), and list the case for measuring in section 6's decisions: a three-run suite hides a case that fails half its runs (kit#74's passed three of three, then 12 of 20) |
-| The diff adds a "read this file" pointer to a step that has one | List the older pointer's case for measuring too: on kit#74 the new pointer, placed first, took it from 17 of 20 to 10 |
-| prove.sh killed every break | Each new case has a break in the table, and every row says `killed` (prove.sh exits 0 with a `timed out` or `killed?` row too). Run one again only when a case looks unable to fail: each costs about two minutes over a whole test file, and seconds with the break's cases named (`scripts/tests/run.sh <file> --case '<glob>'`) |
-| A changelog entry | It names everything in the diff that changes what a consuming repo's agent reads |
-| The sentences changed after the trial | `git diff <the commit the trial ran on> <head>` on each skill it ran: every changed sentence that alters what the trialled request does is on the body's list (kit#75's left out two) |
-| A script reads another run's log | Feed it real logs cut off partway (kit#82's drafted two as clean passes) |
-| A review finding was fixed | Pick the ones that changed behavior and check the fix is in `<head>`, then try it on the finding's other forms (kit#77's fixed doubled slashes in absolute `--touch` paths only; a relative one was still called free) |
-| An eval case stands in for the trial run | Read the case's fixture and graders against `<base>`'s skill: if they pass there too, the case doesn't show the change (kit#85's fixture already asked for the new behavior). The trial is still owed (CLAUDE.md step 3 names nothing that replaces it). To prove the case, one narrowed run on a copy of the plugin with `<head>`'s case and `<base>`'s skill text, on section 6's list |
-| A fact the diff states | Put the repo in the state the sentence describes and run the thing. (kit#72's profile said `check.sh` fails in a worktree without a copied `.forbidden-terms`; it passed) |
+Then go through the claims table: open `claims.md` with Read at
+`<this skill's base directory>/claims.md`. Each row is one thing a kit PR says and
+how to check it again; the rows marked **script** are the ones the script ran. A
+finding of a kind the table doesn't check gets a row there (fix step 3).
 
 ## 4. Which commits did each review cover?
 
@@ -207,7 +196,7 @@ plan goes in the report's comment (step 6).
    goes on a list for the user unless the decisions said to fix those too. Then the
    `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
    orders the two (section 4 counts a commit after it as uncovered); fix what holds.
-   A finding of a kind section 3's table doesn't check gets a row there.
+   A finding of a kind section 3's table (`claims.md`) doesn't check gets a row there.
    Trial a changed behavior once, after its last edit; a change the trial forces
    gets `/code-review` on that commit. A fault of a kind the
    checklists don't list goes into the matching one (`kit-skill-review`,

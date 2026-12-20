@@ -18,7 +18,10 @@
 #     built on another machine means "cannot be checked here"
 #   - the commits, each marked by whether the body mentions its short hash (outside
 #     an earlier "Audit report" part, which names the commits an audit pushed): one
-#     it never mentions is one no review round or run in the test plan claims
+#     it never mentions is one no review round or run in the test plan claims. The
+#     author's own record of rounds (scripts/review-stamp.sh) is in the clone the
+#     reviews ran in, and can't be read from another: this list goes by the body,
+#     and says so
 #   - with --touch: the suites that lose their stamp if a fix edits those files, and
 #     about what each costs to run again (a quarter a case, three runs each). Paths,
 #     with doubled slashes and "." segments dropped either way, are from the repo root
@@ -194,6 +197,7 @@ while IFS=$(printf '\t') read -r s state _ stamp; do
 done <<<"$states"
 
 echo "Commits ($base..${head:0:7}), newest first:"
+echo "  · review rounds are recorded in the author's clone (scripts/review-stamp.sh), not readable from here: marked by the body's mentions"
 git -C "$root" log --format='%h%x09%ci%x09%s' "$base..$head" >"$tmp/log.tsv" || die "git log failed"
 # An earlier audit's report names the commits that audit pushed: not the author's claim.
 awk '/^#+ *Audit report/ { skip = 1; next } skip && /^## / { skip = 0 } !skip' "$tmp/body" >"$tmp/body.claims"

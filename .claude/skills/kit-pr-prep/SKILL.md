@@ -57,6 +57,10 @@ drafts the test plan from those logs.
   `<level> origin/main...<branch>` and nothing after it (a path becomes the
   review's target), with that checkout clean.
 
+**When the review returns, record it:** `scripts/review-stamp.sh --record <level>
+<the range it was given>`, in the branch's worktree, before any fix. The record is
+what section 6 lists the rounds from; a round that isn't recorded reads as none.
+
 Then verify each finding yourself. A prove.sh survivor is a missing case, or a
 refusal the tool makes anyway: that one needs `tn` on the tool's message. A `timed
 out` row is a case that catches the break only by hanging: add one that fails
@@ -70,7 +74,8 @@ outright (`kit-script-review` section 5). prove.sh runs the checkout's own
 2. **Review the fix commits, corrections too,** at the same level, from the last
    commit a round read: `<that commit>...<branch>`. Repeat until a round's fixes
    change no code and no rule, or three rounds have run; the body then lists each
-   commit no round read (`kit-dev:work-step` step 6 owns the rule).
+   commit no round read (`kit-dev:work-step` step 6 owns the rule). Record each
+   round as it returns (section 3).
    On one script branch the second round found as many faults as the first, two of
    them in the first round's fixes, and ten audits of eleven found a commit no round
    had read.
@@ -106,14 +111,17 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
 ## 6. The body, the push, the PR
 
 1. **Write the body to a file in `$SCRATCH`** from the logs. Start from
-   `scripts/test-plan-draft.sh --check <log> --prove <log> --evals <log>` (each flag
-   for each log, in the order the body gives them): it prints the check's result,
-   case count, and warnings, prove.sh's counts and table, and each suite's line,
-   failing cases, and total, so no number is copied by hand, and it exits 1 when a
+   `scripts/test-plan-draft.sh --check <log> --prove <log> --evals <log> --reviews <log>` (each flag
+   for each log, in the order the body gives them; the last is `scripts/review-stamp.sh
+   --list > <log>`, run in the branch's worktree once the last commit is made, with
+   the parent branch as its argument for a stacked PR): it prints the check's result,
+   case count, and warnings, prove.sh's counts and table, each suite's line,
+   failing cases, and total, and each recorded review round with each commit no round
+   read, so no number is copied by hand, and it exits 1 when a
    log shows something that didn't pass. Then add what no log holds: which commit
-   each run was on, "Checked against the tool", "Trial run" (or why none), each
-   `/code-review` round with its level, the commit it ended at, and every finding's
-   resolution, each commit no round read, the "other-skills search", and for a plan step its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
+   each run was on, "Checked against the tool", "Trial run" (or why none), what each
+   `/code-review` round found (the line that names it written "/code-review <level>": the hook looks for that) and every finding's
+   resolution, the "other-skills search", and for a plan step its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
 2. `scripts/scan-terms.sh <body file>`, and the title piped to `scripts/scan-terms.sh -`.
 3. Say what the push does, then push, then `gh pr create` with `--repo` and
    `--body-file` (this repo has the ask rules, so Claude Code's prompt is the
