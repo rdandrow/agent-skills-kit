@@ -197,7 +197,9 @@ Two things about the audits themselves:
   …` before the user answers, and `not fixed` for a finding that went back to them.
   And `unreviewed-commit` is the kind only when the finding is the unread commit
   itself: a defect found in one takes its own kind, and the **Commit** column says
-  whether a round had read it, so step 2.2 can count both. The case is
+  whether a round had read it, so step 2.2 can count both. When two kinds fit, the
+  one nearer the top of the file's table wins (`weak-test` and `ci-not-run` over
+  `false-claim`), so two audits give one finding the same kind. The case is
   `audit-pr-report-form-reads-its-file`.
 - [ ] **2.2 A ledger.** `scripts/audit-ledger.sh` (kit only): for this repo and each
   repo in `.harvest-sources`, list merged PRs (`gh pr list --state merged --limit <n> --json
@@ -251,7 +253,10 @@ Two things about the audits themselves:
   with `review-tests` (`review-tests/SKILL.md`'s scope paragraph and its mutation
   line, and `review-tests/mutation.md`'s "not a PR audit, unless the user asks").
   **Version:** `kit-dev` minor; `kit-testing` patch if those lines change. Batch with 2.1: same file, one suite run.
-  **Result (2026-12-20):** "many" is a diff that is mostly tests, or changes more than
+  **Result (2026-12-20):** the lens asks for the auditor's own mutations, chosen
+  before the author's list is read: the list is in the test plan, which `audit-pr`
+  keeps closed until section 4, where the "Tests can fail" row compares the two (the
+  first review round's finding). "Many" is a diff that is mostly tests, or changes more than
   about 25 test files. The eight consuming-repo audits' diffs changed 1 to 26 test
   files, and none ran full mode at any size: five said targeted mutations stood in,
   and the other three didn't name it. So the number sits at the top of what those

@@ -16,7 +16,7 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   `report-form.md`: a table with a row for each finding (severity, kind, the commit
   it came from and whether a review had read it, how it was shown, the resolution),
   then a paragraph each. Reports written before this stay as they are.
-- `audit-pr`'s lens 8 asks for mutations the author's list doesn't hold, one for each
+- `audit-pr`'s lens 8 asks for the auditor's own mutations, one for each
   behavior the diff adds, and runs `kit-testing:review-tests` in full mode only for a
   diff that is mostly tests or changes more than about 25 test files.
 - `audit-pr` reviews its own fix commits by the same rounds, counts a fix commit as

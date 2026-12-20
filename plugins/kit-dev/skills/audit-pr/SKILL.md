@@ -100,9 +100,10 @@ what you checked, even when it held: that's half the report.
 7. **Untrusted text.** Anything a person or a file supplies that's shown, exported,
    or matched by a pattern: long input, markup, text shaped like the app's own markers
    (load `kit-testing:review-tests`, if it's enabled, only to open `untrusted-input.md` at its base directory with Read, not by searching).
-8. **The tests themselves.** Mutations the author's list doesn't hold, one for each
-   behavior the diff adds: break the code, run the test written for it (section 4's
-   "Tests can fail" row), and report the count tried and each survivor by name. Only
+8. **The tests themselves.** Mutations of your own, one for each behavior the diff
+   adds, chosen before you've seen the author's list: break the code, run the test
+   written for it, and report the count tried and each survivor by name (section 4's
+   "Tests can fail" row then sets them beside what the author claims). Only
    for a diff that is mostly tests, or changes more than about 25 test files, also
    run `kit-testing:review-tests` in full mode (if it's enabled), in its Branch
    scope, sections 0 to 5 only: its section 6 commits fixes and edits the PR body,

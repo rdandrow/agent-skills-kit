@@ -50,16 +50,18 @@ found": **Checked and held** says what was checked.
 ## The kinds
 
 One per finding: what the finding is, not where it was. Whether a review had read
-its commit is the **Commit** column's job.
+its commit is the **Commit** column's job. When two kinds fit, take the one nearer
+the top of this table: a body that says "all killed" over a test that can't fail is
+`weak-test`, and "CI is green" over a cancelled job is `ci-not-run`.
 
 | Kind | The finding is |
 |---|---|
-| `false-claim` | A sentence in the PR body or its test plan that isn't so: a count, "all killed", "CI is green", a cause given as known |
 | `tool-fact` | A fact the diff states about an outside tool, a platform, or a library that the tool contradicts |
 | `hostile-input` | Wrong output on input the tests don't share: an encoded value, markup, a long or cut-off text, text shaped like the code's own markers |
 | `stale-elsewhere` | A rule, count, or doc the diff fixed in one place of several, or a sentence outside the diff that the diff made false |
 | `weak-test` | A test, or a mutation the author listed, that passes with the behavior removed |
 | `ci-not-run` | A check that was cancelled, failed, or never ran on `<head>`, while the PR says CI passed or that it wasn't watched |
+| `false-claim` | A sentence in the PR body or its test plan that isn't so, and that no kind above covers: a count, a step said to be done, a cause given as known |
 | `unreviewed-commit` | A code change or a new stated fact in a commit no review round read, when the finding is only that (section 5); a defect found there takes its own kind |
 | `other` | None of these. Say in its paragraph what kind it is: a second `other` of the same sort is a lens to add |
 
