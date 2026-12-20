@@ -50,18 +50,22 @@ does, and a job that waited for a runner until GitHub cancelled it ends the whol
 run as `cancelled` (seen with a macOS job that wasn't a required check). Compare the
 jobs with the profile's **CI → Required checks**, so the report says which of those
 passed: a job cancelled with no steps run wasn't run, required or not. Find out what
-cancelled it before acting: `gh run view "$RUN"` prints the reason under ANNOTATIONS.
+cancelled it before acting, in this order:
 
-- **"Canceling since a higher priority waiting request for … exists"** (seen on gh
-  2.105.0): a newer run in the same concurrency group replaced this one
-  (`ci-github-actions`, **Conventions**). Read the PR's head
-  (`gh pr view <n> --json headRefOid`): if it's a commit you pushed, go back to step 1
-  for it; if someone else pushed, stop and report.
+- **The PR's head moved** (`gh pr view <n> --json headRefOid` isn't the commit you're
+  watching): a newer push replaced the run (`ci-github-actions`, **Conventions**, on
+  concurrency). If you pushed it or asked for it (`@dependabot rebase`), fetch and go
+  back to step 1 with that SHA. If not, stop and report.
 - **Another job has `failure`:** a matrix's `fail-fast` cancels the jobs still waiting.
   Triage the job that failed.
-- **The job never got a runner, and neither of those holds:** the Infrastructure row
-  in step 4, not a failure of the code. (What GitHub prints for it is unverified.)
-- **Anything else,** such as a run a person cancelled: report it, and don't rerun.
+- **A newer run replaced it with the head unchanged:** `gh run view "$RUN"` lists each
+  job's annotations, and one reads "Canceling since a higher priority waiting request
+  for … exists" (GitHub's wording in December 2026). Run step 1 again; if it gives the
+  same run, stop and report.
+- **The annotations say the job got no runner** (their wording is unverified): the
+  Infrastructure row in step 4, not a failure of the code.
+- **Anything else, or no reason shown:** a person can cancel a run. Report it, and ask
+  before any rerun.
 
 Do other independent work while you wait, and tell the user what you're waiting on. If
 the session has to end before CI finishes, say so and give the run URL. Don't leave a
