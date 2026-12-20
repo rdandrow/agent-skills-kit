@@ -11,9 +11,9 @@ found a false sentence in the last commit, added after the last review round, an
 plan that leaned on a split only the PR body defined.
 
 **Load `kit-dev:audit-pr` first** (enabled here from `main`; for a PR that changes
-it, or before kit-dev 1.12.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
-from the PR's head instead: `git fetch origin pull/<n>/head`, then
-`git show FETCH_HEAD:plugins/kit-dev/skills/audit-pr/SKILL.md`). It holds the workflow:
+it, or while the installed kit-dev is older than 1.17.0, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
+from the PR's head instead, `git fetch origin pull/<n>/head` then `git show FETCH_HEAD:<path>`,
+and its `report-form.md` and `lenses.md` the same way where it says to open them). It holds the workflow:
 the worktree, the lenses, confirming a finding, the report's form, fixing, and
 cleanup, with this repo's facts in the profile's **Audit** section. This skill adds
 what a kit PR claims and how an audit here fixes and spends: sections 2 to 5 below
