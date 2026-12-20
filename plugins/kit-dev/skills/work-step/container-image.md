@@ -8,8 +8,12 @@ inside a built image, the platforms, and the registry. Section 1 is for every im
 section 2 adds what a program that builds images of other projects needs (a sandbox,
 an image per task or per project).
 
-Base images are pinned by digest, with Dependabot's `docker` ecosystem keeping the pin
-current: `kit-ci:ci-github-actions`, **Conventions** (if it's enabled).
+Pin each base image by tag and digest (`FROM python:3.13-slim@sha256:<digest>`).
+Dependabot's `docker` ecosystem, set in `.github/dependabot.yml` for the Dockerfile's
+directory, updates both (checked in Dependabot's source); its `github-actions` one
+doesn't. With nothing bumping the pin, record it under the profile's **Dependencies →
+Held packages**, as `kit-ci:ci-github-actions` says for service images (if it's
+enabled).
 
 ## 1. Any image the project builds
 

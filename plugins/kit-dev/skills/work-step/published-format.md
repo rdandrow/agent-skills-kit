@@ -51,14 +51,35 @@ versions) before writing anything.
 ## 3. Refuse what the validator lets through
 
 A schema checks the shape of plain data. In one repo a review of a new format's
-first version found ten inputs its validator accepted, after 44 tests had passed.
-What got past it and others (a
-`Date` or a `Map` passing as an object, a YAML tag turning a key into another field,
-a parser that throws after reporting nothing, input text printed raw in an error) is
-in `audit-pr`'s `lenses.md`, **Code that validates or parses input** (load `audit-pr`
-only to open it at that skill's base directory with Read, not by searching), and in
-`kit-testing:review-tests`' `untrusted-input.md` (if it's enabled, opened the same
-way). Go through both for a new format or parser, and for a new kind of field.
+first version found ten inputs its JSON Schema validator accepted, after 44 tests had
+passed. Try each of these on a new format or parser, and on a new kind of field:
+
+- **A value that isn't plain data:** a `Date`, a `Set`, a `Map` passes `type: object`
+  with no fields, and so does a value that contains itself. Where callers pass values
+  and not only text, refuse anything but plain objects and arrays before validating.
+- **Field names every object inherits** (`constructor`, `toString`, `__proto__`).
+  `additionalProperties: false` refuses them; `unevaluatedProperties: false` didn't,
+  in that repo's validator.
+- **A parser that reads the text another way:** a `%YAML 1.1` directive changes the
+  YAML rules, and a JSON parser may keep the last of two equal keys. Refuse both.
+- **A parser that fails after reporting nothing** (a call after a clean parse that
+  throws, a warning sent to a side channel and not returned): wrap it, and return an
+  error that names the file.
+- **An error message that fails to build** (a serializer that throws on a big integer
+  or a value that contains itself), or that prints text from the file raw.
+- **Nesting deep enough to overflow the stack** in code that walks a value by calling
+  itself.
+- **A pattern that checks layout only:** digits in the right places aren't a date.
+- **A validator that ignores what it can't apply:** Ajv 8 by default only logs a
+  keyword that can't apply to the declared type (`strictTypes: "log"`, in its source),
+  so the schema checks less than it says. `strict: true` makes that an error; look for
+  the same setting in other validators.
+
+More probes (a YAML tag turning a key into another field, each limit at its edge,
+escaping what's printed) are in `audit-pr`'s `lenses.md`, **Code that validates or
+parses input** (load `audit-pr` only to open it at that skill's base directory with
+Read, not by searching), and in `kit-testing:review-tests`' `untrusted-input.md` (if
+it's enabled, opened the same way).
 
 ## 4. Check it
 
