@@ -16,7 +16,7 @@
 #           origin/main...<branch> from another checkout), else the one checked out.
 #           **The record is the author's word**: nothing can see that /code-review ran,
 #           or what it found. It replaces a list written by hand, not the audit.
-# --list    the rounds whose last commit is on the branch, numbered in the order they
+# --list    the rounds that read a commit listed here, numbered in the order they
 #           were recorded, then every commit of <base>..HEAD, oldest first, with the
 #           round that read it or "no round" and, for those, the files it touches.
 #           <base> defaults to where HEAD left origin's default branch: for a stacked
@@ -152,35 +152,44 @@ case $mode in
 	load_records
 	name=$(git symbolic-ref -q --short HEAD 2>/dev/null) || name="(detached)"
 	echo "Review rounds on $name ($(git rev-parse --short "$base")..$(git rev-parse --short "$head")):"
-	# The rounds that ended on this branch: after the base, and at or behind HEAD.
-	rounds="" n=0
+	# A commit is read when any record's range holds it (as --unread decides it), so a
+	# round whose last commit was amended or dropped since still counts for the rest.
+	# The rounds shown, and numbered, are the ones that read a commit listed here.
+	all=$(every_range)
+	list=$(git rev-list --reverse "$base..$head") || die "can't list $base..$head"
+	rows="" used=" "
+	for c in $list; do
+		r=$(round_of "$c" "$all")
+		rows="$rows$c ${r:-0}
+"
+		[ -z "$r" ] || used="$used$r "
+	done
+	n=0 k=0 map=" "
 	while IFS=$tab read -r b e s lvl day; do
 		[ -n "$e" ] || continue
 		if ! git cat-file -e "$e^{commit}" 2>/dev/null || ! git cat-file -e "$s^{commit}" 2>/dev/null; then continue; fi
-		git merge-base --is-ancestor "$e" "$head" 2>/dev/null || continue
-		if git merge-base --is-ancestor "$e" "$base" 2>/dev/null; then continue; fi
 		n=$((n + 1))
-		rounds="$rounds$n $e $s
-"
-		echo "  round $n: $lvl $(git rev-parse --short "$s")...$(git rev-parse --short "$e") ($day)"
+		case $used in *" $n "*) ;; *) continue ;; esac
+		k=$((k + 1)); map="$map$n=$k "
+		echo "  round $k: $lvl $(git rev-parse --short "$s")...$(git rev-parse --short "$e") ($day)"
 	done <<<"$records"
-	[ "$n" -gt 0 ] || echo "  (none recorded)"
+	[ "$k" -gt 0 ] || echo "  (none recorded)"
 	echo "Commits:"
 	total=0 unread=0
-	list=$(git rev-list --reverse "$base..$head") || die "can't list $base..$head"
-	for c in $list; do
+	while read -r c r; do
+		[ -n "$c" ] || continue
 		total=$((total + 1))
-		r=$(round_of "$c" "$rounds")
 		subject=$(git log -1 --format=%s "$c")
-		if [ -n "$r" ]; then
-			echo "  $(git rev-parse --short "$c") round $r  $subject"
+		if [ "$r" != 0 ]; then
+			shown=${map#* "$r"=}; shown=${shown%% *}
+			echo "  $(git rev-parse --short "$c") round $shown  $subject"
 		else
 			unread=$((unread + 1))
 			echo "  $(git rev-parse --short "$c") no round  $subject"
 			touched=$(git show --format= --name-only --diff-merges=first-parent "$c" | paste -sd, - | sed 's/,/, /g')
 			echo "      touches: ${touched:-(nothing)}"
 		fi
-	done
+	done <<<"$rows"
 	echo "$total commit(s), $unread read by no round"
 	;;
 --unread)
@@ -189,7 +198,7 @@ case $mode in
 	tip=$(commit_of "$2") || die "'$2' names no commit"
 	load_records
 	ranges=$(every_range)
-	list=$(git rev-list --reverse --no-merges "$base..$tip" -- scripts plugins .claude) || die "can't list $base..$tip"
+	list=$(git rev-list --reverse --no-merges "$base..$tip" -- ':(top)scripts' ':(top)plugins' ':(top).claude') || die "can't list $base..$tip"
 	for c in $list; do
 		[ -z "$(round_of "$c" "$ranges")" ] || continue
 		echo "$(git rev-parse --short "$c") $(git log -1 --format=%s "$c")"

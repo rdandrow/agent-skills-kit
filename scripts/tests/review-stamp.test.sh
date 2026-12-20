@@ -63,9 +63,27 @@ t  "record: a date override in another form is refused"   2 'REVIEW_STAMP_TODAY 
 count() { wc -l <"$KIT_REVIEW_STAMPS/rounds" | tr -d ' '; }
 t  "record: a refused record writes no line"              0 '^4$'                     count
 
+# --- a round covers its own range only -------------------------------------------------------
+cp "$KIT_REVIEW_STAMPS/rounds" "$T/rounds.kept"
+printf 'topic\t%s\t%s\thigh\t2026-01-02\n' "$(git rev-parse HEAD)" "$first" >"$KIT_REVIEW_STAMPS/rounds"
+t  "list: a commit before a round's start isn't in that round" 0 '^  [0-9a-f]+ no round  first change$' "$rs" --list
+t  "list: …while the one inside it is, as round 1"          0 '^  [0-9a-f]+ round 1  a fix$' "$rs" --list
+t  "unread: a commit before a round's start is still unread" 0 '^[0-9a-f]+ first change$' "$rs" --unread origin/main HEAD
+cp "$T/rounds.kept" "$KIT_REVIEW_STAMPS/rounds"
+
 # --- a rewritten commit, and records from elsewhere ---------------------------------------
+old_tip=$(git rev-parse HEAD)
 g commit -q --amend -m "a fix, amended"
 t  "list: an amended commit is one no round read"         0 '^  [0-9a-f]+ no round  a fix, amended$' "$rs" --list
+t  "list: …and the commits before it keep the round whose last commit it replaced" 0 '^  [0-9a-f]+ round 1  second change$' "$rs" --list
+cp "$KIT_REVIEW_STAMPS/rounds" "$T/rounds.kept"
+printf 'topic\t%s\t%s\thigh\t2026-01-02\n' "$old_tip" "$(git rev-parse origin/main)" >"$KIT_REVIEW_STAMPS/rounds"
+t  "list: a round whose last commit was amended away still counts for the rest" 0 '^  [0-9a-f]+ round 1  second change$' "$rs" --list
+t  "list: …and is shown as a round"                       0 '^  round 1: high '       "$rs" --list
+t  "list: …with only the amended commit unread"           0 '^3 commit\(s\), 1 read by no round$' "$rs" --list
+printf 'topic\t%s\t%s\thigh\t2026-01-02\n' "$(git rev-parse main)" "$(git rev-parse origin/main)" >"$KIT_REVIEW_STAMPS/rounds"
+t  "list: a round that read none of these commits isn't shown" 0 '^  \(none recorded\)$' "$rs" --list
+cp "$T/rounds.kept" "$KIT_REVIEW_STAMPS/rounds"
 printf 'other\t%s\t%s\thigh\t2026-01-01\n' 1111111111111111111111111111111111111111 2222222222222222222222222222222222222222 >>"$KIT_REVIEW_STAMPS/rounds"
 t  "list: a record whose commits aren't here is passed over" 0 '^3 commit\(s\), 1 read by no round$' "$rs" --list
 
@@ -84,6 +102,8 @@ t  "unread: …and one under .claude/"                      0 '^[0-9a-f]+ a loca
 tn "unread: one outside the three directories isn't"      0 'a doc line'              "$rs" --unread origin/main HEAD
 tn "unread: a commit a round read isn't"                  0 'first change'            "$rs" --unread origin/main HEAD
 t  "unread: a tip that names no commit is refused"        2 "'nope' names no commit"  "$rs" --unread origin/main nope
+in_sub() { (cd scripts && "$rs" --unread origin/main HEAD); }
+t  "unread: from a subdirectory the three directories are still the repo's" 0 '^[0-9a-f]+ a fix, amended$' in_sub
 t  "unread: it needs both arguments"                      2 '^usage: review-stamp\.sh' "$rs" --unread origin/main
 
 # --- the record file, and arguments -------------------------------------------------------
