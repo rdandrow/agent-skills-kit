@@ -141,10 +141,10 @@ them), and list, one line each with how you'll check it:
 `git log --format='%h %ci %s' <base>..<head>`, beside what the test plan says was
 reviewed, trialled, or run. For each, find the commit it ended at: every commit after
 it is uncovered, so list what each touches. A code change or a new stated fact in an
-uncovered commit is a finding by itself, unless the PR lists it as read by no round
-after rounds that stopped as `work-step` step 6 allows (three rounds, or a last round
-whose fixes changed no code and no rule): that one you read yourself, and it's a
-finding only for what's wrong in it. The commit that fixed a round's findings is
+uncovered commit is a finding by itself. One exception, for the review rounds alone: a
+commit the PR lists as read by no round, after rounds that stopped as `work-step` step 6
+allows (three rounds, or a last round whose fixes changed no code and no rule), you read
+yourself, and its missing round is no finding; a trial or run it came after still counts. The commit that fixed a round's findings is
 covered only when a later round read it (`work-step` step 6 asks for one, up to three
 rounds): where none did, say so, and say what it changed.
 

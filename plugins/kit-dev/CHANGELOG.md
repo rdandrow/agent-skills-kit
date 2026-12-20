@@ -23,8 +23,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   where one repeats it, and says what to do when the PR lists none. The lens's
   mutations follow `kit-testing:review-tests`' `mutation.md` (restored from a backup).
 - `audit-pr` section 5: a commit the PR lists as read by no round, after rounds
-  that stopped as `work-step` allows, is read by the auditor and is a finding only for
-  what's wrong in it; an unlisted one is still a finding by itself.
+  that stopped as `work-step` allows, is read by the auditor, and its missing round
+  isn't a finding; an unlisted one, or one after the last trial or run, still is.
 - `audit-pr` reviews its own fix commits by the same rounds (its report lists any
   no round read), counts a fix commit as covered when a later round read it, and puts a browser check's screenshot links in
   the report, never in the PR body.
