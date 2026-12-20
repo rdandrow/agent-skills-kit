@@ -110,8 +110,8 @@ When the diff touches `docs/plans/`, go through `kit-plan-review` section 4, the
 
 ## 6. Report, then stop
 
-In the form `audit-pr` section 7 points to (its `report-form.md`, opened with Read at that
-skill's base directory: the findings table and the kinds), with these severities in place of its own.
+In the form `audit-pr` section 7 points to (its `report-form.md`, opened with Read at that skill's
+base directory, or from the PR's head when the opening says so), with these severities in place of its own.
 
 - **High:** merging would send something wrong to consuming repos, publish a name,
   or a required check didn't really pass.
