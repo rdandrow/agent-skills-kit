@@ -178,8 +178,11 @@ Two things about the audits themselves:
   stacked branch's takes in its parent's commits. The draft marks ✘ only a list with
   commits and no round at all, or one cut short: commits after the last round are
   listed, not failed (R2). `audit-claims.sh` prints one line saying the record isn't
-  readable from another clone. Also in CLAUDE.md step 4, the hook's list there, and
-  the README's script list. This PR is stacked on row 1's.
+  readable from another clone, and marks a commit inside a range the body gives, or
+  named only on a "no round" line, as that (the consistency check: a drafted part
+  names rounds by range). Also in CLAUDE.md (**Layout**, steps 4 and 6, the hook's
+  list), the README's script list, `kit-script-review`, and `kit-pr-audit` sections
+  3 and 4. This PR is stacked on row 1's.
 - [ ] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
   section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head
   (before that it marks a pending `Kit checks` ✘, with nothing to fix), and to fix

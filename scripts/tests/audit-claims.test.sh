@@ -117,6 +117,12 @@ tn "…before any other check"                            1 'Names|Evals|CI on' 
 # shellcheck disable=SC2016  # $named below is jq's variable, not the shell's
 {
 t  "the commit list says the author's review record can't be read here" 0 "review rounds are recorded in the author's clone \(scripts/review-stamp\.sh\), not readable from here" with '.body = "x"' 7
+# shellcheck disable=SC2016
+t  "a commit named only on a drafted no-round line isn't a plain mention" 0 'change the skill \[NOT read by a round, the body says\]' with '.body = ("- no round: `" + $named + "` change the skill (touches: x)")' 7
+t  "a commit inside a review range the body gives is marked as that" 0 'add a note \[in a range the body gives\]' with '.body = ("- round 1: high, `'"$(git -C "$kit" rev-parse --short=7 main)"'...'"$(git -C "$kit" rev-parse --short=7 feature/change~1)"'` (2026-01-02)")' 7
+t  "…and a review range's last commit is a mention"     0 'drop the note \[mentioned in the body\]' with '.body = ("- round 1: high, `'"$(git -C "$kit" rev-parse --short=7 main)"'...'"$(git -C "$kit" rev-parse --short=7 feature/change~1)"'` (2026-01-02)")' 7
+t  "…while a commit after that review range is not"     0 'change the skill \[NOT mentioned in the body\]' with '.body = ("- round 1: high, `'"$(git -C "$kit" rev-parse --short=7 main)"'...'"$(git -C "$kit" rev-parse --short=7 feature/change~1)"'` (2026-01-02)")' 7
+t  "a review range whose ends aren't commits here marks nothing" 0 'add a note \[NOT mentioned in the body\]' with '.body = "round 1: `1111111...2222222`"' 7
 t  "a hash inside a longer run of hex isn't a mention"  0 'change the skill \[NOT mentioned in the body\]' with '.body = ("run 99" + $named + "55 ok")' 7
 t  "nor is one in an earlier audit's report"            0 'change the skill \[NOT mentioned in the body\]' with '.body = ("## Test plan\nfine\n\n## Audit report: b at " + $named + "\nfixed\n")' 7
 t  "…while one after that report's part is"             0 'change the skill \[mentioned in the body\]'  with '.body = ("## Audit report: b\nfixed\n\n## Later\nsee " + $named + "\n")' 7

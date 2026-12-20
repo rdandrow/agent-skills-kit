@@ -233,5 +233,5 @@ fi
 if [ -n "$unread" ]; then
 	echo "⚠ pre-push: no review round on record for these commits under scripts/, plugins/, or .claude/:" >&2
 	printf '%s' "$unread" >&2
-	echo "  The push goes ahead. After a /code-review round, record it: scripts/review-stamp.sh --record <level> <range>. A commit left with none goes on the PR's list of commits no round read (scripts/review-stamp.sh --list)." >&2
+	echo "  The push goes ahead. After a /code-review round, record it: scripts/review-stamp.sh --record <level> <range>. A commit left with none goes on the PR's list of commits no round read: scripts/review-stamp.sh --list, run in a checkout of the pushed branch (it reads the checkout's HEAD), with the parent branch as its argument for a stacked PR." >&2
 fi

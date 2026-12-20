@@ -194,7 +194,7 @@ commit not on that remote's tracking refs (messages, authors and committers, fil
 names, and added lines) for `.forbidden-terms`, then runs `scripts/check.sh` on the
 pushed commit, and refuses the push on any failure. Never bypass it with `git push --no-verify`: fix the commit
 instead. What it does when the remote's tracking refs can't tell it what's new, and
-one thing that isn't a refusal:
+two things that aren't refusals:
 
 - **A push to a URL no remote is configured with, or a first push to a named remote
   just added,** is scanned from the root commit: nothing is known to be there, and

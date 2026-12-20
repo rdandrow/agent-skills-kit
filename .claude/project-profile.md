@@ -38,7 +38,7 @@ validation.
   `git worktree add`) needs only `npm ci` in it: the script refuses a directory with
   files in it. `check.sh`, the pre-push hook, and the evals need nothing
   gitignored copied in: from a linked worktree `scan-terms.sh` reads the main clone's
-  `.forbidden-terms`, and the eval stamps are in the shared git directory. The
+  `.forbidden-terms`, and the eval stamps and the review rounds are in the shared git directory. The
   harvest scripts (scan, cleanup, sync) read their local files from the checkout
   they run in: run those from the main clone
 - **Quirks:** to try plugin changes in a consuming repo before release, run
@@ -169,8 +169,8 @@ validation.
   body, and every commit; the eval stamps for the head (`scripts/audit-claims.sh <n>`
   runs those, and CI's state on the head); the review rounds and the consistency
   check against the final commit.
-- **Lenses:** n/a. A kit PR's own checks are the claims table in `kit-pr-audit`
-  section 3, run as `audit-pr` section 4 (each row came from an audit): a new kind of
+- **Lenses:** n/a. A kit PR's own checks are the claims table of `kit-pr-audit`
+  section 3 (`claims.md` beside that skill), run as `audit-pr` section 4 (each row came from an audit): a new kind of
   finding gets a row there, not a line here. An audit
   here spends nothing on evals or trial runs without the user's answer.
 - **Probes:** a throwaway repo in the scratchpad for a script or git behavior;

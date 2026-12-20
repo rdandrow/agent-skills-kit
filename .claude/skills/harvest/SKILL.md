@@ -186,7 +186,7 @@ marks.
   `CLAUDE.md`'s **Before opening a PR** too (`/code-review`, the other-skills search,
   the test plan), in the order the repo's `kit-pr-prep` skill gives: it saves each
   run's output to a log, and `scripts/test-plan-draft.sh` drafts the test plan's
-  check and eval lines from those logs. Watch `Kit checks` afterwards.
+  check, eval, and review-round lines from those logs. Watch `Kit checks` afterwards.
 - **For the push and the PR, Claude Code's prompt is the go-ahead**: this repo's
   `permissions.ask` rules raise it, so say what the command does and run it, with no
   chat question as well (`kit-dev:work-step` step 7).

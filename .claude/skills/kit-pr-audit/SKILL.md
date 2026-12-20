@@ -28,7 +28,7 @@ Three rules hold throughout:
   push, no comment, no edit before that. Findings go to the user. `/code-review` stays at the level CLAUDE.md gives,
   never `max` or `ultra` unless the user asks.
 - **The audit spends nothing on evals or trial runs.** A case worth measuring, or
-  a claim only a model run can check (section 3's "run the thing" doesn't cover
+  a claim only a model run can check (`claims.md`'s "run the thing" doesn't cover
   those), goes on section 6's list with its cost, and runs only after the user
   answers. Saying "fix" doesn't lift this for a run the list didn't name.
 - **Never work in another session's checkout.** `git worktree list` shows them; the
@@ -69,7 +69,7 @@ the head's instead when `<base>` has none, and beside it when the diff changes h
 `lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
 
 Then go through the claims table: open `claims.md` with Read at
-`<this skill's base directory>/claims.md`. Each row is one thing a kit PR says and
+`<this skill's base directory>/claims.md`, not by searching. Each row is one thing a kit PR says and
 how to check it again; the rows marked **script** are the ones the script ran. A
 finding of a kind the table doesn't check gets a row there (fix step 3).
 
@@ -77,7 +77,9 @@ finding of a kind the table doesn't check gets a row there (fix step 3).
 
 The script's commit list (`git log --format='%h %ci %s' <base>..<head>`, each
 marked by whether the body mentions its hash), beside the test plan's review rounds,
-consistency check, trial run, and eval runs. For each, find the commit it ended at.
+consistency check, trial run, and eval runs. For each, find the commit it ended at
+(a drafted round is `<start>...<end>`: the right side; the script marks the commits
+inside one, and a "no round" line claims nothing).
 Every commit after it is uncovered: list what it touches. A script change or a new
 fact in an uncovered commit is a finding by itself, whatever the commit turns out to
 hold. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the
@@ -196,7 +198,7 @@ plan goes in the report's comment (step 6).
    goes on a list for the user unless the decisions said to fix those too. Then the
    `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
    orders the two (section 4 counts a commit after it as uncovered); fix what holds.
-   A finding of a kind section 3's table (`claims.md`) doesn't check gets a row there.
+   A finding of a kind section 3's table doesn't check gets a row in it (`<this skill's base directory>/claims.md`).
    Trial a changed behavior once, after its last edit; a change the trial forces
    gets `/code-review` on that commit. A fault of a kind the
    checklists don't list goes into the matching one (`kit-skill-review`,

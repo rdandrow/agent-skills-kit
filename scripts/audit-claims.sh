@@ -18,10 +18,13 @@
 #     built on another machine means "cannot be checked here"
 #   - the commits, each marked by whether the body mentions its short hash (outside
 #     an earlier "Audit report" part, which names the commits an audit pushed): one
-#     it never mentions is one no review round or run in the test plan claims. The
-#     author's own record of rounds (scripts/review-stamp.sh) is in the clone the
-#     reviews ran in, and can't be read from another: this list goes by the body,
-#     and says so
+#     it never mentions is one no review round or run in the test plan claims. A
+#     drafted "Review rounds" part (test-plan-draft.sh --reviews) names a round by
+#     its range and each unread commit on a "- no round:" line, so a commit inside
+#     a range the body gives is marked as that, and one named only on a "no round"
+#     line as that: neither is a plain mention. The author's own record of rounds
+#     (scripts/review-stamp.sh) is in the clone the reviews ran in, and can't be
+#     read from another: this list goes by the body, and says so
 #   - with --touch: the suites that lose their stamp if a fix edits those files, and
 #     about what each costs to run again (a quarter a case, three runs each). Paths,
 #     with doubled slashes and "." segments dropped either way, are from the repo root
@@ -201,9 +204,24 @@ echo "  · review rounds are recorded in the author's clone (scripts/review-stam
 git -C "$root" log --format='%h%x09%ci%x09%s' "$base..$head" >"$tmp/log.tsv" || die "git log failed"
 # An earlier audit's report names the commits that audit pushed: not the author's claim.
 awk '/^#+ *Audit report/ { skip = 1; next } skip && /^## / { skip = 0 } !skip' "$tmp/body" >"$tmp/body.claims"
+# A drafted "- no round: `<hash>` …" line names a commit to say nothing read it.
+grep -v '^- no round: ' "$tmp/body.claims" >"$tmp/body.read" || true
+grep -oE '[0-9a-f]{7,40}\.\.\.[0-9a-f]{7,40}' "$tmp/body.read" >"$tmp/ranges" || true
+in_range() { # <commit>: inside a range the body gives, ends that are commits here only
+	local c=$1 r a b
+	while IFS= read -r r; do
+		a=${r%%...*} b=${r#*...}
+		if ! git -C "$root" cat-file -e "$a^{commit}" 2>/dev/null || ! git -C "$root" cat-file -e "$b^{commit}" 2>/dev/null; then continue; fi
+		if git -C "$root" merge-base --is-ancestor "$c" "$b" 2>/dev/null && ! git -C "$root" merge-base --is-ancestor "$c" "$a" 2>/dev/null; then return 0; fi
+	done <"$tmp/ranges"
+	return 1
+}
 while IFS=$(printf '\t') read -r short when subject; do
 	[ -n "$short" ] || continue
-	if grep -Eq -- "(^|[^0-9a-f])${short:0:7}" "$tmp/body.claims"; then mark="mentioned in the body"; else mark="NOT mentioned in the body"; fi
+	if grep -Eq -- "(^|[^0-9a-f])${short:0:7}" "$tmp/body.read"; then mark="mentioned in the body"
+	elif in_range "$short"; then mark="in a range the body gives"
+	elif grep -Eq -- "^- no round: .*(^|[^0-9a-f])${short:0:7}" "$tmp/body.claims"; then mark="NOT read by a round, the body says"
+	else mark="NOT mentioned in the body"; fi
 	echo "  · $short ${when% *} $subject [$mark]"
 done <"$tmp/log.tsv"
 
