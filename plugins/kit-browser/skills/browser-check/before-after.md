@@ -13,8 +13,10 @@ client, and a minifier can round computed sizes (in one repo an `em` size became
 1% tolerance hides that; an exact diff reports it on every shot of the page. There, 20
 of 92 shots differed until the branch was served from its build; then all 92 matched.
 
-Build each side and serve it on its own port in the background: a dev server that's
-already running can stay up. If the build needs it stopped, stop only one this session
+Build each side and serve it on its own port in the background, then confirm each
+port serves the build: its HTML has no dev client (for Vite, `@vite/client`). On a
+stack where a running dev server's marker file makes the built app load the dev
+server's assets, the dev server has to stop first. Stop only one this session
 started, and the whole stack the way you started it (killing one process of a
 multi-process dev command can take the rest down with it); one you didn't start is
 the user's, so ask. Rebuild the branch after each change.

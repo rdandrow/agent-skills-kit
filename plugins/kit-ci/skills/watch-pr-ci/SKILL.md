@@ -50,11 +50,18 @@ does, and a job that waited for a runner until GitHub cancelled it ends the whol
 run as `cancelled` (seen with a macOS job that wasn't a required check). Compare the
 jobs with the profile's **CI → Required checks**, so the report says which of those
 passed: a job cancelled with no steps run wasn't run, required or not. Find out what
-cancelled it before acting. A newer push cancels the run it replaces
-(`ci-github-actions`, **Conventions**, on concurrency): go back to step 1 with the new
-commit. Another job's failure can cancel the jobs still waiting (a matrix's
-`fail-fast`): triage the job that failed. With neither, it's the Infrastructure row
-in step 4, not a failure of the code.
+cancelled it before acting: `gh run view "$RUN"` prints the reason under ANNOTATIONS.
+
+- **"Canceling since a higher priority waiting request for … exists"** (seen on gh
+  2.105.0): a newer run in the same concurrency group replaced this one
+  (`ci-github-actions`, **Conventions**). Read the PR's head
+  (`gh pr view <n> --json headRefOid`): if it's a commit you pushed, go back to step 1
+  for it; if someone else pushed, stop and report.
+- **Another job has `failure`:** a matrix's `fail-fast` cancels the jobs still waiting.
+  Triage the job that failed.
+- **The job never got a runner, and neither of those holds:** the Infrastructure row
+  in step 4, not a failure of the code. (What GitHub prints for it is unverified.)
+- **Anything else,** such as a run a person cancelled: report it, and don't rerun.
 
 Do other independent work while you wait, and tell the user what you're waiting on. If
 the session has to end before CI finishes, say so and give the run URL. Don't leave a
