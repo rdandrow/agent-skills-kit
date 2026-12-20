@@ -4,6 +4,21 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.5.4 (2026-12-20)
+
+- `ci-github-actions`: pin a Dockerfile's base image by tag and digest, and add
+  Dependabot's `docker` ecosystem for its directory. A test that needs a heavy tool
+  skips only off CI, and a local skip or "not installed" warning isn't a pass. Docker
+  Hub's pull limit for image builds off CI. Locale-formatted literals and timing marks
+  in "passes locally, fails in CI".
+- `watch-pr-ci`: read each job's result, not only the run's (a job cancelled while it
+  waited for a runner ends the run as cancelled without having run: the Infrastructure
+  row reruns it once, by its id, unless a newer run, another job's failure, or a
+  person is what cancelled it);
+  with no run because the PR conflicts, fetch and merge `<remote>/<base>`, or for a
+  Dependabot PR comment `@dependabot rebase`.
+- `dependency-upgrades` points to the base-image rule. Nothing to do.
+
 ## 0.5.3 (2026-12-17)
 
 - `dependency-upgrades` and `quality-gates` say to open `kit-dev:work-step`'s

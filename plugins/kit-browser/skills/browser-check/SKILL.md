@@ -110,16 +110,23 @@ hovered, open and hovered), by computed style as well as a screenshot: in one re
 narrowing a hover rule raised its specificity above the pressed state's, and the
 selected tool's icon vanished on hover. No screenshot had the pointer on it.
 
-**At the narrow viewport, measure what must show its content**
-(`scrollHeight <= clientHeight` for each such panel): a layout can collapse only
-there, with the wide screenshot fine (load `kit-testing:playwright-e2e`, if it's enabled, only
-to open the `cases-and-traps.md` at that skill's base directory with Read, not by searching: it has the case).
+**Measure what a screenshot can't show.** At the narrow viewport, each panel that must
+show its content (`scrollHeight <= clientHeight`). In an app-shell layout (panels
+that scroll inside a full-height page), at every width, with the panels filled past
+the window, that the page doesn't scroll (`document.scrollingElement`'s
+`scrollHeight <= clientHeight`). And a list's height before and after a row changes
+state: a row whose controls change by state moves everything below it, which shots
+of one state at a time don't show (one owner found a 12-pixel jump by clicking);
+reserve the tallest state's height. Load `kit-testing:playwright-e2e` (if it's
+enabled) only to open `cases-and-traps.md` at that skill's base directory with Read,
+not by searching: **Layout and images** has the first two cases.
 
 **A path only a native shell starts** (a menu command, a file dialog) can be checked
 on the page's side in a plain browser: give the page a fake of the bridge object
 before it loads (`page.addInitScript` setting a `Proxy`: the real members for what's
 under test, no-ops for the rest, and the command listener kept on `window`), then
-call the listener. It doesn't replace the shell's own tests.
+call the listener. Each call between page and shell still needs a test end to end,
+through the real bridge (`cases-and-traps.md`'s **An Electron app**, opened the same way).
 
 **Logged-in pages:** use the profile's **URLs / accounts** approach, usually a
 seeded or throwaway local-only test account created by a helper script. Never use a
@@ -131,18 +138,17 @@ failures (a parallel password-reset race, then the login limiter) came before th
 helper cleared them.
 
 **If screenshots hang against a dev server, take them against a production build.**
-In one repo, `page.screenshot` timed out intermittently against a framework's dev
-server, at a different step each try, even after the routes were warmed; the same
-flow against a production build ran cleanly the first time. Don't debug the dev-mode
-hang. Build, serve the build on its own port with the commands in the profile's
-**Run** section (ask if it doesn't say how to serve a build), and check that. A
-build doesn't follow your edits: rebuild after each change, or you're checking the
-previous one (see the stale-build section below).
+In one repo `page.screenshot` timed out against a framework's dev server at a
+different step each try; against a build it ran cleanly the first time. Don't debug
+the dev-mode hang: serve a build with the profile's **Run** commands (ask if it
+doesn't say how), and rebuild after each change (see the stale-build section below).
 
 ## 3. Before/after against the base branch
 
 Use this for dependency PRs, CSS and layout changes, and refactors that shouldn't
-change the look.
+change the look. **First read `before-after.md`:** open it with Read at
+`<this skill's base directory>/before-after.md`, not by searching (it isn't in the
+repo). It's how to make the two runs differ only in the branch.
 
 1. **Baseline:** check out the commit this branch forked from
    (`git merge-base <base> HEAD`, after a fetch, with `<base>` the base branch's
@@ -152,8 +158,9 @@ change the look.
    real install of dependencies, then generated code and marker files). **Don't symlink dependency directories** whose
    tools resolve paths from their real location (Composer's `vendor/` is the known
    case), or the "before" server ends up running the branch's code. Build it, then
-   serve it on a different port from the branch (background task), and wait on a
-   ready check.
+   serve it on a different port from the branch's build (background task), and wait
+   on a ready check. Both sides are builds, never one a dev server (`before-after.md`
+   section 1).
 2. Capture the baseline with `toHaveScreenshot` and `--update-snapshots=all`, pointing
    at the baseline port and an output dir in the scratchpad. Do this from a
    `_scratch-` spec, never from a harness spec whose baselines are committed:
@@ -161,17 +168,13 @@ change the look.
    baseline images themselves are written **beside the spec**, in
    `<spec file>-snapshots/`, inside the repo (unless the config sets
    `expect.toHaveScreenshot.pathTemplate`, `snapshotPathTemplate`, or `snapshotDir`;
-   then find them with `git status --short`). Step 3 needs them there.
-3. Run the same check against the branch's port, without the update flag. Failures
-   write `-expected.png`, `-actual.png`, and `-diff.png`. Read the diff, then decide
-   whether each difference is intended, a regression, or noise.
-4. Mask noise (timestamps, relative dates, animated charts) with
-   `toHaveScreenshot(name, { mask: [...] })` instead of raising the diff threshold.
-5. For a strict comparison, serve both sides as production builds, since a dev server
-   injects its own client. Stop the whole dev stack the way you started it, because
-   killing one process of a multi-process dev command can take the rest down with it.
-   Then build, and serve the build on its own in the background.
-6. **Clean up:** stop the baseline server you started, then
+   then find them with `git status --short`). Step 3 needs them there. Take noise
+   out of the shots and prove you did, rather than raise the threshold
+   (`before-after.md` sections 3 and 5).
+3. Build the branch and serve it on its own port (background task, ready check), then
+   run the same check against it, without the update flag. Failures write `-expected.png`,
+   `-actual.png`, and `-diff.png`. Read the diff: is each difference intended, a regression, or noise?
+4. **Clean up:** stop the build servers you started, then
    `git worktree remove --force <dir>`, and delete the baseline images step 2 wrote.
    Only delete what this run created: `git ls-files <snapshots dir>` must print
    nothing first. An ignore rule for `_scratch-*.spec.ts` doesn't cover
@@ -186,8 +189,9 @@ sharing that file, can delete it while the dev server keeps running.
   dev URL unless the dev server's marker exists and the server it names answers, with
   an explicit opt-in variable for intentional build checks. Note the guard in the
   profile's **Browser → Stale-build guard**.
-- If a check fails in a way your edit should have fixed, confirm the page HTML
-  contains the dev client (for Vite, `@vite/client`) before debugging anything else.
+- If a dev-server check fails in a way your edit should have fixed, confirm the page
+  HTML has the dev client (for Vite, `@vite/client`): without it the dev server isn't serving,
+  so restart it if you started it (ask if you didn't) or restore its marker. A build check rebuilds after each edit.
 
 ## 4. Screenshots as PR evidence
 
@@ -232,7 +236,7 @@ first-screen shots, plus a full-page shot only when the whole layout is the poin
 
 ## Cleanup
 
-- Delete scratch checks, the `-snapshots/` directories they created (section 3 step 6),
+- Delete scratch checks, the `-snapshots/` directories they created (section 3 step 4),
   and large scratch output.
 - Stop any extra servers you started and remove worktrees.
 - **Close the browser a browser MCP server opened for this session**, once its last
