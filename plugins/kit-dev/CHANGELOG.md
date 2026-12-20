@@ -20,7 +20,11 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   behavior the diff adds, and runs `kit-testing:review-tests` in full mode only for a
   diff that is mostly tests or changes more than about 30 test files. Section 4's
   "Tests can fail" row sets those mutations beside the PR's own list, adds another
-  where one repeats it, and says what to do when the PR lists none.
+  where one repeats it, and says what to do when the PR lists none. The lens's
+  mutations follow `kit-testing:review-tests`' `mutation.md` (restored from a backup).
+- `audit-pr` section 5: a commit the PR lists as read by no round (the rounds
+  stopped, as `work-step` allows) is read by the auditor and is a finding only for
+  what's wrong in it; an unlisted one is still a finding by itself.
 - `audit-pr` reviews its own fix commits by the same rounds (its report lists any
   no round read), counts a fix commit as covered when a later round read it, and puts a browser check's screenshot links in
   the report, never in the PR body.

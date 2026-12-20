@@ -124,7 +124,7 @@ Two things about the audits themselves:
     commit gets the same round
   - `audit-pr` section 5 and `kit-pr-audit` section 4, which both say the commit that
     fixed the last round's findings "is always uncovered": after this step it's
-    uncovered only when the rounds stopped at R2's limit or its fixes changed no code
+    uncovered only when the rounds stopped at R2's limit or its fixes changed no code and no rule
   - `kit-dev`'s changelog, and the case that's there,
     `plugins/kit-dev/evals/work-step-reviews-again`, whose description and request
     state the old condition: change it to a round whose fixes are corrections, and
