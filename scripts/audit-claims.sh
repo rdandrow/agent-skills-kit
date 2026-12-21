@@ -16,15 +16,17 @@
 #   - each eval suite: unchanged since the branch left its base, stamped for the head,
 #     or no stamp. Stamps live in the clone that ran the evals: "no stamp" on a PR
 #     built on another machine means "cannot be checked here"
-#   - the commits, each marked by whether the body mentions its short hash (outside
-#     an earlier "Audit report" part, which names the commits an audit pushed): one
-#     it never mentions is one no review round or run in the test plan claims. A
-#     drafted "Review rounds" part (test-plan-draft.sh --reviews) names a round by
-#     its range and each unread commit on a "- no round:" line, so a commit inside
-#     a range the body gives is marked as that, and one named only on a "no round"
-#     line as that: neither is a plain mention. The author's own record of rounds
-#     (scripts/review-stamp.sh) is in the clone the reviews ran in, and can't be
-#     read from another: this list goes by the body, and says so
+#   - the commits, each marked by what the body says of it (outside an earlier "Audit
+#     report" part, which names the commits an audit pushed). A drafted "Review
+#     rounds" part (test-plan-draft.sh --reviews) names a round by its range and each
+#     unread commit on a "- no round:" line. The first of these that holds is the
+#     mark: on a "no round" line (whatever else the body says about it: the author
+#     explains those commits in prose too), inside a range the body gives, mentioned
+#     by its short hash, or not mentioned: no round or run in the test plan claims it
+#   - beside each mark, what the author's own record of rounds says
+#     (scripts/review-stamp.sh), when this clone has it: the record is in the clone
+#     the reviews ran in, so an audit on another machine has only the body's word,
+#     and the list says so
 #   - with --touch: the suites that lose their stamp if a fix edits those files, and
 #     about what each costs to run again (a quarter a case, three runs each). Paths,
 #     with doubled slashes and "." segments dropped either way, are from the repo root
@@ -45,7 +47,8 @@
 #   KIT_AUDIT_GH      the gh to run (default: gh on PATH)
 #   KIT_AUDIT_REMOTE  the remote the PR targets (default: origin)
 #   KIT_AUDIT_REPO    its <owner/name> (default: read from the remote URL)
-#   KIT_EVAL_STAMPS, FORBIDDEN_TERMS_FILE   as in lib/eval-stamp.sh and scan-terms.sh
+#   KIT_EVAL_STAMPS, KIT_REVIEW_STAMPS, FORBIDDEN_TERMS_FILE   as in lib/eval-stamp.sh,
+#                     review-stamp.sh, and scan-terms.sh
 #
 # Exit: 0 every check held, 1 something needs a look (each marked ✘), 2 the checks
 # could not run (bad arguments, no gh or jq, a failed fetch, a scan that could not run).
@@ -200,7 +203,19 @@ while IFS=$(printf '\t') read -r s state _ stamp; do
 done <<<"$states"
 
 echo "Commits ($base..${head:0:7}), newest first:"
-echo "  · review rounds are recorded in the author's clone (scripts/review-stamp.sh), not readable from here: marked by the body's mentions"
+# The record of review rounds, when the reviews ran in this clone (any worktree of it).
+recorded=0
+if [ ! -x "$here/review-stamp.sh" ]; then
+	echo "  · no scripts/review-stamp.sh beside this script to read the record of review rounds with: marked by what the body says"
+elif ! (cd "$root" && "$here/review-stamp.sh" --list "$base" "$head") >"$tmp/rounds" 2>"$tmp/rounds.err"; then
+	bad "the record of review rounds couldn't be read: $(cat "$tmp/rounds.err")"
+elif grep -q '^  round [0-9]' "$tmp/rounds"; then
+	recorded=1
+	echo "  · marked by what the body says, then by this clone's record of review rounds (scripts/review-stamp.sh):"
+	grep '^  round [0-9]' "$tmp/rounds" | sed 's/^/    /'
+else
+	echo "  · no review round on record in this clone for these commits (scripts/review-stamp.sh; the author's may be in another): marked by what the body says"
+fi
 git -C "$root" log --format='%h%x09%ci%x09%s' "$base..$head" >"$tmp/log.tsv" || die "git log failed"
 # An earlier audit's report names the commits that audit pushed: not the author's claim.
 awk '/^#+ *Audit report/ { skip = 1; next } skip && /^## / { skip = 0 } !skip' "$tmp/body" >"$tmp/body.claims"
@@ -218,10 +233,14 @@ in_range() { # <commit>: inside a range the body gives, ends that are commits he
 }
 while IFS=$(printf '\t') read -r short when subject; do
 	[ -n "$short" ] || continue
-	if grep -Eq -- "(^|[^0-9a-f])${short:0:7}" "$tmp/body.read"; then mark="mentioned in the body"
+	if grep -Eq -- "^- no round: \`?${short:0:7}" "$tmp/body.claims"; then mark="NOT read by a round, the body says"
 	elif in_range "$short"; then mark="in a range the body gives"
-	elif grep -Eq -- "^- no round: .*(^|[^0-9a-f])${short:0:7}" "$tmp/body.claims"; then mark="NOT read by a round, the body says"
+	elif grep -Eq -- "(^|[^0-9a-f])${short:0:7}" "$tmp/body.read"; then mark="mentioned in the body"
 	else mark="NOT mentioned in the body"; fi
+	if [ "$recorded" -eq 1 ]; then
+		round=$(sed -n -E "s/^  $short (no round|round [0-9]+)  .*/\\1/p" "$tmp/rounds")
+		mark="$mark; on record: ${round:-not listed}"
+	fi
 	echo "  · $short ${when% *} $subject [$mark]"
 done <"$tmp/log.tsv"
 

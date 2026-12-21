@@ -58,15 +58,15 @@ One line each, with how it will be checked:
 
 Start with `scripts/audit-claims.sh <n>`, from the worktree: in seconds it runs the
 rows marked **script** the same way every time, and exits 1 when one needs a look.
-Run it here, not at section 1: it marks each commit by whether the body mentions it,
-which is the author's claim (so is a "Review rounds" part drafted from the author's
-`scripts/review-stamp.sh`: that record is in their clone, and section 4 checks it against the commits). A line it prints is a lead: open what a ✘ points to.
-When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, or
+Run it here, not at section 1: it marks each commit by what the body says read it, which
+is the author's claim, and beside that by the record `scripts/review-stamp.sh` kept, when the
+reviews ran in this clone (the author's word too: section 4 checks both against the commits). A line it prints is a lead: open what a ✘ points to.
+When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, `review-stamp.sh`, or
 `lib/eval-stamp.sh`, run the copy in a worktree at `<base>` (`scripts/kit-worktree.sh
 <scratch>/wt-<n>-base --detach <base>`, which also runs `npm ci` there; kept for fix step 1's measuring; the script reads the PR
 from git and GitHub, not its own files): a PR isn't checked by the copy it edits. Run
-the head's instead when `<base>` has none, and beside it when the diff changes how
-`lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
+the head's instead when `<base>` has none, and beside it when the diff changes what the
+script itself prints (`claims.md`'s row on that) or how `lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
 
 Then go through the claims table: open `claims.md` with Read at
 `<this skill's base directory>/claims.md`, not by searching. Each row is one thing a kit PR says and
@@ -76,10 +76,10 @@ finding of a kind the table doesn't check gets a row there (fix step 3).
 ## 4. Which commits did each review cover?
 
 The script's commit list (`git log --format='%h %ci %s' <base>..<head>`, each
-marked by whether the body mentions its hash), beside the test plan's review rounds,
+marked as section 3 says), beside the test plan's review rounds,
 consistency check, trial run, and eval runs. For each, find the commit it ended at
 (a drafted round is `<start>...<end>`: the right side; the script marks the commits
-inside one, and a "no round" line claims nothing).
+inside one, and a commit on a "no round" line as unread, whatever the prose says of it).
 Every commit after it is uncovered: list what it touches. A script change or a new
 fact in an uncovered commit is a finding by itself; for the review rounds alone, one the body
 lists as read by no round after three rounds, or fixes changing no code and no rule, read it instead. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the

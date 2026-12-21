@@ -36,7 +36,8 @@
 #
 # The records are in the clone's git directory (kit-review-stamps/rounds, beside the
 # eval stamps), so every worktree of the clone shares them, nothing needs ignoring, and
-# another clone has none: scripts/audit-claims.sh can't read an author's, and says so.
+# another clone has none: scripts/audit-claims.sh reads them when the audit runs in
+# the clone the reviews ran in, and says so when there are none.
 # KIT_REVIEW_STAMPS moves the directory (the tests do). REVIEW_STAMP_TODAY sets the
 # date (YYYY-MM-DD) a record gets, and the script says when it's in use.
 #
