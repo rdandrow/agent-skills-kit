@@ -97,6 +97,13 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   `kit-candidates.sh diff` does) for "what's new" lists the old ones again: filter
   them against the base. The same line at two branch tips counts as a duplicate, so
   take the base's unique rows first.
+- **A git call for each item and each line of a file nothing prunes** slows with every run
+  ever recorded: 11 commits against 300 review rounds took 16.7 s in a push
+  (`review-stamp.sh`, kit#90's audit). Draw the history once and compare it in awk.
+- **Leaving merges out leaves out what was typed into them.** `--no-merges` hid a conflict
+  resolved by hand; `git show --remerge-diff` shows only what isn't git's own
+  (`review-stamp.sh --unread`, kit#90's audit). A path after `--` also drops the side of a
+  merge git finds unchanged: add `--full-history`.
 - **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
   unless the directory holds something the user may need afterwards (backups, logs a
   report points to): then keep it, print its path, and say why in a comment.
