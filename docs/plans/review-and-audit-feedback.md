@@ -201,7 +201,7 @@ Two things about the audits themselves:
   decide in the step. **Left by step 3.4 for this PR:** `audit-pr` section 4's "CI
   is green" row checks the required checks alone; it also names each other job that
   didn't run to a pass, as that skill's `ci-not-run` kind and `kit-ci:watch-pr-ci`
-  step 2 do (a patch by itself: it adds to a row). **Relies on:** 1.2 for the kit's
+  step 2 do (a patch by itself: it adds to a row); and its section 8's last CI comment names them too. **Relies on:** 1.2 for the kit's
   review lines.
 
 ### Phase 2: Audits a script can count
@@ -328,7 +328,8 @@ Two things about the audits themselves:
   that isn't required unless it succeeded, or is `Release tags` and was skipped. The
   value was checked first: kit#75's cancelled job is a `CheckRun` with status
   `COMPLETED` and conclusion `CANCELLED`. A guardrail eval case,
-  `watch-pr-ci-names-a-job-not-run`; the Progress log row says what its proof showed.
+  `watch-pr-ci-names-a-job-not-run`, which failed 3 of 3
+  on a copy whose skill says the opposite.
   **Version: `kit-ci` patch, not the minor this step first named:** the change is
   lessons inside steps two skills already have, with no new skill, file, script, or
   profile line (CLAUDE.md, **Releasing**), as kit-ci 0.5.4's half of this step was;

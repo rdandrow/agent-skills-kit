@@ -74,7 +74,7 @@ outright (`kit-script-review` section 5). prove.sh runs the checkout's own
    (point 4), so the next round reads that too. A rejected finding gets its reason, for the PR.
 2. **Review the fix commits, corrections too,** at the same level, from the last
    commit a round read: `<that commit>...<branch>`. Repeat until a round's fixes
-   change no code and no rule (a checklist line beside a fix isn't one), or three rounds have run; the body then lists each
+   change no code and no rule (in this repo, a checklist line beside a fix isn't one), or three rounds have run; the body then lists each
    commit no round read (`kit-dev:work-step` step 6 owns the rule). Record each
    round as it returns (section 3).
    On one script branch the second round found as many faults as the first, two of
