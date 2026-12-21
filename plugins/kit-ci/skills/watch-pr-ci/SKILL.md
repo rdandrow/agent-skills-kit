@@ -46,11 +46,15 @@ gh run view "$RUN" --json jobs -q '.jobs[] | "\(.name): \(.conclusion), \(.steps
 ```
 
 **Read each job's result, not only the run's.** `--exit-status` fails when any job
-does, and a job that waited for a runner until GitHub cancelled it ends the whole
-run as `cancelled` (seen with a macOS job that wasn't a required check). Compare the
+does, and a job no runner took fails the whole run (seen with a macOS job that wasn't
+a required check: the job ended `cancelled` with 0 steps, the run `failure`). Compare the
 jobs with the profile's **CI → Required checks**, so the report says which of those
-passed: a job cancelled with no steps run wasn't run, required or not. Find out what
-cancelled it before acting, in this order:
+passed: a job cancelled with no steps run wasn't run, required or not. **The PR's CI
+line names each job that didn't run to a result** (cancelled, timed out waiting, still
+queued) as "not run", required or not, and never says "green" or "all checks passed"
+over one. A job its own `if:` skips on a PR (a deploy, say) isn't one of these; a job
+skipped because one it `needs` failed or was cancelled is. Find out what cancelled a
+job before acting, in this order:
 
 - **The PR's head moved** (`gh pr view <n> --json headRefOid` isn't the commit you're
   watching): a newer push replaced the run (`ci-github-actions`, **Conventions**, on
@@ -62,8 +66,8 @@ cancelled it before acting, in this order:
   job's annotations, and one reads "Canceling since a higher priority waiting request
   for … exists" (GitHub's wording in December 2026). Run step 1 again; if it gives the
   same run, stop and report.
-- **The annotations say the job got no runner** (their wording is unverified): the
-  Infrastructure row in step 4, not a failure of the code.
+- **The annotations say the job got no runner** ("The job was not acquired by Runner of
+  type hosted even after multiple attempts", in December 2026): the Infrastructure row in step 4, not a failure of the code.
 - **Anything else, or no reason shown:** a person can cancel a run. Report it, and ask
   before any rerun.
 
@@ -78,7 +82,8 @@ the session has to end before CI finishes, say so and give the run URL. Don't le
 2. Skim the logs for new warnings:
    `gh run view "$RUN" --log | grep -iE "warn|deprecat"`. Report anything new, but
    don't fix it unasked.
-3. Add the run link and check results to the PR body's test plan. Start from the body the PR
+3. Add the run link and each check's result to the PR body's test plan, a job that
+   didn't run named as that (step 2). Start from the body the PR
    has now (`gh pr view <n> --json body -q .body > <file>`), edit that file, then
    `gh pr edit <n> --body-file <file>`: a body written from scratch erases what other
    steps recorded there. Report the checks and durations to

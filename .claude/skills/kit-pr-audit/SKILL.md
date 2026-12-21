@@ -202,7 +202,7 @@ plan goes in the report's comment (step 6).
    Trial a changed behavior once, after its last edit; a change the trial forces
    gets `/code-review` on that commit. A fault of a kind the
    checklists don't list goes into the matching one (`kit-skill-review`,
-   `kit-script-review`, `kit-plan-review`).
+   `kit-script-review`, `kit-plan-review`), in the commit that fixes it.
 4. **Freeze, then check and run.** No edit under `plugins/` or the root `evals/`
    after this. In the fixes worktree, on its last commit: `scripts/check.sh` first,
    alone (its script tests read the same scratch root the evals write to; not again
@@ -237,11 +237,11 @@ plan goes in the report's comment (step 6).
    never a test plan: put the correction in the comment. Write the report to a file, under a
    heading `## Audit report: <branch> at <short sha> (<date>)`, in section 6's form: what the audit found, how each
    finding was resolved (the table's `fixed <short sha>`), any fix commit no round read, every measurement, the suites' final state, and `Kit checks` on that
-   commit (its run if it has finished, because nothing was pushed and CI was done; otherwise
+   commit (its run, and each other job that didn't run to a pass, if it has finished, because nothing was pushed and CI was done; otherwise
    "pending on `<sha>`"). Scan the file with `scripts/scan-terms.sh`, then `gh pr comment <n>
    --repo <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait
    for `Kit checks` on the pushed commit (on `<head>`, when nothing was pushed)
    (`kit-ci:watch-pr-ci`'s approach, without its body edit) and post a second short comment
-   headed "Audit report: CI", with the run, its commit, and any commit pushed since.
+   headed "Audit report: CI", with the run, its commit, each job that didn't run to a pass (CLAUDE.md step 8), and any commit pushed since.
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.

@@ -344,7 +344,10 @@ two things that aren't refusals:
    reads the raw command, so text that merely looks like a `gh` call (a quoted example,
    `$(...)`, a relative body file after `cd`) can be blocked too; put such text in a
    file and pass absolute paths.
-8. **CI (`Kit checks`) green** on the PR's latest commit before merge. Use the
+8. **CI (`Kit checks`) green** on the PR's latest commit before merge, and the body's
+   CI line names any other job that didn't run to a pass (`Script tests (macOS)`
+   cancelled in the queue isn't "green": `scripts/audit-claims.sh` marks it ✘;
+   `Release tags`, skipped on every PR, needs no mention). Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 

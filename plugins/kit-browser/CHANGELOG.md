@@ -4,6 +4,12 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the git history.
 
+## 0.1.18 (2026-12-21)
+
+- `browser-check`: for a PR that isn't yours to describe (one you audit, a dependency bot's), the screenshot links go in the report or triage comment you post, never into that PR's body.
+
+Nothing to do.
+
 ## 0.1.17 (2026-12-20)
 
 - `browser-check` has a new file next to it, `before-after.md`, which section 3 says to

@@ -70,10 +70,11 @@ outright (`kit-script-review` section 5). prove.sh runs the checkout's own
 ## 4. Fixes, the later rounds, the other skills
 
 1. Fix confirmed findings in follow-up commits, each fix with its case and its
-   prove.sh line. A rejected finding gets its reason, for the PR.
+   prove.sh line, and with its line in the checklist that didn't list the fault
+   (point 4), so the next round reads that too. A rejected finding gets its reason, for the PR.
 2. **Review the fix commits, corrections too,** at the same level, from the last
    commit a round read: `<that commit>...<branch>`. Repeat until a round's fixes
-   change no code and no rule, or three rounds have run; the body then lists each
+   change no code and no rule (in this repo, a checklist line beside a fix isn't one), or three rounds have run; the body then lists each
    commit no round read (`kit-dev:work-step` step 6 owns the rule). Record each
    round as it returns (section 3).
    On one script branch the second round found as many faults as the first, two of
@@ -83,9 +84,10 @@ outright (`kit-script-review` section 5). prove.sh runs the checkout's own
    `git diff origin/main...HEAD` (run in the branch's worktree) to `$SCRATCH` and hand it to the
    `kit-consistency-checker` agent with the topics the branch changes and the
    worktree's path. Open each line it cites before changing anything.
-4. Each fault a checklist didn't list goes into that checklist, in this branch.
-   These commits, and the consistency check's, come after the last round: each goes
-   on the body's list of commits no round read, with what it touches.
+4. Each fault a checklist didn't list goes into that checklist, in this branch: a
+   review finding's line in its fix commit (point 1), where a round reads it. The
+   consistency check's fixes, and their checklist lines, come after the last round:
+   each such commit goes on the body's list of commits no round read, with what it touches.
 5. **If a fix changed what a skill does,** run the trial again (section 2's last
    point): the PR's Trial run is of the branch as it will merge, or says which
    sentences came later.
@@ -129,6 +131,7 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
 4. **A plan step:** put the PR's number in the Progress log row, commit, push. That
    commit comes after the saved list: the body says so beside its count.
 5. Watch `Kit checks` for the pushed SHA in the background (`kit-ci:watch-pr-ci`),
-   then record the result in the body, starting from the body the PR has now.
+   then record each job's result in the body, a job that didn't run named as that (CLAUDE.md step 8),
+   starting from the body the PR has now.
 6. Remove prove.sh's log directories and the base worktree. The branch's worktree
    stays until the PR merges. Never merge.

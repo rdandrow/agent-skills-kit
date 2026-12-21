@@ -59,8 +59,9 @@ pr_json() {
 		baseRefName: "main", headRefName: "feature/change", headRefOid: $head, isCrossRepository: false,
 		statusCheckRollup: [
 			{__typename: "CheckRun", name: "Kit checks", status: "COMPLETED", conclusion: "SUCCESS"},
-			{__typename: "CheckRun", name: "Script tests (macOS)", status: "IN_PROGRESS", conclusion: ""},
-			{__typename: "StatusContext", context: "legacy/status", state: "PENDING"}]}
+			{__typename: "CheckRun", name: "Script tests (macOS)", status: "COMPLETED", conclusion: "SUCCESS"},
+			{__typename: "CheckRun", name: "Release tags", status: "COMPLETED", conclusion: "SKIPPED"},
+			{__typename: "StatusContext", context: "legacy/status", state: "SUCCESS"}]}
 		| '"${1:-.}" >"$STUB_JSON"
 }
 stamp() { # the stamp for alpha at the head
@@ -82,8 +83,9 @@ with() { pr_json "$1"; shift; clean "$@"; }   # <jq filter> <args...>
 pr_json; stamp
 t  "every check holds: exit 0"                          0 '✔ Kit checks: SUCCESS'                       clean 7
 t  "…the head and the base are named"                   0 "head $named \\(feature/change\\), base origin/main" clean 7
-t  "…a check that isn't required is listed, not judged" 0 '· Script tests \(macOS\): IN_PROGRESS \(not required\)' clean 7
-t  "…a status context is read too"                      0 '· legacy/status: PENDING \(not required\)'     clean 7
+t  "…a check that isn't required and passed is listed"  0 '· Script tests \(macOS\): SUCCESS \(not required\)$' clean 7
+t  "…the job skipped on every PR is listed, not judged" 0 '· Release tags: SKIPPED \(not required; skipped on every PR\)$' clean 7
+t  "…a status context is read too"                      0 '· legacy/status: SUCCESS \(not required\)$'     clean 7
 t  "…the changed suite is stamped"                      0 '✔ alpha: stamped 2026-01-02 model=sonnet'     clean 7
 t  "…a suite the branch left alone is unchanged"        0 '· cross-plugin: unchanged since the base'      clean 7
 t  "…a commit the body mentions is marked"                 0 "· $named [0-9-]+ [0-9:]+ change the skill \\[mentioned in the body\\]" clean 7
@@ -107,6 +109,27 @@ t  "no stamp for the changed suite"                     1 '✘ alpha: NO STAMP f
 stamp
 t  "the required check still running"                   1 '✘ Kit checks: IN_PROGRESS'                    with '.statusCheckRollup[0] |= (.status = "IN_PROGRESS" | .conclusion = "")' 7
 t  "the required check failed"                          1 '✘ Kit checks: FAILURE'                        with '.statusCheckRollup[0].conclusion = "FAILURE"' 7
+notrun='\(not required, but it did not run to a pass'
+t  "a cancelled check that isn't required: not green"   1 "✘ Script tests \\(macOS\\): CANCELLED $notrun" with '.statusCheckRollup[1].conclusion = "CANCELLED"' 7
+t  "a check that isn't required, still running: not green" 1 "✘ Script tests \\(macOS\\): IN_PROGRESS $notrun" with '.statusCheckRollup[1] |= (.status = "IN_PROGRESS" | .conclusion = "")' 7
+t  "a check that isn't required and failed: not green"  1 "✘ Script tests \\(macOS\\): FAILURE $notrun" with '.statusCheckRollup[1].conclusion = "FAILURE"' 7
+t  "a skip of any other check that isn't required: not green" 1 "✘ Script tests \\(macOS\\): SKIPPED $notrun" with '.statusCheckRollup[1].conclusion = "SKIPPED"' 7
+t  "a pending status context that isn't required: not green" 1 "✘ legacy/status: PENDING $notrun" with '.statusCheckRollup[3].state = "PENDING"' 7
+t  "the always-skipped job, cancelled: not green"       1 "✘ Release tags: CANCELLED $notrun" with '.statusCheckRollup[2].conclusion = "CANCELLED"' 7
+again() { # <index of the check> <its start> <a second run's start> <a filter on the second run>
+	echo ".statusCheckRollup[$1].startedAt = \"$2\" | .statusCheckRollup += [.statusCheckRollup[$1] | .startedAt = \"$3\" | $4]"
+}
+early=2026-01-02T01:00:00Z late=2026-01-02T02:00:00Z never=0001-01-01T00:00:00Z
+cancelled='.conclusion = "CANCELLED"'
+t  "run twice: an older cancelled run is not judged"    0 '· Script tests \(macOS\): SUCCESS \(not required\)$' with "$(again 1 "$late" "$early" "$cancelled")" 7
+tn "run twice: …nor printed"                            0 'CANCELLED'                                     with "$(again 1 "$late" "$early" "$cancelled")" 7
+t  "run twice: a newer cancelled run is judged"         1 "✘ Script tests \\(macOS\\): CANCELLED $notrun" with "$(again 1 "$early" "$late" "$cancelled")" 7
+t  "run twice: a second run still queued is judged"     1 "✘ Script tests \\(macOS\\): QUEUED $notrun" with "$(again 1 "$late" "$early" '.status = "QUEUED" | .conclusion = ""')" 7
+t  "run twice: a run with no start time is judged"      1 "✘ Script tests \\(macOS\\): CANCELLED $notrun" with "$(again 1 "$late" "$never" "$cancelled")" 7
+t  "run twice: an older failure is judged"              1 "✘ Script tests \\(macOS\\): FAILURE $notrun" with "$(again 1 "$late" "$early" '.conclusion = "FAILURE"')" 7
+t  "run twice: the required check, an older failure"    1 '✘ Kit checks: FAILURE'                        with "$(again 0 "$late" "$early" '.conclusion = "FAILURE"')" 7
+t  "run twice: the required check, an older cancelled run" 1 '✘ Kit checks: CANCELLED'                   with "$(again 0 "$late" "$early" "$cancelled")" 7
+t  "run twice: one name in two workflows, each judged"  1 "✘ Script tests \\(macOS\\): CANCELLED $notrun" with "$(again 1 "$late" "$early" "$cancelled | .workflowName = \"Other\"")" 7
 t  "no run of the required check"                       1 '✘ Kit checks: no run on this commit'          with '.statusCheckRollup |= .[1:]' 7
 t  "no checks at all"                                   1 '✘ Kit checks: no run on this commit'          with '.statusCheckRollup = null' 7
 t  "a PR from a fork"                                   1 '✘ from a fork: its branch is not on origin'   with '.isCrossRepository = true' 7

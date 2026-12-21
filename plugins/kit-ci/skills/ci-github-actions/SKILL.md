@@ -5,7 +5,7 @@ description: Change, debug, or extend a repo's GitHub Actions CI (workflows, req
 
 Read **CI** and **Test** in `.claude/project-profile.md` for this repo's workflow files, job and
 check names, artifacts, and known CI-only behavior (**CI → CI quirks**), plus **Run** and **Dependencies**
-when a job uses service containers. If the CI facts aren't recorded, read
+when a job uses service containers, and **Branching** for a ruleset. If the CI facts aren't recorded, read
 `.github/workflows/*` and add them to the profile. If the profile is missing, or a
 line you need from another section is, use `kit-dev:project-profile` (if it's enabled)
 or ask the user. Don't guess.
@@ -15,7 +15,7 @@ can fail.
 
 ## Conventions (keep these when editing)
 
-- **Job `name:` is the required-check name.** Renaming a job silently drops it from
+- **Job `name:` is the required-check name** (a matrix or reusable job's differs: the ruleset section). Renaming a job silently drops it from
   branch rules, and the PR then waits forever for a check that never reports. Rename
   only together with the ruleset, and update the profile and README.
 - **Pin every action to a full commit SHA**, with the release as a comment:
@@ -199,6 +199,30 @@ This changes repo settings, so **only do it with the user's explicit approval.**
 protection on private repos may need a paid plan (the API returns 403). Check the
 current rulesets API docs first, since the fields change.
 
+**Read the check names and the app from a commit, don't type them.** A name that
+differs by one character leaves every PR waiting for a check that never reports:
+
+```sh
+gh api --paginate 'repos/{owner}/{repo}/commits/<ref>/check-runs?per_page=100' -q '.check_runs[] | "\(.name) | \(.app.id) \(.app.slug)"'
+```
+
+`<ref>` is a PR's head (`gh pr view <n> --json headRefOid -q .headRefOid`), since a
+PR is where the ruleset waits for the check: the newest PR whose checks ran after the
+last change to the workflows, or the default branch when there is none (it lacks a
+check that runs only on `pull_request`, and lists ones that run only on a push, which
+no PR reports: never require those). Then check each name comes from a job the default
+branch's workflow still defines (an older run or an unmerged PR can carry one since
+renamed), and keep it as read: a matrix job reports `<name> (<values>)`, or its `name:` filled in
+when that uses a matrix value; a job with no `name:`, its id; a reusable workflow's, `<caller> / <job>`.
+
+Each required check gets that name as `context` and that app's id as `integration_id`
+(GitHub Actions' was 15368 on github.com in December 2026; read it, since another
+host's differs), so a status of the same name from anything else doesn't satisfy it.
+Set `allowed_merge_methods` to the methods the repo merges with (**Branching → Merge
+method**), and record each name as read in **CI → Required checks**. When the owner's other
+repos have a ruleset, read one (`gh api 'repos/{owner}/<other repo>/rulesets'`, then
+`…/rulesets/<id>`) and match it, so the repos stay alike.
+
 ```sh
 gh api -X POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
 {
@@ -212,10 +236,12 @@ gh api -X POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
     { "type": "pull_request", "parameters": {
         "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
         "require_code_owner_review": false, "require_last_push_approval": false,
-        "required_review_thread_resolution": false } },
+        "required_review_thread_resolution": false,
+        "allowed_merge_methods": ["<merge, squash, rebase: the ones the repo uses>"] } },
     { "type": "required_status_checks", "parameters": {
         "strict_required_status_checks_policy": true,
-        "required_status_checks": [ { "context": "<job name from the profile>" } ] } }
+        "required_status_checks": [
+          { "context": "<check name, as read above>", "integration_id": <app id, as read above> } ] } }
   ]
 }
 JSON

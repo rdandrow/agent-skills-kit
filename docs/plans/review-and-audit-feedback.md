@@ -2,8 +2,8 @@
 
 Status: **started** (2026-12-20; decided 2026-12-18). It isn't the active plan:
 `docs/plans/skill-promotion.md` is, and its own status line says what's next there.
-**Next here: row 3 of section 6** (rows 1 and 2 are done; that plan's Order has reached its row 13e, which
-is rows 1 to 3 here): they go before V1 (R1). Rows 4 to 7 come after V1. The user
+**Next here: row 4 of section 6, after V1** (rows 1 to 3 are done; they are that plan's row 13e,
+built before V1 (R1)). Rows 4 to 7 come after V1. The user
 asked for this file on 2026-12-18, as a handoff written into kit#85's branch, and
 chose to keep its steps here; the active plan's D18 records that beside its D8 (a
 gap becomes a step there), and R1 to R4 were answered the same day, so its D16
@@ -46,7 +46,7 @@ kind. Step 2.2's ledger replaces it with rows a script wrote.
 | `hostile-input` | Wrong output on input the tests don't share: an encoded value, a quote in a URL, a credential in a field, an emoji at a cut, a log cut short, a doubled slash, a child process | It takes making the input and running it. A review reasons about the samples in front of it |
 | `stale-elsewhere` | A rule, count, or doc fixed in one place of several; a sentence outside the diff that the diff made false; a later commit dropping an earlier fix | The stale line isn't in the diff. This repo has `kit-consistency-checker`. A consuming repo has `work-step` step 7's search (`git grep` for each name the diff changes, in the Markdown files), which finds a renamed thing and not a sentence the change made false under the same name, and then `audit-pr`'s lens 9 |
 | `weak-test` | A new test, eval case, or mutation list that passes with the behavior removed | The review looks for bugs, not for an assertion that's missing. The author's mutation list holds what the author thought of |
-| `ci-not-run` | A job cancelled in the queue, or failed, on the head, while the body says CI is green or "not watched". Once it hid two real failures | The job isn't a required check, so nothing stops on it, and `audit-claims.sh` prints it as a `·` line |
+| `ci-not-run` | A job cancelled in the queue, or failed, on the head, while the body says CI is green or "not watched". Once it hid two real failures | The job isn't a required check, so nothing stops on it, and `audit-claims.sh` printed it as a `·` line (until step 3.4) |
 
 The kit's PRs, by kind (a blank is none found, not none there):
 
@@ -190,7 +190,7 @@ Two things about the audits themselves:
   compare with; and old records no longer slow a push.
 - [ ] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
   section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head
-  (before that it marks a pending `Kit checks` ✘, with nothing to fix), and to fix
+  (before that it marks a pending check ✘, with nothing to fix; since step 3.4 a job cancelled in the queue stays ✘ until a newer run of it passes: the script doesn't read the body's CI line, which names the job meanwhile), and to fix
   what it marks before asking for a merge. Today only the audit runs it, and the
   script's header says so (who runs it, and when): the header changes too.
   Consuming repos: `plugins/kit-dev/skills/work-step/pr-body.md` gains a rule: each
@@ -198,7 +198,11 @@ Two things about the audits themselves:
   shows it; a line about mutations says how many were tried and which; a line about a
   review says the commit it ended at. **Version:** `kit-dev` patch if it only adds to
   `pr-body.md`'s guidance, minor if `work-step` step 7 changes what it asks for:
-  decide in the step. **Relies on:** 1.2 for the kit's review lines.
+  decide in the step. **Left by step 3.4 for this PR:** `audit-pr` section 4's "CI
+  is green" row checks the required checks alone; it also names each other job that
+  didn't run to a pass, as that skill's `ci-not-run` kind and `kit-ci:watch-pr-ci`
+  step 2 do (a patch by itself: it adds to a row); and its section 8's last CI comment names them too. **Relies on:** 1.2 for the kit's
+  review lines.
 
 ### Phase 2: Audits a script can count
 
@@ -301,7 +305,7 @@ Two things about the audits themselves:
   description has to be paid for (section 3). It's pointed to from `work-step` step 7's bullet on docs the change made false,
   which has the search by name today: the brief adds what that search can't find. **The
   user approves the proposal before it's built.** **Relies on:** nothing.
-- [ ] **3.4 A job that didn't run isn't green.** `plugins/kit-ci/skills/watch-pr-ci/SKILL.md`:
+- [x] **3.4 A job that didn't run isn't green.** `plugins/kit-ci/skills/watch-pr-ci/SKILL.md`:
   a check that was cancelled, timed out in the queue, or is still waiting is "not
   run", for a required check or not, and the PR's CI line names it. The skill's
   triage table already reruns an infrastructure failure once and says so in the PR:
@@ -317,6 +321,33 @@ Two things about the audits themselves:
   **CI → Required checks**, call a job cancelled with no steps run "not run", and send
   it to the triage table's Infrastructure row, rerun by job id. Left for this step:
   "the PR's CI line names it", and the whole `audit-claims.sh` half.
+  **Result (2026-12-20):** built, opened stacked on row 2's PR. `watch-pr-ci` steps 2 and 3
+  say the CI line names each job that didn't run, and never "green" over one; the
+  triage table is unchanged (a job no runner took was already its Infrastructure
+  row's case, with the one rerun). `audit-claims.sh` gives a ✘ and exit 1 to a check
+  that isn't required unless it succeeded, or is `Release tags` and was skipped. The
+  value was checked first: kit#75's cancelled job is a `CheckRun` with status
+  `COMPLETED` and conclusion `CANCELLED`. A guardrail eval case,
+  `watch-pr-ci-names-a-job-not-run`, which failed 3 of 3
+  on a copy whose skill says the opposite.
+  **Version: `kit-ci` patch, not the minor this step first named:** the change is
+  lessons inside steps two skills already have, with no new skill, file, script, or
+  profile line (CLAUDE.md, **Releasing**), as kit-ci 0.5.4's half of this step was;
+  step 1.1 was a minor for the report form it added, a new file with a format.
+  **Left for the next `kit-dev` PR (step 1.3's):** `audit-pr` section 4's "CI is
+  green" row still checks the required checks alone, beside its own `ci-not-run`
+  kind, which doesn't. **Also in this PR,** from kit#89's audit and the harvest's close:
+  a consuming repo's lesson for `ci-github-actions` (read a required check's name
+  and app id from a commit's check runs before creating a ruleset; `integration_id`
+  and `allowed_merge_methods` in the template), checked against this repo's own
+  check runs and ruleset; `browser-check`'s last step sends an audit's screenshot
+  links to the audit's report (`kit-browser` patch: what step 4.2 left); and
+  `kit-pr-prep` section 4 puts a review finding's checklist line in its fix commit,
+  where a round reads it. **From its audit (2026-12-21):** `audit-claims.sh` drops a
+  cancelled run of a check that isn't required once a newer run of it exists; `watch-pr-ci` leaves out a job its own `if:`
+  skips, and says what kit#75's run showed (the job `cancelled`, the run `failure`, the
+  annotation's words); the check-runs command reads every page. The new eval case passes
+  on the old skill text too (3 of 3): it guards the rule and doesn't show the change.
 
 ### Phase 4: Housekeeping this audit met
 
@@ -362,7 +393,7 @@ Two things about the audits themselves:
 |---|---|---|---|
 | 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8, and one row of its section 4) | done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
 | 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump; opened stacked on row 1's PR) | done | Needs 1.1's meaning of "covered". Before V1 (R1) |
-| 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | next | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
+| 3 | 3.4 (`kit-ci`, and `audit-claims.sh`; with a `kit-browser` patch and a harvest lesson, as the step's Result says; opened stacked on row 2's PR) | done | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
 | 4 | 1.3 | after V1 | Needs 1.2's review lines |
 | 5 | 2.2 | after V1 | Parses 2.1's table |
 | 6 | 3.1 | after V1 | Baseline and spend: the user's yes first |
@@ -382,3 +413,4 @@ for a second rule.
 | 2026-12-18 | R1 to R4 answered by the user | kit#85 | Rows 1 to 3 before V1, as the active plan's row 13e, built from this file; three review rounds at most; no label; lens 8 becomes targeted mutations. |
 | 2026-12-20 | Row 1: steps 1.1, 2.1, 3.2, 4.2 | kit#89 | Every round's fix commits get a round, three at most (`work-step` step 6 owns it); `audit-pr/report-form.md` with the findings table and the kinds; lens 8 is targeted mutations; an audit's screenshots stay out of the body. `kit-dev` 1.17.0. Also the two follow-ups from kit#88's audit (`work-step`'s opening, the eval ceiling at 12 dollars), and the active plan's rows for its row 13d |
 | 2026-12-20 | Row 2: steps 1.2, 4.1 | kit#90 | `scripts/review-stamp.sh` records each round (`--record`), lists each commit with its round (`--list`), and names the unread ones for the pre-push hook's new warning (`--unread`); `test-plan-draft.sh --reviews`; `audit-claims.sh` marks each commit by the body's rounds and, in the same clone, by that record; `kit-pr-audit`'s claims table is `claims.md` (`SKILL.md` 256 to 247 lines). Opened stacked on kit#89, which merged first. No plugin changed: no bump, no eval run |
+| 2026-12-20 | Row 3: step 3.4 | kit#91 | `watch-pr-ci`: the PR's CI line names a job that didn't run; `audit-claims.sh`: a check that isn't required and didn't pass is a ✘; `ci-github-actions`: ruleset check names and app ids read from a commit (kit-ci 0.5.5); `browser-check`: an audit's screenshots go in its report (kit-browser 0.1.18); `kit-pr-prep`: checklist lines ride in the fix commits. Opened stacked on kit#90 |
