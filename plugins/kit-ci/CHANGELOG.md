@@ -8,7 +8,7 @@ tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git h
 
 - `watch-pr-ci`: the PR's CI line names each job that didn't run to a result (cancelled, timed out waiting, still queued) as "not run", whether or not it's a required check, and never says "green" over one.
 - `ci-github-actions`: before creating a required-checks ruleset, read each check's
-  exact name and app id from a default-branch commit's check runs, pin the check to
+  exact name and app id from the check runs of a commit it ran on, pin the check to
   that app (`integration_id`), set `allowed_merge_methods`, and match the owner's
   other repos' ruleset when there is one.
 

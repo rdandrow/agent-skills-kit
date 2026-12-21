@@ -203,8 +203,12 @@ current rulesets API docs first, since the fields change.
 differs by one character leaves every PR waiting for a check that never reports:
 
 ```sh
-gh api 'repos/{owner}/{repo}/commits/<default branch>/check-runs' -q '.check_runs[] | "\(.name) | \(.app.id) \(.app.slug)"'
+gh api 'repos/{owner}/{repo}/commits/<ref>/check-runs' -q '.check_runs[] | "\(.name) | \(.app.id) \(.app.slug)"'
 ```
+
+`<ref>` is a commit the check ran on: the default branch, or a recent PR's head
+(`gh pr view <n> --json headRefOid -q .headRefOid`) when the workflow runs only on
+`pull_request`. An empty list means nothing ran on that commit: try the other one.
 
 Each required check gets that name as `context` and that app's id as `integration_id`
 (GitHub Actions' was 15368 on github.com in December 2026; read it, since another
