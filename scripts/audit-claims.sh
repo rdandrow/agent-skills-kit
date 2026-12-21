@@ -10,7 +10,10 @@
 # It prints, for the PR in the repo this script is in:
 #   - the head commit, checked against a fresh fetch of pull/<n>/head, and whether the
 #     PR comes from a fork
-#   - CI: each check on the head, and whether the required one (Kit checks) passed
+#   - CI: each check on the head. The required one (Kit checks) must have passed, and
+#     any other must have passed too, or been skipped where it's skipped on every PR
+#     (Release tags): a job that was cancelled, is still waiting, or failed did not
+#     run to a pass, required or not, and a PR that calls CI green over it is wrong
 #   - the names scan (scan-terms.sh) on the diff, on every commit (message, author and
 #     committer, added lines), on the body, and on the title and branch name
 #   - each eval suite: unchanged since the branch left its base, stamped for the head,
@@ -52,6 +55,9 @@
 set -uo pipefail
 
 REQUIRED_CHECK="Kit checks"
+# Skipped on every PR by its own condition (it tags releases on main): a skip of any
+# other check is a job that didn't run.
+ALWAYS_SKIPPED="Release tags"
 CASE_CENTS=25
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -159,8 +165,12 @@ while IFS=$(printf '\t') read -r name result; do
 	if [ "$name" = "$REQUIRED_CHECK" ]; then
 		required_seen=1
 		if [ "$result" = SUCCESS ]; then ok "$name: $result"; else bad "$name: $result"; fi
-	else
+	elif [ "$result" = SUCCESS ]; then
 		echo "  · $name: $result (not required)"
+	elif [ "$result" = SKIPPED ] && [ "$name" = "$ALWAYS_SKIPPED" ]; then
+		echo "  · $name: $result (not required; skipped on every PR)"
+	else
+		bad "$name: $result (not required, but it did not run to a pass: the PR's CI line must name it)"
 	fi
 done <"$tmp/checks.tsv"
 [ "$required_seen" = 1 ] || bad "$REQUIRED_CHECK: no run on this commit"

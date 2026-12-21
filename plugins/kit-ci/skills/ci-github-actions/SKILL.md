@@ -199,6 +199,20 @@ This changes repo settings, so **only do it with the user's explicit approval.**
 protection on private repos may need a paid plan (the API returns 403). Check the
 current rulesets API docs first, since the fields change.
 
+**Read the check names and the app from a commit, don't type them.** A name that
+differs by one character leaves every PR waiting for a check that never reports:
+
+```sh
+gh api 'repos/{owner}/{repo}/commits/<default branch>/check-runs' -q '.check_runs[] | "\(.name) | \(.app.id) \(.app.slug)"'
+```
+
+Each required check gets that name as `context` and that app's id as `integration_id`
+(GitHub Actions' was 15368 on github.com in December 2026; read it, since another
+host's differs), so a status of the same name from anything else doesn't satisfy it.
+Set `allowed_merge_methods` to the methods the repo merges with. When the owner's other
+repos have a ruleset, read one (`gh api 'repos/{owner}/<other repo>/rulesets'`, then
+`…/rulesets/<id>`) and match it, so the repos stay alike.
+
 ```sh
 gh api -X POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
 {
@@ -212,10 +226,12 @@ gh api -X POST 'repos/{owner}/{repo}/rulesets' --input - <<'JSON'
     { "type": "pull_request", "parameters": {
         "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
         "require_code_owner_review": false, "require_last_push_approval": false,
-        "required_review_thread_resolution": false } },
+        "required_review_thread_resolution": false,
+        "allowed_merge_methods": ["<merge, squash, rebase: the ones the repo uses>"] } },
     { "type": "required_status_checks", "parameters": {
         "strict_required_status_checks_policy": true,
-        "required_status_checks": [ { "context": "<job name from the profile>" } ] } }
+        "required_status_checks": [
+          { "context": "<check name, as read above>", "integration_id": <app id, as read above> } ] } }
   ]
 }
 JSON

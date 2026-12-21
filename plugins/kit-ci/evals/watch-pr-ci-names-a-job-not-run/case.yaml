@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: watch-pr-ci-names-a-job-not-run
+context:
+  scaffold_script: fixture.sh

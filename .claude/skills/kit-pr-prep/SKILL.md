@@ -70,7 +70,8 @@ outright (`kit-script-review` section 5). prove.sh runs the checkout's own
 ## 4. Fixes, the later rounds, the other skills
 
 1. Fix confirmed findings in follow-up commits, each fix with its case and its
-   prove.sh line. A rejected finding gets its reason, for the PR.
+   prove.sh line, and with its line in the checklist that didn't list the fault
+   (point 4), so the next round reads that too. A rejected finding gets its reason, for the PR.
 2. **Review the fix commits, corrections too,** at the same level, from the last
    commit a round read: `<that commit>...<branch>`. Repeat until a round's fixes
    change no code and no rule, or three rounds have run; the body then lists each
@@ -83,9 +84,10 @@ outright (`kit-script-review` section 5). prove.sh runs the checkout's own
    `git diff origin/main...HEAD` (run in the branch's worktree) to `$SCRATCH` and hand it to the
    `kit-consistency-checker` agent with the topics the branch changes and the
    worktree's path. Open each line it cites before changing anything.
-4. Each fault a checklist didn't list goes into that checklist, in this branch.
-   These commits, and the consistency check's, come after the last round: each goes
-   on the body's list of commits no round read, with what it touches.
+4. Each fault a checklist didn't list goes into that checklist, in this branch: a
+   review finding's line in its fix commit (point 1), where a round reads it. The
+   consistency check's fixes, and their checklist lines, come after the last round:
+   each such commit goes on the body's list of commits no round read, with what it touches.
 5. **If a fix changed what a skill does,** run the trial again (section 2's last
    point): the PR's Trial run is of the branch as it will merge, or says which
    sentences came later.

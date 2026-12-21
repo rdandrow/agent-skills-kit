@@ -49,8 +49,10 @@ gh run view "$RUN" --json jobs -q '.jobs[] | "\(.name): \(.conclusion), \(.steps
 does, and a job that waited for a runner until GitHub cancelled it ends the whole
 run as `cancelled` (seen with a macOS job that wasn't a required check). Compare the
 jobs with the profile's **CI → Required checks**, so the report says which of those
-passed: a job cancelled with no steps run wasn't run, required or not. Find out what
-cancelled it before acting, in this order:
+passed: a job cancelled with no steps run wasn't run, required or not. **The PR's CI
+line names each job that didn't run to a result** (cancelled, timed out waiting, still
+queued) as "not run", required or not, and never says "green" or "all checks passed"
+over one. Find out what cancelled it before acting, in this order:
 
 - **The PR's head moved** (`gh pr view <n> --json headRefOid` isn't the commit you're
   watching): a newer push replaced the run (`ci-github-actions`, **Conventions**, on
@@ -78,7 +80,8 @@ the session has to end before CI finishes, say so and give the run URL. Don't le
 2. Skim the logs for new warnings:
    `gh run view "$RUN" --log | grep -iE "warn|deprecat"`. Report anything new, but
    don't fix it unasked.
-3. Add the run link and check results to the PR body's test plan. Start from the body the PR
+3. Add the run link and each check's result to the PR body's test plan, a job that
+   didn't run named as that (step 2). Start from the body the PR
    has now (`gh pr view <n> --json body -q .body > <file>`), edit that file, then
    `gh pr edit <n> --body-file <file>`: a body written from scratch erases what other
    steps recorded there. Report the checks and durations to

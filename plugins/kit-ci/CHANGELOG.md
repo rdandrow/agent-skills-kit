@@ -4,6 +4,17 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.5.5 (2026-12-21)
+
+- `watch-pr-ci`: the PR's CI line names each job that didn't run to a result (cancelled, timed out waiting, still queued) as "not run", whether or not it's a required check, and never says "green" over one.
+- `ci-github-actions`: before creating a required-checks ruleset, read each check's
+  exact name and app id from a default-branch commit's check runs, pin the check to
+  that app (`integration_id`), set `allowed_merge_methods`, and match the owner's
+  other repos' ruleset when there is one.
+
+Nothing to do. A ruleset made from the older template still works; it accepts a
+status of the same name from any app.
+
 ## 0.5.4 (2026-12-20)
 
 - `ci-github-actions`: pin a Dockerfile's base image by tag and digest, and add

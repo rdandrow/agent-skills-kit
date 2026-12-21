@@ -222,7 +222,7 @@ link them. Use the profile's **PR screenshots** method if it has one. Otherwise 
 **Never commit screenshots to the repo, on any branch.** An orphan screenshots branch
 has been tried: every clone downloads it, and its history only grows.
 
-Put the links in the PR body under `## Screenshots`. For before/after, use a
+Put the links in the PR body under `## Screenshots` (in an audit of someone else's PR, in the audit's report, never that PR's body). For before/after, use a
 two-column table: `| Before (<base>) | After (this branch) |`. Give the baseline copies
 a `-before` suffix so names don't collide. Start from the body the PR has now
 (`gh pr view <n> --json body -q .body > <file>`), add the section to that file (or
