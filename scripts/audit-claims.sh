@@ -13,7 +13,9 @@
 #   - CI: each check on the head. The required one (Kit checks) must have passed, and
 #     any other must have passed too, or been skipped where it's skipped on every PR
 #     (Release tags): a job that was cancelled, is still waiting, or failed did not
-#     run to a pass, required or not, and a PR that calls CI green over it is wrong
+#     run to a pass, required or not, and a PR that calls CI green over it is wrong.
+#     A check that ran more than once is judged by its newest run, once every run of it
+#     has finished and has a start time; until then each run is judged
 #   - the names scan (scan-terms.sh) on the diff, on every commit (message, author and
 #     committer, added lines), on the body, and on the title and branch name
 #   - each eval suite: unchanged since the branch left its base, stamped for the head,
@@ -157,11 +159,19 @@ else
 fi
 
 echo "CI on ${head:0:7} (required: $REQUIRED_CHECK):"
-jq -r '.statusCheckRollup // [] | .[]
-	| [(.name // .context // "?"),
-	   (if (.status // "") == "COMPLETED" or ((.status // "") == "" and (.conclusion // "") != "")
-	    then (.conclusion // "?") else (.status // .state // "?") end)]
-	| @tsv' "$tmp/pr.json" >"$tmp/checks.tsv" || die "cannot read the checks gh returned"
+# gh gives a run with no start time the year 0001: it cannot be put in order, so it
+# hides no other run and no other run hides it.
+jq -r '[.statusCheckRollup // [] | .[]
+	| {key: [(.workflowName // ""), (.name // .context // "?")],
+	   name: (.name // .context // "?"),
+	   result: (if (.status // "") == "COMPLETED" or ((.status // "") == "" and (.conclusion // "") != "")
+	            then (.conclusion // "?") else (.status // .state // "?") end),
+	   start: (.startedAt // ""),
+	   ordered: ((.status // "") == "COMPLETED" and (.startedAt // "") > "0002")}] as $all
+	| $all[] | . as $c
+	| [$all[] | select(.key == $c.key)] as $runs
+	| select(([$runs[] | .ordered] | all | not) or ([$runs[] | .start <= $c.start] | all))
+	| [.name, .result] | @tsv' "$tmp/pr.json" >"$tmp/checks.tsv" || die "cannot read the checks gh returned"
 required_seen=0
 while IFS=$(printf '\t') read -r name result; do
 	[ -n "$name" ] || continue
