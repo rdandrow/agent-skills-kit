@@ -4,18 +4,19 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
-## 1.17.1 (2026-12-21)
+## 1.18.0 (2026-12-21)
 
 - `work-step`'s default PR body (`pr-body.md`): in the test plan, each count, and each
-  "all" or "every", names the command that showed it and the commit that run was on;
-  the baseline's is from the last commit that changes code; the mutation line says
-  how many were tried.
-- `work-step` step 7 says the same for a PR body the profile defines.
+  "all" or "every" about tests, gates, or mutations, names the command that showed
+  it; the baseline's counts are from a run after the last commit that changes code,
+  and name that commit; the mutation line says how many were tried.
+- **`work-step` step 7 asks for the first of those in any PR body,** one the profile
+  defines included: a test plan's count names the command that showed it.
 - `audit-pr`: the "CI is green" check also covers jobs that aren't required: a PR that
   says CI is green over one that failed, was cancelled, or never ran is wrong, unless
   the job is skipped by its own condition on every PR.
 
-Nothing to do.
+Nothing to do. PR bodies written from now on carry the command beside each count.
 
 ## 1.17.0 (2026-12-20)
 

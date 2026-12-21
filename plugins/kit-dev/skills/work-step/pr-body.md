@@ -30,9 +30,10 @@ Use this when the profile's **Branching → PR body** line doesn't define one.
 ```
 
 **Every number in the test plan comes from a run.** A count, and an "all" or "every"
-about tests, gates, or mutations, names the command that showed it and the commit that
-run was on (`<command>` at `<short sha>`: 212 passed), copied from its output, not from
-memory. The baseline's is from the last commit that changes code: run it again when a
-fix came after it. A line with no run behind it says what was looked at instead; the
+about tests, gates, or mutations, names the command that showed it (`<command>`: 212
+passed), copied from its output, not from memory. The baseline's counts are from a run
+made after the last commit that changes code, and the line names that commit: run it
+again when a fix came later. A mutation's line names what was broken, since that tree
+is never committed. A line with no run behind it says what was looked at instead; the
 template's own "none" lines aren't counts. Audits kept finding a count, or an "all
 killed", that no run's output showed.

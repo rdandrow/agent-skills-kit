@@ -202,16 +202,15 @@ Two things about the audits themselves:
   `kit-pr-prep` section 6 runs `scripts/audit-claims.sh <pr>` once CI has finished
   and fixes what it marks before the PR is called ready; the script's header says
   the author runs it too. `pr-body.md` gains the rule under its template (in the
-  test plan, a count, an "all", or an "every" names its command and the commit the
-  run was on; the first review round narrowed it from "saved output on the PR's
+  test plan, a count, an "all", or an "every" names its command, and the baseline's line the commit it ran after; the first review round narrowed it from "saved output on the PR's
   last commit", which no `work-step` step produces, and took the template's own
   "none" lines out of it), and its template's mutation line asks for the count.
   The review line already names the commit each round ended at (row 1). `audit-pr`
   section 4's "CI is green" row names the other jobs. `work-step` step 7 gains one
   clause, so the rule reaches a repo whose profile defines its own body (the
   consistency check: such a repo never opens `pr-body.md`). **Version: `kit-dev`
-  patch,** as row 3's was: guidance for lines the skills already asked for, with no
-  new skill, file, script, or profile line. **Not changed:** `report-form.md`'s `unreviewed-commit` kind, which
+  minor (1.18.0),** by this step's own test: step 7 now asks for something it didn't
+  (the second review round's finding; the first draft of this Result said patch). **Not changed:** `report-form.md`'s `unreviewed-commit` kind, which
   kit#89's audit noted doesn't name the consistency check: that check is this
   repo's own step, and `kit-pr-audit` section 4 names it there.
 
@@ -417,7 +416,7 @@ Two things about the audits themselves:
 | 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8, and one row of its section 4) | done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
 | 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump; stacked on row 1's PR) | done | Needs 1.1's meaning of "covered". Before V1 (R1) |
 | 3 | 3.4 (`kit-ci`, and `audit-claims.sh`; with a `kit-browser` patch and a harvest lesson, as the step's Result says; stacked on row 2's PR) | done | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
-| 4 | 1.3 (a `kit-dev` patch, with what row 3 left in `audit-pr`; stacked on row 3's PR) | done | Needs 1.2's review lines. Before V1 (R6) |
+| 4 | 1.3 (a `kit-dev` minor, with what row 3 left in `audit-pr`; stacked on row 3's PR) | done | Needs 1.2's review lines. Before V1 (R6) |
 | 5 | 2.2 | next, after V1: once ten audits use 2.1's table, or at its review date (R6) | Parses 2.1's table |
 | 6 | 3.1 | after row 5: built or closed on the ledger's counts (R6) | Baseline and spend: the user's yes first |
 | 7 | 3.3 | after row 5: built or closed on the ledger's counts (R6) | A gate proposal: the user's yes first |
@@ -437,4 +436,4 @@ for a second rule.
 | 2026-12-20 | Row 1: steps 1.1, 2.1, 3.2, 4.2 | kit#89 | Every round's fix commits get a round, three at most (`work-step` step 6 owns it); `audit-pr/report-form.md` with the findings table and the kinds; lens 8 is targeted mutations; an audit's screenshots stay out of the body. `kit-dev` 1.17.0. Also the two follow-ups from kit#88's audit (`work-step`'s opening, the eval ceiling at 12 dollars), and the active plan's rows for its row 13d |
 | 2026-12-20 | Row 2: steps 1.2, 4.1 | kit#90 | `scripts/review-stamp.sh` records each round (`--record`), lists each commit with its round (`--list`), and names the unread ones for the pre-push hook's new warning (`--unread`); `test-plan-draft.sh --reviews`; `audit-claims.sh` says it can't read that record; `kit-pr-audit`'s claims table is `claims.md` (`SKILL.md` 256 to 247 lines). Stacked on kit#89. No plugin changed: no bump, no eval run |
 | 2026-12-20 | Row 3: step 3.4 | kit#91 | `watch-pr-ci`: the PR's CI line names a job that didn't run; `audit-claims.sh`: a check that isn't required and didn't pass is a ✘; `ci-github-actions`: ruleset check names and app ids read from a commit (kit-ci 0.5.5); `browser-check`: an audit's screenshots go in its report (kit-browser 0.1.18); `kit-pr-prep`: checklist lines ride in the fix commits. Stacked on kit#90 |
-| 2026-12-20 | Row 4: step 1.3, and R6 | kit#? | `kit-pr-prep` runs `audit-claims.sh` on the author's own PR once CI has finished; `pr-body.md`: a count or an "all" names its command, the mutation line its count; `audit-pr`'s "CI is green" row names the other jobs (kit-dev 1.17.1). R6: row 4 before V1, rows 5 to 7 after it with a condition and a review date each. Stacked on kit#91 |
+| 2026-12-20 | Row 4: step 1.3, and R6 | kit#? | `kit-pr-prep` runs `audit-claims.sh` on the author's own PR once CI has finished; `pr-body.md`: a count or an "all" names its command, the mutation line its count; `audit-pr`'s "CI is green" row names the other jobs (kit-dev 1.18.0). R6: row 4 before V1, rows 5 to 7 after it with a condition and a review date each. Stacked on kit#91 |

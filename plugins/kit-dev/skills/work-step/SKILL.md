@@ -228,7 +228,7 @@ Then:
   prompt does. Any other later edit needs a new one. Target the profile's base branch,
   or the parent branch for stacked work. Use the profile's **PR body** if it defines
   one. Otherwise read `pr-body.md` (open it with Read at `<this skill's base directory>/pr-body.md`, not by searching: it isn't in the repo) and use
-  its template. In either body, a count or an "all" names its command and the commit it ran on.
+  its template. In either body, a test plan's count of tests, gates, or mutations names the command that showed it.
 - **Changing the body of an open PR: start from the body it has now** (`gh pr view <n>
   --json body -q .body > <file>`, edit it, `gh pr edit <n> --body-file <file>`): skills
   add sections after it opens (CI results, a test review) that a new body would erase.
