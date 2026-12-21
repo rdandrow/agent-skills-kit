@@ -167,7 +167,8 @@ validation.
 - **Gates:** `scripts/check.sh` in the audit's worktree, plus the checks the repo's
   `kit-pr-audit` skill adds for a kit PR: the forbidden-terms scan of the diff, the
   body, and every commit; the eval stamps for the head (`scripts/audit-claims.sh <n>`
-  runs those, and CI's state on the head); the review rounds and the consistency
+  runs those, and CI's state on the head, and sets each commit beside the review rounds the body
+  and this clone's record give); the review rounds and the consistency
   check against the final commit.
 - **Lenses:** n/a. A kit PR's own checks are the claims table of `kit-pr-audit`
   section 3 (`claims.md` beside that skill), run as `audit-pr` section 4 (each row came from an audit): a new kind of

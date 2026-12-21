@@ -115,7 +115,7 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
 1. **Write the body to a file in `$SCRATCH`** from the logs. Start from
    `scripts/test-plan-draft.sh --check <log> --prove <log> --evals <log> --reviews <log>` (each flag
    for each log, in the order the body gives them; the last is `scripts/review-stamp.sh
-   --list > <log>`, run in the branch's worktree once the last commit is made, with
+   --list > <log> 2>&1`, run in the branch's worktree once the last commit is made, with
    the parent branch as its argument for a stacked PR): it prints the check's result,
    case count, and warnings, prove.sh's counts and table, each suite's line,
    failing cases, and total, and each recorded review round with each commit no round
