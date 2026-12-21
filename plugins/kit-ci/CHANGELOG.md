@@ -10,7 +10,8 @@ tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git h
   results go in the triage comment or audit report, not the PR's body.
 - `dependency-upgrades`: the triage comment records CI's result on the head, naming a
   job that didn't run, and a browser comparison's screenshot links; "green checks"
-  doesn't cover a job cancelled or still queued.
+  doesn't cover a job cancelled or still queued. After a Dependabot rebase, CI on the
+  new head is recorded in a new comment.
 
 Nothing to do.
 

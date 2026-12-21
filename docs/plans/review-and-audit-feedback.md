@@ -217,6 +217,11 @@ Two things about the audits themselves:
   CI's results to the triage comment or audit report for a PR that isn't the
   agent's to describe, and `dependency-upgrades`' triage comment records CI's
   result with any job not run, and a browser comparison's screenshot links.
+  The eval case `watch-pr-ci-names-a-job-not-run` now also has a job skipped
+  because it needs the cancelled one (named) and one its own condition skips (not
+  counted). It fails 3 of 3 on a copy that says the opposite, and still passes
+  3 of 3 on the skill's text from before row 3: the model names those jobs from
+  the older sentence, so the case guards the rule and doesn't show what added it.
   `work-step` step 7 gains one
   clause, so the rule reaches a repo whose profile defines its own body (the
   consistency check: such a repo never opens `pr-body.md`). **Version: `kit-dev`
