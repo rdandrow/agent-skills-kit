@@ -6,7 +6,7 @@ tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the 
 
 ## 0.1.18 (2026-12-21)
 
-- `browser-check`: in an audit of someone else's PR, the screenshot links go in the audit's report, never into that PR's body.
+- `browser-check`: for a PR that isn't yours to describe (one you audit, a dependency bot's), the screenshot links go in the report or triage comment you post, never into that PR's body.
 
 Nothing to do.
 

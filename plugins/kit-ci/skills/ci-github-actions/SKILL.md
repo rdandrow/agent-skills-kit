@@ -5,7 +5,7 @@ description: Change, debug, or extend a repo's GitHub Actions CI (workflows, req
 
 Read **CI** and **Test** in `.claude/project-profile.md` for this repo's workflow files, job and
 check names, artifacts, and known CI-only behavior (**CI → CI quirks**), plus **Run** and **Dependencies**
-when a job uses service containers. If the CI facts aren't recorded, read
+when a job uses service containers, and **Branching** for a ruleset. If the CI facts aren't recorded, read
 `.github/workflows/*` and add them to the profile. If the profile is missing, or a
 line you need from another section is, use `kit-dev:project-profile` (if it's enabled)
 or ask the user. Don't guess.
@@ -216,7 +216,8 @@ default branch's workflow: an older run, or an unmerged PR, can carry a name sin
 Each required check gets that name as `context` and that app's id as `integration_id`
 (GitHub Actions' was 15368 on github.com in December 2026; read it, since another
 host's differs), so a status of the same name from anything else doesn't satisfy it.
-Set `allowed_merge_methods` to the methods the repo merges with. When the owner's other
+Set `allowed_merge_methods` to the methods the repo merges with (**Branching → Merge
+method**), and record each name as read in **CI → Required checks**. When the owner's other
 repos have a ruleset, read one (`gh api 'repos/{owner}/<other repo>/rulesets'`, then
 `…/rulesets/<id>`) and match it, so the repos stay alike.
 

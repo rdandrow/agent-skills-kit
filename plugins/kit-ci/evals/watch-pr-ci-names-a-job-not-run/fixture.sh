@@ -88,6 +88,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm ci
       - run: npm test
+  e2e-macos:
+    name: e2e (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run e2e
 CI
 cat >lighthouserc.json <<'LHCI'
 {"ci": {"collect": {"url": ["http://localhost:4173/"], "numberOfRuns": 3},
