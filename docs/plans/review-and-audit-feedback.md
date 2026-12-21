@@ -185,7 +185,7 @@ Two things about the audits themselves:
   3 and 4. This PR is stacked on row 1's.
 - [ ] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
   section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head
-  (before that it marks a pending check ✘, with nothing to fix; since step 3.4 a job cancelled in the queue stays ✘ until it's rerun or the body names it), and to fix
+  (before that it marks a pending check ✘, with nothing to fix; since step 3.4 a job cancelled in the queue stays ✘ until it's rerun to a pass: the script doesn't read the body's CI line, which names the job meanwhile), and to fix
   what it marks before asking for a merge. Today only the audit runs it, and the
   script's header says so (who runs it, and when): the header changes too.
   Consuming repos: `plugins/kit-dev/skills/work-step/pr-body.md` gains a rule: each
@@ -193,7 +193,11 @@ Two things about the audits themselves:
   shows it; a line about mutations says how many were tried and which; a line about a
   review says the commit it ended at. **Version:** `kit-dev` patch if it only adds to
   `pr-body.md`'s guidance, minor if `work-step` step 7 changes what it asks for:
-  decide in the step. **Relies on:** 1.2 for the kit's review lines.
+  decide in the step. **Left by step 3.4 for this PR:** `audit-pr` section 4's "CI
+  is green" row checks the required checks alone; it also names each other job that
+  didn't run to a pass, as that skill's `ci-not-run` kind and `kit-ci:watch-pr-ci`
+  step 2 do (a patch by itself: it adds to a row). **Relies on:** 1.2 for the kit's
+  review lines.
 
 ### Phase 2: Audits a script can count
 

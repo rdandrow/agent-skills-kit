@@ -210,8 +210,10 @@ gh api 'repos/{owner}/{repo}/commits/<ref>/check-runs' -q '.check_runs[] | "\(.n
 PR is where the ruleset waits for the check: the newest PR whose checks ran after the
 last change to the workflows, or the default branch when there is none (it lacks a
 check that runs only on `pull_request`, and lists ones that run only on a push, which
-no PR reports: never require those). Then match each name to a job's `name:` in the
-default branch's workflow: an older run, or an unmerged PR, can carry a name since changed.
+no PR reports: never require those). Then check each name comes from a job the default
+branch's workflow still defines (an older run or an unmerged PR can carry one since
+renamed), and keep it as read: a matrix job reports `<name> (<values>)`, a job with no
+`name:` its id, a reusable workflow's `<caller> / <job>`.
 
 Each required check gets that name as `context` and that app's id as `integration_id`
 (GitHub Actions' was 15368 on github.com in December 2026; read it, since another
