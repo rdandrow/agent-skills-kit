@@ -202,7 +202,7 @@ Two things about the audits themselves:
   `kit-pr-prep` section 6 runs `scripts/audit-claims.sh <pr>` once CI has finished
   and fixes what it marks before the PR is called ready; the script's header says
   the author runs it too. `pr-body.md` gains the rule under its template (in the
-  test plan, a count, an "all", or an "every" names its command, and the baseline's line the commit it ran after; the first review round narrowed it from "saved output on the PR's
+  test plan, a count, an "all", or an "every" names its command, and the baseline's line the commit whose change its run held; the first review round narrowed it from "saved output on the PR's
   last commit", which no `work-step` step produces, and took the template's own
   "none" lines out of it), and its template's mutation line asks for the count.
   The review line already names the commit each round ended at (row 1). `audit-pr`
@@ -210,7 +210,9 @@ Two things about the audits themselves:
   clause, so the rule reaches a repo whose profile defines its own body (the
   consistency check: such a repo never opens `pr-body.md`). **Version: `kit-dev`
   minor (1.18.0),** by this step's own test: step 7 now asks for something it didn't
-  (the second review round's finding; the first draft of this Result said patch). **Not changed:** `report-form.md`'s `unreviewed-commit` kind, which
+  (the second review round's finding; the first draft of this Result said patch). A
+  guardrail eval case, `work-step-counts-name-their-command`, in a fixture whose
+  profile defines its own body; the Progress log row's PR says what its proof showed. **Not changed:** `report-form.md`'s `unreviewed-commit` kind, which
   kit#89's audit noted doesn't name the consistency check: that check is this
   repo's own step, and `kit-pr-audit` section 4 names it there.
 

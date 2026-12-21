@@ -8,7 +8,7 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 
 - `work-step`'s default PR body (`pr-body.md`): in the test plan, each count, and each
   "all" or "every" about tests, gates, or mutations, names the command that showed
-  it; the baseline's counts are from a run after the last commit that changes code,
+  it; the baseline's counts are from a run that had the last code change in its tree,
   and name that commit; the mutation line says how many were tried.
 - **`work-step` step 7 asks for the first of those in any PR body,** one the profile
   defines included: a test plan's count names the command that showed it.
