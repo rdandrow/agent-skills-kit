@@ -109,7 +109,7 @@ Two things about the audits themselves:
   corrections". Change the rule to: after a round's fixes are committed, review the
   commits since the last round (`<last reviewed commit>...HEAD`, at the level the
   first round ran at), and repeat until a round's fixes change no code and no rule
-  (comments, a test's name, a count in prose), or three rounds have run (R2);
+  (fixes to only a comment, a test's name, or a count in prose don't count), or three rounds have run (R2);
   the PR body then lists each commit no round read and what it touches. Every place
   that states the rule, changed in the one commit (`git grep -n 'add behavior'` found
   the first two and `git grep -n 'always uncovered'` the audit's two; search again
@@ -124,7 +124,7 @@ Two things about the audits themselves:
     commit gets the same round
   - `audit-pr` section 5 and `kit-pr-audit` section 4, which both say the commit that
     fixed the last round's findings "is always uncovered": after this step it's
-    uncovered only when the rounds stopped at R2's limit or its fixes changed no code
+    uncovered only when the rounds stopped at R2's limit or its fixes changed no code and no rule
   - `kit-dev`'s changelog, and the case that's there,
     `plugins/kit-dev/evals/work-step-reviews-again`, whose description and request
     state the old condition: change it to a round whose fixes are corrections, and

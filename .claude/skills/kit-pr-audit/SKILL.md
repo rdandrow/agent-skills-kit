@@ -11,9 +11,9 @@ found a false sentence in the last commit, added after the last review round, an
 plan that leaned on a split only the PR body defined.
 
 **Load `kit-dev:audit-pr` first** (enabled here from `main`; for a PR that changes
-it, or before kit-dev 1.12.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
-from the PR's head instead: `git fetch origin pull/<n>/head`, then
-`git show FETCH_HEAD:plugins/kit-dev/skills/audit-pr/SKILL.md`). It holds the workflow:
+it, or while the installed kit-dev is older than 1.17.0, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
+from the PR's head instead, `git fetch origin pull/<n>/head` then `git show FETCH_HEAD:<path>`,
+and its `report-form.md` and `lenses.md` the same way where it says to open them). It holds the workflow:
 the worktree, the lenses, confirming a finding, the report's form, fixing, and
 cleanup, with this repo's facts in the profile's **Audit** section. This skill adds
 what a kit PR claims and how an audit here fixes and spends: sections 2 to 5 below
@@ -81,8 +81,8 @@ consistency check, trial run, and eval runs. For each, find the commit it ended 
 (a drafted round is `<start>...<end>`: the right side; the script marks the commits
 inside one, and a "no round" line claims nothing).
 Every commit after it is uncovered: list what it touches. A script change or a new
-fact in an uncovered commit is a finding by itself, whatever the commit turns out to
-hold. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the
+fact in an uncovered commit is a finding by itself; for the review rounds alone, one the body
+lists as read by no round after three rounds, or fixes changing no code and no rule, read it instead. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the
 consistency check after the review, on the diff with its fixes; `kit-skill-review`
 puts the trial run after the last change to behavior, unless the PR says which
 sentences came later. The commit that fixes a round's findings is covered only when a
@@ -101,8 +101,8 @@ When the diff touches `docs/plans/`, go through `kit-plan-review` section 4, the
 
 ## 6. Report, then stop
 
-In the form `audit-pr` section 7 points to (its `report-form.md`, opened with Read at that
-skill's base directory: the findings table and the kinds), with these severities in place of its own.
+In the form `audit-pr` section 7 points to (its `report-form.md`, opened with Read at that skill's
+base directory, or from the PR's head when the opening says so), with these severities in place of its own.
 
 - **High:** merging would send something wrong to consuming repos, publish a name,
   or a required check didn't really pass.

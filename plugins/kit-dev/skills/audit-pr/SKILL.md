@@ -101,14 +101,15 @@ what you checked, even when it held: that's half the report.
    or matched by a pattern: long input, markup, text shaped like the app's own markers
    (load `kit-testing:review-tests`, if it's enabled, only to open `untrusted-input.md` at its base directory with Read, not by searching).
 8. **The tests themselves.** Mutations of your own, one for each behavior the diff
-   adds, chosen before you've seen the author's list: break the code, run the test
-   written for it, and report the count tried and each survivor by name (section 4's
+   adds, chosen before you've seen the author's list: break the code (copy
+   the file first and restore it from that copy, never with `git checkout -- <file>`; give a
+   test a mutant may hang a time limit), run the test written for it, and report the count tried and each survivor by name (section 4's
    "Tests can fail" row sets them beside the author's list, and adds to them). Only
    for a diff that is mostly tests, or changes more than about 30 test files, also
    run `kit-testing:review-tests` in full mode (if it's enabled), in its Branch
    scope, sections 0 to 5 only: its section 6 commits fixes and edits the PR body,
-   and here its findings go in the audit's report. Its mutation tool runs only if
-   the user asks. For any other diff the report says full mode wasn't run.
+   and here its findings go in the audit's report. Its automated mutation tool
+   (Stryker and the like) runs only if the user asks. For any other diff the report says full mode wasn't run.
 9. **Docs the diff made false.** "Only", "not yet", "the one place that" in comments,
    skills, the README, and the profile, near what the diff changed.
 10. **The kind of code** (a parser, a record of a build, an image build, a control that
@@ -139,7 +140,10 @@ them), and list, one line each with how you'll check it:
 `git log --format='%h %ci %s' <base>..<head>`, beside what the test plan says was
 reviewed, trialled, or run. For each, find the commit it ended at: every commit after
 it is uncovered, so list what each touches. A code change or a new stated fact in an
-uncovered commit is a finding by itself. The commit that fixed a round's findings is
+uncovered commit is a finding by itself. One exception, for the review rounds alone: a
+commit the PR lists as read by no round, after rounds that stopped as `work-step` step 6
+allows (three rounds, or a last round whose fixes changed no code and no rule), you read
+yourself, and its missing round is no finding; a trial or run it came after still counts. The commit that fixed a round's findings is
 covered only when a later round read it (`work-step` step 6 asks for one, up to three
 rounds): where none did, say so, and say what it changed.
 
