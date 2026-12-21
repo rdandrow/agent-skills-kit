@@ -176,8 +176,8 @@ commits you haven't pushed is the opposite case, and the count picks the local o
 - Fix confirmed findings in follow-up commits and re-run the baseline. A test a fix adds gets its
   mutation check (step 5) too. **Then review the fix commits, corrections too:** run `/code-review`
   again at the same level, with the last commit a round read as `<base>`. Repeat until a round's
-  fixes change no code and no rule (a comment, a test's name, a count in prose), or three rounds
-  have run: the PR then lists each commit no round read and what it touches. In one repo a second
+  fixes change no code and no rule (fixes to only a comment, a test's name, or a count in prose
+  don't count), or three rounds have run: the PR then lists each commit no round read and what it touches. In one repo a second
   round found three new defects, and audits kept finding more in fixes no round had read. If it
   finds several more in one feature, ask if the design draws them (a redesign fixed seven).
 - Rejecting a finding is fine. Say why in the PR.

@@ -18,9 +18,16 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   then a paragraph each. Reports written before this stay as they are.
 - `audit-pr`'s lens 8 asks for the auditor's own mutations, one for each
   behavior the diff adds, and runs `kit-testing:review-tests` in full mode only for a
-  diff that is mostly tests or changes more than about 30 test files.
-- `audit-pr` reviews its own fix commits by the same rounds, counts a fix commit as
-  covered when a later round read it, and puts a browser check's screenshot links in
+  diff that is mostly tests or changes more than about 30 test files. Section 4's
+  "Tests can fail" row sets those mutations beside the PR's own list, adds another
+  where one repeats it, and says what to do when the PR lists none. The lens's
+  mutations are restored from a copy, never with `git checkout`, and a report for a diff
+  that doesn't call for full mode says it wasn't run.
+- `audit-pr` section 5: a commit the PR lists as read by no round, after rounds
+  that stopped as `work-step` allows, is read by the auditor, and its missing round
+  isn't a finding; an unlisted one, or one after the last trial or run, still is.
+- `audit-pr` reviews its own fix commits by the same rounds (its report lists any
+  no round read), counts a fix commit as covered when a later round read it, and puts a browser check's screenshot links in
   the report, never in the PR body.
 - `work-step`'s opening names the profile's **Stack** and **Run** sections for an
   item that changes a published format or builds an image, and step 2 reads the
