@@ -83,7 +83,9 @@ the session has to end before CI finishes, say so and give the run URL. Don't le
    `gh run view "$RUN" --log | grep -iE "warn|deprecat"`. Report anything new, but
    don't fix it unasked.
 3. Add the run link and each check's result to the PR body's test plan, a job that
-   didn't run named as that (step 2). Start from the body the PR
+   didn't run named as that (step 2). **For a PR that isn't yours to describe (a
+   bot's, such as Dependabot's, or one you audit), they go in the triage comment or
+   the audit report you post, never that PR's body.** Otherwise start from the body the PR
    has now (`gh pr view <n> --json body -q .body > <file>`), edit that file, then
    `gh pr edit <n> --body-file <file>`: a body written from scratch erases what other
    steps recorded there. Report the checks and durations to

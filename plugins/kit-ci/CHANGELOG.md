@@ -4,6 +4,16 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.5.6 (2026-12-21)
+
+- `watch-pr-ci`: on a PR that isn't yours to describe (a bot's, or one you audit), CI's
+  results go in the triage comment or audit report, not the PR's body.
+- `dependency-upgrades`: the triage comment records CI's result on the head, naming a
+  job that didn't run, and a browser comparison's screenshot links; "green checks"
+  doesn't cover a job cancelled or still queued.
+
+Nothing to do.
+
 ## 0.5.5 (2026-12-21)
 
 - `watch-pr-ci`: the PR's CI line names each job that didn't run to a result (cancelled, timed out waiting, still queued) as "not run", whether or not it's a required check, and never says "green" over one. A job skipped by its own `if:` isn't one; a job skipped because one it needs failed is.

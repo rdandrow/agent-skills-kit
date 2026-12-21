@@ -211,7 +211,13 @@ Two things about the audits themselves:
   last commit", which no `work-step` step produces, and took the template's own
   "none" lines out of it), and its template's mutation line asks for the count.
   The review line already names the commit each round ended at (row 1). `audit-pr`
-  section 4's "CI is green" row names the other jobs. `work-step` step 7 gains one
+  section 4's "CI is green" row names the other jobs, and its section 8's last CI
+  comment does too. **With it, from kit#91's audit** (kit-ci 0.5.6, a patch: an
+  exception and two list lines in steps that existed): `watch-pr-ci` step 3 sends
+  CI's results to the triage comment or audit report for a PR that isn't the
+  agent's to describe, and `dependency-upgrades`' triage comment records CI's
+  result with any job not run, and a browser comparison's screenshot links.
+  `work-step` step 7 gains one
   clause, so the rule reaches a repo whose profile defines its own body (the
   consistency check: such a repo never opens `pr-body.md`). **Version: `kit-dev`
   minor (1.18.0),** by this step's own test: step 7 now asks for something it didn't
