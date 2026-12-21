@@ -29,9 +29,9 @@ full; this is what makes its review step find less.
 - **The lists that repeat:** the tools `check.sh` needs (README, the profile's
   **Test** and **CI** lines, CLAUDE.md's **CI**), what `check.sh` checks (CLAUDE.md's
   **CI** list), what a PR's test plan records (CLAUDE.md step 6, the profile's **PR
-  body** line, and the hook that enforces four parts), which plugins have eval suites and
+  body** line, `kit-pr-prep` section 6, and the hook that enforces four parts), which plugins have eval suites and
   what a run costs, who writes the candidates file, what the session-start status
-  reports. A change to any of these has at least three places.
+  reports. A change to any of these has at least three places. (The review-round rule reached three of the test plan's four.)
 
 ## 2. Read the whole file you changed
 

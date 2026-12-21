@@ -1,9 +1,9 @@
 # Plan: what the audits keep finding, moved earlier
 
-Status: **decided, not started** (2026-12-18). It isn't the active plan:
+Status: **started** (2026-12-20; decided 2026-12-18). It isn't the active plan:
 `docs/plans/skill-promotion.md` is, and its own status line says what's next there.
-**Next here: row 1 of section 6, when that plan's Order reaches its row 13e**, which
-is rows 1 to 3 here: they go before V1 (R1). Rows 4 to 7 come after V1. The user
+**Next here: row 2 of section 6** (row 1 is done; that plan's Order has reached its row 13e, which
+is rows 1 to 3 here): they go before V1 (R1). Rows 4 to 7 come after V1. The user
 asked for this file on 2026-12-18, as a handoff written into kit#85's branch, and
 chose to keep its steps here; the active plan's D18 records that beside its D8 (a
 gap becomes a step there), and R1 to R4 were answered the same day, so its D16
@@ -81,9 +81,9 @@ Two things about the audits themselves:
 
 ## 3. Constraints
 
-- **`work-step/SKILL.md` and `audit-pr/SKILL.md` are at 250 lines** (rule 6). A step
+- **`work-step/SKILL.md` is at 250 lines, and `audit-pr/SKILL.md` was** (241 since row 1; rule 6). A step
   that adds to either moves text into a file next to it, or trims as much as it adds.
-  `work-step` has nine files next to it; `pr-body.md` (29 lines) and `commits.md`
+  `work-step` has nine files next to it; `pr-body.md` (30 lines) and `commits.md`
   (44) are the two these steps add to.
 - **Every plugin's descriptions are at their budget** (`scripts/description-budgets.tsv`).
   A new skill or agent pays for its description by shortening others, or the user
@@ -104,12 +104,12 @@ Two things about the audits themselves:
 
 ### Phase 1: The review covers the commit that merges
 
-- [ ] **1.1 A review round reads every commit that changes code or a rule, the fix
+- [x] **1.1 A review round reads every commit that changes code or a rule, the fix
   commits too.** Today the second round is for fixes that "add behavior, not only
   corrections". Change the rule to: after a round's fixes are committed, review the
   commits since the last round (`<last reviewed commit>...HEAD`, at the level the
   first round ran at), and repeat until a round's fixes change no code and no rule
-  (comments, a test's name, a count in prose), or three rounds have run (R2);
+  (fixes to only a comment, a test's name, or a count in prose don't count), or three rounds have run (R2);
   the PR body then lists each commit no round read and what it touches. Every place
   that states the rule, changed in the one commit (`git grep -n 'add behavior'` found
   the first two and `git grep -n 'always uncovered'` the audit's two; search again
@@ -124,7 +124,7 @@ Two things about the audits themselves:
     commit gets the same round
   - `audit-pr` section 5 and `kit-pr-audit` section 4, which both say the commit that
     fixed the last round's findings "is always uncovered": after this step it's
-    uncovered only when the rounds stopped at R2's limit or its fixes changed no code
+    uncovered only when the rounds stopped at R2's limit or its fixes changed no code and no rule
   - `kit-dev`'s changelog, and the case that's there,
     `plugins/kit-dev/evals/work-step-reviews-again`, whose description and request
     state the old condition: change it to a round whose fixes are corrections, and
@@ -133,6 +133,20 @@ Two things about the audits themselves:
   **Version:** `kit-dev` minor (it changes what `work-step` and `audit-pr` ask for).
   **Trial:** one headless run of `work-step` on a throwaway repo whose first round
   has a finding, to see the second round asked for. **Relies on:** nothing.
+  **Result (2026-12-20):** `work-step` step 6 owns the rule, and every place above
+  points to it. Three more places stated one round and changed with it: `pr-body.md`'s
+  review line, CLAUDE.md step 6's list of what a test plan records, and the kit
+  profile's **PR body** line. `kit-pr-audit`'s fix step 3 was "then one review": it
+  now sends the audit's own fix commits through the same rounds. `kit-dev` 1.17.0,
+  minor. With it, from the audit of kit#88: `work-step`'s opening names **Stack** and
+  **Run** for the two files that PR added, and `scripts/run-evals.sh`'s ceiling goes
+  from 8 to 12 dollars (the suite cost $7.58 at 28 cases, and this row adds one). And
+  one deferred idea whose condition was "the next `kit-dev` PR": step 2 reads the
+  baseline's skips and "not installed" warnings. **The trial** (headless, a
+  throwaway repo, the first round's one finding handed over): after its fix commit
+  the run reviewed from the last commit a round had read, fixed what that found,
+  reviewed that fix the same way, stopped at three rounds, and named its last
+  commit as read by no round. The case, on a copy with the old wording: 0 of 3.
 - [ ] **1.2 A record of what each round read, kept by a script.** The body's list of
   review rounds is written from memory, and audits kept correcting it (kit#75, kit#80,
   kit#81). Add
@@ -167,7 +181,7 @@ Two things about the audits themselves:
 
 ### Phase 2: Audits a script can count
 
-- [ ] **2.1 One form for a report's findings.** `audit-pr` section 7 gives the
+- [x] **2.1 One form for a report's findings.** `audit-pr` section 7 gives the
   report's headings and leaves the findings as prose; some reports already used a
   table (kit#82 to kit#84). Make it the form: one row per finding, with its number,
   severity, **kind** (the seven of section 2, or `other`), the commit it came from and
@@ -180,6 +194,17 @@ Two things about the audits themselves:
   to it. A `supporting-file` eval case checks the file is opened. **Version:**
   `kit-dev` minor. **Relies on:** nothing. **Says for later:** step 2.2 parses this
   table, so change the two together after that.
+  **Result (2026-12-20):** `audit-pr/report-form.md` holds the template, the six
+  columns, the eight kinds, and the severities; section 7 keeps the decisions list
+  and the posting rule, and `SKILL.md` went from 250 lines to 241. Two things differ
+  from the text above. The resolution column has a fourth and fifth form: `proposed:
+  …` before the user answers, and `not fixed` for a finding that went back to them.
+  And `unreviewed-commit` is the kind only when the finding is the unread commit
+  itself: a defect found in one takes its own kind, and the **Commit** column says
+  whether a round had read it, so step 2.2 can count both. When two kinds fit, the
+  one nearer the top of the file's table wins (`weak-test` and `ci-not-run` over
+  `false-claim`), so two audits give one finding the same kind. The case is
+  `audit-pr-report-form-reads-its-file`.
 - [ ] **2.2 A ledger.** `scripts/audit-ledger.sh` (kit only): for this repo and each
   repo in `.harvest-sources`, list merged PRs (`gh pr list --state merged --limit <n> --json
   number,mergedAt,comments,body`, with `--repo` taken from the repo's `origin`:
@@ -222,7 +247,7 @@ Two things about the audits themselves:
   this is CLAUDE.md step 2 and `kit-skill-review` section 3: point them at the lists.
   **Version:** `kit-dev` minor. **Relies on:** the baseline's result, and the user's
   yes to the spend.
-- [ ] **3.2 Lens 8 says what an audit does.** The lens becomes (R4) "mutations the
+- [x] **3.2 Lens 8 says what an audit does.** The lens becomes (R4) "mutations the
   author's list doesn't hold, one per behavior the diff adds, with the count tried
   and the survivors named" (what five audits did in its place), with `review-tests`
   in full mode kept for a diff that changes many tests: the step says how many is
@@ -232,6 +257,21 @@ Two things about the audits themselves:
   with `review-tests` (`review-tests/SKILL.md`'s scope paragraph and its mutation
   line, and `review-tests/mutation.md`'s "not a PR audit, unless the user asks").
   **Version:** `kit-dev` minor; `kit-testing` patch if those lines change. Batch with 2.1: same file, one suite run.
+  **Result (2026-12-20):** the lens asks for the auditor's own mutations, chosen
+  before the author's list is read: the list is in the test plan, which `audit-pr`
+  keeps closed until section 4. There the "Tests can fail" row, reworded with it,
+  sets the two beside each other and asks for another mutation wherever the
+  auditor's repeated the author's, so R4's "outside the author's list" is met in
+  two steps (the first two review rounds' findings). "Many" is a diff that is mostly tests, or changes more than
+  about 30 test files. The eight consuming-repo audits' diffs changed 1 to 26 test
+  files, and none ran full mode at any size: five said targeted mutations stood in,
+  and the other three didn't name it. So the number sits just above what those
+  audits handled without it: a guess from that, for the ledger (step 2.2) to check.
+  The three `kit-testing` lines still hold as written (a PR audit that runs
+  `review-tests` uses Branch scope, and its mutation tool only when the user asks),
+  so `kit-testing` didn't change. Neither did the cross-plugin case: its graders say
+  `review-tests` must not load on an audit request, which the new lens fits better
+  than the old one did.
 - [ ] **3.3 Docs the diff made false, before the PR, in a consuming repo.** A
   proposal through the promotion gate, cheapest form first: a brief in
   `kit-agents:delegate` that sends `codebase-auditor` the diff and asks for every
@@ -262,12 +302,13 @@ Two things about the audits themselves:
 - [ ] **4.1 `kit-pr-audit/SKILL.md` back under 250 lines** (255 on `main` since
   kit#80's audit; 256 with the row kit#85's audit added). Move section 3's claims
   table into a file next to it. Repo-local: no bump, no eval run.
-- [ ] **4.2 An audit's screenshots don't go into the body either.** `audit-pr`
+- [x] **4.2 An audit's screenshots don't go into the body either.** `audit-pr`
   section 6 sends a confirmation in the browser to `kit-browser:browser-check`, whose
   last step puts screenshot links in the PR body with `gh pr edit`. `audit-pr`
   already sets aside `review-tests`' and `watch-pr-ci`'s body edits; this one isn't
   named. Add it with row 1 (same file). Found by the consistency check on kit#85's
   fixes; no audit has done it yet.
+  **Result (2026-12-20):** section 6 names it: the links go in the report.
 
 ## 5. Decisions
 
@@ -284,7 +325,8 @@ Two things about the audits themselves:
   their heading and lists merged PRs with none.
 - **R4 (2026-12-18, user):** lens 8 asks for targeted mutations outside the author's
   list, with `review-tests` in full mode kept for a diff that changes many tests
-  (step 3.2).
+  (step 3.2). As built: the lens picks its mutations before the author's list may be
+  read, and `audit-pr` section 4 adds the ones outside it (the step's Result).
 - **R5 (2026-12-18, user):** an audit's report is always a new PR comment (kit#85).
   It's what makes step 2.2's search one rule for every repo.
 
@@ -294,8 +336,8 @@ Two things about the audits themselves:
 
 | # | Steps | State | Why it's here |
 |---|---|---|---|
-| 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8) | next, once the active plan's row 13d is done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
-| 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump) | | Needs 1.1's meaning of "covered". Before V1 (R1) |
+| 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8, and one row of its section 4) | done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
+| 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump) | next | Needs 1.1's meaning of "covered". Before V1 (R1) |
 | 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
 | 4 | 1.3 | after V1 | Needs 1.2's review lines |
 | 5 | 2.2 | after V1 | Parses 2.1's table |
@@ -314,3 +356,4 @@ for a second rule.
 |---|---|---|---|
 | 2026-12-18 | The plan written, from the audit of kit#85 | kit#85 | Section 2's reading of 19 audit reports; nothing built. The audit's own fixes are in the same PR: `audit-pr-posts-the-report`'s fixture now names the PR body, so the case fails on the skill as it was before kit#85 (3 of 3 runs proposed `gh pr edit`). |
 | 2026-12-18 | R1 to R4 answered by the user | kit#85 | Rows 1 to 3 before V1, as the active plan's row 13e, built from this file; three review rounds at most; no label; lens 8 becomes targeted mutations. |
+| 2026-12-20 | Row 1: steps 1.1, 2.1, 3.2, 4.2 | kit#89 | Every round's fix commits get a round, three at most (`work-step` step 6 owns it); `audit-pr/report-form.md` with the findings table and the kinds; lens 8 is targeted mutations; an audit's screenshots stay out of the body. `kit-dev` 1.17.0. Also the two follow-ups from kit#88's audit (`work-step`'s opening, the eval ceiling at 12 dollars), and the active plan's rows for its row 13d |

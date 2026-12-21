@@ -11,9 +11,9 @@ found a false sentence in the last commit, added after the last review round, an
 plan that leaned on a split only the PR body defined.
 
 **Load `kit-dev:audit-pr` first** (enabled here from `main`; for a PR that changes
-it, or before kit-dev 1.12.0 is on `main`, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
-from the PR's head instead: `git fetch origin pull/<n>/head`, then
-`git show FETCH_HEAD:plugins/kit-dev/skills/audit-pr/SKILL.md`). It holds the workflow:
+it, or while the installed kit-dev is older than 1.17.0, read `plugins/kit-dev/skills/audit-pr/SKILL.md`
+from the PR's head instead, `git fetch origin pull/<n>/head` then `git show FETCH_HEAD:<path>`,
+and its `report-form.md` and `lenses.md` the same way where it says to open them). It holds the workflow:
 the worktree, the lenses, confirming a finding, the report's form, fixing, and
 cleanup, with this repo's facts in the profile's **Audit** section. This skill adds
 what a kit PR claims and how an audit here fixes and spends: sections 2 to 5 below
@@ -90,12 +90,12 @@ The script's commit list (`git log --format='%h %ci %s' <base>..<head>`, each
 marked by whether the body mentions its hash), beside the test plan's review rounds,
 consistency check, trial run, and eval runs. For each, find the commit it ended at.
 Every commit after it is uncovered: list what it touches. A script change or a new
-fact in an uncovered commit is a finding by itself, whatever the commit turns out to
-hold. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the
+fact in an uncovered commit is a finding by itself; for the review rounds alone, one the body
+lists as read by no round after three rounds, or fixes changing no code and no rule, read it instead. The rules these rest on: CLAUDE.md's **Before opening a PR** puts the
 consistency check after the review, on the diff with its fixes; `kit-skill-review`
 puts the trial run after the last change to behavior, unless the PR says which
-sentences came later. The commit that fixes the last round's findings is always
-uncovered: say so, and say whether it changes a script.
+sentences came later. The commit that fixes a round's findings is covered only when a
+later round read it (`kit-dev:work-step` step 6): if none did, say so, and whether it changes a script.
 
 ## 5. The plan and the body tell one story
 
@@ -110,8 +110,8 @@ When the diff touches `docs/plans/`, go through `kit-plan-review` section 4, the
 
 ## 6. Report, then stop
 
-In `audit-pr` section 7's form, with these severities: each finding with what's
-wrong, the command that showed it and what it printed, and the fix.
+In the form `audit-pr` section 7 points to (its `report-form.md`, opened with Read at that skill's
+base directory, or from the PR's head when the opening says so), with these severities in place of its own.
 
 - **High:** merging would send something wrong to consuming repos, publish a name,
   or a required check didn't really pass.
@@ -191,7 +191,7 @@ plan goes in the report's comment (step 6).
    fixes won't touch can start now, in the head worktree
    (its stamp is for content the fixes leave as it is); the cross-plugin suite only
    if no fix touches a description or the root `evals/`.
-3. **Map, every edit, then one review.** Load the checklists. Then, before the first
+3. **Map, every edit, then the review.** Load the checklists. Then, before the first
    edit, do CLAUDE.md's "map it", with the topics the fixes change given to the
    `kit-consistency-checker` agent with no diff (here for any fix to a rule,
    crossing plugins or not): open each place it lists, and change the ones that
@@ -203,7 +203,7 @@ plan goes in the report's comment (step 6).
    kit#77's first full run failed on a lint line after five minutes. Commit. Then `/code-review` on the
    whole diff from `<base>`, given as CLAUDE.md step 4 says for a branch in another worktree (not from `<head>`, as `audit-pr` has it: here the
    author's text is in scope), with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
-   in the audit's own commits and anything important; a nit in the author's text
+   in the audit's own commits and anything important, then review those fix commits as `kit-dev:work-step` step 6 says (three rounds at most; the report lists a commit no round read); a nit in the author's text
    goes on a list for the user unless the decisions said to fix those too. Then the
    `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
    orders the two (section 4 counts a commit after it as uncovered); fix what holds.
@@ -244,8 +244,8 @@ plan goes in the report's comment (step 6).
    <file>`), scan the file, say what changes, then `gh pr edit <n> --repo <owner/name>
    --body-file <file>` (an ask rule prompts for it). The hook refuses that for a body that was
    never a test plan: put the correction in the comment. Write the report to a file, under a
-   heading `## Audit report: <branch> at <short sha> (<date>)`: what the audit found, how each
-   finding was resolved, every measurement, the suites' final state, and `Kit checks` on that
+   heading `## Audit report: <branch> at <short sha> (<date>)`, in section 6's form: what the audit found, how each
+   finding was resolved (the table's `fixed <short sha>`), any fix commit no round read, every measurement, the suites' final state, and `Kit checks` on that
    commit (its run if it has finished, because nothing was pushed and CI was done; otherwise
    "pending on `<sha>`"). Scan the file with `scripts/scan-terms.sh`, then `gh pr comment <n>
    --repo <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait

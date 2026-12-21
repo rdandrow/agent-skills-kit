@@ -63,20 +63,24 @@ out` row is a case that catches the break only by hanging: add one that fails
 outright (`kit-script-review` section 5). prove.sh runs the checkout's own
 `mutate.sh`: don't edit it while prove.sh runs.
 
-## 4. Fixes, the second round, the other skills
+## 4. Fixes, the later rounds, the other skills
 
 1. Fix confirmed findings in follow-up commits, each fix with its case and its
    prove.sh line. A rejected finding gets its reason, for the PR.
-2. **When the fixes add behavior** (a new path, not a correction), review once more
-   at the same level, from the commit before the first fix: `<that commit>...<branch>`
-   (`kit-dev:work-step` step 6's rule).
+2. **Review the fix commits, corrections too,** at the same level, from the last
+   commit a round read: `<that commit>...<branch>`. Repeat until a round's fixes
+   change no code and no rule, or three rounds have run; the body then lists each
+   commit no round read (`kit-dev:work-step` step 6 owns the rule).
    On one script branch the second round found as many faults as the first, two of
-   them in the first round's fixes.
+   them in the first round's fixes, and ten audits of eleven found a commit no round
+   had read.
 3. **Then the consistency check,** so it covers the fixes too: save
    `git diff origin/main...HEAD` (run in the branch's worktree) to `$SCRATCH` and hand it to the
    `kit-consistency-checker` agent with the topics the branch changes and the
    worktree's path. Open each line it cites before changing anything.
 4. Each fault a checklist didn't list goes into that checklist, in this branch.
+   These commits, and the consistency check's, come after the last round: each goes
+   on the body's list of commits no round read, with what it touches.
 5. **If a fix changed what a skill does,** run the trial again (section 2's last
    point): the PR's Trial run is of the branch as it will merge, or says which
    sentences came later.
@@ -108,8 +112,8 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
    failing cases, and total, so no number is copied by hand, and it exits 1 when a
    log shows something that didn't pass. Then add what no log holds: which commit
    each run was on, "Checked against the tool", "Trial run" (or why none), each
-   `/code-review` round with its level and every finding's resolution, the
-   "other-skills search", and for a plan step its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
+   `/code-review` round with its level, the commit it ended at, and every finding's
+   resolution, each commit no round read, the "other-skills search", and for a plan step its row. The hook refuses a body without the four parts CLAUDE.md step 7 names.
 2. `scripts/scan-terms.sh <body file>`, and the title piped to `scripts/scan-terms.sh -`.
 3. Say what the push does, then push, then `gh pr create` with `--repo` and
    `--body-file` (this repo has the ask rules, so Claude Code's prompt is the

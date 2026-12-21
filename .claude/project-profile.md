@@ -67,7 +67,7 @@ validation.
 - **Evals:** `scripts/run-evals.sh <plugin>` before releasing that plugin (not for a
   version that changes only its `CHANGELOG.md` and `plugin.json`), and
   `scripts/run-evals.sh cross-plugin` before releasing a change to any skill's
-  description (real model runs, about a quarter a case, about ten dollars for
+  description (real model runs, about a quarter a case, about fifteen dollars for
   every suite; not part of the baseline or CI), and every suite when the pinned CLI
   is bumped (**Dependencies**). `scripts/run-evals.sh --unstamped` runs every suite
   the branch changed that has no passing run on record, with one summary (from a
@@ -84,8 +84,8 @@ validation.
 - **Source of work:** the active plan in `docs/plans/`, if there is one (now:
   `docs/plans/skill-promotion.md`; `docs/plans/harvest-automation.md` is done apart
   from step 1.5, which waits for its trigger;
-  `docs/plans/review-and-audit-feedback.md` is decided and not started: the active
-  plan's row 13e is its first three rows), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
+  `docs/plans/review-and-audit-feedback.md` is started: the active
+  plan's row 13e is its first three rows, built from that file), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
   candidates in consuming repos (`.claude/kit-candidates.md` there; this repo has
   none: its lessons go straight into kit PRs).
 - **Picking the next item:** the next unchecked step in the active plan's **Order**
@@ -106,9 +106,9 @@ validation.
 - **PR body:** Summary, then a Test plan recording `scripts/check.sh`, a **Checked
   against the tool** list (each command, flag, or tool behavior the branch recommends,
   and the help text, doc page, or source that confirmed it), the **Trial run** summary
-  for a behavior change (or "n/a (wording only)"), the `/code-review` level (written "/code-review high: …": the PR-text hook looks for it)
-  and every finding with its resolution, the "other-skills search" for each changed
-  topic (both from CLAUDE.md "Before opening a PR"), for a script change
+  for a behavior change (or "n/a (wording only)"), each `/code-review` round with its level (written "/code-review high: …": the PR-text hook looks for it) and the commit it ended at,
+  every finding with its resolution, each commit no round read, the "other-skills search" for each changed
+  topic (all from CLAUDE.md "Before opening a PR"), for a script change
   the new `scripts/tests/` cases and what was broken to prove they can fail, the eval
   runs (**Releasing**), and the `Kit checks` run. `scripts/test-plan-draft.sh` drafts
   the check, prove.sh, and eval parts from the runs' saved logs. **Never name a consuming repo.** This repo is
@@ -148,7 +148,7 @@ validation.
   goes through `kit-ci:dependency-upgrades` before merge.
 - **CLI pin (`@anthropic-ai/claude-code`):** it also runs the evals and loads the
   skills, so run every suite when it's bumped (`scripts/run-evals.sh <plugin>` for
-  each plugin, then `cross-plugin`; about ten dollars): no plugin file changes, so
+  each plugin, then `cross-plugin`; about fifteen dollars): no plugin file changes, so
   the pre-push hook won't ask, and `--unstamped` finds nothing to run. It runs the checks too, so diff the old and
   new versions' full validator output. `scripts/check.sh` prints that output only on
   failure, so run the loop directly with each version's binary:
