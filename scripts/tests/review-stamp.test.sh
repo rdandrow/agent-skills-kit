@@ -115,6 +115,67 @@ literal() { GIT_LITERAL_PATHSPECS=1 "$rs" --unread origin/main HEAD; }
 t  "unread: with git's literal pathspecs set the directories still match" 0 '^[0-9a-f]+ a fix, amended$' literal
 t  "unread: it needs both arguments"                      2 '^usage: review-stamp\.sh' "$rs" --unread origin/main
 
+# --- merges --------------------------------------------------------------------------------
+# A second repo: main and the branch change the same line, and the merge is resolved by hand.
+git init -q -b trunk "$T/merges"; git init -q --bare "$T/merges.git"
+cp -R "$KIT_REVIEW_STAMPS" "$T/stamps.kept"; : >"$KIT_REVIEW_STAMPS/rounds"
+cd "$T/merges" || exit 2
+commit "start" scripts/a.sh "one"
+git remote add origin "$T/merges.git"; git push -q origin trunk 2>/dev/null; git remote set-head origin trunk
+git switch -q -c clash
+commit "their file" scripts/theirs.sh "x"; printf 'branch\n' >scripts/a.sh; g commit -qam "branch edit"
+git switch -q trunk; printf 'trunk\n' >scripts/a.sh; g commit -qam "trunk edit"; git push -q origin trunk 2>/dev/null
+git switch -q clash
+g merge trunk >/dev/null 2>&1; printf 'by hand\n' >scripts/a.sh; g add -A; g commit -qm "merge resolved by hand"
+t  "merge: a conflict resolved by hand is named by --unread" 0 '^[0-9a-f]+ merge resolved by hand$' "$rs" --unread origin/trunk HEAD
+t  "merge: …and --list says what the merge brought in"    0 '^      touches: scripts/a\.sh$' "$rs" --list
+t  "merge: the default branch is the one origin/HEAD names, whatever it's called" 0 '^3 commit\(s\), 3 read by no round$' "$rs" --list
+"$rs" --record high origin/trunk...HEAD >/dev/null
+tn "merge: …and one a round read isn't named"             0 'merge resolved by hand'  "$rs" --unread origin/trunk HEAD
+: >"$KIT_REVIEW_STAMPS/rounds"
+git switch -q trunk; commit "trunk moves" scripts/trunk.sh "x"; git push -q origin trunk 2>/dev/null
+git switch -q clash; g merge -q --no-edit -m "merge git made" trunk
+tn "merge: one git made by itself isn't named"            0 'merge git made'          "$rs" --unread origin/trunk HEAD
+t  "merge: …while --list shows it with no round and what it brought in" 0 '^      touches: scripts/trunk\.sh$' "$rs" --list
+git switch -q trunk; commit "trunk doc" docs/d.md "one"; git push -q origin trunk 2>/dev/null
+git switch -q clash; g merge -q --no-commit trunk >/dev/null 2>&1; echo more >>docs/d.md; g add -A; g commit -qm "merge with a doc edit"
+tn "merge: a hand edit outside the three directories isn't named" 0 'merge with a doc edit' "$rs" --unread origin/trunk HEAD
+git switch -q trunk; printf 'trunk again\n' >scripts/a.sh; g commit -qam "trunk again"; git push -q origin trunk 2>/dev/null
+git switch -q clash; g merge trunk >/dev/null 2>&1; git checkout -q --theirs scripts/a.sh; git rm -qf scripts/theirs.sh; g add -A; g commit -qm "merge that took trunk's side"
+t  "merge: one that kept only the other side is named"    0 "^[0-9a-f]+ merge that took trunk's side\$" "$rs" --unread origin/trunk HEAD
+t  "merge: …and so are the branch's commits it dropped"   0 '^[0-9a-f]+ their file$'  "$rs" --unread origin/trunk HEAD
+git switch -q -c two trunk; commit "two" scripts/two.sh x; git switch -q -c three trunk; commit "three" scripts/three.sh x
+git switch -q -c octo trunk; commit "octo's own" docs/o.md x; g merge -q -m "three at once" two three >/dev/null 2>&1
+t  "merge: one of more than two parents is always named"  0 '^[0-9a-f]+ three at once$' "$rs" --unread origin/trunk HEAD
+
+# --- the tip --list is given, and a detached checkout --------------------------------------
+tip=$(git rev-parse clash)
+git switch -q trunk
+t  "list: a named tip is listed, not the checkout"        0 "^  [0-9a-f]+ no round  merge that took trunk's side\$" "$rs" --list origin/trunk "$tip"
+t  "list: …and a tip that names no commit is refused"     2 "'nope' names no commit"  "$rs" --list origin/trunk nope
+t  "list: three arguments are a usage error"              2 '^usage: review-stamp\.sh' "$rs" --list a b c
+git switch -q --detach clash
+t  "record: with no branch checked out the round says so" 0 'recorded a low round on \(detached\): ' "$rs" --record low origin/trunk...HEAD
+
+# --- git calls don't grow with the records -------------------------------------------------
+mkdir "$T/bin"; real_git=$(type -P git)
+printf '#!/bin/sh\necho x >>"%s/calls"\nexec "%s" "$@"\n' "$T" "$real_git" >"$T/bin/git"; chmod +x "$T/bin/git"
+calls() { : >"$T/calls"; PATH=$T/bin:$PATH "$rs" "$@" >/dev/null || return 9; wc -l <"$T/calls" | tr -d ' '; }
+old_end=$(git rev-parse origin/trunk); old_start=$(git rev-parse origin/trunk~1)
+grown() { # the same calls with one old record as with sixty
+	local a b
+	printf 'old\t%s\t%s\thigh\t2026-01-02\n' "$old_end" "$old_start" >"$KIT_REVIEW_STAMPS/rounds"
+	a=$(calls "$@") || return 9
+	for _ in 1 2 3 4 5 6; do for _ in 1 2 3 4 5 6 7 8 9 10; do head -1 "$KIT_REVIEW_STAMPS/rounds"; done; done >"$T/sixty"
+	cp "$T/sixty" "$KIT_REVIEW_STAMPS/rounds"
+	b=$(calls "$@") || return 9
+	[ "$a" -gt 0 ] && [ "$a" = "$b" ] && echo "same calls"
+}
+t  "unread: old records cost no more git calls"           0 '^same calls$' grown --unread origin/trunk HEAD
+t  "list: …nor there"                                     0 '^same calls$' grown --list
+cd "$T/repo" || exit 2
+rm -rf "$KIT_REVIEW_STAMPS"; mv "$T/stamps.kept" "$KIT_REVIEW_STAMPS"
+
 # --- the record file, and arguments -------------------------------------------------------
 mv "$KIT_REVIEW_STAMPS/rounds" "$T/rounds.away"; mkdir "$KIT_REVIEW_STAMPS/rounds"
 t  "a record file it can't read stops the list"           2 "can't read .*/rounds"    "$rs" --list

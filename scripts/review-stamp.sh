@@ -5,7 +5,7 @@
 #
 # Usage:
 #   scripts/review-stamp.sh --record <level> <range>   # after a round has returned
-#   scripts/review-stamp.sh --list [<base>]            # each commit, and the round that read it
+#   scripts/review-stamp.sh --list [<base> [<tip>]]    # each commit, and the round that read it
 #   scripts/review-stamp.sh --unread <base> <tip>      # for the pre-push hook
 #
 # --record  <level> is the round's (low, medium, high, xhigh, max, ultra) and <range> is
@@ -18,17 +18,21 @@
 #           or what it found. It replaces a list written by hand, not the audit.
 # --list    the rounds that read a commit listed here (another branch's round only
 #           when no earlier one had read it), numbered in the order they
-#           were recorded, then every commit of <base>..HEAD, oldest first, with the
+#           were recorded, then every commit of <base>..<tip>, oldest first, with the
 #           round that read it or "no round" and, for those, the files it touches.
-#           <base> defaults to where HEAD left origin's default branch: for a stacked
+#           <tip> defaults to HEAD (scripts/audit-claims.sh gives a PR's head), and
+#           <base> to where HEAD left origin's default branch: for a stacked
 #           branch that takes in the parent's commits too, so name the parent. A commit
 #           counts as read when it is in some recorded range, whichever branch the
 #           record names: a rebase or an amend gives it a new id, and no round read that.
 #           Save the output for scripts/test-plan-draft.sh --reviews.
 # --unread  the commits of <base>..<tip> that change a file under scripts/, plugins/,
 #           or .claude/ and are in no recorded range, one per line ("<short id>
-#           <subject>"). Merges are left out: what a merge brings in was the other
-#           branch's to review.
+#           <subject>"). A merge git made by itself is left out: what it brings in was
+#           the other branch's to review. One whose result isn't git's own (a conflict
+#           resolved by hand, an edit added) is named when the difference is in those
+#           directories, and so is any merge of more than two parents, which git can't
+#           make again to compare. That needs git 2.35 or later (--remerge-diff).
 #
 # The records are in the clone's git directory (kit-review-stamps/rounds, beside the
 # eval stamps), so every worktree of the clone shares them, nothing needs ignoring, and
@@ -43,7 +47,7 @@ export LC_ALL=C
 
 die() { echo "✘ review-stamp: $*" >&2; exit 2; }
 usage() {
-	echo "usage: review-stamp.sh --record <level> <range> | --list [<base>] | --unread <base> <tip>" >&2
+	echo "usage: review-stamp.sh --record <level> <range> | --list [<base> [<tip>]] | --unread <base> <tip>" >&2
 	exit 2
 }
 
@@ -56,6 +60,8 @@ else
 fi
 file=$dir/rounds
 tab=$(printf '\t')
+nl='
+'
 
 commit_of() { git rev-parse -q --verify "$1^{commit}" 2>/dev/null; }
 
@@ -69,27 +75,45 @@ load_records() {
 	records=$(cat "$file") || die "can't read $file"
 }
 
-# round_of <commit> <rounds: "n end start" per line>: the number of the first round
-# whose range holds the commit, or nothing.
-round_of() {
-	local c=$1 n e s
-	while read -r n e s; do
-		[ -n "$n" ] || continue
-		if git merge-base --is-ancestor "$c" "$e" 2>/dev/null && ! git merge-base --is-ancestor "$c" "$s" 2>/dev/null; then
-			echo "$n"; return 0
-		fi
-	done <<<"$2"
-	return 0
+# valid_records: each record whose two commits are in this clone, as "<n> TAB <its
+# line>", <n> being its line in the file.
+valid_records() {
+	local ids types
+	[ -n "$records" ] || return 0
+	ids=$(printf '%s\n' "$records" | awk -F '\t' 'NF >= 3 { print $2; print $3 }')
+	[ -n "$ids" ] || return 0
+	types=$(printf '%s\n' "$ids" | git cat-file --batch-check='%(objectname) %(objecttype)') || return 1
+	{ printf '%s\n' "$types"; echo '='; printf '%s\n' "$records"; } | awk '
+		!body && $0 == "=" { body = 1; FS = "\t"; next }
+		!body { if ($2 == "commit") ok[$1] = 1; next }
+		{ n++; if (split($0, f, "\t") >= 3 && (f[2] in ok) && (f[3] in ok)) print n "\t" $0 }'
 }
 
-# every_range: each record as "n end start", whether or not it ends on this branch.
-every_range() {
-	local n=0 b e s rest
-	while IFS=$tab read -r b e s rest; do
-		[ -n "$e" ] || continue
-		if ! git cat-file -e "$e^{commit}" 2>/dev/null || ! git cat-file -e "$s^{commit}" 2>/dev/null; then continue; fi
-		n=$((n + 1)); echo "$n $e $s"
-	done <<<"$records"
+# reads <base> <tip> <valid records>: "<commit> <n>" for each commit of <base>..<tip>
+# that record <n>'s range holds, in the records' order. A range holds a commit its end
+# reaches and its start doesn't. One git call draws the history above <base> for every
+# record at once: nothing removes old records, and a git call for each commit and each
+# record made a push wait longer with every round ever recorded. (A path from a
+# record's end down to a listed commit never passes through <base>'s own history.)
+reads() {
+	local base=$1 tip=$2 rows=$3 list graph
+	[ -n "$rows" ] || return 0
+	list=$(git rev-list "$base..$tip") || return 1
+	graph=$({ printf '%s\n' "$rows" | awk -F '\t' '{ print $3; print $4 }'; printf '%s\n^%s\n' "$tip" "$base"; } \
+		| git rev-list --parents --stdin) || return 1
+	{ printf '%s\n' "$list" | sed 's/^/L /'; printf '%s\n' "$graph" | sed 's/^/G /'
+		printf '%s\n' "$rows" | awk -F '\t' '{ print "R", $1, $3, $4 }'; } | awk '
+		function reach(from, seen,    stack, top, c, k, i, p) {
+			split("", seen); if (!(from in up)) return
+			top = 1; stack[1] = from; seen[from] = 1
+			while (top > 0) {
+				c = stack[top--]; k = split(up[c], p, " ")
+				for (i = 1; i <= k; i++) if ((p[i] in up) && !(p[i] in seen)) { seen[p[i]] = 1; stack[++top] = p[i] }
+			}
+		}
+		$1 == "L" && NF == 2 { listed[$2] = 1; next }
+		$1 == "G" && NF >= 2 { c = $2; $1 = ""; $2 = ""; up[c] = $0; next }
+		$1 == "R" { reach($3, e); reach($4, s); for (c in e) if ((c in listed) && !(c in s)) print c, $2 }'
 }
 
 [ $# -ge 1 ] || usage
@@ -136,9 +160,10 @@ case $mode in
 	echo "✔ review-stamp: recorded a $level round on $branch: $(git rev-parse --short "$start")...$(git rev-parse --short "$end") ($n commit(s))"
 	;;
 --list)
-	[ $# -le 1 ] || usage
-	head=$(commit_of HEAD) || die "HEAD names no commit"
-	if [ $# -eq 1 ]; then
+	[ $# -le 2 ] || usage
+	tip=${2:-HEAD}
+	head=$(commit_of "$tip") || die "'$tip' names no commit"
+	if [ $# -ge 1 ]; then
 		base=$(commit_of "$1") || die "'$1' names no commit"
 	else
 		ref=$(git symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null) || ref=""
@@ -151,48 +176,40 @@ case $mode in
 		[ -n "$base" ] || die "no default branch on origin to compare with: name the base (--list <base>)"
 	fi
 	load_records
-	name=$(git symbolic-ref -q --short HEAD 2>/dev/null) || name="(detached)"
+	if [ "$tip" = HEAD ]; then
+		name=$(git symbolic-ref -q --short HEAD 2>/dev/null) || name="(detached)"
+	else
+		name=$tip
+	fi
 	echo "Review rounds on $name ($(git rev-parse --short "$base")..$(git rev-parse --short "$head")):"
 	# A commit is read when any record's range holds it (as --unread decides it), so a
 	# round whose last commit was amended or dropped since still counts for the rest.
 	# The rounds shown, and numbered, are the ones that read a commit listed here; a
 	# commit two rounds read is labelled with the earlier one.
-	all=$(every_range)
+	valid=$(valid_records) || die "can't look up the recorded commits"
 	list=$(git rev-list --reverse "$base..$head") || die "can't list $base..$head"
-	rows="" used=" "
-	for c in $list; do
-		r=$(round_of "$c" "$all")
-		rows="$rows$c ${r:-0}
-"
-		[ -z "$r" ] || used="$used$r "
-	done
-	n=0 k=0 map=" "
-	while IFS=$tab read -r b e s lvl day; do
-		[ -n "$e" ] || continue
-		if ! git cat-file -e "$e^{commit}" 2>/dev/null || ! git cat-file -e "$s^{commit}" 2>/dev/null; then continue; fi
-		n=$((n + 1))
+	held=$(reads "$base" "$head" "$valid") || die "can't compare the records with $base..$head"
+	first=$(awk 'NF == 2 && !($1 in r) { r[$1] = $2; print }' <<<"$held") || die "can't read the records"
+	k=0 map=" "
+	while IFS=$tab read -r n b e s lvl day; do
+		[ -n "$n" ] || continue
 		# Shown when it was the first to read a listed commit, or when it is this
 		# branch's own and its range holds one an earlier round read too. Another
 		# branch's round over the same commits (a stacked child's) isn't this one's.
-		holds=0
-		case $used in *" $n "*) holds=1 ;; esac
-		if [ "$holds" -eq 0 ] && [ "$b" = "$name" ]; then
-			for c in $list; do
-				if [ -n "$(round_of "$c" "1 $e $s")" ]; then holds=1; break; fi
-			done
-		fi
-		[ "$holds" -eq 1 ] || continue
+		from=$first
+		[ "$b" != "$name" ] || from=$held
+		awk -v n="$n" '$2 == n { hit = 1 } END { exit !hit }' <<<"$from" || continue
 		k=$((k + 1)); map="$map$n=$k "
 		echo "  round $k: $lvl $(git rev-parse --short "$s")...$(git rev-parse --short "$e") ($day)"
-	done <<<"$records"
+	done <<<"$valid"
 	[ "$k" -gt 0 ] || echo "  (none recorded)"
 	echo "Commits:"
 	total=0 unread=0
-	while read -r c r; do
-		[ -n "$c" ] || continue
+	for c in $list; do
+		r=$(awk -v c="$c" '$1 == c { print $2 }' <<<"$first")
 		total=$((total + 1))
 		subject=$(git log -1 --format=%s "$c")
-		if [ "$r" != 0 ]; then
+		if [ -n "$r" ]; then
 			shown=${map#* "$r"=}; shown=${shown%% *}
 			echo "  $(git rev-parse --short "$c") round $shown  $subject"
 		else
@@ -201,7 +218,7 @@ case $mode in
 			touched=$(git show --format= --name-only --diff-merges=first-parent "$c" | paste -sd, - | sed 's/,/, /g')
 			echo "      touches: ${touched:-(nothing)}"
 		fi
-	done <<<"$rows"
+	done
 	echo "$total commit(s), $unread read by no round"
 	;;
 --unread)
@@ -209,13 +226,27 @@ case $mode in
 	base=$(commit_of "$1") || die "'$1' names no commit"
 	tip=$(commit_of "$2") || die "'$2' names no commit"
 	load_records
-	ranges=$(every_range)
 	# From the top of the checkout, with plain paths: a path is read from where git
 	# runs, and ":(top)" is taken as a file's name under GIT_LITERAL_PATHSPECS.
 	top=$(git rev-parse --show-toplevel 2>/dev/null) || die "--unread needs a checkout (no working tree here)"
-	list=$(git -C "$top" rev-list --reverse --no-merges "$base..$tip" -- scripts plugins .claude) || die "can't list $base..$tip"
+	# --full-history: without it, git follows only the side of a merge that holds the
+	# same files, and a commit on the other side goes unnamed.
+	list=$(git -C "$top" rev-list --reverse --full-history --no-merges "$base..$tip" -- scripts plugins .claude) || die "can't list $base..$tip"
+	merges=$(git rev-list --reverse --merges --parents "$base..$tip") || die "can't list the merges of $base..$tip"
+	while read -r c p1 _ more; do
+		[ -n "$c" ] || continue
+		if [ -z "$more" ]; then
+			own=$(git -C "$top" show --remerge-diff --format= --name-only "$c" -- scripts plugins .claude) \
+				|| die "can't compare merge $(git rev-parse --short "$c") with git's own (--remerge-diff needs git 2.35)"
+		else
+			own=$(git -C "$top" diff-tree -r --name-only "$p1" "$c" -- scripts plugins .claude) || die "can't read merge $(git rev-parse --short "$c")"
+		fi
+		[ -z "$own" ] || list="$list $c"
+	done <<<"$merges"
+	valid=$(valid_records) || die "can't look up the recorded commits"
+	held=$(reads "$base" "$tip" "$valid") || die "can't compare the records with $base..$tip"
 	for c in $list; do
-		[ -z "$(round_of "$c" "$ranges")" ] || continue
+		case "$nl$held" in *"$nl$c "*) continue ;; esac
 		echo "$(git rev-parse --short "$c") $(git log -1 --format=%s "$c")"
 	done
 	;;
