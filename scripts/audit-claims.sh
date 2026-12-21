@@ -222,6 +222,8 @@ awk '/^#+ *Audit report/ { skip = 1; next } skip && /^## / { skip = 0 } !skip' "
 # A drafted "- no round: `<hash>` …" line names a commit to say nothing read it.
 grep -v '^- no round: ' "$tmp/body.claims" >"$tmp/body.read" || true
 grep -oE '[0-9a-f]{7,40}\.\.\.[0-9a-f]{7,40}' "$tmp/body.read" >"$tmp/ranges" || true
+# A range starts after its left side: naming it there doesn't say that commit was read.
+sed -E 's/[0-9a-f]{7,40}\.\.\.//g' "$tmp/body.read" >"$tmp/body.mentions"
 in_range() { # <commit>: inside a range the body gives, ends that are commits here only
 	local c=$1 r a b
 	while IFS= read -r r; do
@@ -235,7 +237,7 @@ while IFS=$(printf '\t') read -r short when subject; do
 	[ -n "$short" ] || continue
 	if grep -Eq -- "^- no round: \`?${short:0:7}" "$tmp/body.claims"; then mark="NOT read by a round, the body says"
 	elif in_range "$short"; then mark="in a range the body gives"
-	elif grep -Eq -- "(^|[^0-9a-f])${short:0:7}" "$tmp/body.read"; then mark="mentioned in the body"
+	elif grep -Eq -- "(^|[^0-9a-f])${short:0:7}" "$tmp/body.mentions"; then mark="mentioned in the body"
 	else mark="NOT mentioned in the body"; fi
 	if [ "$recorded" -eq 1 ]; then
 		round=$(sed -n -E "s/^  $short (no round|round [0-9]+)  .*/\\1/p" "$tmp/rounds")

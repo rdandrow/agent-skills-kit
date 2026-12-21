@@ -135,11 +135,13 @@ tn "merge: …and one a round read isn't named"             0 'merge resolved by
 : >"$KIT_REVIEW_STAMPS/rounds"
 git switch -q trunk; commit "trunk moves" scripts/trunk.sh "x"; git push -q origin trunk 2>/dev/null
 git switch -q clash; g merge -q --no-edit -m "merge git made" trunk
-tn "merge: one git made by itself isn't named"            0 'merge git made'          "$rs" --unread origin/trunk HEAD
+# A git older than 2.35 has no --remerge-diff, and names every merge: these two can't pass there.
+remerge=1; git show --remerge-diff --format= --name-only HEAD >/dev/null 2>&1 || { remerge=0; echo "  ⚠ skipped two cases: this git has no --remerge-diff"; }
+[ "$remerge" -eq 0 ] || tn "merge: one git made by itself isn't named"            0 'merge git made'          "$rs" --unread origin/trunk HEAD
 t  "merge: …while --list shows it with no round and what it brought in" 0 '^      touches: scripts/trunk\.sh$' "$rs" --list
 git switch -q trunk; commit "trunk doc" docs/d.md "one"; git push -q origin trunk 2>/dev/null
 git switch -q clash; g merge -q --no-commit trunk >/dev/null 2>&1; echo more >>docs/d.md; g add -A; g commit -qm "merge with a doc edit"
-tn "merge: a hand edit outside the three directories isn't named" 0 'merge with a doc edit' "$rs" --unread origin/trunk HEAD
+[ "$remerge" -eq 0 ] || tn "merge: a hand edit outside the three directories isn't named" 0 'merge with a doc edit' "$rs" --unread origin/trunk HEAD
 git switch -q trunk; printf 'trunk again\n' >scripts/a.sh; g commit -qam "trunk again"; git push -q origin trunk 2>/dev/null
 git switch -q clash; g merge trunk >/dev/null 2>&1; git checkout -q --theirs scripts/a.sh; git rm -qf scripts/theirs.sh; g add -A; g commit -qm "merge that took trunk's side"
 t  "merge: one that kept only the other side is named"    0 "^[0-9a-f]+ merge that took trunk's side\$" "$rs" --unread origin/trunk HEAD
@@ -147,6 +149,13 @@ t  "merge: …and so are the branch's commits it dropped"   0 '^[0-9a-f]+ their 
 git switch -q -c two trunk; commit "two" scripts/two.sh x; git switch -q -c three trunk; commit "three" scripts/three.sh x
 git switch -q -c octo trunk; commit "octo's own" docs/o.md x; g merge -q -m "three at once" two three >/dev/null 2>&1
 t  "merge: one of more than two parents is always named"  0 '^[0-9a-f]+ three at once$' "$rs" --unread origin/trunk HEAD
+
+mkdir "$T/oldbin"; old_git=$(type -P git)
+# shellcheck disable=SC2016  # the stub expands these, not this file
+printf '#!/bin/sh\nfor a; do [ "$a" != --remerge-diff ] || { echo "fatal: unrecognized argument: $a" >&2; exit 128; }; done\nexec "%s" "$@"\n' "$old_git" >"$T/oldbin/git"; chmod +x "$T/oldbin/git"
+old() { PATH=$T/oldbin:$PATH "$rs" --unread origin/trunk clash; }
+t  "merge: a git with no --remerge-diff names every merge" 0 '^[0-9a-f]+ merge git made$' old
+t  "merge: …and still names the other commits"            0 '^[0-9a-f]+ their file$'  old
 
 # --- the tip --list is given, and a detached checkout --------------------------------------
 tip=$(git rev-parse clash)
