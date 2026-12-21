@@ -62,7 +62,7 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   squeezed doubled slashes only in its absolute-path branch, so a relative
   `plugins//x` matched no plugin and was called free (kit#77's audit).
 - **Validate inputs a later step trusts:** numbers (`bar: two` read as 0), regexes
-  (`grep -E` exits 2 on a bad one: test it first), and every argument, not only `$1`.
+  (`grep -E` exits 2 on a bad one: test it first), every argument, not only `$1`, and a list that can hold one name twice (a check run again: say which run counts, and that a pass never hides a failure; kit#91's audit).
 - **A check that stands in for a parser is run beside the real one** on each
   whitespace variant: a tab for each space, several spaces, nothing at all. Two
   review rounds found gaps in `check.sh`'s plain-YAML check (a tab before `#`,

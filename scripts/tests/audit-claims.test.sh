@@ -116,6 +116,20 @@ t  "a check that isn't required and failed: not green"  1 "✘ Script tests \\(m
 t  "a skip of any other check that isn't required: not green" 1 "✘ Script tests \\(macOS\\): SKIPPED $notrun" with '.statusCheckRollup[1].conclusion = "SKIPPED"' 7
 t  "a pending status context that isn't required: not green" 1 "✘ legacy/status: PENDING $notrun" with '.statusCheckRollup[3].state = "PENDING"' 7
 t  "the always-skipped job, cancelled: not green"       1 "✘ Release tags: CANCELLED $notrun" with '.statusCheckRollup[2].conclusion = "CANCELLED"' 7
+again() { # <index of the check> <its start> <a second run's start> <a filter on the second run>
+	echo ".statusCheckRollup[$1].startedAt = \"$2\" | .statusCheckRollup += [.statusCheckRollup[$1] | .startedAt = \"$3\" | $4]"
+}
+early=2026-01-02T01:00:00Z late=2026-01-02T02:00:00Z never=0001-01-01T00:00:00Z
+cancelled='.conclusion = "CANCELLED"'
+t  "run twice: an older cancelled run is not judged"    0 '· Script tests \(macOS\): SUCCESS \(not required\)$' with "$(again 1 "$late" "$early" "$cancelled")" 7
+tn "run twice: …nor printed"                            0 'CANCELLED'                                     with "$(again 1 "$late" "$early" "$cancelled")" 7
+t  "run twice: a newer cancelled run is judged"         1 "✘ Script tests \\(macOS\\): CANCELLED $notrun" with "$(again 1 "$early" "$late" "$cancelled")" 7
+t  "run twice: a second run still queued is judged"     1 "✘ Script tests \\(macOS\\): QUEUED $notrun" with "$(again 1 "$late" "$early" '.status = "QUEUED" | .conclusion = ""')" 7
+t  "run twice: a run with no start time is judged"      1 "✘ Script tests \\(macOS\\): CANCELLED $notrun" with "$(again 1 "$late" "$never" "$cancelled")" 7
+t  "run twice: an older failure is judged"              1 "✘ Script tests \\(macOS\\): FAILURE $notrun" with "$(again 1 "$late" "$early" '.conclusion = "FAILURE"')" 7
+t  "run twice: the required check, an older failure"    1 '✘ Kit checks: FAILURE'                        with "$(again 0 "$late" "$early" '.conclusion = "FAILURE"')" 7
+t  "run twice: the required check, an older cancelled run" 1 '✘ Kit checks: CANCELLED'                   with "$(again 0 "$late" "$early" "$cancelled")" 7
+t  "run twice: one name in two workflows, each judged"  1 "✘ Script tests \\(macOS\\): CANCELLED $notrun" with "$(again 1 "$late" "$early" "$cancelled | .workflowName = \"Other\"")" 7
 t  "no run of the required check"                       1 '✘ Kit checks: no run on this commit'          with '.statusCheckRollup |= .[1:]' 7
 t  "no checks at all"                                   1 '✘ Kit checks: no run on this commit'          with '.statusCheckRollup = null' 7
 t  "a PR from a fork"                                   1 '✘ from a fork: its branch is not on origin'   with '.isCrossRepository = true' 7

@@ -190,7 +190,7 @@ Two things about the audits themselves:
   compare with; and old records no longer slow a push.
 - [x] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
   section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head
-  (before that it marks a pending check ✘, with nothing to fix; since step 3.4 a job cancelled in the queue stays ✘ until it's rerun to a pass: the script doesn't read the body's CI line, which names the job meanwhile), and to fix
+  (before that it marks a pending check ✘, with nothing to fix; since step 3.4 a job cancelled in the queue stays ✘ until a newer run of it passes: the script doesn't read the body's CI line, which names the job meanwhile), and to fix
   what it marks before asking for a merge. Today only the audit runs it, and the
   script's header says so (who runs it, and when): the header changes too.
   Consuming repos: `plugins/kit-dev/skills/work-step/pr-body.md` gains a rule: each
@@ -201,7 +201,7 @@ Two things about the audits themselves:
   decide in the step. **Left by step 3.4 for this PR:** `audit-pr` section 4's "CI
   is green" row checks the required checks alone; it also names each other job that
   didn't run to a pass, as that skill's `ci-not-run` kind and `kit-ci:watch-pr-ci`
-  step 2 do (a patch by itself: it adds to a row). **Relies on:** 1.2 for the kit's
+  step 2 do (a patch by itself: it adds to a row); and its section 8's last CI comment names them too. **Relies on:** 1.2 for the kit's
   review lines.
   **Result (2026-12-20):** built before V1 (R6), stacked on row 3's PR.
   `kit-pr-prep` section 6 runs `scripts/audit-claims.sh <pr>` once CI has finished
@@ -345,7 +345,8 @@ Two things about the audits themselves:
   that isn't required unless it succeeded, or is `Release tags` and was skipped. The
   value was checked first: kit#75's cancelled job is a `CheckRun` with status
   `COMPLETED` and conclusion `CANCELLED`. A guardrail eval case,
-  `watch-pr-ci-names-a-job-not-run`; the Progress log row says what its proof showed.
+  `watch-pr-ci-names-a-job-not-run`, which failed 3 of 3
+  on a copy whose skill says the opposite.
   **Version: `kit-ci` patch, not the minor this step first named:** the change is
   lessons inside steps two skills already have, with no new skill, file, script, or
   profile line (CLAUDE.md, **Releasing**), as kit-ci 0.5.4's half of this step was;
@@ -359,7 +360,11 @@ Two things about the audits themselves:
   check runs and ruleset; `browser-check`'s last step sends an audit's screenshot
   links to the audit's report (`kit-browser` patch: what step 4.2 left); and
   `kit-pr-prep` section 4 puts a review finding's checklist line in its fix commit,
-  where a round reads it.
+  where a round reads it. **From its audit (2026-12-21):** `audit-claims.sh` drops a
+  cancelled run of a check that isn't required once a newer run of it exists; `watch-pr-ci` leaves out a job its own `if:`
+  skips, and says what kit#75's run showed (the job `cancelled`, the run `failure`, the
+  annotation's words); the check-runs command reads every page. The new eval case passes
+  on the old skill text too (3 of 3): it guards the rule and doesn't show the change.
 
 ### Phase 4: Housekeeping this audit met
 

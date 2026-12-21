@@ -74,7 +74,7 @@ outright (`kit-script-review` section 5). prove.sh runs the checkout's own
    (point 4), so the next round reads that too. A rejected finding gets its reason, for the PR.
 2. **Review the fix commits, corrections too,** at the same level, from the last
    commit a round read: `<that commit>...<branch>`. Repeat until a round's fixes
-   change no code and no rule (a checklist line beside a fix isn't one), or three rounds have run; the body then lists each
+   change no code and no rule (in this repo, a checklist line beside a fix isn't one), or three rounds have run; the body then lists each
    commit no round read (`kit-dev:work-step` step 6 owns the rule). Record each
    round as it returns (section 3).
    On one script branch the second round found as many faults as the first, two of
@@ -131,7 +131,7 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
 4. **A plan step:** put the PR's number in the Progress log row, commit, push. That
    commit comes after the saved list: the body says so beside its count.
 5. Watch `Kit checks` for the pushed SHA in the background (`kit-ci:watch-pr-ci`),
-   then record each job's result in the body, a job that didn't run named as that,
+   then record each job's result in the body, a job that didn't run named as that (CLAUDE.md step 8),
    starting from the body the PR has now. **Once CI has finished, run
    `scripts/audit-claims.sh <pr>`** from the branch's worktree and fix what it marks
    ✘ before calling the PR ready: it is the audit's first step, run on your own PR
