@@ -90,8 +90,8 @@ lockfiles.
 **Record** the triage as a PR comment before anyone merges:
 
 - the kind
-- what you ran, with pass counts, and CI's result on the head: each check, a job that didn't run named as that (`watch-pr-ci` step 2, which also says this comment, not the PR's body, is where they go)
-- what differed (for check-running tools, the output diff; for a browser comparison, its screenshot links)
+- what you ran, with pass counts, and CI's result on the head, with its SHA and run link: each check, a job that didn't run named as that (`watch-pr-ci` step 2; its step 3 says this comment, not the PR's body, is where they go)
+- what differed (for check-running tools, the output diff; for a browser comparison, its screenshot links, published as `kit-browser:browser-check` section 4 says, if it's enabled and the user agrees, or else what the diff showed)
 - a changelog note
 - the verdict
 
@@ -108,7 +108,7 @@ comment, wait in a bounded background loop until it changes (like
 new SHA; if no run appears, comment `@dependabot rebase` again, never push), then
 watch that run. A rebase re-resolves the lockfile: save `gh pr diff <n>` when you
 verify, and compare its version lines after. If they match, CI green on the new head
-is enough; if a resolved version changed, run the local baseline again.
+(as `watch-pr-ci` step 2 counts it, recorded in a new comment with that SHA) is enough; if a resolved version changed, run the local baseline again.
 
 If something fails, don't patch around it on the Dependabot branch. Record why, then
 either split the fix into its own PR or tell Dependabot to skip it:
