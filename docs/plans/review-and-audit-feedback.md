@@ -190,7 +190,7 @@ Two things about the audits themselves:
   compare with; and old records no longer slow a push.
 - [ ] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
   section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head
-  (before that it marks a pending check ✘, with nothing to fix; since step 3.4 a job cancelled in the queue stays ✘ until it's rerun to a pass: the script doesn't read the body's CI line, which names the job meanwhile), and to fix
+  (before that it marks a pending check ✘, with nothing to fix; since step 3.4 a job cancelled in the queue stays ✘ until a newer run of it passes: the script doesn't read the body's CI line, which names the job meanwhile), and to fix
   what it marks before asking for a merge. Today only the audit runs it, and the
   script's header says so (who runs it, and when): the header changes too.
   Consuming repos: `plugins/kit-dev/skills/work-step/pr-body.md` gains a rule: each
@@ -342,7 +342,11 @@ Two things about the audits themselves:
   check runs and ruleset; `browser-check`'s last step sends an audit's screenshot
   links to the audit's report (`kit-browser` patch: what step 4.2 left); and
   `kit-pr-prep` section 4 puts a review finding's checklist line in its fix commit,
-  where a round reads it.
+  where a round reads it. **From its audit (2026-12-21):** `audit-claims.sh` judges a
+  check that ran twice by its newest run; `watch-pr-ci` leaves out a job its own `if:`
+  skips, and says what kit#75's run showed (the job `cancelled`, the run `failure`, the
+  annotation's words); the check-runs command reads every page. The new eval case passes
+  on the old skill text too (3 of 3): it guards the rule and doesn't show the change.
 
 ### Phase 4: Housekeeping this audit met
 

@@ -242,6 +242,6 @@ plan goes in the report's comment (step 6).
    --repo <owner/name> --body-file <file>`, in a command of its own. If it said pending, wait
    for `Kit checks` on the pushed commit (on `<head>`, when nothing was pushed)
    (`kit-ci:watch-pr-ci`'s approach, without its body edit) and post a second short comment
-   headed "Audit report: CI", with the run, its commit, each job that didn't run to a pass, and any commit pushed since.
+   headed "Audit report: CI", with the run, its commit, each job that didn't run to a pass (CLAUDE.md step 8), and any commit pushed since.
 7. Section 7's cleanup (the base and head worktrees and any scratch copy too), and
    tell the user what is still open.

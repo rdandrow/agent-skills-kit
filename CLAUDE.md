@@ -346,7 +346,8 @@ two things that aren't refusals:
    file and pass absolute paths.
 8. **CI (`Kit checks`) green** on the PR's latest commit before merge, and the body's
    CI line names any other job that didn't run to a pass (`Script tests (macOS)`
-   cancelled in the queue isn't "green": `scripts/audit-claims.sh` marks it ✘). Use the
+   cancelled in the queue isn't "green": `scripts/audit-claims.sh` marks it ✘;
+   `Release tags`, skipped on every PR, needs no mention). Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 
