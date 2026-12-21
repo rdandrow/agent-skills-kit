@@ -6,9 +6,10 @@ tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git h
 
 ## 0.5.5 (2026-12-21)
 
-- `watch-pr-ci`: the PR's CI line names each job that didn't run to a result (cancelled, timed out waiting, still queued) as "not run", whether or not it's a required check, and never says "green" over one.
+- `watch-pr-ci`: the PR's CI line names each job that didn't run to a result (cancelled, timed out waiting, still queued) as "not run", whether or not it's a required check, and never says "green" over one. A job skipped by its own `if:` isn't one; a job skipped because one it needs failed is.
+- `watch-pr-ci`: a job no runner took shows as `cancelled` with 0 steps, in a run that ends as `failure` (the skill said `cancelled`); the annotation's wording is there too.
 - `ci-github-actions`: before creating a required-checks ruleset, read each check's
-  exact name and app id from a recent PR head's check runs, pin the check to
+  exact name and app id from a recent PR head's check runs (every page), pin the check to
   that app (`integration_id`), set `allowed_merge_methods`, and match the owner's
   other repos' ruleset when there is one.
 

@@ -76,6 +76,11 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   file with staged and unstaged edits" held for edits next to each other and not for
   ones far apart; "a named pipe, a socket" was checked with `find -type p`, which
   finds only pipes (kit#74's audit).
+- **A command that lists from an API is run where the list is longer than a page.**
+  The check-runs one returned 30 names of 590, with nothing to say so (kit#91's audit).
+- **A form the text gives for names or output is checked on repos that write it
+  another way.** "A matrix job reports `<name> (<values>)`" was false for a `name:`
+  that uses a matrix value (kit#91's audit).
 - **A check the text tells the reader to make is tried where it should catch
   something.** "Read that it ran at least one test" passed on Node 26's runner with
   no test matched: it counts the file as one passing test (kit#79's audit).
