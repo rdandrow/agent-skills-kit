@@ -206,9 +206,12 @@ differs by one character leaves every PR waiting for a check that never reports:
 gh api 'repos/{owner}/{repo}/commits/<ref>/check-runs' -q '.check_runs[] | "\(.name) | \(.app.id) \(.app.slug)"'
 ```
 
-`<ref>` is a commit the check ran on: the default branch, or a recent PR's head
-(`gh pr view <n> --json headRefOid -q .headRefOid`) when the workflow runs only on
-`pull_request`. An empty list means nothing ran on that commit: try the other one.
+`<ref>` is a PR's head (`gh pr view <n> --json headRefOid -q .headRefOid`), since a
+PR is where the ruleset waits for the check: the newest PR whose checks ran after the
+last change to the workflows, or the default branch when there is none (it lacks a
+check that runs only on `pull_request`, and lists ones that run only on a push, which
+no PR reports: never require those). Then match each name to a job's `name:` in the
+default branch's workflow: an older run, or an unmerged PR, can carry a name since changed.
 
 Each required check gets that name as `context` and that app's id as `integration_id`
 (GitHub Actions' was 15368 on github.com in December 2026; read it, since another
