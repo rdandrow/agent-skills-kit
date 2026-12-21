@@ -84,7 +84,7 @@ validation.
 - **Source of work:** the active plan in `docs/plans/`, if there is one (now:
   `docs/plans/skill-promotion.md`; `docs/plans/harvest-automation.md` is done apart
   from step 1.5, which waits for its trigger;
-  `docs/plans/review-and-audit-feedback.md` is started: its first three rows, the
+  `docs/plans/review-and-audit-feedback.md` is started: its first four rows, the
   active plan's row 13e, are done, and the rest come after V1), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
   candidates in consuming repos (`.claude/kit-candidates.md` there; this repo has
   none: its lessons go straight into kit PRs).

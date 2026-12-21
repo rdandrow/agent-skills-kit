@@ -2,8 +2,8 @@
 
 Status: **started** (2026-12-20; decided 2026-12-18). It isn't the active plan:
 `docs/plans/skill-promotion.md` is, and its own status line says what's next there.
-**Next here: row 4 of section 6, after V1** (rows 1 to 3 are done; they are that plan's row 13e,
-built before V1 (R1)). Rows 4 to 7 come after V1. The user
+**Next here: row 5 of section 6, after V1** (rows 1 to 4 are done; they are that plan's row 13e,
+built before V1 (R1, R6)). Rows 5 to 7 come after V1, each with the condition R6 gives it. The user
 asked for this file on 2026-12-18, as a handoff written into kit#85's branch, and
 chose to keep its steps here; the active plan's D18 records that beside its D8 (a
 gap becomes a step there), and R1 to R4 were answered the same day, so its D16
@@ -183,7 +183,7 @@ Two things about the audits themselves:
   names rounds by range). Also in CLAUDE.md (**Layout**, steps 4 and 6, the hook's
   list), the README's script list, `kit-script-review`, and `kit-pr-audit` sections
   3 and 4. This PR is stacked on row 1's.
-- [ ] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
+- [x] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
   section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head
   (before that it marks a pending check ✘, with nothing to fix; since step 3.4 a job cancelled in the queue stays ✘ until it's rerun to a pass: the script doesn't read the body's CI line, which names the job meanwhile), and to fix
   what it marks before asking for a merge. Today only the audit runs it, and the
@@ -198,6 +198,18 @@ Two things about the audits themselves:
   didn't run to a pass, as that skill's `ci-not-run` kind and `kit-ci:watch-pr-ci`
   step 2 do (a patch by itself: it adds to a row). **Relies on:** 1.2 for the kit's
   review lines.
+  **Result (2026-12-20):** built before V1 (R6), stacked on row 3's PR.
+  `kit-pr-prep` section 6 runs `scripts/audit-claims.sh <pr>` once CI has finished
+  and fixes what it marks before the PR is called ready; the script's header says
+  the author runs it too. `pr-body.md` gains the rule under its template (a count,
+  an "all", "every", or "none" names the command that shows it; the mutation line
+  says how many and which), and its template's mutation line asks for the count.
+  The review line already names the commit each round ended at (row 1). `audit-pr`
+  section 4's "CI is green" row names the other jobs. **Version: `kit-dev` patch:**
+  `work-step` step 7 is unchanged, and both files gain guidance for lines they
+  already had. **Not changed:** `report-form.md`'s `unreviewed-commit` kind, which
+  kit#89's audit noted doesn't name the consistency check: that check is this
+  repo's own step, and `kit-pr-audit` section 4 names it there.
 
 ### Phase 2: Audits a script can count
 
@@ -374,6 +386,22 @@ Two things about the audits themselves:
   read, and `audit-pr` section 4 adds the ones outside it (the step's Result).
 - **R5 (2026-12-18, user):** an audit's report is always a new PR comment (kit#85).
   It's what makes step 2.2's search one rule for every repo.
+- **R6 (2026-12-20, user):** row 4 goes before V1 too, as part of the active plan's
+  row 13e: it is cleanup (it carries what row 3 left in `audit-pr`), its one
+  dependency, row 2, is built, and V1 should need no immediate change. Rows 5 to 7
+  stay after V1, and each ends in a decision, not an open row:
+  - **Row 5 (the ledger)** is built once ten audits have posted a report in step
+    2.1's table form (the V1 rollout's PRs will supply most): before that it has
+    nothing to parse but made-up data. **Review by 2027-02-15** if the count hasn't
+    been reached: build it on what there is, or set a new date.
+  - **Rows 6 and 7** are decided at the first harvest after row 5 merges, from
+    `scripts/audit-ledger.sh --summary`. Row 6 is built (its baseline first) if
+    `tool-fact` or `hostile-input` is in a third or more of the tabled audits, row 7
+    (the `delegate` brief first, the new agent only if a trial of the brief fails)
+    if `stale-elsewhere` is; otherwise the step is closed as not needed, with the
+    counts in its Result. Why wait: rows 1 to 3 change how every PR is reviewed, and
+    section 6's last paragraph already asks whether a kind thins out before a second
+    rule is added. **Review by 2027-03-31** whether or not the ledger exists.
 
 ## 6. Order
 
@@ -384,10 +412,10 @@ Two things about the audits themselves:
 | 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8, and one row of its section 4) | done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
 | 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump; stacked on row 1's PR) | done | Needs 1.1's meaning of "covered". Before V1 (R1) |
 | 3 | 3.4 (`kit-ci`, and `audit-claims.sh`; with a `kit-browser` patch and a harvest lesson, as the step's Result says; stacked on row 2's PR) | done | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
-| 4 | 1.3 | after V1 | Needs 1.2's review lines |
-| 5 | 2.2 | after V1 | Parses 2.1's table |
-| 6 | 3.1 | after V1 | Baseline and spend: the user's yes first |
-| 7 | 3.3 | after V1 | A gate proposal: the user's yes first |
+| 4 | 1.3 (a `kit-dev` patch, with what row 3 left in `audit-pr`; stacked on row 3's PR) | done | Needs 1.2's review lines. Before V1 (R6) |
+| 5 | 2.2 | next, after V1: once ten audits use 2.1's table, or at its review date (R6) | Parses 2.1's table |
+| 6 | 3.1 | after row 5: built or closed on the ledger's counts (R6) | Baseline and spend: the user's yes first |
+| 7 | 3.3 | after row 5: built or closed on the ledger's counts (R6) | A gate proposal: the user's yes first |
 
 After row 5, run `scripts/audit-ledger.sh --summary` at each harvest, and compare the
 kinds with section 2's table: a kind a row above was meant to move earlier should
@@ -404,3 +432,4 @@ for a second rule.
 | 2026-12-20 | Row 1: steps 1.1, 2.1, 3.2, 4.2 | kit#89 | Every round's fix commits get a round, three at most (`work-step` step 6 owns it); `audit-pr/report-form.md` with the findings table and the kinds; lens 8 is targeted mutations; an audit's screenshots stay out of the body. `kit-dev` 1.17.0. Also the two follow-ups from kit#88's audit (`work-step`'s opening, the eval ceiling at 12 dollars), and the active plan's rows for its row 13d |
 | 2026-12-20 | Row 2: steps 1.2, 4.1 | kit#90 | `scripts/review-stamp.sh` records each round (`--record`), lists each commit with its round (`--list`), and names the unread ones for the pre-push hook's new warning (`--unread`); `test-plan-draft.sh --reviews`; `audit-claims.sh` says it can't read that record; `kit-pr-audit`'s claims table is `claims.md` (`SKILL.md` 256 to 247 lines). Stacked on kit#89. No plugin changed: no bump, no eval run |
 | 2026-12-20 | Row 3: step 3.4 | kit#91 | `watch-pr-ci`: the PR's CI line names a job that didn't run; `audit-claims.sh`: a check that isn't required and didn't pass is a ✘; `ci-github-actions`: ruleset check names and app ids read from a commit (kit-ci 0.5.5); `browser-check`: an audit's screenshots go in its report (kit-browser 0.1.18); `kit-pr-prep`: checklist lines ride in the fix commits. Stacked on kit#90 |
+| 2026-12-20 | Row 4: step 1.3, and R6 | kit#? | `kit-pr-prep` runs `audit-claims.sh` on the author's own PR once CI has finished; `pr-body.md`: a count or an "all" names its command, the mutation line its count; `audit-pr`'s "CI is green" row names the other jobs (kit-dev 1.17.1). R6: row 4 before V1, rows 5 to 7 after it with a condition and a review date each. Stacked on kit#91 |

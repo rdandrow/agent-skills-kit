@@ -11,7 +11,7 @@ Use this when the profile's **Branching → PR body** line doesn't define one.
 
 ## Test plan
 - [x] Failing test first: <test> failed with <reason>
-- [x] Mutation check: <what was broken, what caught it>
+- [x] Mutation check: <how many were tried; for each, what was broken and what caught it>
 - [x] Baseline: <each gate, with pass counts>
 - [x] /code-review (<level>): <each round: the commit it ended at, N findings, how
       each was resolved; then each commit no round read and what it touches, or "none">
@@ -28,3 +28,9 @@ Use this when the profile's **Branching → PR body** line doesn't define one.
 ## Left for the user
 <placeholders and decisions, or "none">
 ```
+
+**Every number comes from a run.** A count, and each "all", "every", or "none", names
+the command whose saved output shows it (`<command>`: 212 passed), copied from that
+output and not from memory, and from the run on the commit the PR ends at. A line
+that can't name one says what was looked at instead. Audits kept finding a count,
+or an "all killed", that no run's output showed.

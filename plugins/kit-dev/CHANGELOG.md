@@ -4,6 +4,16 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.17.1 (2026-12-21)
+
+- `work-step`'s default PR body (`pr-body.md`): each count, and each "all", "every",
+  or "none", names the command whose saved output shows it, from the run on the PR's
+  last commit; the mutation line says how many were tried.
+- `audit-pr`: the "CI is green" check also covers jobs that aren't required: one that
+  was cancelled or never ran isn't green unless the PR names it as not run.
+
+Nothing to do.
+
 ## 1.17.0 (2026-12-20)
 
 - **`work-step` step 6 reviews every fix commit.** After a `/code-review` round's

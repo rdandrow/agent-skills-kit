@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: row 14 (5.5: declare V1, then the rollout). Row 13e (three rows of `docs/plans/review-and-audit-feedback.md`, D18) is done. Phase 3, step 4.3, steps 5.12 to 5.14, and step 5.4 with its repeat harvest (row 13d) are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: row 14 (5.5: declare V1, then the rollout). Row 13e (four rows of `docs/plans/review-and-audit-feedback.md`, D18 and that file's R6) is done. Phase 3, step 4.3, steps 5.12 to 5.14, and step 5.4 with its repeat harvest (row 13d) are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1583,7 +1583,7 @@ it does because a later one needs it.
 | 13b | 5.13 Allow rules for the profile's own commands | done | D16: before V1, so the rollout delivers it. A section of `project-profile` |
 | 13c | 5.14 Supporting-file pointers say how to open the file | done | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
 | 13d | 5.4's repeat harvest of the consuming repos, in several PRs | done: five PRs (kit#83, kit#84, kit#86, kit#87, kit#88). Its rows here and in the Progress log came later, in row 13e's first PR | D17: before V1, so V1 carries the lessons and the repos take one rollout. After 13c, which rewords the files most candidates target. First, outside step 5.4, `scripts/test-plan-draft.sh` (a deferred idea whose condition kit#80 and kit#81 met; the user's call on 2026-12-17), so the harvest's PRs draft their test plans from their logs |
-| 13e | Rows 1 to 3 of `docs/plans/review-and-audit-feedback.md` (its section 6), three PRs: every review fix commit gets a round, the audit report's findings table, and lens 8; a record of what each round read; a CI job that didn't run isn't green | done: three PRs (that file's rows 1 to 3; its Progress log has their rows) | D18: before V1, so V1 ships with the checks the audits showed were missing. After 13d, whose `kit-dev` PR touches the same two skills. The steps and their state are in that file, not here |
+| 13e | Rows 1 to 4 of `docs/plans/review-and-audit-feedback.md` (its section 6; the fourth by that file's R6), four PRs: every review fix commit gets a round, the audit report's findings table, and lens 8; a record of what each round read; a CI job that didn't run isn't green; the PR body's numbers come from the runs | done: four PRs (that file's rows 1 to 4; its Progress log has their rows) | D18: before V1, so V1 ships with the checks the audits showed were missing. After 13d, whose `kit-dev` PR touches the same two skills. The steps and their state are in that file, not here |
 | 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.

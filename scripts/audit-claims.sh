@@ -41,6 +41,8 @@
 # names scan finds a term in it (that line). The commit marks
 # still pass on what the author claimed, so run this at the audit's claims step
 # (kit-pr-audit section 3), after the diff has been read, not when the PR is fetched.
+# The author runs it too, on their own PR once CI has finished (kit-pr-prep section
+# 6), from the clone the evals ran in, and fixes what it marks before the audit.
 # The stamps are compared with where the branch left the PR's base. The pre-push hook
 # compares with the remote's default branch: the same thing, except for a stacked PR.
 #
