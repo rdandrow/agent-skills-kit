@@ -311,6 +311,20 @@ mv "$KIT_REVIEW_STAMPS" "$T/review-stamps.away"; mkdir -p "$KIT_REVIEW_STAMPS/ro
 commit "one more skill change" plugins/p1/skills/s/extra3.md "x"; push_topic
 t  "review: a record it can't read is said, not taken as no rounds" 0 "can.t check for review rounds \(scripts/review-stamp\.sh --unread failed" pushed
 rm -rf "$KIT_REVIEW_STAMPS"; mv "$T/review-stamps.away" "$KIT_REVIEW_STAMPS"
+mv scripts/lib/eval-stamp.sh "$T/eval-stamp.away"
+commit "a change with no helper" plugins/p1/skills/s/extra4.md "x"; push_topic
+t  "review: without the helper that finds the base the hook says it can't check" 0 "can.t check for review rounds \(scripts/lib/eval-stamp\.sh, which finds" pushed
+mv "$T/eval-stamp.away" scripts/lib/eval-stamp.sh
+commit "the helper is back" README.md "back"; git switch -q -c topic-too; commit "one more on top" scripts/extra5.sh "x"; git switch -q topic; commit "and one here" scripts/extra6.sh "x"
+git push origin topic topic-too >"$T/push.log" 2>&1
+once() { grep -c 'one more skill change$' "$T/push.log"; }
+t  "review: a commit on two pushed branches is named once" 0 '^1$'               once
+git init -q --bare "$T/nobase.git"; git init -q -b main "$T/nobase"
+in_nobase() { (cd "$T/nobase" && "$@"); }
+mkdir -p "$T/nobase/scripts"; cp -R scripts/hooks scripts/lib scripts/check.sh scripts/scan-terms.sh scripts/review-stamp.sh "$T/nobase/scripts/"
+in_nobase git add -A; in_nobase git -c user.name=t -c user.email=t@example.invalid commit -qm "start"
+in_nobase git remote add origin "$T/nobase.git"; in_nobase git config core.hooksPath "$T/nobase/scripts/hooks"
+t  "review: with no default branch to compare with the hook says it can't check" 0 "can.t check for review rounds \(no default branch of origin" in_nobase git push origin main
 
 git switch -q -c before-the-hook
 git rm -q scripts/hooks/pre-push; g commit -qm "a branch without the hook script"
