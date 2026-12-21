@@ -211,7 +211,7 @@ elif ! (cd "$root" && "$here/review-stamp.sh" --list "$base" "$head" "$head_name
 	bad "the record of review rounds couldn't be read: $(cat "$tmp/rounds.err")"
 elif grep -q '^  round [0-9]' "$tmp/rounds"; then
 	recorded=1
-	echo "  · marked by what the body says, then by this clone's record of review rounds (scripts/review-stamp.sh):"
+	echo "  · marked by what the body says, then by this clone's record of review rounds (scripts/review-stamp.sh; a repeat round recorded on a branch of another name isn't shown, so the author's numbers may differ):"
 	grep '^  round [0-9]' "$tmp/rounds" | sed 's/^/    /'
 else
 	echo "  · no review round on record in this clone for these commits (scripts/review-stamp.sh; the author's may be in another): marked by what the body says"

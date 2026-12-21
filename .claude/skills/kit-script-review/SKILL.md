@@ -17,7 +17,7 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   `|&`, no negative array indexes. `local -a x=()` and `read -r -a` are fine.
 - **Run `/bin/bash -n <script>` after each edit** (macOS's bash 3.2; a newer bash
   in `PATH` accepts what 3.2 refuses). An apostrophe inside an awk program's single
-  quotes ends it; this list says so, and kit#72 hit it anyway: "Ruby's" in an
+  quotes ends it, and ShellCheck reports it far from the cause; kit#72 hit it: "Ruby's" in an
   awk message string. The syntax check showed it in a second. It doesn't show the
   next trap (a substitution's body is parsed only when it runs: `-n` exits 0), so
   run the script's test file too.

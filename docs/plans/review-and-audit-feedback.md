@@ -178,7 +178,7 @@ Two things about the audits themselves:
   stacked branch's takes in its parent's commits. The draft marks ✘ only a list with
   commits and no round at all, or one cut short: commits after the last round are
   listed, not failed (R2). `audit-claims.sh` printed one line saying the record isn't
-  readable from another clone (its audit changed that: below), and marks a commit inside a range the body gives, or
+  readable from another clone (its audit changed that and the marks: below), and marks a commit inside a range the body gives, or
   named only on a "no round" line, as that (the consistency check: a drafted part
   names rounds by range). Also in CLAUDE.md (**Layout**, steps 4 and 6, the hook's
   list), the README's script list, `kit-script-review`, and `kit-pr-audit` sections

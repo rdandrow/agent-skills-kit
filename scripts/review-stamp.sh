@@ -10,7 +10,8 @@
 #
 # --record  <level> is the round's (low, medium, high, xhigh, max, ultra) and <range> is
 #           what it was given: <a>...<b> (read from where b left a, as /code-review
-#           reads it) or <a>..<b>. It writes one line: the branch, the commit the round
+#           reads it) or <a>..<b>. It's read now: record before any fix is committed, or
+#           name the last commit the round read. It writes one line: the branch, the commit the round
 #           ended at, the commit it started after, the level, and the date. The branch
 #           is the range's right side when that is a local branch (a round given
 #           origin/main...<branch> from another checkout), else the one checked out.

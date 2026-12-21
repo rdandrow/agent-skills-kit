@@ -66,7 +66,7 @@ When `<head>` lacks the script, or the diff touches it, `scan-terms.sh`, `review
 <scratch>/wt-<n>-base --detach <base>`, which also runs `npm ci` there; kept for fix step 1's measuring; the script reads the PR
 from git and GitHub, not its own files): a PR isn't checked by the copy it edits. Run
 the head's instead when `<base>` has none, and beside it when the diff changes what the
-script itself prints (`claims.md`'s row on that) or how `lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
+script, or one it calls, prints (`claims.md`'s row on that) or how `lib/eval-stamp.sh` makes ids (the base's misses new stamps); say which copy said what.
 
 Then go through the claims table: open `claims.md` with Read at
 `<this skill's base directory>/claims.md`, not by searching. Each row is one thing a kit PR says and
@@ -194,7 +194,7 @@ plan goes in the report's comment (step 6).
    kit#77's first full run failed on a lint line after five minutes. Commit. Then `/code-review` on the
    whole diff from `<base>`, given as CLAUDE.md step 4 says for a branch in another worktree (not from `<head>`, as `audit-pr` has it: here the
    author's text is in scope), with `scripts/check.sh` beside it once any suite step 2 started has ended. Verify what it finds. Fix what is
-   in the audit's own commits and anything important, then review those fix commits as `kit-dev:work-step` step 6 says (three rounds at most; the report lists a commit no round read); a nit in the author's text
+   in the audit's own commits and anything important, then review those fix commits as `kit-dev:work-step` step 6 says, recording each round before its fixes (`kit-pr-prep` section 3; three rounds at most; the report lists a commit no round read); a nit in the author's text
    goes on a list for the user unless the decisions said to fix those too. Then the
    `kit-consistency-checker` agent, on the diff with those fixes, as CLAUDE.md
    orders the two (section 4 counts a commit after it as uncovered); fix what holds.

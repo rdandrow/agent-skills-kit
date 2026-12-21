@@ -214,8 +214,8 @@ two things that aren't refusals:
 - **It warns the same way about each commit the branch has added under `scripts/`,
   `plugins/`, or `.claude/` that no recorded review round read**
   (`scripts/review-stamp.sh`), from where the branch left the default branch, so a
-  stacked branch's list takes in its parent's. A merge is named only when its result
-  isn't git's own (a conflict resolved by hand). Such a commit gets a round, or goes
+  stacked branch's list takes in its parent's. A merge is named when its result
+  isn't git's own (a conflict resolved by hand; the script's header has two more cases). Such a commit gets a round, or goes
   on the PR's list of commits no round read. When it can't check, it says so. The push goes ahead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
@@ -286,7 +286,7 @@ two things that aren't refusals:
    those commits too: a round for each round's fixes, until one's fixes change no
    code and no rule, or three rounds have run (`kit-dev:work-step` step 6 owns the
    rule; the test plan lists each commit no round read). Record each round when it
-   returns, `scripts/review-stamp.sh --record <level> <range>`: the record is the
+   returns, before any fix (the range is read when it's recorded), `scripts/review-stamp.sh --record <level> <range>`: the record is the
    author's word, kept in the clone's git directory, and `--list` prints each commit
    with the round that read it. With no target the
    review diffs the session's checkout (`origin/HEAD...HEAD`, plus what's

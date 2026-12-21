@@ -41,8 +41,9 @@
 # And a second warning of the same kind: each commit the branch has added under
 # scripts/, plugins/, or .claude/ that no recorded /code-review round read
 # (scripts/review-stamp.sh --unread, from where the branch left the remote's default
-# branch, so a stacked branch's list takes in its parent's). A merge is named only when
-# its result isn't what git makes by itself, such as a conflict resolved by hand. When
+# branch, so a stacked branch's list takes in its parent's). A merge is named when
+# its result isn't what git makes by itself, such as a conflict resolved by hand
+# (review-stamp.sh's header has two more cases). When
 # it can't check, it says that instead. The record is the
 # author's, made after each round: a commit named here either gets a round or goes on
 # the PR's list of commits no round read.
@@ -236,12 +237,12 @@ if [ "$unread_failed" -eq 2 ]; then
 elif [ "$unread_failed" -eq 3 ]; then
 	echo "⚠ pre-push: can't check for review rounds (scripts/lib/eval-stamp.sh, which finds the branch's base, is missing)" >&2
 elif [ "$unread_failed" -eq 4 ]; then
-	echo "⚠ pre-push: can't check for review rounds (no default branch of $remote or origin is known here to compare with: git fetch it first)" >&2
+	echo "⚠ pre-push: can't check for review rounds (no default branch of $remote or origin that shares history with this branch is known here: git fetch it if it was never fetched)" >&2
 elif [ "$unread_failed" -ne 0 ]; then
 	echo "⚠ pre-push: can't check for review rounds (scripts/review-stamp.sh --unread failed: run it by hand)" >&2
 fi
 if [ -n "$unread" ]; then
 	echo "⚠ pre-push: no review round on record for these commits under scripts/, plugins/, or .claude/:" >&2
 	printf '%s' "$unread" >&2
-	echo "  The push goes ahead. After a /code-review round, record it: scripts/review-stamp.sh --record <level> <range>. A commit left with none goes on the PR's list of commits no round read: scripts/review-stamp.sh --list, run in a checkout of the pushed branch (it reads the checkout's HEAD), with the parent branch as its argument for a stacked PR." >&2
+	echo "  The push goes ahead. After a /code-review round, record it: scripts/review-stamp.sh --record <level> <range>, the range ending at the last commit the round read, not at a later fix. A commit left with none goes on the PR's list of commits no round read: scripts/review-stamp.sh --list, run in a checkout of the pushed branch (it reads the checkout's HEAD unless given a tip), with the parent branch as its argument for a stacked PR." >&2
 fi
