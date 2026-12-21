@@ -148,7 +148,11 @@ t  "merge: one that kept only the other side is named"    0 "^[0-9a-f]+ merge th
 t  "merge: …and so are the branch's commits it dropped"   0 '^[0-9a-f]+ their file$'  "$rs" --unread origin/trunk HEAD
 git switch -q -c two trunk; commit "two" scripts/two.sh x; git switch -q -c three trunk; commit "three" scripts/three.sh x
 git switch -q -c octo trunk; commit "octo's own" docs/o.md x; g merge -q -m "three at once" two three >/dev/null 2>&1
-t  "merge: one of more than two parents is always named"  0 '^[0-9a-f]+ three at once$' "$rs" --unread origin/trunk HEAD
+t  "merge: one of more than two parents is named when it brings in files there" 0 '^[0-9a-f]+ three at once$' "$rs" --unread origin/trunk HEAD
+git switch -q -c doc1 trunk; commit "doc1" docs/1.md x; git switch -q -c doc2 trunk; commit "doc2" docs/2.md x
+git switch -q -c octodoc trunk; commit "octodoc's own" docs/3.md x; g merge -q -m "three docs at once" doc1 doc2 >/dev/null 2>&1
+tn "merge: …and not when it brings in only docs"          0 'three docs at once'      "$rs" --unread origin/trunk HEAD
+t  "merge: …which was a merge of three"                   0 '^3$' sh -c 'git log -1 --format=%P | wc -w | tr -d " "'
 
 mkdir "$T/oldbin"; old_git=$(type -P git)
 # shellcheck disable=SC2016  # the stub expands these, not this file

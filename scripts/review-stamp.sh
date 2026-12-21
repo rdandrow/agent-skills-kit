@@ -31,8 +31,8 @@
 #           <subject>"). A merge git made by itself is left out: what it brings in was
 #           the other branch's to review. One whose result isn't git's own (a conflict
 #           resolved by hand, an edit added) is named when the difference is in those
-#           directories, and so is any merge of more than two parents, which git can't
-#           make again to compare. Before git 2.35 (no --remerge-diff) every merge is
+#           directories. One of more than two parents, which git can't make again to
+#           compare, is named when it brings in a change to them. Before git 2.35 (no --remerge-diff) every merge is
 #           named: which ones were resolved by hand can't be told there.
 #
 # The records are in the clone's git directory (kit-review-stamps/rounds, beside the
@@ -241,6 +241,7 @@ case $mode in
 			# A git with no --remerge-diff can't tell: name the merge, don't pass it.
 			own=$(git -C "$top" show --remerge-diff --format= --name-only "$c" -- scripts plugins .claude 2>/dev/null) || own="can't tell"
 		else
+			# Not --remerge-diff: it prints "Skipping" on stdout for these, whatever they touch.
 			own=$(git -C "$top" diff-tree -r --name-only "$p1" "$c" -- scripts plugins .claude) || die "can't read merge $(git rev-parse --short "$c")"
 		fi
 		[ -z "$own" ] || list="$list $c"
