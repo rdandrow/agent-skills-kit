@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The mechanical half of a kit PR audit (.claude/skills/kit-pr-audit): the checks that
+# The mechanical half of a kit PR audit (.claude/skills/kit-pr-audit), and an author's
+# last look at their own PR (kit-pr-prep section 6): the checks that
 # need no judgment, run the same way every time, and what a fix would cost in eval
 # runs. It changes nothing: no checkout, no push, no post. The audit still reads the
 # diff and verifies every finding; a line here is a lead.

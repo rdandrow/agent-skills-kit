@@ -7,7 +7,7 @@ built before V1 (R1, R6)). Rows 5 to 7 come after V1, each with the condition R6
 asked for this file on 2026-12-18, as a handoff written into kit#85's branch, and
 chose to keep its steps here; the active plan's D18 records that beside its D8 (a
 gap becomes a step there), and R1 to R4 were answered the same day, so its D16
-(every open question settled before V1) holds. The steps are done in the order of
+(every open question settled before V1) holds: R6 settles rows 5 to 7 as conditions with dates. The steps are done in the order of
 section 6's table, not in number order. Tick a step's checkbox and its row in section
 6, and add its **Progress log** row, in the PR that completes it, with `kit#?` as the
 PR until it's open (CLAUDE.md, **Layout**).
@@ -201,13 +201,17 @@ Two things about the audits themselves:
   **Result (2026-12-20):** built before V1 (R6), stacked on row 3's PR.
   `kit-pr-prep` section 6 runs `scripts/audit-claims.sh <pr>` once CI has finished
   and fixes what it marks before the PR is called ready; the script's header says
-  the author runs it too. `pr-body.md` gains the rule under its template (a count,
-  an "all", "every", or "none" names the command that shows it; the mutation line
-  says how many and which), and its template's mutation line asks for the count.
+  the author runs it too. `pr-body.md` gains the rule under its template (in the
+  test plan, a count, an "all", or an "every" names its command and the commit the
+  run was on; the first review round narrowed it from "saved output on the PR's
+  last commit", which no `work-step` step produces, and took the template's own
+  "none" lines out of it), and its template's mutation line asks for the count.
   The review line already names the commit each round ended at (row 1). `audit-pr`
-  section 4's "CI is green" row names the other jobs. **Version: `kit-dev` patch:**
-  `work-step` step 7 is unchanged, and both files gain guidance for lines they
-  already had. **Not changed:** `report-form.md`'s `unreviewed-commit` kind, which
+  section 4's "CI is green" row names the other jobs. `work-step` step 7 gains one
+  clause, so the rule reaches a repo whose profile defines its own body (the
+  consistency check: such a repo never opens `pr-body.md`). **Version: `kit-dev`
+  patch,** as row 3's was: guidance for lines the skills already asked for, with no
+  new skill, file, script, or profile line. **Not changed:** `report-form.md`'s `unreviewed-commit` kind, which
   kit#89's audit noted doesn't name the consistency check: that check is this
   repo's own step, and `kit-pr-audit` section 4 names it there.
 
@@ -370,7 +374,8 @@ Two things about the audits themselves:
 ## 5. Decisions
 
 - **R1 (2026-12-18, user):** rows 1 to 3 of section 6 go before the active plan's
-  row 14 (V1), after its row 13d, as its row 13e; rows 4 to 7 after V1. The steps
+  row 14 (V1), after its row 13d, as its row 13e; rows 4 to 7 after V1 (row 4 moved
+  before V1 later: R6). The steps
   stay in this file, and that plan's Order points here (its D18). Why before: V1 is
   meant to need no immediate change, and `unreviewed-commit` is in 14 of 19 audits.
   It costs three more PRs, with a `kit-dev` and a `kit-ci` suite run, ahead of V1.

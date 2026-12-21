@@ -135,6 +135,10 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
    starting from the body the PR has now. **Once CI has finished, run
    `scripts/audit-claims.sh <pr>`** from the branch's worktree and fix what it marks
    ✘ before calling the PR ready: it is the audit's first step, run on your own PR
-   (before CI finishes it marks a pending check ✘, with nothing to fix).
+   (before CI finishes it marks a pending check ✘, with nothing to fix). A job
+   cancelled in the queue stays ✘ until it's rerun to a pass (`kit-ci:watch-pr-ci`
+   step 4 allows one rerun, with the user's go-ahead): the body names it meanwhile,
+   and the PR can be called ready with that ✘ named. A `·` line is a lead, not
+   a fault: the commit that names the PR in a plan reads "NOT mentioned".
 6. Remove prove.sh's log directories and the base worktree. The branch's worktree
    stays until the PR merges. Never merge.

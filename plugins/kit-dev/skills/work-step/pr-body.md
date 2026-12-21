@@ -29,8 +29,10 @@ Use this when the profile's **Branching → PR body** line doesn't define one.
 <placeholders and decisions, or "none">
 ```
 
-**Every number comes from a run.** A count, and each "all", "every", or "none", names
-the command whose saved output shows it (`<command>`: 212 passed), copied from that
-output and not from memory, and from the run on the commit the PR ends at. A line
-that can't name one says what was looked at instead. Audits kept finding a count,
-or an "all killed", that no run's output showed.
+**Every number in the test plan comes from a run.** A count, and an "all" or "every"
+about tests, gates, or mutations, names the command that showed it and the commit that
+run was on (`<command>` at `<short sha>`: 212 passed), copied from its output, not from
+memory. The baseline's is from the last commit that changes code: run it again when a
+fix came after it. A line with no run behind it says what was looked at instead; the
+template's own "none" lines aren't counts. Audits kept finding a count, or an "all
+killed", that no run's output showed.

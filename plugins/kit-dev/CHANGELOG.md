@@ -6,11 +6,14 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 
 ## 1.17.1 (2026-12-21)
 
-- `work-step`'s default PR body (`pr-body.md`): each count, and each "all", "every",
-  or "none", names the command whose saved output shows it, from the run on the PR's
-  last commit; the mutation line says how many were tried.
-- `audit-pr`: the "CI is green" check also covers jobs that aren't required: one that
-  was cancelled or never ran isn't green unless the PR names it as not run.
+- `work-step`'s default PR body (`pr-body.md`): in the test plan, each count, and each
+  "all" or "every", names the command that showed it and the commit that run was on;
+  the baseline's is from the last commit that changes code; the mutation line says
+  how many were tried.
+- `work-step` step 7 says the same for a PR body the profile defines.
+- `audit-pr`: the "CI is green" check also covers jobs that aren't required: a PR that
+  says CI is green over one that failed, was cancelled, or never ran is wrong, unless
+  the job is skipped by its own condition on every PR.
 
 Nothing to do.
 

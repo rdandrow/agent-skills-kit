@@ -1545,9 +1545,9 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
 - **D18 (2026-12-18, user):** what 19 audit reports keep finding goes into checks
   the author runs before the PR, in a plan of its own,
   `docs/plans/review-and-audit-feedback.md`, which the user asked for as a handoff
-  in kit#85. Its first three rows are built before V1, as row 13e; the rest after.
+  in kit#85. Its first three rows are built before V1, as row 13e; the rest after (a fourth joined them on 2026-12-20: that file's R6).
   This is D8's "a gap becomes a step here" met by a pointer: the steps stay in that
-  file, and its decisions R1 to R4 were answered the same day, so D16 holds.
+  file, and its decisions R1 to R4 were answered the same day, so D16 holds (its R6 gives each row left after V1 a condition and a review date, which settles them for D16).
 
 ## 7. Order
 
