@@ -41,7 +41,9 @@
 # And a second warning of the same kind: each commit the branch has added under
 # scripts/, plugins/, or .claude/ that no recorded /code-review round read
 # (scripts/review-stamp.sh --unread, from where the branch left the remote's default
-# branch, so a stacked branch's list takes in its parent's). The record is the
+# branch, so a stacked branch's list takes in its parent's). A merge is named only when
+# its result isn't what git makes by itself, such as a conflict resolved by hand. When
+# it can't check, it says that instead. The record is the
 # author's, made after each round: a commit named here either gets a round or goes on
 # the PR's list of commits no round read.
 #
@@ -162,10 +164,14 @@ while read -r local_ref local_sha remote_ref remote_sha; do
 			case " $unstamped " in *" $suite "*) ;; *) unstamped="$unstamped $suite" ;; esac
 		done <<<"$states"
 	fi
-	# Review rounds, from the same base (the header says why). Only when the helper gave one.
+	# Review rounds, from the same base (the header says why). With none, say so below.
 	if [ -n "$commits" ] && [ ! -x "$root/scripts/review-stamp.sh" ]; then
 		unread_failed=2
-	elif [ -n "$commits" ] && [ -n "$stamps" ] && rbase=$(eval_branch_base "$local_sha^{commit}" "$remote"); then
+	elif [ -n "$commits" ] && ! command -v eval_branch_base >/dev/null; then
+		unread_failed=3
+	elif [ -n "$commits" ] && ! rbase=$(eval_branch_base "$local_sha^{commit}" "$remote"); then
+		unread_failed=4
+	elif [ -n "$commits" ]; then
 		if more=$("$root/scripts/review-stamp.sh" --unread "$rbase" "$local_sha^{commit}" 2>/dev/null); then
 			while IFS= read -r line; do
 				[ -n "$line" ] || continue
@@ -227,6 +233,10 @@ if [ -n "$unstamped" ]; then
 fi
 if [ "$unread_failed" -eq 2 ]; then
 	echo "⚠ pre-push: can't check for review rounds (scripts/review-stamp.sh is missing or can't be run)" >&2
+elif [ "$unread_failed" -eq 3 ]; then
+	echo "⚠ pre-push: can't check for review rounds (scripts/lib/eval-stamp.sh, which finds the branch's base, is missing)" >&2
+elif [ "$unread_failed" -eq 4 ]; then
+	echo "⚠ pre-push: can't check for review rounds (no default branch of $remote or origin is known here to compare with: git fetch it first)" >&2
 elif [ "$unread_failed" -ne 0 ]; then
 	echo "⚠ pre-push: can't check for review rounds (scripts/review-stamp.sh --unread failed: run it by hand)" >&2
 fi

@@ -5,6 +5,7 @@
 # checks a PR's head against them (an audit runs the head's copy beside the base's when
 # eval_content_id changes: kit-pr-audit section 3). Source it; don't run it. All of them
 # get the content's id from eval_content_id, so they can't disagree about what a run covered.
+# The hook also takes the base of its review-round warning from eval_branch_base.
 # shellcheck shell=bash
 
 # eval_stamp_dir: the directory holding one file per suite, each line

@@ -214,8 +214,9 @@ two things that aren't refusals:
 - **It warns the same way about each commit the branch has added under `scripts/`,
   `plugins/`, or `.claude/` that no recorded review round read**
   (`scripts/review-stamp.sh`), from where the branch left the default branch, so a
-  stacked branch's list takes in its parent's. Such a commit gets a round, or goes
-  on the PR's list of commits no round read. The push goes ahead.
+  stacked branch's list takes in its parent's. A merge is named only when its result
+  isn't git's own (a conflict resolved by hand). Such a commit gets a round, or goes
+  on the PR's list of commits no round read. When it can't check, it says so. The push goes ahead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
    the local `.forbidden-terms`), so local runs and the pre-push hook are the only
