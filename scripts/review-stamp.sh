@@ -241,7 +241,7 @@ case $mode in
 			# A git with no --remerge-diff can't tell: name the merge, don't pass it.
 			own=$(git -C "$top" show --remerge-diff --format= --name-only "$c" -- scripts plugins .claude 2>/dev/null) || own="can't tell"
 		else
-			# Not --remerge-diff: it prints "Skipping" on stdout for these, whatever they touch.
+			# git 2.56 has only a "Skipping" warning on stdout for these: don't rest on it.
 			own=$(git -C "$top" diff-tree -r --name-only "$p1" "$c" -- scripts plugins .claude) || die "can't read merge $(git rev-parse --short "$c")"
 		fi
 		[ -z "$own" ] || list="$list $c"
