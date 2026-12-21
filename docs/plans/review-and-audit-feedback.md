@@ -342,8 +342,8 @@ Two things about the audits themselves:
   check runs and ruleset; `browser-check`'s last step sends an audit's screenshot
   links to the audit's report (`kit-browser` patch: what step 4.2 left); and
   `kit-pr-prep` section 4 puts a review finding's checklist line in its fix commit,
-  where a round reads it. **From its audit (2026-12-21):** `audit-claims.sh` judges a
-  check that ran twice by its newest run; `watch-pr-ci` leaves out a job its own `if:`
+  where a round reads it. **From its audit (2026-12-21):** `audit-claims.sh` drops a
+  cancelled run of a check that isn't required once a newer run of it exists; `watch-pr-ci` leaves out a job its own `if:`
   skips, and says what kit#75's run showed (the job `cancelled`, the run `failure`, the
   annotation's words); the check-runs command reads every page. The new eval case passes
   on the old skill text too (3 of 3): it guards the rule and doesn't show the change.
