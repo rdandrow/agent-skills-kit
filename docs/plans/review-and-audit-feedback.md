@@ -2,7 +2,7 @@
 
 Status: **started** (2026-12-20; decided 2026-12-18). It isn't the active plan:
 `docs/plans/skill-promotion.md` is, and its own status line says what's next there.
-**Next here: row 2 of section 6** (row 1 is done; that plan's Order has reached its row 13e, which
+**Next here: row 3 of section 6** (rows 1 and 2 are done; that plan's Order has reached its row 13e, which
 is rows 1 to 3 here): they go before V1 (R1). Rows 4 to 7 come after V1. The user
 asked for this file on 2026-12-18, as a handoff written into kit#85's branch, and
 chose to keep its steps here; the active plan's D18 records that beside its D8 (a
@@ -147,7 +147,7 @@ Two things about the audits themselves:
   the run reviewed from the last commit a round had read, fixed what that found,
   reviewed that fix the same way, stopped at three rounds, and named its last
   commit as read by no round. The case, on a copy with the old wording: 0 of 3.
-- [ ] **1.2 A record of what each round read, kept by a script.** The body's list of
+- [x] **1.2 A record of what each round read, kept by a script.** The body's list of
   review rounds is written from memory, and audits kept correcting it (kit#75, kit#80,
   kit#81). Add
   `scripts/review-stamp.sh` (kit only, no plugin bump): `--record <level> <range>`
@@ -167,6 +167,27 @@ Two things about the audits themselves:
   audit. **Relies on:** 1.1's rule, for what "covered" means. **Left for later:** a
   shipped form for consuming repos, only after it has been used here for three PRs
   and through the promotion gate.
+  **Result (2026-12-20):** built as written, with these choices. The records are one
+  file, `kit-review-stamps/rounds` in the clone's git directory, a line a round. A
+  commit counts as read when it's in any recorded range, whichever branch the record
+  names, so a rebased or amended commit is unread again. `--list` takes the base as
+  an argument (a stacked branch names its parent) and prints what each unread commit
+  touches, which the body's list needs. A third mode, `--unread <base> <tip>`, is
+  what the hook calls. The hook's warning compares with where the branch left the
+  default branch, as the eval warning does, so it repeats on every push and a
+  stacked branch's takes in its parent's commits. The draft marks ✘ only a list with
+  commits and no round at all, or one cut short: commits after the last round are
+  listed, not failed (R2). `audit-claims.sh` printed one line saying the record isn't
+  readable from another clone (its audit changed that and the marks: below), and marks a commit inside a range the body gives, or
+  named only on a "no round" line, as that (the consistency check: a drafted part
+  names rounds by range). Also in CLAUDE.md (**Layout**, steps 4 and 6, the hook's
+  list), the README's script list, `kit-script-review`, and `kit-pr-audit` sections
+  3 and 4. The PR was opened stacked on row 1's, which merged first.
+  **From its audit (2026-12-20):** `audit-claims.sh` does read the record when the reviews
+  ran in the same clone, and shows it beside the body's word; a commit on a "no round"
+  line is marked as that even when the body's prose names it too; `--unread` names a merge
+  whose result isn't git's own; `--list` takes a tip and its branch; the hook says when it has no base to
+  compare with; and old records no longer slow a push.
 - [ ] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
   section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head
   (before that it marks a pending `Kit checks` ✘, with nothing to fix), and to fix
@@ -299,9 +320,12 @@ Two things about the audits themselves:
 
 ### Phase 4: Housekeeping this audit met
 
-- [ ] **4.1 `kit-pr-audit/SKILL.md` back under 250 lines** (255 on `main` since
+- [x] **4.1 `kit-pr-audit/SKILL.md` back under 250 lines** (255 on `main` since
   kit#80's audit; 256 with the row kit#85's audit added). Move section 3's claims
   table into a file next to it. Repo-local: no bump, no eval run.
+  **Result (2026-12-20):** the table is `kit-pr-audit/claims.md`, pointed to from
+  section 3 in the form `kit-skill-review` gives; `SKILL.md`'s length is in the
+  Progress log row.
 - [x] **4.2 An audit's screenshots don't go into the body either.** `audit-pr`
   section 6 sends a confirmation in the browser to `kit-browser:browser-check`, whose
   last step puts screenshot links in the PR body with `gh pr edit`. `audit-pr`
@@ -337,8 +361,8 @@ Two things about the audits themselves:
 | # | Steps | State | Why it's here |
 |---|---|---|---|
 | 1 | 1.1 with 2.1, 3.2, and 4.2 (one `kit-dev` PR: `work-step` step 6, `audit-pr` sections 3, 5, 6, 7, 8, and one row of its section 4) | done | The largest kind first; the four share two files and one suite run. Before V1 (R1) |
-| 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump) | next | Needs 1.1's meaning of "covered". Before V1 (R1) |
-| 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
+| 2 | 1.2 with 4.1 (kit scripts and repo-local skills, no bump; opened stacked on row 1's PR) | done | Needs 1.1's meaning of "covered". Before V1 (R1) |
+| 3 | 3.4 (`kit-ci`, and `audit-claims.sh`) | next | Independent; small. Before V1 (R1). Part of its skill half came ahead, in a harvest PR (the step says which) |
 | 4 | 1.3 | after V1 | Needs 1.2's review lines |
 | 5 | 2.2 | after V1 | Parses 2.1's table |
 | 6 | 3.1 | after V1 | Baseline and spend: the user's yes first |
@@ -357,3 +381,4 @@ for a second rule.
 | 2026-12-18 | The plan written, from the audit of kit#85 | kit#85 | Section 2's reading of 19 audit reports; nothing built. The audit's own fixes are in the same PR: `audit-pr-posts-the-report`'s fixture now names the PR body, so the case fails on the skill as it was before kit#85 (3 of 3 runs proposed `gh pr edit`). |
 | 2026-12-18 | R1 to R4 answered by the user | kit#85 | Rows 1 to 3 before V1, as the active plan's row 13e, built from this file; three review rounds at most; no label; lens 8 becomes targeted mutations. |
 | 2026-12-20 | Row 1: steps 1.1, 2.1, 3.2, 4.2 | kit#89 | Every round's fix commits get a round, three at most (`work-step` step 6 owns it); `audit-pr/report-form.md` with the findings table and the kinds; lens 8 is targeted mutations; an audit's screenshots stay out of the body. `kit-dev` 1.17.0. Also the two follow-ups from kit#88's audit (`work-step`'s opening, the eval ceiling at 12 dollars), and the active plan's rows for its row 13d |
+| 2026-12-20 | Row 2: steps 1.2, 4.1 | kit#90 | `scripts/review-stamp.sh` records each round (`--record`), lists each commit with its round (`--list`), and names the unread ones for the pre-push hook's new warning (`--unread`); `test-plan-draft.sh --reviews`; `audit-claims.sh` marks each commit by the body's rounds and, in the same clone, by that record; `kit-pr-audit`'s claims table is `claims.md` (`SKILL.md` 256 to 247 lines). Opened stacked on kit#89, which merged first. No plugin changed: no bump, no eval run |

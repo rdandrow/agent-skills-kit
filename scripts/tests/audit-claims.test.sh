@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Cases for scripts/audit-claims.sh, against a throwaway kit with a bare remote that
 # holds a pull ref, a stub `gh` that prints the JSON a case gives it, and scratch
-# stamps and terms: no case reaches GitHub, the real stamps, or the real terms file.
+# stamps, review rounds, and terms: no case reaches GitHub or the real ones.
 # shellcheck source=scripts/tests/lib.sh
 . "$(dirname "$0")/lib.sh"
 command -v jq >/dev/null || { if [ -n "${CI:-}" ]; then echo "  ✘ these cases need jq"; exit 2; fi; echo "  ⚠ skipped: these cases need jq"; exit 0; }
 
 term="zeta""quux"
-export FORBIDDEN_TERMS_FILE=$T/terms KIT_EVAL_STAMPS=$T/stamps
+export FORBIDDEN_TERMS_FILE=$T/terms KIT_EVAL_STAMPS=$T/stamps KIT_REVIEW_STAMPS=$T/review-stamps
 echo "$term" >"$FORBIDDEN_TERMS_FILE"
 other="nothing""here"
 echo "$other" >"$T/terms2"
@@ -17,7 +17,7 @@ unset KIT_AUDIT_REMOTE
 kit=$T/kit
 mkdir -p "$kit/scripts/lib" "$kit/plugins/alpha/.claude-plugin" "$kit/plugins/alpha/skills/a" \
 	"$kit/plugins/alpha/evals/one-case" "$kit/plugins/beta/skills/b" "$kit/evals/x-case" "$kit/evals/y-case"
-cp "$KIT/scripts/audit-claims.sh" "$KIT/scripts/scan-terms.sh" "$kit/scripts/" || exit 2
+cp "$KIT/scripts/audit-claims.sh" "$KIT/scripts/scan-terms.sh" "$KIT/scripts/review-stamp.sh" "$kit/scripts/" || exit 2
 cp "$KIT/scripts/lib/eval-stamp.sh" "$kit/scripts/lib/" || exit 2
 echo '{"name": "alpha", "version": "1.0.0"}' >"$kit/plugins/alpha/.claude-plugin/plugin.json"
 echo "# changes" >"$kit/plugins/alpha/CHANGELOG.md"
@@ -116,6 +116,31 @@ tn "…before any other check"                            1 'Names|Evals|CI on' 
 # --- which commits the body mentions -----------------------------------------------------------
 # shellcheck disable=SC2016  # $named below is jq's variable, not the shell's
 {
+t  "with no review round on record here, the commit list says so" 0 "no review round on record in this clone for these commits .*the author's may be in another\): marked by what the body says" with '.body = "x"' 7
+tn "…and no commit gets a word about a record"           0 'on record: '              with '.body = "x"' 7
+# shellcheck disable=SC2016
+t  "a commit named only on a drafted no-round line isn't a plain mention" 0 'change the skill \[NOT read by a round, the body says\]' with '.body = ("- no round: `" + $named + "` change the skill (touches: x)")' 7
+t  "a commit inside a review range the body gives is marked as that" 0 'add a note \[in a range the body gives\]' with '.body = ("- round 1: high, `'"$(git -C "$kit" rev-parse --short=7 main)"'...'"$(git -C "$kit" rev-parse --short=7 feature/change~1)"'` (2026-01-02)")' 7
+t  "…and so is a review range's last commit"            0 'drop the note \[in a range the body gives\]' with '.body = ("- round 1: high, `'"$(git -C "$kit" rev-parse --short=7 main)"'...'"$(git -C "$kit" rev-parse --short=7 feature/change~1)"'` (2026-01-02)")' 7
+t  "…while a commit after that review range is not"     0 'change the skill \[NOT mentioned in the body\]' with '.body = ("- round 1: high, `'"$(git -C "$kit" rev-parse --short=7 main)"'...'"$(git -C "$kit" rev-parse --short=7 feature/change~1)"'` (2026-01-02)")' 7
+t  "a commit before a review range's start isn't in it"  0 'add a note \[NOT mentioned in the body\]' with '.body = ("- round 2: high, `'"$(git -C "$kit" rev-parse --short=7 feature/change~1)"'...'"$(git -C "$kit" rev-parse --short=7 feature/change)"'` (2026-01-02)")' 7
+t  "…nor is it mentioned by being that start"            0 'drop the note \[NOT mentioned in the body\]' with '.body = ("- round 2: high, `'"$(git -C "$kit" rev-parse --short=7 feature/change~1)"'...'"$(git -C "$kit" rev-parse --short=7 feature/change)"'` (2026-01-02)")' 7
+t  "a review range whose ends aren't commits here marks nothing" 0 'add a note \[NOT mentioned in the body\]' with '.body = "round 1: `1111111...2222222`"' 7
+t  "a no-round commit the body also explains in prose is still marked as that" 0 'change the skill \[NOT read by a round, the body says\]' with '.body = ("- no round: `" + $named + "` change the skill (touches: x)\n\nThe commit no round read: `" + $named + "` is the last round\u0027s fix.")' 7
+t  "a commit another one's no-round line mentions isn't marked by it" 0 'change the skill \[NOT mentioned in the body\]' with '.body = ("- no round: `1234567` Revert " + $named + " (touches: x)")' 7
+(cd "$kit" && scripts/review-stamp.sh --record high main...feature/change~1 >/dev/null)
+t  "with the record in this clone, its rounds are shown"  0 '^      round 1: high [0-9a-f]+\.\.\.[0-9a-f]+ \(' with '.body = "x"' 7
+t  "…each commit gets the round on record"               0 'add a note \[NOT mentioned in the body; on record: round 1\]' with '.body = "x"' 7
+t  "…or that none read it, beside what the body says"    0 'change the skill \[mentioned in the body; on record: no round\]' with '.body = ("round 9 read " + $named)' 7
+(cd "$kit" && scripts/review-stamp.sh --record low main...feature/change~1 >/dev/null; scripts/review-stamp.sh --record high feature/change~1...feature/change >/dev/null)
+sed "s/^main\\([[:space:]]\\)/feature\\/change\\1/" "$KIT_REVIEW_STAMPS/rounds" >"$T/own"; cat "$T/own" >"$KIT_REVIEW_STAMPS/rounds"
+t  "…numbered as the author's own list has them, a second read of the same commits included" 0 'change the skill \[.*; on record: round 3\]' with '.body = "x"' 7
+mv "$KIT_REVIEW_STAMPS/rounds" "$T/rounds.away"; mkdir "$KIT_REVIEW_STAMPS/rounds"
+t  "a record of rounds that can't be read needs a look"  1 "✘ the record of review rounds couldn't be read: .*can't read" with '.body = "x"' 7
+rm -rf "$KIT_REVIEW_STAMPS"
+mv "$kit/scripts/review-stamp.sh" "$T/rs.away"
+t  "without review-stamp.sh the commit list says it has no record to read" 0 'no scripts/review-stamp\.sh beside this script' with '.body = "x"' 7
+mv "$T/rs.away" "$kit/scripts/review-stamp.sh"
 t  "a hash inside a longer run of hex isn't a mention"  0 'change the skill \[NOT mentioned in the body\]' with '.body = ("run 99" + $named + "55 ok")' 7
 t  "nor is one in an earlier audit's report"            0 'change the skill \[NOT mentioned in the body\]' with '.body = ("## Test plan\nfine\n\n## Audit report: b at " + $named + "\nfixed\n")' 7
 t  "…while one after that report's part is"             0 'change the skill \[mentioned in the body\]'  with '.body = ("## Audit report: b\nfixed\n\n## Later\nsee " + $named + "\n")' 7

@@ -22,7 +22,7 @@
 # Branch work happens in a worktree here because another session can be working in
 # the main checkout: switching its branch once put that session's commit on the wrong
 # branch. Nothing gitignored needs copying in: from a linked worktree scan-terms.sh
-# reads the main clone's .forbidden-terms, and the eval stamps and the git hooks are in
+# reads the main clone's .forbidden-terms, and the eval stamps, the review rounds, and the git hooks are in
 # the shared git directory. That covers check.sh, the pre-push hook, and the evals. The
 # harvest scripts (scan, cleanup, sync) read their local files from the checkout they
 # run in: run those from the main clone.

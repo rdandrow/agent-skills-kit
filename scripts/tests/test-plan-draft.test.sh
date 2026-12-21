@@ -180,6 +180,30 @@ t  "evals: a no-stamp reason's local path is replaced too"   0 "no stamp: \(loca
 t  "evals: paths in the flags after -- are replaced, after a space or =" 0 'flags after --: --output-dir \(local path\) --config=\(local path\)' "$draft" --evals "$d/evals-path-flags.log"
 t  "evals: a check.sh log given as evals is refused"         2 "doesn't read as Evals output" "$draft" --evals "$d/check-pass.log"
 
+# --- review-stamp.sh --list ----------------------------------------------------------------
+cat >"$d/reviews.log" <<'EOF'
+Review rounds on feature/x (1111111..4444444):
+  round 1: high 1111111...2222222 (2026-01-02)
+  round 2: high 2222222...3333333 (2026-01-03)
+Commits:
+  2222222 round 1  The work
+  3333333 round 2  Round 1's fixes
+  4444444 no round  The consistency check's fixes
+      touches: docs/plans/a.md, scripts/b.sh
+3 commit(s), 1 read by no round
+EOF
+sed '$d' "$d/reviews.log" >"$d/reviews-cut.log"
+printf 'Review rounds on feature/x (1111111..2222222):\n  (none recorded)\nCommits:\n  2222222 no round  The work\n      touches: a\n1 commit(s), 1 read by no round\n' >"$d/reviews-none.log"
+printf 'Review rounds on main (1111111..1111111):\n  (none recorded)\nCommits:\n0 commit(s), 0 read by no round\n' >"$d/reviews-empty.log"
+t  "reviews: the counts, and whose record it is"             0 '^\*\*Review rounds\*\*: 2 rounds recorded, 1 of 3 commits read by no round \(the author.s record, from `scripts/review-stamp\.sh`\)$' "$draft" --reviews "$d/reviews.log"
+t  "reviews: each round with its level, range, and date"     0 '^- round 2: high, `2222222\.\.\.3333333` \(2026-01-03\)$' "$draft" --reviews "$d/reviews.log"
+t  "reviews: a commit no round read, with what it touches"   0 '^- no round: `4444444` The consistency check.s fixes \(touches: docs/plans/a\.md, scripts/b\.sh\)$' "$draft" --reviews "$d/reviews.log"
+tn "reviews: a commit a round read isn't listed"             0 'The work'               "$draft" --reviews "$d/reviews.log"
+t  "reviews: a list cut before its last line is not a pass"  1 '^\*\*Review rounds\*\*: ✘ the list did not finish' "$draft" --reviews "$d/reviews-cut.log"
+t  "reviews: commits and no round at all is not a pass"      1 '✘ 0 rounds recorded, 1 of 1 commit read by no round .*: record each round after it returns$' "$draft" --reviews "$d/reviews-none.log"
+t  "reviews: no commits and no rounds is"                    0 '0 rounds recorded, 0 of 0 commits read by no round' "$draft" --reviews "$d/reviews-empty.log"
+t  "reviews: a check.sh log given as reviews is refused"     2 "doesn't read as Review rounds output" "$draft" --reviews "$d/check-pass.log"
+
 # --- arguments, order, and the exit code ------------------------------------------------
 t  "args: --help prints the header down to the exit codes"   0 'Exit: 0 when every log shows a pass' "$draft" --help
 tn "args: …and no shellcheck directive"                      0 'shellcheck'             "$draft" --help

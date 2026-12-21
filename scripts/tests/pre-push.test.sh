@@ -21,7 +21,8 @@ mkdir -p scripts/hooks scripts/lib
 cp "$KIT/scripts/hooks/pre-push" scripts/hooks/
 cp "$KIT/scripts/lib/eval-stamp.sh" scripts/lib/
 export KIT_EVAL_STAMPS=$T/stamps   # never the real clone's stamps
-cp "$KIT/scripts/scan-terms.sh" "$KIT/scripts/install-hooks.sh" scripts/
+export KIT_REVIEW_STAMPS=$T/review-stamps   # nor its review rounds
+cp "$KIT/scripts/scan-terms.sh" "$KIT/scripts/install-hooks.sh" "$KIT/scripts/review-stamp.sh" scripts/
 cat >scripts/check.sh <<'STUB'
 #!/usr/bin/env bash
 if git ls-files -co --exclude-standard | grep -q '^check-must-fail'; then echo "stub check: failing on purpose"; exit 1; fi
@@ -282,6 +283,49 @@ in_linked2() { (cd "$T/linked2" && "$@"); }
 (cd "$T/linked2" && printf 'x\n' >check-must-fail.ign && g add -f check-must-fail.ign \
 	&& g commit -qm "a force-added file" && git rm -q --cached check-must-fail.ign)
 t "from a linked worktree, check.sh sees the pushed commit's files" 1 'check\.sh failed on [0-9a-f]{12}' in_linked2 git push origin ignored-branch
+
+# --- review rounds: a warning for a commit under scripts/, plugins/, or .claude/ no round read ------
+# On a branch of its own: its base stays where it left main, so the reminder repeats.
+git switch -q main; git switch -q -c topic
+push_topic() { git push origin topic >"$T/push.log" 2>&1; echo "push exit $?" >>"$T/push.log"; }
+unread_warn='no review round on record for these commits under scripts/, plugins/, or \.claude/:$'
+before=$(git rev-parse HEAD)
+commit "a script change nobody reviewed" scripts/extra.sh "echo hi"; push_topic
+t  "review: a pushed script commit with no round is named" 0 '^    [0-9a-f]+ a script change nobody reviewed$' pushed
+t  "review: …under the warning's own line"         0 "$unread_warn"      pushed
+t  "review: …with the command that records a round" 0 'scripts/review-stamp\.sh --record <level> <range>' pushed
+t  "review: …and the push goes ahead"              0 '^push exit 0$'     pushed
+commit "a readme line" README.md "more words"; push_topic
+tn "review: a commit outside the three directories isn't named" 0 'a readme line' pushed
+t  "review: …while the earlier one still is, on the next push" 0 '^    [0-9a-f]+ a script change nobody reviewed$' pushed
+scripts/review-stamp.sh --record high "$before...HEAD" >/dev/null
+commit "another readme line" README.md "and more"; push_topic
+tn "review: a commit in a recorded round is no longer named" 0 'a script change nobody reviewed' pushed
+tn "review: …and with none left there's no warning" 0 'no review round on record' pushed
+chmod -x scripts/review-stamp.sh
+commit "a skill change" plugins/p1/skills/s/extra2.md "x"; push_topic
+t  "review: without the script the hook says it can't check" 0 "can.t check for review rounds \(scripts/review-stamp\.sh is missing" pushed
+t  "review: …and that push goes ahead too"         0 '^push exit 0$'     pushed
+chmod +x scripts/review-stamp.sh
+mv "$KIT_REVIEW_STAMPS" "$T/review-stamps.away"; mkdir -p "$KIT_REVIEW_STAMPS/rounds"
+commit "one more skill change" plugins/p1/skills/s/extra3.md "x"; push_topic
+t  "review: a record it can't read is said, not taken as no rounds" 0 "can.t check for review rounds \(scripts/review-stamp\.sh --unread failed" pushed
+rm -rf "$KIT_REVIEW_STAMPS"; mv "$T/review-stamps.away" "$KIT_REVIEW_STAMPS"
+mv scripts/lib/eval-stamp.sh "$T/eval-stamp.away"
+commit "a change with no helper" plugins/p1/skills/s/extra4.md "x"; push_topic
+t  "review: without the helper that finds the base the hook says it can't check" 0 "can.t check for review rounds \(scripts/lib/eval-stamp\.sh, which finds" pushed
+mv "$T/eval-stamp.away" scripts/lib/eval-stamp.sh
+commit "the helper is back" README.md "back"; git switch -q -c topic-too; commit "one more on top" scripts/extra5.sh "x"; git switch -q topic; commit "and one here" scripts/extra6.sh "x"
+git push origin topic topic-too >"$T/push.log" 2>&1
+once() { grep -c 'one more skill change$' "$T/push.log"; }
+t  "review: a commit on two pushed branches is named once" 0 '^1$'               once
+git init -q --bare "$T/nobase.git"; git init -q -b main "$T/nobase"
+in_nobase() { (cd "$T/nobase" && "$@"); }
+mkdir -p "$T/nobase/scripts"; cp -R scripts/hooks scripts/lib scripts/check.sh scripts/scan-terms.sh scripts/review-stamp.sh "$T/nobase/scripts/"
+in_nobase git add -A; in_nobase git -c user.name=t -c user.email=t@example.invalid commit -qm "start"
+in_nobase git remote add origin "$T/nobase.git"; in_nobase git config core.hooksPath "$T/nobase/scripts/hooks"
+t  "review: with no default branch to compare with the hook says it can't check" 0 "can.t check for review rounds \(no default branch of origin" in_nobase git push origin main
+
 git switch -q -c before-the-hook
 git rm -q scripts/hooks/pre-push; g commit -qm "a branch without the hook script"
 t "a checkout without the hook script refuses to push" 1 'is missing in this checkout' git push origin before-the-hook

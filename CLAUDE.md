@@ -54,6 +54,10 @@ tooling quirks) in its own `.claude/project-profile.md`.
   under the scratchpad (a branch only origin has is checked out at origin's commit
   instead, tracking it). Do branch work there: another session may be using the
   main checkout. `--detach <commit>` gives one with no branch, for an eval run.
+- `scripts/review-stamp.sh`: the author's record of what each `/code-review` round
+  read (`--record <level> <range>`, after each round), kept in the clone's git
+  directory; `--list` prints each commit with its round, or "no round" (**Before
+  opening a PR**, step 4).
 - `scripts/lib/`: helpers two or more scripts source, one copy of each (`repo.sh`
   for the scripts that read source repos; `eval-stamp.sh` for `run-evals.sh`,
   `audit-claims.sh`, and the pre-push hook). Their cases are in the test files of the scripts that use them.
@@ -190,7 +194,7 @@ commit not on that remote's tracking refs (messages, authors and committers, fil
 names, and added lines) for `.forbidden-terms`, then runs `scripts/check.sh` on the
 pushed commit, and refuses the push on any failure. Never bypass it with `git push --no-verify`: fix the commit
 instead. What it does when the remote's tracking refs can't tell it what's new, and
-one thing that isn't a refusal:
+two things that aren't refusals:
 
 - **A push to a URL no remote is configured with, or a first push to a named remote
   just added,** is scanned from the root commit: nothing is known to be there, and
@@ -207,6 +211,12 @@ one thing that isn't a refusal:
   checkout of the pushed branch with nothing uncommitted (each reads the checkout it
   runs in), on every push until the run is made.
   The push goes ahead.
+- **It warns the same way about each commit the branch has added under `scripts/`,
+  `plugins/`, or `.claude/` that no recorded review round read**
+  (`scripts/review-stamp.sh`), from where the branch left the default branch, so a
+  stacked branch's list takes in its parent's. A merge is named when its result
+  isn't git's own (a conflict resolved by hand; the script's header has two more cases). Such a commit gets a round, or goes
+  on the PR's list of commits no round read. When it can't check, it says so. The push goes ahead.
 
 1. **`scripts/check.sh` passes locally.** CI can't run the project-name check (it needs
    the local `.forbidden-terms`), so local runs and the pre-push hook are the only
@@ -275,7 +285,10 @@ one thing that isn't a refusal:
    it, then fix confirmed findings in follow-up commits on the branch, and review
    those commits too: a round for each round's fixes, until one's fixes change no
    code and no rule, or three rounds have run (`kit-dev:work-step` step 6 owns the
-   rule; the test plan lists each commit no round read). With no target the
+   rule; the test plan lists each commit no round read). Record each round when it
+   returns, before any fix (the range is read when it's recorded), `scripts/review-stamp.sh --record <level> <range>`: the record is the
+   author's word, kept in the clone's git directory, and `--list` prints each commit
+   with the round that read it. With no target the
    review diffs the session's checkout (`origin/HEAD...HEAD`, plus what's
    uncommitted); a target (a range, a branch, a PR number, or a file path) replaces
    that (the skill's Phase 0), and the files it opens around the diff still come from
@@ -302,7 +315,8 @@ one thing that isn't a refusal:
    it ended at, each finding with how it was resolved (or why it was rejected), each
    commit no round read, and the
    other-skills search. `scripts/test-plan-draft.sh` drafts the parts that come from
-   a run's saved output (the check, prove.sh's table, the eval runs) from those logs;
+   a run's saved output (the check, prove.sh's table, the eval runs, and the review
+   rounds from `scripts/review-stamp.sh --list`) from those logs;
    the rest is written by hand.
 7. **Scan the PR title and body before posting them.** They never pass through
    `git push`. In Claude Code sessions in this repo, a `PreToolUse` hook

@@ -17,7 +17,7 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   `|&`, no negative array indexes. `local -a x=()` and `read -r -a` are fine.
 - **Run `/bin/bash -n <script>` after each edit** (macOS's bash 3.2; a newer bash
   in `PATH` accepts what 3.2 refuses). An apostrophe inside an awk program's single
-  quotes ends it; this list says so, and kit#72 hit it anyway: "Ruby's" in an
+  quotes ends it, and ShellCheck reports it far from the cause; kit#72 hit it: "Ruby's" in an
   awk message string. The syntax check showed it in a second. It doesn't show the
   next trap (a substitution's body is parsed only when it runs: `-n` exits 0), so
   run the script's test file too.
@@ -36,8 +36,6 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   returns the builtin's name).
 - **`sed -i`** differs (`sed -i ''` on macOS). Write to a temp file and `cat` it back, or
   use another tool.
-- **A word in an awk program's single quotes** ends the program at its apostrophe
-  ("isn't"). Shellcheck reports it as a syntax error far from the cause.
 - **`tar -cf - | tar -xf -`:** the reader stops at the end-of-archive mark and the
   writer can die of a closed pipe while sending its padding ("tar: Write error"; it
   failed `prove.sh` under `pipefail` on the macOS runner, never locally). Drain the
@@ -97,6 +95,8 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   `kit-candidates.sh diff` does) for "what's new" lists the old ones again: filter
   them against the base. The same line at two branch tips counts as a duplicate, so
   take the base's unique rows first.
+- **A git call for each line of a file nothing prunes** slows forever (11 commits, 300 rounds: 16.7 s a push): draw the history once.
+- **`--no-merges` hides a conflict resolved by hand;** `git show --remerge-diff` (git 2.35) shows what isn't git's own. (Both: `review-stamp.sh`, kit#90's audit.)
 - **Fixed names in `/tmp`** can be pre-created; use `mktemp` and a `trap` to clean up,
   unless the directory holds something the user may need afterwards (backups, logs a
   report points to): then keep it, print its path, and say why in a comment.
@@ -132,9 +132,9 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   may need them. (The pre-push hook's `check.sh` run missed a file dropped from
   the index this way.)
 - **Files the script reads by default** (`.forbidden-terms`, `.harvest-sources`,
-  `.harvest-state/`, `~/.claude`, the eval stamps in the git dir): give tests a
+  `.harvest-state/`, `~/.claude`, the eval stamps and review rounds in the git dir): give tests a
   variable to move them (`FORBIDDEN_TERMS_FILE`, `HARVEST_SOURCES`,
-  `HARVEST_STATE_DIR`, `CLAUDE_CONFIG_DIR`, `KIT_EVAL_STAMPS`), and add a case that the real one isn't
+  `HARVEST_STATE_DIR`, `CLAUDE_CONFIG_DIR`, `KIT_EVAL_STAMPS`, `KIT_REVIEW_STAMPS`), and add a case that the real one isn't
   touched.
 - **A script that runs something billed or outward-facing gets an override for the
   command itself** (`KIT_EVAL_CLAUDE`), and its tests set it to a stub that records
@@ -165,7 +165,7 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
   was still five days off).
 - **The user's git config reaches `git grep` and `git diff` too** (`grep.patternType`,
   `grep.lineNumber`, a diff prefix): when their output is hashed or parsed, pass the
-  flags that pin it (`-G`, `--no-color`, `-c grep.lineNumber=false`).
+  flags that pin it (`-G`, `--no-color`, `-c grep.lineNumber=false`). A path after `--` is read from the directory git runs in, and `:(top)` is a file's name under `GIT_LITERAL_PATHSPECS`: run git at the top (`git -C "$top"`) with plain paths (`review-stamp.sh --unread` printed nothing, exit 0, both ways).
 - **Git ref names:** `%(refname:short)` prints a remote's HEAD symref as just `origin`.
   Use `%(refname)` and skip `refs/remotes/*/HEAD`. `git ls-remote --heads origin
   <name>` matches a ref's last parts, so `fixes` finds `refs/heads/team/fixes`: ask
