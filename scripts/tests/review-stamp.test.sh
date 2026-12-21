@@ -56,6 +56,8 @@ t  "list: …while each commit keeps the first round that read it" 0 '^  [0-9a-f
 cp "$KIT_REVIEW_STAMPS/rounds" "$T/rounds.kept"
 printf 'child\t%s\t%s\tmedium\t2026-01-02\n' "$(git rev-parse HEAD)" "$(git rev-parse origin/main)" >>"$KIT_REVIEW_STAMPS/rounds"
 tn "list: another branch's round over commits already read isn't shown here" 0 '^  round 5: ' "$rs" --list
+t  "list: a commit id with its branch's name shows that branch's own rounds, as on the branch" 0 '^  round 4: low ' "$rs" --list origin/main "$(git rev-parse topic)" topic
+tn "list: …which the id alone can't tell"                 0 '^  round 4: '           "$rs" --list origin/main "$(git rev-parse topic)"
 t  "list: …and this branch's own are, as before"         0 '^  round 4: low '        "$rs" --list
 cp "$T/rounds.kept" "$KIT_REVIEW_STAMPS/rounds"
 t  "record: a level it doesn't know is refused"           2 "unknown level 'big'"     "$rs" --record big origin/main...HEAD
@@ -166,7 +168,7 @@ tip=$(git rev-parse clash)
 git switch -q trunk
 t  "list: a named tip is listed, not the checkout"        0 "^  [0-9a-f]+ no round  merge that took trunk's side\$" "$rs" --list origin/trunk "$tip"
 t  "list: …and a tip that names no commit is refused"     2 "'nope' names no commit"  "$rs" --list origin/trunk nope
-t  "list: three arguments are a usage error"              2 '^usage: review-stamp\.sh' "$rs" --list a b c
+t  "list: four arguments are a usage error"               2 '^usage: review-stamp\.sh' "$rs" --list a b c d
 git switch -q --detach clash
 t  "record: with no branch checked out the round says so" 0 'recorded a low round on \(detached\): ' "$rs" --record low origin/trunk...HEAD
 

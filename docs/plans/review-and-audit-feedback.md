@@ -186,7 +186,7 @@ Two things about the audits themselves:
   **From its audit (2026-12-20):** `audit-claims.sh` does read the record when the reviews
   ran in the same clone, and shows it beside the body's word; a commit on a "no round"
   line is marked as that even when the body's prose names it too; `--unread` names a merge
-  whose result isn't git's own; `--list` takes a tip; the hook says when it has no base to
+  whose result isn't git's own; `--list` takes a tip and its branch; the hook says when it has no base to
   compare with; and old records no longer slow a push.
 - [ ] **1.3 The body's numbers come from the runs.** Kit side: `kit-pr-prep`'s last
   section says to run `scripts/audit-claims.sh <pr>` once CI has finished on the PR's head

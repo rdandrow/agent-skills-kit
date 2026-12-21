@@ -132,6 +132,9 @@ t  "a commit another one's no-round line mentions isn't marked by it" 0 'change 
 t  "with the record in this clone, its rounds are shown"  0 '^      round 1: high [0-9a-f]+\.\.\.[0-9a-f]+ \(' with '.body = "x"' 7
 t  "…each commit gets the round on record"               0 'add a note \[NOT mentioned in the body; on record: round 1\]' with '.body = "x"' 7
 t  "…or that none read it, beside what the body says"    0 'change the skill \[mentioned in the body; on record: no round\]' with '.body = ("round 9 read " + $named)' 7
+(cd "$kit" && scripts/review-stamp.sh --record low main...feature/change~1 >/dev/null; scripts/review-stamp.sh --record high feature/change~1...feature/change >/dev/null)
+sed "s/^main\\([[:space:]]\\)/feature\\/change\\1/" "$KIT_REVIEW_STAMPS/rounds" >"$T/own"; cat "$T/own" >"$KIT_REVIEW_STAMPS/rounds"
+t  "…numbered as the author's own list has them, a second read of the same commits included" 0 'change the skill \[.*; on record: round 3\]' with '.body = "x"' 7
 mv "$KIT_REVIEW_STAMPS/rounds" "$T/rounds.away"; mkdir "$KIT_REVIEW_STAMPS/rounds"
 t  "a record of rounds that can't be read needs a look"  1 "✘ the record of review rounds couldn't be read: .*can't read" with '.body = "x"' 7
 rm -rf "$KIT_REVIEW_STAMPS"

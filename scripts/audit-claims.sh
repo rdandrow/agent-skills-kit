@@ -207,7 +207,7 @@ echo "Commits ($base..${head:0:7}), newest first:"
 recorded=0
 if [ ! -x "$here/review-stamp.sh" ]; then
 	echo "  · no scripts/review-stamp.sh beside this script to read the record of review rounds with: marked by what the body says"
-elif ! (cd "$root" && "$here/review-stamp.sh" --list "$base" "$head") >"$tmp/rounds" 2>"$tmp/rounds.err"; then
+elif ! (cd "$root" && "$here/review-stamp.sh" --list "$base" "$head" "$head_name") >"$tmp/rounds" 2>"$tmp/rounds.err"; then
 	bad "the record of review rounds couldn't be read: $(cat "$tmp/rounds.err")"
 elif grep -q '^  round [0-9]' "$tmp/rounds"; then
 	recorded=1

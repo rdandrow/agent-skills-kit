@@ -5,7 +5,7 @@
 #
 # Usage:
 #   scripts/review-stamp.sh --record <level> <range>   # after a round has returned
-#   scripts/review-stamp.sh --list [<base> [<tip>]]    # each commit, and the round that read it
+#   scripts/review-stamp.sh --list [<base> [<tip> [<branch>]]]   # each commit, and the round that read it
 #   scripts/review-stamp.sh --unread <base> <tip>      # for the pre-push hook
 #
 # --record  <level> is the round's (low, medium, high, xhigh, max, ultra) and <range> is
@@ -20,7 +20,9 @@
 #           when no earlier one had read it), numbered in the order they
 #           were recorded, then every commit of <base>..<tip>, oldest first, with the
 #           round that read it or "no round" and, for those, the files it touches.
-#           <tip> defaults to HEAD (scripts/audit-claims.sh gives a PR's head), and
+#           <tip> defaults to HEAD, and <branch>, whose own rounds are all shown, to the
+#           one checked out (scripts/audit-claims.sh gives a PR's head and its branch:
+#           a commit id alone says neither), and
 #           <base> to where HEAD left origin's default branch: for a stacked
 #           branch that takes in the parent's commits too, so name the parent. A commit
 #           counts as read when it is in some recorded range, whichever branch the
@@ -49,7 +51,7 @@ export LC_ALL=C
 
 die() { echo "✘ review-stamp: $*" >&2; exit 2; }
 usage() {
-	echo "usage: review-stamp.sh --record <level> <range> | --list [<base> [<tip>]] | --unread <base> <tip>" >&2
+	echo "usage: review-stamp.sh --record <level> <range> | --list [<base> [<tip> [<branch>]]] | --unread <base> <tip>" >&2
 	exit 2
 }
 
@@ -162,7 +164,7 @@ case $mode in
 	echo "✔ review-stamp: recorded a $level round on $branch: $(git rev-parse --short "$start")...$(git rev-parse --short "$end") ($n commit(s))"
 	;;
 --list)
-	[ $# -le 2 ] || usage
+	[ $# -le 3 ] || usage
 	tip=${2:-HEAD}
 	head=$(commit_of "$tip") || die "'$tip' names no commit"
 	if [ $# -ge 1 ]; then
@@ -178,7 +180,9 @@ case $mode in
 		[ -n "$base" ] || die "no default branch on origin to compare with: name the base (--list <base>)"
 	fi
 	load_records
-	if [ "$tip" = HEAD ]; then
+	if [ -n "${3:-}" ]; then
+		name=$3
+	elif [ "$tip" = HEAD ]; then
 		name=$(git symbolic-ref -q --short HEAD 2>/dev/null) || name="(detached)"
 	else
 		name=$tip
