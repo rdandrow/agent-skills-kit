@@ -12,6 +12,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   and name that commit; the mutation line says how many were tried.
 - **`work-step` step 7 asks for the first of those in any PR body,** one the profile
   defines included: a test plan's count names the command that showed it.
+- `work-step` step 7: "a workflow run" that needs a chat go-ahead is one you start;
+  `watch-pr-ci`'s one rerun of a job on your own PR (one that got no runner, say) needs none.
 - `audit-pr`: the "CI is green" check also covers jobs that aren't required: a PR that
   says CI is green over one that failed, was cancelled, or never ran is wrong, unless
   the job is skipped by its own condition on every PR. The audit's own last CI comment

@@ -223,7 +223,7 @@ Then:
   docs). Each push gets its own prompt; if one ran without a prompt, stop and tell the
   user. A refused call is a no (a headless run refuses what a rule would ask): report
   it, and never rephrase the command around the rule. With the rules or without, these
-  need a chat go-ahead first: a merge or close, a workflow run, a deliberately breaking
+  need a chat go-ahead first: a merge or close, a workflow run you start (`gh workflow run`; the one rerun `kit-ci:watch-pr-ci` step 4 allows on your own PR, if it's enabled, needs none), a deliberately breaking
   `TEMP:` commit, a script that pushes. A chat go-ahead covers the same pushes as the
   prompt does. Any other later edit needs a new one. Target the profile's base branch,
   or the parent branch for stacked work. Use the profile's **PR body** if it defines

@@ -137,7 +137,7 @@ No edit under `plugins/` or the root `evals/` after this, or a stamp is lost.
    ✘ before calling the PR ready: it is the audit's first step, run on your own PR
    (before CI finishes it marks a pending check ✘, with nothing to fix). A job
    cancelled in the queue stays ✘ until it's rerun to a pass (`kit-ci:watch-pr-ci`
-   step 4 allows one rerun; here, ask the user first: no ask rule prompts for `gh run rerun`): the body names it meanwhile,
+   step 4 allows one rerun on your own PR without a go-ahead; `work-step` step 7 agrees): the body names it meanwhile,
    and the PR can be called ready with that ✘ named. A `·` line is a lead, not
    a fault: the commit that names the PR in a plan reads "NOT mentioned".
 6. Remove prove.sh's log directories and the base worktree. The branch's worktree
