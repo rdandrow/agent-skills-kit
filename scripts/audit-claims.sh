@@ -48,7 +48,8 @@
 # still pass on what the author claimed, so run this at the audit's claims step
 # (kit-pr-audit section 3), after the diff has been read, not when the PR is fetched.
 # The author runs it too, on their own PR once CI has finished (kit-pr-prep section
-# 6), from the clone the evals ran in, and fixes what it marks before the audit.
+# 6), from the clone the evals ran in, and fixes what it marks before the audit (a ✘
+# with no fix, such as a job cancelled in the queue, is named in the body instead).
 # The stamps are compared with where the branch left the PR's base. The pre-push hook
 # compares with the remote's default branch: the same thing, except for a stacked PR.
 #

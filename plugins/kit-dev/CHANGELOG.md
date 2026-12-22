@@ -15,7 +15,7 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 - `audit-pr`: the "CI is green" check also covers jobs that aren't required: a PR that
   says CI is green over one that failed, was cancelled, or never ran is wrong, unless
   the job is skipped by its own condition on every PR. The audit's own last CI comment
-  names such a job too.
+  names such a job too, and the report's `ci-not-run` kind carries the same exemption.
 
 Nothing to do. PR bodies written from now on carry the command beside each count.
 
