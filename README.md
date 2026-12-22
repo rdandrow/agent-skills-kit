@@ -235,9 +235,11 @@ path, for each plugin that's behind.
 Every plugin is at 1.0.0 or later, and its version says what an update can change
 for a repo that uses it:
 
-- **Within a major version, these stay:** the names of its skills and agents; the
-  profile's headings and lines (`template.md`); its shipped scripts and their
-  flags; and what a script's existing flags, statuses, and exit codes mean.
+- **Within a major version, these stay:** the plugin's name and the marketplace's;
+  the names of its skills and agents; the profile's headings and lines
+  (`template.md`); its shipped scripts and their flags; what a script's existing
+  flags, statuses, and exit codes mean; and what an existing Kit candidates line
+  and status mean.
 - **A minor version adds** a skill, an agent, a profile line, or a script, and may
   change a script's flags, exit codes, or the output a caller reads by adding to
   them (a new flag, status, or exit code). It may also add a form of Kit candidates
@@ -246,13 +248,15 @@ for a repo that uses it:
   line a release added.
 - **A patch** changes wording, lessons, and fixes that don't change what a skill or
   script asks for or returns.
-- **A major version** may rename or remove a skill, an agent, or a profile heading
-  or line, remove a script or flag, or change what an existing flag, status, or
-  exit code means. Its changelog entry says **Breaking** and gives the steps.
+- **A major version** may rename or remove the plugin, a skill, an agent, or a
+  profile heading or line, remove a script or flag, or change what an existing
+  flag, status, exit code, or candidate line or status means. A renamed marketplace
+  is a major version of every plugin. Its changelog entry says **Breaking** and
+  gives the steps.
 
-Not promised: a skill's wording and its step numbers, the exact text a script
-prints, and anything outside `plugins/` (this repo's own scripts, checks, and plans
-ship to no one).
+Not promised: a skill's wording and its step numbers, and this repo's own scripts,
+checks, and plans, which ship to no one. These are the levels the maintainer
+releases by (`CLAUDE.md`, **Releasing**), restated for a repo that uses the kit.
 
 ### Check that a repo is actually up to date
 

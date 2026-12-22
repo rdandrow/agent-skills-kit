@@ -467,9 +467,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
     (a new flag, a new status, a new exit code). Also a new form for a Kit candidate
     line, or new wording for what a candidate status means, when existing lines and
     the scripts that read them are unaffected.
-  - **major:** a renamed or removed skill, agent, or profile heading or line, a removed
-    script or flag, or a change in what a script's existing flag, status, or exit code
-    means.
+  - **major:** a renamed or removed plugin, skill, agent, or profile heading or line, a
+    removed script or flag, or a change in what a script's existing flag, status, or
+    exit code means, or in what an existing Kit candidate line or status means. A
+    renamed marketplace is a major for every plugin.
   - **A stack of PRs** bumps once per PR, from the version on its base: the second PR
     of a stack starts from the first one's number. When a design changes in review,
     re-check the level: a change that was minor can become a patch.
