@@ -7,7 +7,8 @@ tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git h
 ## 0.5.6 (2026-12-21)
 
 - `watch-pr-ci`: on a PR that isn't yours to describe (a bot's, or one you audit), CI's
-  results go in the triage comment or audit report, not the PR's body.
+  results, and a rerun after a runner problem, go in the triage comment or audit report,
+  not the PR's body.
 - `dependency-upgrades`: the triage comment records CI's result on the head, naming a
   job that didn't run, and a browser comparison's screenshot links; "green checks"
   doesn't cover a job cancelled or still queued. After a Dependabot rebase, CI on the
