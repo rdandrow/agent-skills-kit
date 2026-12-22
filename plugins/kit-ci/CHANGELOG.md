@@ -4,6 +4,23 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 0.5.6 (2026-12-21)
+
+- `watch-pr-ci`: on a PR that isn't yours to describe (a bot's, or one you audit), CI's
+  results, and a rerun after a runner problem, go in the triage comment or audit report,
+  not the PR's body.
+- `watch-pr-ci` says which rerun needs no go-ahead: one per run, after an infrastructure
+  failure, on your own PR. Any other rerun (on a bot's, an audited, or another person's
+  PR, a second one, a flaky or real failure) and any `gh workflow run` wait for the
+  user's go-ahead. `ci-github-actions` points to it beside
+  `gh run rerun`, and says to ask first beside `gh workflow run`.
+- `dependency-upgrades`: the triage comment records CI's result on the head, naming a
+  job that didn't run, and a browser comparison's screenshot links; "green checks"
+  doesn't cover a job cancelled or still queued. After a Dependabot rebase, CI on the
+  new head is recorded in a new comment.
+
+Nothing to do.
+
 ## 0.5.5 (2026-12-21)
 
 - `watch-pr-ci`: the PR's CI line names each job that didn't run to a result (cancelled, timed out waiting, still queued) as "not run", whether or not it's a required check, and never says "green" over one. A job skipped by its own `if:` isn't one; a job skipped because one it needs failed is.

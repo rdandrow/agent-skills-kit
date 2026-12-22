@@ -60,7 +60,7 @@ the top of this table: a body that says "all killed" over a test that can't fail
 | `hostile-input` | Wrong output on input the tests don't share: an encoded value, markup, a long or cut-off text, text shaped like the code's own markers |
 | `stale-elsewhere` | A rule, count, or doc the diff fixed in one place of several, or a sentence outside the diff that the diff made false |
 | `weak-test` | A test, or a mutation the author listed, that passes with the behavior removed |
-| `ci-not-run` | A check that was cancelled, failed, or never ran on `<head>`, while the PR says CI passed or that it wasn't watched |
+| `ci-not-run` | A check that was cancelled, failed, or never ran on `<head>` (not one its own condition skips on every PR: section 4's "CI is green" row), while the PR says CI passed or that it wasn't watched |
 | `false-claim` | A sentence in the PR body or its test plan that isn't so, and that no kind above covers: a count, a step said to be done, a cause given as known |
 | `unreviewed-commit` | A code change or a new stated fact in a commit a review round, the trial, or a run should have covered and didn't (for a missing round, not one the PR lists as unread after a stop `work-step` step 6 allows), when the finding is only that (section 5); a defect found there, listed or not, takes its own kind |
 | `other` | None of these. Say in its paragraph what kind it is: a second `other` of the same sort is a lens to add |
