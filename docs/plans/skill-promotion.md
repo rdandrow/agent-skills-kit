@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: the rollout, the second half of row 14 (5.5), with the user's go-ahead for each repo; V1 is declared (the step's Result). Row 13e (four rows of `docs/plans/review-and-audit-feedback.md`, D18 and that file's R6) is done. Phase 3, step 4.3, steps 5.12 to 5.14, and step 5.4 with its repeat harvest (row 13d) are done.** The steps are **not** done in
+Status: **active** (2026-12-05). **Next: the second half of row 14 (5.5): first the bug-report measurement, then the rollout, with the user's go-ahead for each repo; V1 is declared (the step's Result). Row 13e (four rows of `docs/plans/review-and-audit-feedback.md`, D18 and that file's R6) is done. Phase 3, step 4.3, steps 5.12 to 5.14, and step 5.4 with its repeat harvest (row 13d) are done.** The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1450,16 +1450,17 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     still let the `Release tags` job through). **Decided (D16):** the reporting
     is on (2026-12-16), and this step's `SECURITY.md` will point to it, with no
     email address. The user adds a ruleset that protects released tags from being
-    moved or deleted, and leaves creation open: a ruleset can exempt roles, teams, GitHub Apps, deploy keys, and Dependabot, not the
-    workflow token the `Release tags` job pushes with, and an App's key or a deploy
+    moved or deleted, and leaves creation open: GitHub's docs list roles, teams, GitHub Apps, deploy keys, users, and Dependabot as what a ruleset can exempt, not the
+    workflow token the `Release tags` job pushes with (they don't rule it out either), and an App's key or a deploy
     key isn't worth holding for one maintainer. CLAUDE.md's sentence changes to say a new tag can
     still be pushed by hand, and why.
   - **Before the rollout: does `work-step` open `server-boundaries.md` on a bug report?** In
     kit#95's audit, a plain bug report about who may read an endpoint loaded the skill and got its
-    fix, but the file was never opened (one run, most shell commands refused). Add a case for it to
-    `kit-dev`'s suite and measure it, about ten runs each on `kit-dev` 1.18.0 and 1.18.1 (about
-    $2.50, billed: ask first). Change the wording only if the file is often missed, so the
-    repos get any fix in the one rollout.
+    fix, but the file was never opened (one run, most shell commands refused). Measure it with a
+    case on scratch copies of `kit-dev`, about ten runs each on 1.18.0 and 1.18.1 (about $2.50,
+    billed: ask first). Only if the file is often missed, change the wording and add the case to
+    the suite: a `kit-dev` release, with its suite run (about $8), so the repos get it in the one
+    rollout. Otherwise write the numbers here and go on.
   - The rollout of the final versions to every consuming repo in use (D16: the
     paused one waits until the user resumes it), with the user's go-ahead for each: `scripts/sync-installs.sh`,
     then the `permissions.ask` rules `check-installs.sh` lists as missing (D12),
@@ -1487,9 +1488,10 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   third round showed **Releasing** itself had no level for a renamed plugin or
   marketplace, or for a changed meaning of a candidate line or status (the profile
   already called the last a major): its major level gains them, and the README
-  says the same. That commit is read by no round. **Left for the
+  says the same. That commit is read by no round. kit#93's audit then gave a
+  skill that asks for something new a level (minor) and made removed or changed output a major. **Left for the
   user:** adding that ruleset (released tags can't be moved or deleted; creation
-  open), then a line for it in the profile's **CI** section. **Left for the second half:** the rollout,
+  open), then a line for it in the profile's **CI** section. **Left for the second half:** the bug-report measurement and the rollout,
   in this bullet list's order; the box is ticked when it's done.
 
 ## 6. Decisions
@@ -1614,7 +1616,7 @@ it does because a later one needs it.
 | 13c | 5.14 Supporting-file pointers say how to open the file | done | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
 | 13d | 5.4's repeat harvest of the consuming repos, in several PRs | done: five PRs (kit#83, kit#84, kit#86, kit#87, kit#88). Its rows here and in the Progress log came later, in row 13e's first PR | D17: before V1, so V1 carries the lessons and the repos take one rollout. After 13c, which rewords the files most candidates target. First, outside step 5.4, `scripts/test-plan-draft.sh` (a deferred idea whose condition kit#80 and kit#81 met; the user's call on 2026-12-17), so the harvest's PRs draft their test plans from their logs |
 | 13e | Rows 1 to 4 of `docs/plans/review-and-audit-feedback.md` (its section 6; the fourth by that file's R6), four PRs: every review fix commit gets a round, the audit report's findings table, and lens 8; a record of what each round read; a CI job that didn't run isn't green; the PR body's numbers come from the runs | done: four PRs (that file's rows 1 to 4; its Progress log has their rows) | D18: before V1, so V1 ships with the checks the audits showed were missing. After 13d, whose `kit-dev` PR touches the same two skills. The steps and their state are in that file, not here |
-| 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | declared, but for the tag ruleset, the user's to add (the step's Result); the rollout is next | Last. The rollout needs the user's go-ahead per repo |
+| 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | declared, but for the tag ruleset, the user's to add (the step's Result); the bug-report measurement is next, then the rollout | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
 

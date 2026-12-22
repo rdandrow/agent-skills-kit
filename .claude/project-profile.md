@@ -85,7 +85,7 @@ validation.
   `docs/plans/skill-promotion.md`; `docs/plans/harvest-automation.md` is done apart
   from step 1.5, which waits for its trigger;
   `docs/plans/review-and-audit-feedback.md` is started: its first four rows, the
-  active plan's row 13e, are done, and the rest come after V1, which is declared: the rollout is what's left of the active plan), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
+  active plan's row 13e, are done, and the rest come after V1, which is declared: the active plan's step 5.5 says what's left), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
   candidates in consuming repos (`.claude/kit-candidates.md` there; this repo has
   none: its lessons go straight into kit PRs).
 - **Picking the next item:** the next unchecked step in the active plan's **Order**

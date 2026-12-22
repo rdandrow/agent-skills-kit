@@ -238,9 +238,10 @@ for a repo that uses it:
 - **Within a major version, these stay:** the plugin's name and the marketplace's;
   the names of its skills and agents; the profile's headings and lines
   (`template.md`); its shipped scripts and their flags; what a script's existing
-  flags, statuses, and exit codes mean; and what an existing Kit candidates line
-  and status mean.
-- **A minor version adds** a skill, an agent, a profile line, or a script, and may
+  flags, statuses, and exit codes mean; the output a caller reads; and what an
+  existing Kit candidates line and status mean.
+- **A minor version adds** a skill, an agent, a profile line, or a script, may
+  have a skill or agent ask for something new or different, and may
   change a script's flags, exit codes, or the output a caller reads by adding to
   them (a new flag, status, or exit code). It may also add a form of Kit candidates
   line, or reword what a candidate status means, when existing lines and the
@@ -249,7 +250,8 @@ for a repo that uses it:
 - **A patch** changes wording, lessons, and fixes that don't change what a skill or
   script asks for or returns.
 - **A major version** may rename or remove the plugin, a skill, an agent, or a
-  profile heading or line, remove a script or flag, or change what an existing
+  profile heading or line, remove a script or flag, remove or change output a caller
+  reads, or change what an existing
   flag, status, exit code, or candidate line or status means. A renamed marketplace
   is a major version of every plugin. Its changelog entry says **Breaking** and
   gives the steps.

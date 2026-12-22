@@ -9,8 +9,8 @@ Report it privately: on this repo's **Security** tab, choose **Report a
 vulnerability** (GitHub's private vulnerability reporting). Please don't open a public
 issue or pull request for it.
 
-In scope: a shipped script (`plugins/*/skills/*/*.sh`) or a skill's instructions that
-can run a command, publish content, or delete data its user didn't ask for; a way
+In scope: a script or code template the plugins ship (under `plugins/*/skills/`), or a
+skill's or agent's instructions, that can run a command, publish content, or delete data its user didn't ask for; a way
 past this repo's release tagging; and anything that exposes a consuming repo's
 content.
 
