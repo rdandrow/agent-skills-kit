@@ -1454,6 +1454,12 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
     workflow token the `Release tags` job pushes with, and an App's key or a deploy
     key isn't worth holding for one maintainer. CLAUDE.md's sentence changes to say a new tag can
     still be pushed by hand, and why.
+  - **Before the rollout: does `work-step` open `server-boundaries.md` on a bug report?** In
+    kit#95's audit, a plain bug report about who may read an endpoint loaded the skill and got its
+    fix, but the file was never opened (one run, most shell commands refused). Add a case for it to
+    `kit-dev`'s suite and measure it, about ten runs each on `kit-dev` 1.18.0 and 1.18.1 (about
+    $2.50, billed: ask first). Change the wording only if the file is often missed, so the
+    repos get any fix in the one rollout.
   - The rollout of the final versions to every consuming repo in use (D16: the
     paused one waits until the user resumes it), with the user's go-ahead for each: `scripts/sync-installs.sh`,
     then the `permissions.ask` rules `check-installs.sh` lists as missing (D12),
