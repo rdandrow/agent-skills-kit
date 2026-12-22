@@ -80,7 +80,7 @@ i=0
 for image in "$@"; do
     base="${names[$i]}"
     i=$((i + 1))
-    if printf '%s\n' "$existing" | grep -qxF "$(lower "$base")"; then
+    if grep -qxF "$(lower "$base")" <<<"$existing"; then
         echo "$base is already in this PR's gist; rename it to keep both" >&2
         exit 1
     fi

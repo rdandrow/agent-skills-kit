@@ -26,7 +26,7 @@ err() { echo "✘ $*"; fail=1; }
 # caller's extra checks.
 check_frontmatter() { # <file> <expected name>
 	fm=""
-	head -1 "$1" | grep -qx -- '---' || { err "$1: missing frontmatter"; return 1; }
+	[ "$(head -1 "$1")" = '---' ] || { err "$1: missing frontmatter"; return 1; }
 	fm=$(awk 'NR==1{next} /^---$/{exit} {print}' "$1")
 	grep -qx "name: $2" <<<"$fm" || err "$1: frontmatter name must be '$2'"
 	desc=$(sed -n 's/^description: //p' <<<"$fm")

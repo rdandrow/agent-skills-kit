@@ -284,7 +284,7 @@ local_skills_report() {
 		git -C "$src" cat-file -e "$default:.claude/skills/$name/SKILL.md" 2>/dev/null || continue
 		found="$found$name"$'\n'
 		kit=$(printf '%s\n' "$kit_skills" | awk -F: -v n="$name" '$2 == n { print; exit }')
-		if [ -n "$kit" ] && printf '%s\n' "$enabled" | grep -qxF -- "${kit%%:*}"; then
+		if [ -n "$kit" ] && grep -qxF -- "${kit%%:*}" <<<"$enabled"; then
 			echo "  ⚠ local skill $name has the name of $kit, which the repo enables: both load there. It goes once the repo has the kit's (or gets another name, if it's a different thing)"
 			continue
 		fi
@@ -306,12 +306,12 @@ local_skills_report() {
 			*)
 				echo "  ⚠ local skill $name: the kit took it ($hit). It goes once the repo has that release, or, if the repo keeps a trimmed one, gets a \"$name trimmed: ${hit%% *} <why>\" line in $list"; continue ;;
 		esac
-		if printf '%s\n' "$listed" | grep -qxF -- "$name"; then continue; fi
+		if grep -qxF -- "$name" <<<"$listed"; then continue; fi
 		echo "  ● local skill $name: no harvest has decided it (no candidate line names .claude/skills/$name/, and it isn't in $list). Sort it, then list it there with the decision"
 	done < <(git -C "$src" ls-tree -d --name-only "$default:.claude/skills/" 2>/dev/null || true)
 	while IFS= read -r name; do
 		[ -n "$name" ] || continue
-		printf '%s' "$found" | grep -qxF -- "$name" || echo "  ℹ $list lists $name, which $default no longer has: remove the line"
+		grep -qxF -- "$name" <<<"$found" || echo "  ℹ $list lists $name, which $default no longer has: remove the line"
 	done <<<"$listed"
 }
 
@@ -437,7 +437,7 @@ idea_check() { # uses: idea change bar repos pattern waiting review
 	fi
 	if [ -n "$bar" ] && ! [[ "$bar" =~ ^[1-9][0-9]*$ ]]; then echo "  ⚠ [$idea] bar: must be a whole number, not '${bar}'"; return 0; fi
 	[ -z "$bar" ] || barred=$((barred + 1))
-	if [ -n "$pattern" ] && { printf '' | grep -Eq -- "$pattern" 2>/dev/null; [ $? -eq 2 ]; }; then
+	if [ -n "$pattern" ] && { grep -Eq -- "$pattern" </dev/null 2>/dev/null; [ $? -eq 2 ]; }; then
 		echo "  ⚠ [$idea] match: isn't a valid extended regex: $pattern"; return 0
 	fi
 	local names=" " n=0 list="" fresh="" r key name text
@@ -454,7 +454,7 @@ idea_check() { # uses: idea change bar repos pattern waiting review
 		local keys=" "
 		while IFS=$'\t' read -r key name text; do
 			case "$keys" in *" $key "*) continue ;; esac
-			printf '%s\n' "$text" | grep -Eiq -- "$pattern" || continue
+			grep -Eiq -- "$pattern" <<<"$text" || continue
 			keys="$keys$key "
 			case "$names" in *" $name "*) continue ;; esac
 			n=$((n + 1)); list="$list $name(new)"; fresh="$fresh $name"

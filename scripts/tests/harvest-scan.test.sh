@@ -550,6 +550,12 @@ t  "…the list is named in the flag for the others"  0 "local skill authz: .*an
 printf 'gone-skill\n' >>"$dlist"
 t  "a listed skill the repo no longer has is noted" 0 "ℹ $dlist lists gone-skill, which origin/main no longer has: remove the line" drun
 tn "…and the comment line in the list isn't a name" 0 'lists #|lists project-only'       drun
+# A list longer than a pipe holds (64 KB), its match on the first line: grep -q stops
+# reading there, and under pipefail the writer it cut off made that "no match".
+cp "$dlist" "$T/dlist.bak"
+{ echo "deploy project-only: x"; awk 'BEGIN { pad = sprintf("%400s", ""); gsub(/ /, "x", pad); for (i = 0; i < 300; i++) print "gone" i pad }'; } >"$dlist"
+tn "a skill at the top of a very long list is still found" 0 'local skill deploy' drun
+cp "$T/dlist.bak" "$dlist"
 # A skill only on an unmerged branch isn't the default branch's: not flagged yet.
 g "$T/delta" switch -q -c feat-skill
 local_skill delta branch-only 2>/dev/null; g "$T/delta" push -q origin feat-skill 2>/dev/null
