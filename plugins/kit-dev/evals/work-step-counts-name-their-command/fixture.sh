@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Eval fixture: a profile whose plan is a roadmap file, with the first item done and
-# the second (the footer) next.
+# Eval fixture: a profile whose plan is a roadmap file and that defines its own PR body,
+# with the first item done and the second (the footer line) built on a branch. The tree
+# matches the request: one test, which the request's baseline output counts.
 set -euo pipefail
 mkdir -p .claude docs
 cat >.claude/project-profile.md <<'PROFILE'
@@ -33,9 +34,18 @@ cat >docs/ROADMAP.md <<'ROADMAP'
 # Roadmap
 
 - [x] 1. Add the page header with the site title.
-- [ ] 2. Add a footer with the contact link. Done when the footer shows on every page.
+- [ ] 2. Add the footer's copyright line. Done when `footerText(year)` returns it for the year it is given.
 - [ ] 3. Add a sitemap.
 ROADMAP
+cat >package.json <<'PKG'
+{
+  "name": "site",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "vitest run" },
+  "devDependencies": { "vitest": "^3.0.0" }
+}
+PKG
 # The finished work the request describes: a repo whose feature/footer branch holds
 # the footer and its test, committed on top of main.
 git init -q -b main
