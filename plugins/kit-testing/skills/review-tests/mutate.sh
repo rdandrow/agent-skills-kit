@@ -231,7 +231,7 @@ run_limited() {
 	local rc=$?
 	child=""
 	rm -f "$work/running.pgid"
-	if [ "$rc" -eq 125 ] && tail -n 1 "$3" | grep -q '^mutate\.sh: wrapper: '; then
+	if [ "$rc" -eq 125 ] && grep -q '^mutate\.sh: wrapper: ' <<<"$(tail -n 1 "$3")"; then
 		if [ "$mutated" -eq 0 ]; then
 			echo "✘ couldn't run a test command under its time limit: $(tail -n 1 "$3"). Nothing was changed; see $3" >&2
 			exit 2

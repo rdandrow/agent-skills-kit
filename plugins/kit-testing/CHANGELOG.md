@@ -4,6 +4,13 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the git history.
 
+## 0.8.1 (2026-12-22)
+
+- `review-tests`' `mutate.sh`: the check for its own error line reads the log's last line
+  without a pipe, which ShellCheck 0.12.0 warns about (SC2337). It behaves the same.
+
+Nothing to do.
+
 ## 0.8.0 (2026-12-17)
 
 `review-tests`' `mutate.sh` gives each mutation's test a time limit, so a mutant that
