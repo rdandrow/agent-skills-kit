@@ -272,6 +272,11 @@ two things that aren't refusals:
      the evidence: read the text it tried to write, with
      `jq -r 'select(.type=="assistant") | .message.content[]? | select(.type=="tool_use") | .input | .new_string // .content // (.edits // empty | map(.new_string) | join("\n"))' run.jsonl`
      (an Edit's `new_string`, a Write's `content`, a MultiEdit's edits).
+   - **Check the summary for the skill's `Skill` call before reading anything else
+     in it.** A request that doesn't name the skill may never load it, and the run
+     then shows what the model does unaided (one audit's first trial). And an allow
+     rule matches the start of the command: `Bash(gh run list:*)` refused one that
+     began `SHA=…;` (observed, the same audit). Ask for plain calls with literal values.
    - The PR's test plan gets the summary's lines that matter, under **Trial run**.
      Run `scripts/scan-terms.sh` on the summary first: a run recorded in a consuming
      repo holds its file names.
@@ -347,7 +352,10 @@ two things that aren't refusals:
 8. **CI (`Kit checks`) green** on the PR's latest commit before merge, and the body's
    CI line names any other job that didn't run to a pass (`Script tests (macOS)`
    cancelled in the queue isn't "green": `scripts/audit-claims.sh` marks it ✘;
-   `Release tags`, skipped on every PR, needs no mention). Use the
+   `Release tags`, skipped on every PR, needs no mention). Once CI has finished, run
+   `scripts/audit-claims.sh <pr>` on your own PR and fix what it marks (a ✘ still there, such as a job cancelled in
+   the queue and not yet rerun to a pass, is named in the body meanwhile: `kit-pr-prep` section 6): the audit
+   starts with the same command. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.
 
@@ -470,7 +478,10 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   (it needs `jq`) fails when files under `plugins/<plugin>/` changed and the version
   didn't go up to a plain `MAJOR.MINOR.PATCH`. Locally it compares against the merge
   base with `origin/main` (uncommitted and untracked files included), so fetch first;
-  on `main` itself that's `HEAD`. CI passes `KIT_BASE` (the merge commit's first parent
+  on `main` itself that's `HEAD`. During a merge (the pre-commit hook, before the merge
+  commit exists) it's the merge base of `origin/main` with `HEAD` and `MERGE_HEAD`
+  together, the commit being made, so merging `main` in asks for no bump that `main`
+  didn't need. CI passes `KIT_BASE` (the merge commit's first parent
   for a PR, the commit before a push to `main`), so every commit a PR or push adds is
   checked; its checkout fetches full history for this.
 - **Before releasing a plugin** (each has an eval suite), run

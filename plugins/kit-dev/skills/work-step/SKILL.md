@@ -223,12 +223,12 @@ Then:
   docs). Each push gets its own prompt; if one ran without a prompt, stop and tell the
   user. A refused call is a no (a headless run refuses what a rule would ask): report
   it, and never rephrase the command around the rule. With the rules or without, these
-  need a chat go-ahead first: a merge or close, a workflow run, a deliberately breaking
+  need a chat go-ahead first: a merge or close, a workflow run (`gh workflow run`, or any `gh run rerun` but the one `kit-ci:watch-pr-ci` step 4 allows on your own PR, if it's enabled), a deliberately breaking
   `TEMP:` commit, a script that pushes. A chat go-ahead covers the same pushes as the
   prompt does. Any other later edit needs a new one. Target the profile's base branch,
   or the parent branch for stacked work. Use the profile's **PR body** if it defines
   one. Otherwise read `pr-body.md` (open it with Read at `<this skill's base directory>/pr-body.md`, not by searching: it isn't in the repo) and use
-  its template.
+  its template. In either body, a test plan's count of tests, gates, or mutations names the command that showed it.
 - **Changing the body of an open PR: start from the body it has now** (`gh pr view <n>
   --json body -q .body > <file>`, edit it, `gh pr edit <n> --body-file <file>`): skills
   add sections after it opens (CI results, a test review) that a new body would erase.

@@ -4,7 +4,7 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
-## 1.17.1 (2026-12-21)
+## 1.18.1 (2026-12-22)
 
 - `work-step` step 1: after re-reading the item's **Done when**, check the item against
   step 4's **If** lines and open each file one matches before planning tests (step 4's
@@ -12,6 +12,25 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
   one run in twenty before this.
 
 Nothing to do.
+
+## 1.18.0 (2026-12-21)
+
+- `work-step`'s default PR body (`pr-body.md`): in the test plan, each count, and each
+  "all" or "every" about tests, gates, or mutations, names the command that showed
+  it; the baseline's counts are from a run that had the last code change in its tree,
+  and name that commit; the mutation line says how many were tried.
+- **`work-step` step 7 asks for the first of those in any PR body,** one the profile
+  defines included: a test plan's count names the command that showed it.
+- `work-step` step 7: every workflow run and rerun needs a chat go-ahead except one:
+  `watch-pr-ci`'s single rerun after an infrastructure failure (a job that got no
+  runner, say) on your own PR.
+- `project-profile` says the ask rules don't cover `gh run rerun`.
+- `audit-pr`: the "CI is green" check also covers jobs that aren't required: a PR that
+  says CI is green over one that failed, was cancelled, or never ran is wrong, unless
+  the job is skipped by its own condition on every PR. The audit's own last CI comment
+  names such a job too, and the report's `ci-not-run` kind carries the same exemption.
+
+Nothing to do. PR bodies written from now on carry the command beside each count.
 
 ## 1.17.0 (2026-12-20)
 

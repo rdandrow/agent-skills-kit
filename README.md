@@ -269,6 +269,7 @@ scripts/install-hooks.sh   # once per clone: the pre-commit and pre-push hooks
 scripts/check.sh           # before a push: what CI runs, plus the private-name scan
 scripts/check.sh --fast    # the same without the script tests, in seconds (the pre-commit hook runs it)
 scripts/test-plan-draft.sh # a PR's test plan, the parts that come from saved logs (--check, --prove, --evals, --reviews)
+scripts/audit-claims.sh <pr> # after CI: the checks an audit starts with (CI, names, eval stamps, commits), on your own PR
 scripts/review-stamp.sh    # record each /code-review round (--record <level> <range>); --list shows the commits no round read
 ```
 

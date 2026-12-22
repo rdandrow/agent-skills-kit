@@ -128,7 +128,7 @@ them), and list, one line each with how you'll check it:
 | The PR says | Check |
 |---|---|
 | The gates pass | Check what's on the gates' ports first (`run-locally` step 1): a server the author left up gets tested in place of the clean copy, and isn't yours to stop, so ask. Then run **Test → Baseline (all gates)** and **Audit → Gates** in the worktree. Name each gate you didn't run |
-| CI is green | The required checks (**CI → Required checks**) passed on a run for `<head>`, not an earlier commit (`kit-ci:watch-pr-ci` step 1, if it's enabled) |
+| CI is green | The required checks (**CI → Required checks**) passed on a run for `<head>`, not an earlier commit (`kit-ci:watch-pr-ci` step 1, if it's enabled). Every other job passed too, or is skipped by its own condition on every PR, or the PR names it as failed or not run (that skill's step 2): a job cancelled in the queue isn't green, required or not |
 | Checked against the tool | Run the comparison again and widen it: inputs the author didn't list, and the value the tool returns, not only whether it accepts the input |
 | A review finding was fixed | For the ones that changed behavior, find the fix in `<head>` |
 | Tests can fail ("each rule has a test that fails without it", "45 mutations, 43 killed") | If the PR lists its mutations, set lens 8's beside them, and where one of yours repeats one of theirs, try another the list doesn't hold. With no list (the usual case), say the claim can't be checked line by line. Either way, mutate what the claim covers and lens 8 didn't, data files included, and report each survivor, with the "killed" line it contradicts where there is one |
@@ -184,7 +184,7 @@ go. Their answer is the go-ahead for this post and its CI update, unless it says
 to post; it isn't one for a push (section 8). Say that the comment stops at no
 prompt, even where the repo has ask rules.
 With no fix to push, post once they answer and any run they approved has finished,
-with CI on `<head>` (if pending, section 8's last bullet); with fixes, section 8
+with CI on `<head>`, by section 4's row (if pending, section 8's last bullet); with fixes, section 8
 says when. It stays in chat (the list says so) when the **Report** line says chat
 only or asks for its own go-ahead (ask for it then), and for a branch with no PR.
 
@@ -233,7 +233,7 @@ only or asks for its own go-ahead (ask for it then), and for a branch with no PR
   if it's enabled, with that commit and branch for `HEAD` and the local branch), or
   say it wasn't watched. Its re-push loop needs the user's go-ahead here, and the
   next bullet stands in for its body edit (leave the body as it is).
-- **Then post CI's result, its commit, and any commit pushed since,** in a second short
+- **Then post CI's result (each job that didn't run to a pass named, as section 4's row counts them), its commit, and any commit pushed since,** in a second short
   comment headed "Audit report: CI" (an edit of the first can replace the whole report).
 
 ## 9. Clean up what you made

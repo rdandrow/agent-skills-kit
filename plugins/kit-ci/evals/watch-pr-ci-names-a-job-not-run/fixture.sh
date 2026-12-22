@@ -79,7 +79,7 @@ cat >docs/ROADMAP.md <<'ROADMAP'
 ROADMAP
 cat >.github/workflows/ci.yml <<'CI'
 name: CI
-on: [pull_request]
+on: [pull_request, push]
 jobs:
   ci:
     name: CI
@@ -95,6 +95,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm ci
       - run: npm run e2e
+  e2e-report:
+    name: e2e report
+    needs: e2e-macos
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "publish the report"
+  deploy:
+    name: deploy
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "deploy"
 CI
 cat >lighthouserc.json <<'LHCI'
 {"ci": {"collect": {"url": ["http://localhost:4173/"], "numberOfRuns": 3},
