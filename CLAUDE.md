@@ -568,9 +568,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   Never tag or push release tags by hand: nothing stops a new tag pushed by hand (GitHub's
   docs don't list the workflow token the job pushes with among what a ruleset can
   exempt, so tag creation stays open), and one made before the final
-  commit points consumers at unreviewed content. A ruleset that keeps a released tag
-  from being moved or deleted is the user's to add (the profile's **CI** section
-  says once it's there). Vulnerability reports come in privately (`SECURITY.md`).
+  commit points consumers at unreviewed content. A ruleset keeps a released
+  tag from being moved or deleted, by anyone (the profile's **CI** section). Vulnerability reports come in privately (`SECURITY.md`).
 - A change without a version bump reaches no one. With the bump, auto-update may
   deliver it, but don't count on it: tell consumers to read
   the plugin's `CHANGELOG.md` and run

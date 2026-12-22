@@ -35,6 +35,25 @@ library runs its hooks) stays in the repo that uses it.
 | `kit-ci` | `watch-pr-ci`, `ci-github-actions`, `lighthouse-ci`, `dependency-upgrades`, `quality-gates` | The repo uses GitHub Actions or Dependabot, or adopts or tightens a linter, type checker, or formatter |
 | `kit-agents` | `delegate` skill, plus read-only sub-agents `codebase-auditor`, `coverage-assessor`, `docs-researcher` | You want focused audits, coverage mapping, or docs research handed to sub-agents, with the findings verified before use |
 
+What each skill does (its `SKILL.md` description says when Claude loads it):
+
+- **`kit-dev`:** `project-profile` writes the repo's profile and checks the installs;
+  `run-locally` starts the app, confirms it's serving, and stops what it started;
+  `work-step` takes a bug, a feature, or a planned item from branch to PR; `wrap-up`
+  ends a session and records its lessons; `add-package` adds a package to a JavaScript
+  or TypeScript monorepo; `audit-pr` checks a PR another session or person wrote.
+- **`kit-testing`:** `review-tests` checks that a branch's tests can fail;
+  `playwright-e2e` has the conventions for writing e2e tests; `playwright-debug`
+  finds why one fails or is flaky; `db-integration-tests` runs tests against a real
+  database.
+- **`kit-browser`:** `browser-check` looks at a change in the running app.
+- **`kit-ci`:** `watch-pr-ci` follows a PR's checks and acts on a failure;
+  `ci-github-actions` changes or debugs workflows; `lighthouse-ci` handles score
+  budgets; `dependency-upgrades` handles Dependabot PRs and audit findings;
+  `quality-gates` adopts or tightens a code checker.
+- **`kit-agents`:** `delegate` hands a read-only task to a sub-agent and verifies what
+  it reports.
+
 Guidance sits inside these skills, in a section or in a file next to the skill that
 the skill opens when the work needs it. For example, `work-step`'s
 [`server-boundaries.md`](plugins/kit-dev/skills/work-step/server-boundaries.md)
@@ -45,8 +64,8 @@ Skills and agents are namespaced by plugin (`kit-dev:run-locally`,
 `kit-agents:codebase-auditor`), so their names never clash with a repo's own. A local
 skill that does the same job still loads alongside the kit's, though, even when it has
 the same name: `check-installs.sh` (below) lists each local skill named like a skill
-in an enabled kit plugin. Delete it, or rename it if it holds a workflow only that
-repo has.
+in an enabled kit plugin. Once the repo facts it holds are in the profile, delete it,
+or rename it if it holds a workflow only that repo has.
 
 ## Requirements
 
@@ -62,9 +81,9 @@ What each plugin needs beyond that:
 
 | Plugin | Needs |
 |---|---|
-| `kit-dev` | `lsof` and `curl` for `run-locally` (find what's listening, wait for the app to answer). `jq` only to check a Homebrew service |
-| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests`. `lsof` and `curl` for `playwright-debug` (an old server still answering). `perl` for `review-tests`' `mutate.sh`, which uses it to time-limit each mutation (without it the run has no limit, and says so; a `MUTATE_TIMEOUT` above 0 is refused) |
-| `kit-browser` | Playwright in the repo, or browser MCP tools (with neither, it says it did no visual check). `gh` to publish screenshots to a PR; macOS `sips`, if present, turns PNGs into smaller JPEGs first. `curl` on the path with no browser tools |
+| `kit-dev` | `lsof` and `curl` for `run-locally` (find what's listening, wait for the app to answer). `jq` for `audit-pr` (it reads a PR's earlier audit reports) and to check a Homebrew service |
+| `kit-testing` | The repo's own test runner: Playwright for the Playwright skills, a database it can start for `db-integration-tests`. `lsof` and `curl` for `playwright-debug` (an old server still answering, the HTML a page serves). `perl` for `review-tests`' `mutate.sh`, which uses it to time-limit each mutation (without it the run has no limit, and says so; a `MUTATE_TIMEOUT` above 0 is refused) |
+| `kit-browser` | Playwright in the repo, or browser MCP tools (with neither, it says it did no visual check). `gh` to publish screenshots for a PR: by default they go to a secret gist on your account, which is unlisted, not private (anyone with the link can open it), and the profile's **PR screenshots** line can name another method. macOS `sips`, if present, turns PNGs into smaller JPEGs first. `curl` on the path with no browser tools |
 | `kit-ci` | `gh` for the GitHub Actions and Dependabot skills. The repo's Lighthouse CI setup for `lighthouse-ci` |
 | `kit-agents` | Nothing more |
 
@@ -113,6 +132,8 @@ What each plugin needs beyond that:
      On 2.1.332, with a fresh Claude Code configuration, every install failed with
      "not found in marketplace" until the first line had run.
 
+     Then start a new session, or run `/reload-plugins` in one that's already open.
+
    `claude plugin install` rewrites `.claude/settings.json` in its own key order, and
    may rewrite `settings.local.json` too, if the repo has one (on 2.1.332,
    project-scope installs left that one alone). Copy them first, and put them back if only the order changed
@@ -125,11 +146,13 @@ What each plugin needs beyond that:
 2. Create the profile by asking Claude to "set up the project profile". The
    `kit-dev:project-profile` skill fills it in from the repo's scripts, configs, CI, and
    any existing local skills. It also checks the installs, and offers four things you
-   can decline: the `permissions.ask` rules, the listing setting below, a
+   can decline: the `permissions.ask` rules (Claude Code then asks before the usual
+   commands that push, change a PR, or run a workflow), the listing setting below, a
    `CLAUDE.md` line that sends every change to how the app behaves through
    `kit-dev:work-step`, however small (without it, a small change is often made with
    no skill loaded), and `permissions.allow` rules for the profile's own test
-   commands, so a session doesn't stop to ask before each gate run.
+   commands, so a session doesn't stop to ask before each gate run. Commit the
+   profile and the settings, so everyone who opens the repo has them.
 3. Delete local skills the kit now covers, once the repo facts they hold are in the
    profile (`check-installs.sh`, below, lists each one that has a kit skill's name).
    Keep the ones that are truly project-only,
@@ -224,7 +247,8 @@ path, for each plugin that's behind.
   it on, new versions should arrive in the background. Open sessions need a restart or `/reload-plugins`.
 - **Or update by hand,** from the repo, in this order: refresh the catalog with
   `claude plugin marketplace update agent-skills-kit`, then move this repo's installs
-  with `claude plugin update <plugin>@agent-skills-kit --scope project`. The catalog
+  with `claude plugin update <plugin>@agent-skills-kit --scope project` (`--scope user`
+  for one you installed for yourself; `check-installs.sh`, below, prints the right one). The catalog
   refresh alone doesn't change what's installed. Then run the catalog's
   `check-profile.sh` (below): a release can add a profile line.
 - **A new plugin** never arrives on its own. Each repo opts in by adding it to
@@ -302,12 +326,13 @@ scripts/check.sh           # before a push: what CI runs, plus the private-name 
 scripts/check.sh --fast    # the same without the script tests, in seconds (the pre-commit hook runs it)
 scripts/test-plan-draft.sh # a PR's test plan, the parts that come from saved logs (--check, --prove, --evals, --reviews)
 scripts/audit-claims.sh <pr> # after CI: the checks an audit starts with (CI, names, eval stamps, commits), on your own PR
+scripts/run-evals.sh <plugin> # before releasing a plugin: real model sessions, billed to you (CLAUDE.md, Releasing)
 scripts/review-stamp.sh    # record each /code-review round (--record <level> <range>); --list shows the commits no round read
 ```
 
 `check.sh` uses jq, ShellCheck, actionlint, and the Claude Code CLI (`npm ci` installs
 the version pinned in `package.json`). Locally, a missing tool only warns and skips its
-checks (without jq, that's the version-bump and changelog checks and the script tests), but CI requires
+checks (without jq, that's the version-bump, changelog, and manifest checks and the script tests), but CI requires
 all of them, so install them. The private-name scan reads a gitignored `.forbidden-terms`
 file at the root of the main clone (linked worktrees share it;
 `scripts/scan-terms.sh --terms-path` prints where), one name per line, and fails
