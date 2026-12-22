@@ -312,6 +312,32 @@ git remote rename origin elsewhere
 t "no origin/main, locally: a warning"                  0 "version-bump check skipped: no origin/main" check
 t "no origin/main, on GitHub Actions: an error"         1 "version-bump check can't run: no origin/main" check GITHUB_ACTIONS=true FORBIDDEN_TERMS_FILE="$T/terms"
 git remote rename elsewhere origin
+# During a merge of main into a branch (the pre-commit hook runs before the merge commit
+# exists, so HEAD is still the branch's old tip), the base is where the commit being made
+# leaves main. Main bumped kit-ci, the branch was cut, then main changed kit-ci again under
+# that same version: merging it in needs no bump. Against the branch's old base it would.
+start=$(git rev-parse HEAD)
+echo "a new sentence" >>"$skill"; bump kit-ci 9.9.9; git commit -qam "main: a kit-ci change, bumped"
+git switch -qc topic
+echo "more docs" >>README.md; git commit -qam "topic: outside plugins/"
+git switch -q main
+echo "a second sentence" >>"$skill"; git commit -qam "main: another kit-ci change, same version"
+git push -q origin main 2>/dev/null
+git switch -q topic
+git merge -q --no-commit --no-ff origin/main >/dev/null 2>&1
+tn "mid-merge: main's own unbumped change, already on main, needs no bump" 0 "changed since its base but its version is still" check
+t  "…mid-merge: and the check passes"                   0 'kit checks passed'                     check
+git commit -qm "merge main into topic"
+t  "after the mid-merge commit: the merge base with origin/main again, and it passes" 0 'kit checks passed' check
+# The branch's own unbumped change to a plugin is still caught mid-merge: the base moves
+# up to main, never past the branch's own commits.
+git reset -q --hard HEAD~1
+echo "a topic sentence" >>plugins/kit-ci/skills/watch-pr-ci/SKILL.md; git commit -qam "topic: an unbumped kit-ci change"
+git merge -q --no-commit --no-ff origin/main >/dev/null 2>&1
+t  "mid-merge: the branch's own unbumped plugin change still needs a bump" 1 "plugins/kit-ci changed since its base but its version is still 9\.9\.9" check
+git merge --abort
+git switch -q main; git branch -qD topic
+git reset -q --hard "$start"; git push -qf origin main 2>/dev/null
 
 # --- manifests and the marketplace ----------------------------------------------------------------
 mj() { jq "$1" "$market" >"$T/m.tmp" && cat "$T/m.tmp" >"$market"; }
