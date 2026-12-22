@@ -230,6 +230,25 @@ path, for each plugin that's behind.
 - **A new plugin** never arrives on its own. Each repo opts in by adding it to
   `enabledPlugins`.
 
+### Compatibility
+
+Every plugin is at 1.0.0 or later, and its version says what an update can change
+for a repo that uses it:
+
+- **Within a major version, these stay:** the names of its skills and agents; the
+  profile's headings and line labels (`template.md`) and the Kit candidates line
+  format; and each shipped script's flags, exit codes, statuses, and the output a
+  caller reads.
+- **A minor version adds:** a skill, an agent, a profile line, a script, a flag or
+  status. `check-profile.sh` (below) lists a profile line a release added.
+- **A patch** changes wording, lessons, and fixes.
+- **A major version** may rename or remove any of the above. Its changelog entry
+  says **Breaking** and gives the steps.
+
+Not promised: the wording inside a skill and what each of its steps says, which
+improve in any version, and anything outside `plugins/` (this repo's own scripts,
+checks, and plans), which ships to no one.
+
 ### Check that a repo is actually up to date
 
 Don't assume auto-update ran. In practice, repos have stayed several releases behind
@@ -282,6 +301,11 @@ file at the root of the main clone (linked worktrees share it;
 closed: create it with at least one name before running the checks.
 [CLAUDE.md](CLAUDE.md) has the rules every change follows and the steps before
 opening a PR.
+
+## Security
+
+Report a vulnerability privately, through the repo's **Security** tab ("Report a
+vulnerability"): `SECURITY.md` says what's in scope.
 
 ## License
 

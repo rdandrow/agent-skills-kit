@@ -4,6 +4,15 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the git history.
 
+## 1.0.0 (2026-12-22)
+
+The first stable version. Nothing changed since 0.1.9 and nothing breaks: the number
+now promises what the kit's README says under **Compatibility**. Within 1.x, the
+names of this plugin's skills and agents, the profile headings and lines they read,
+and its shipped scripts' flags, exit codes, and output stay as they are.
+
+Nothing to do.
+
 ## 0.1.9 (2026-12-20)
 
 - `codebase-auditor` and `coverage-assessor` say first when Glob or Grep failed: an
