@@ -353,8 +353,8 @@ two things that aren't refusals:
    CI line names any other job that didn't run to a pass (`Script tests (macOS)`
    cancelled in the queue isn't "green": `scripts/audit-claims.sh` marks it ✘;
    `Release tags`, skipped on every PR, needs no mention). Once CI has finished, run
-   `scripts/audit-claims.sh <pr>` on your own PR and fix what it marks (a ✘ with no fix, such as a job cancelled in
-   the queue, is named in the body instead: `kit-pr-prep` section 6): the audit
+   `scripts/audit-claims.sh <pr>` on your own PR and fix what it marks (a ✘ still there, such as a job cancelled in
+   the queue and not yet rerun to a pass, is named in the body meanwhile: `kit-pr-prep` section 6): the audit
    starts with the same command. Use the
    `kit-ci:watch-pr-ci` approach: match the run to the pushed SHA, and wait in the
    background.

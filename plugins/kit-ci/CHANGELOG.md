@@ -8,7 +8,11 @@ tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git h
 
 - `watch-pr-ci`: on a PR that isn't yours to describe (a bot's, or one you audit), CI's
   results, and a rerun after a runner problem, go in the triage comment or audit report,
-  not the PR's body; such a rerun waits for the user's go-ahead.
+  not the PR's body.
+- `watch-pr-ci` says which rerun needs no go-ahead: one per run, after an infrastructure
+  failure, on your own PR. Any other rerun (on a bot's, an audited, or another person's
+  PR, a second one, a flaky or real failure) and any `gh workflow run` wait for the
+  user's go-ahead. `ci-github-actions` points to it beside both commands.
 - `dependency-upgrades`: the triage comment records CI's result on the head, naming a
   job that didn't run, and a browser comparison's screenshot links; "green checks"
   doesn't cover a job cancelled or still queued. After a Dependabot rebase, CI on the

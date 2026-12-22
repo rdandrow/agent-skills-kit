@@ -13,7 +13,9 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 - **`work-step` step 7 asks for the first of those in any PR body,** one the profile
   defines included: a test plan's count names the command that showed it.
 - `work-step` step 7: every workflow run and rerun needs a chat go-ahead except one:
-  `watch-pr-ci`'s single rerun of a job on your own PR (one that got no runner, say).
+  `watch-pr-ci`'s single rerun after an infrastructure failure (a job that got no
+  runner, say) on your own PR.
+- `project-profile` says the ask rules don't cover `gh run rerun`.
 - `audit-pr`: the "CI is green" check also covers jobs that aren't required: a PR that
   says CI is green over one that failed, was cancelled, or never ran is wrong, unless
   the job is skipped by its own condition on every PR. The audit's own last CI comment
