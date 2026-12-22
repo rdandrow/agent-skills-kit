@@ -4,6 +4,15 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git history.
 
+## 1.18.1 (2026-12-22)
+
+- `work-step` step 1: after re-reading the item's **Done when**, check the item against
+  step 4's **If** lines and open each file one matches before planning tests (step 4's
+  lines still apply to what the code shows). An endpoint only some callers may use skipped `server-boundaries.md` in about
+  one run in twenty before this.
+
+Nothing to do.
+
 ## 1.18.0 (2026-12-21)
 
 - `work-step`'s default PR body (`pr-body.md`): in the test plan, each count, and each

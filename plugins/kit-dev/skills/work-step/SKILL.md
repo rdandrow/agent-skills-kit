@@ -41,7 +41,8 @@ Rules that apply throughout:
   already cover the item. If it depends on an unmerged branch, branch from that one and
   say in the PR that it's stacked. An audit of someone else's PR follows `audit-pr`.
 - Re-read the item's acceptance criteria (**Done when**) and anything the plan says
-  about testing requirements or risks that applies to it.
+  about testing requirements or risks that applies to it. Then check it against step 4's
+  **If** lines and open each file one matches before planning tests (step 4's lines still apply to what the code shows).
 - **Propose several items as one PR** when one means nothing to a user without the
   next, or they share machinery and a review level; then one commit and row each.
 
@@ -92,8 +93,7 @@ design, fix, or trial rests on how a tool behaves,** open `checking-tools.md` wi
 item with no logic to test. Not by searching: it isn't in the repo.
 
 **If the item changes a published format or a container image,** open
-`<this skill's base directory>/published-format.md` or `.../container-image.md` with
-Read, not by searching: neither is in the repo.
+`<this skill's base directory>/published-format.md` or `.../container-image.md` with Read, not by searching: neither is in the repo.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and

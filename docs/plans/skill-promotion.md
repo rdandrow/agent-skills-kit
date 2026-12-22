@@ -1278,7 +1278,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   (Sonnet, $2.16 each arm): 18 of 20 on `main`, 20 of 20 on the branch. Both failures
   on `main` read the repo's files (the profile, the roadmap, the app, its tests) and never
   opened `server-boundaries.md` or any other file of the skill's. Within noise of the 15 and 17 of 20 measured before,
-  so a hint, not proof: the case stays one to watch.
+  so a hint, not proof: the case stays one to watch. (kit#95: 38 of 40 on `main`, then 40 of
+  40 with `work-step` step 1 sending the agent to step 4's **If** lines.)
 - [x] **5.4 Use it before calling it done.** What the pilot (5.6) doesn't cover.
   **Three PRs** (the user chose the split on 2026-12-13): the first is the wording
   items (temp locations, where a supporting file is, strict-YAML descriptions) and
