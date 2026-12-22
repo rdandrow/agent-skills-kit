@@ -458,7 +458,8 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   **Breaking** and gives the steps. `check.sh` fails a bump with no entry and an
   entry with no bump. Choose
   the level by what a consuming repo relies on (this list is the one place these rules
-  live; other skills point here):
+  live; other skills point here, and the README's **Compatibility** section says the
+  same to a consumer: change the two together):
   - **patch:** wording, lessons, and fixes that don't change what a skill or script
     asks for or returns.
   - **minor:** a new skill or agent, a new profile template line, a new script, or a
@@ -556,11 +557,12 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   Check it ran (`gh run list --branch main`). `scripts/release-tags.sh --dry-run` shows
   what it would tag from any branch. The job fails when a plugin changed since its
   version's tag (a reused version number, such as two PRs bumping to the same one).
-  Never tag or push release tags by hand: a tag ruleset keeps a released tag from
-  being moved or deleted, but a new one can still be pushed by hand (a ruleset can
-  exempt roles, apps, and deploy keys, not the workflow token the job pushes with,
-  so creation stays open), and one made before the final commit points consumers at
-  unreviewed content. Vulnerability reports come in privately (`SECURITY.md`).
+  Never tag or push release tags by hand: nothing stops a new tag pushed by hand (a
+  ruleset can exempt roles, teams, apps, and deploy keys, not the workflow token the
+  job pushes with, so tag creation has to stay open), and one made before the final
+  commit points consumers at unreviewed content. A ruleset that keeps a released tag
+  from being moved or deleted is the user's to add (the profile's **CI** section
+  says once it's there). Vulnerability reports come in privately (`SECURITY.md`).
 - A change without a version bump reaches no one. With the bump, auto-update may
   deliver it, but don't count on it: tell consumers to read
   the plugin's `CHANGELOG.md` and run

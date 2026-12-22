@@ -7,9 +7,8 @@ tag is `kit-agents--v<version>`. Versions before 0.1.3 are in the tags and the g
 ## 1.0.0 (2026-12-22)
 
 The first stable version. Nothing changed since 0.1.9 and nothing breaks: the number
-now promises what the kit's README says under **Compatibility**. Within 1.x, the
-names of this plugin's skills and agents, the profile headings and lines they read,
-and its shipped scripts' flags, exit codes, and output stay as they are.
+now promises what the kit's README says under **Compatibility**: within 1.x,
+what a repo relies on in this plugin stays, and a release only adds to it.
 
 Nothing to do.
 

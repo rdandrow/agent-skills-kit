@@ -235,19 +235,22 @@ path, for each plugin that's behind.
 Every plugin is at 1.0.0 or later, and its version says what an update can change
 for a repo that uses it:
 
-- **Within a major version, these stay:** the names of its skills and agents; the
-  profile's headings and line labels (`template.md`) and the Kit candidates line
-  format; and each shipped script's flags, exit codes, statuses, and the output a
-  caller reads.
-- **A minor version adds:** a skill, an agent, a profile line, a script, a flag or
-  status. `check-profile.sh` (below) lists a profile line a release added.
-- **A patch** changes wording, lessons, and fixes.
-- **A major version** may rename or remove any of the above. Its changelog entry
-  says **Breaking** and gives the steps.
+- **Within a major version, these stay:** the marketplace's name and each plugin's;
+  the names of its skills and agents; the profile's headings and line labels
+  (`template.md`); what an existing Kit candidates line and status mean; and what
+  each shipped script's existing flags, statuses, and exit codes mean.
+- **A minor version adds:** a skill, an agent, a profile line, a script, a file a
+  skill reads, something new a skill asks for, a form of candidate line, or a
+  script's flag, status, exit code, or output. `check-profile.sh` (below) lists a
+  profile line a release added.
+- **A patch** changes wording, lessons, and fixes that don't change what a skill or
+  script asks for or returns.
+- **A major version** may rename or remove any of the above, or change what an
+  existing one means. Its changelog entry says **Breaking** and gives the steps.
 
-Not promised: the wording inside a skill and what each of its steps says, which
-improve in any version, and anything outside `plugins/` (this repo's own scripts,
-checks, and plans), which ships to no one.
+Not promised: a skill's wording and its step numbers, and anything outside
+`plugins/` but the names above (this repo's own scripts, checks, and plans ship to
+no one).
 
 ### Check that a repo is actually up to date
 
