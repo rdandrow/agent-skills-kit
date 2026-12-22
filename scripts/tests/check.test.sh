@@ -336,7 +336,20 @@ echo "a topic sentence" >>plugins/kit-ci/skills/watch-pr-ci/SKILL.md; git commit
 git merge -q --no-commit --no-ff origin/main >/dev/null 2>&1
 t  "mid-merge: the branch's own unbumped plugin change still needs a bump" 1 "plugins/kit-ci changed since its base but its version is still 9\.9\.9" check
 git merge --abort
-git switch -q main; git branch -qD topic
+# What's merged in isn't always main. An older branch merged into one level with main: the
+# base is main's tip, from HEAD. Taken from MERGE_HEAD alone it would be where the older
+# branch left main, before main's second kit-ci change.
+git switch -qc older main~1; git commit -q --allow-empty -m "older: cut before main's second change"
+git switch -qC topic main; git commit -q --allow-empty -m "topic: level with main"
+git merge -q --no-commit --no-ff older >/dev/null 2>&1
+t  "mid-merge: an older branch merged into one level with main needs no bump" 0 'kit checks passed' check
+git merge --abort
+# Two commits with main's files and none of its history.
+git switch -qc lone "$(git commit-tree -m "lone" "main^{tree}")"
+git merge -q --no-commit --no-ff --allow-unrelated-histories "$(git commit-tree -m "lone too" "main^{tree}")" >/dev/null 2>&1
+t  "mid-merge: no history shared with main is an error that says so" 1 "version-bump check can't run: no merge base between origin/main and the merge in progress \(HEAD and MERGE_HEAD\)" check
+git merge --abort
+git switch -q main; git branch -qD topic older lone
 git reset -q --hard "$start"; git push -qf origin main 2>/dev/null
 
 # --- manifests and the marketplace ----------------------------------------------------------------
