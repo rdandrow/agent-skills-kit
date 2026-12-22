@@ -42,7 +42,7 @@ Rules that apply throughout:
   say in the PR that it's stacked. An audit of someone else's PR follows `audit-pr`.
 - Re-read the item's acceptance criteria (**Done when**) and anything the plan says
   about testing requirements or risks that applies to it. Then check it against step 4's
-  **If** lines and open each file one matches, before reading code or planning tests.
+  **If** lines and open each file one matches before planning tests (step 4's lines still apply to what the code shows).
 - **Propose several items as one PR** when one means nothing to a user without the
   next, or they share machinery and a review level; then one commit and row each.
 

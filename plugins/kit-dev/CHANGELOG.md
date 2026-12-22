@@ -7,8 +7,8 @@ tag is `kit-dev--v<version>`. Versions before 1.0.0 are in the tags and the git 
 ## 1.17.1 (2026-12-21)
 
 - `work-step` step 1: after re-reading the item's **Done when**, check the item against
-  step 4's **If** lines and open each file one matches before reading code or planning
-  tests. An endpoint only some callers may use skipped `server-boundaries.md` in about
+  step 4's **If** lines and open each file one matches before planning tests (step 4's
+  lines still apply to what the code shows). An endpoint only some callers may use skipped `server-boundaries.md` in about
   one run in twenty before this.
 
 Nothing to do.
