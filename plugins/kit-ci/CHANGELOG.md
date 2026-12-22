@@ -4,6 +4,13 @@ What changed in each version for a repo that uses this plugin, newest first, and
 that repo has to do, if anything. A version is released when it reaches `main` (the date is its tag's, in UTC); its
 tag is `kit-ci--v<version>`. Versions before 0.3.0 are in the tags and the git history.
 
+## 1.0.0 (2026-12-22)
+
+The first stable version. Nothing changed since 0.5.6 and nothing breaks: the number
+now promises what the kit's README says under **Compatibility**.
+
+Nothing to do.
+
 ## 0.5.6 (2026-12-21)
 
 - `watch-pr-ci`: on a PR that isn't yours to describe (a bot's, or one you audit), CI's

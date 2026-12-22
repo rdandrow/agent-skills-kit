@@ -459,17 +459,22 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   **Breaking** and gives the steps. `check.sh` fails a bump with no entry and an
   entry with no bump. Choose
   the level by what a consuming repo relies on (this list is the one place these rules
-  live; other skills point here):
+  live; other skills point here, and the README's **Compatibility** section says the
+  same to a consumer: change the two together):
   - **patch:** wording, lessons, and fixes that don't change what a skill or script
-    asks for or returns.
-  - **minor:** a new skill or agent, a new profile template line, a new script, or a
-    change to a shipped script's flags, exit codes, or output that callers may read
+    asks for or returns. A lesson that only sharpens a step the skill already has is one.
+  - **minor:** a new skill or agent, a new profile template line, a new script, a skill
+    or agent that gains a step, or asks for or returns something it didn't (a go-ahead,
+    a line in a PR body, a part of its report), or an addition to a shipped
+    script's flags, exit codes, or output that callers may read
     (a new flag, a new status, a new exit code). Also a new form for a Kit candidate
     line, or new wording for what a candidate status means, when existing lines and
     the scripts that read them are unaffected.
-  - **major:** a renamed or removed skill, agent, or profile heading or line, a removed
-    script or flag, or a change in what a script's existing flag, status, or exit code
-    means.
+  - **major:** a renamed or removed plugin, skill, agent, or profile heading or line, a
+    removed script or flag, script output a caller reads removed or changed, or a change in
+    what a script's existing flag, status, or
+    exit code means, or in what an existing Kit candidate line or status means. A
+    renamed marketplace is a major for every plugin.
   - **A stack of PRs** bumps once per PR, from the version on its base: the second PR
     of a stack starts from the first one's number. When a design changes in review,
     re-check the level: a change that was minor can become a patch.
@@ -560,8 +565,12 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   Check it ran (`gh run list --branch main`). `scripts/release-tags.sh --dry-run` shows
   what it would tag from any branch. The job fails when a plugin changed since its
   version's tag (a reused version number, such as two PRs bumping to the same one).
-  Never tag or push release tags by hand: nothing can stop a hand-pushed tag, and one
-  made before the final commit points consumers at unreviewed content.
+  Never tag or push release tags by hand: nothing stops a new tag pushed by hand (GitHub's
+  docs don't list the workflow token the job pushes with among what a ruleset can
+  exempt, so tag creation stays open), and one made before the final
+  commit points consumers at unreviewed content. A ruleset that keeps a released tag
+  from being moved or deleted is the user's to add (the profile's **CI** section
+  says once it's there). Vulnerability reports come in privately (`SECURITY.md`).
 - A change without a version bump reaches no one. With the bump, auto-update may
   deliver it, but don't count on it: tell consumers to read
   the plugin's `CHANGELOG.md` and run
