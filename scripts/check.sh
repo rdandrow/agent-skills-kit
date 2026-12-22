@@ -319,13 +319,22 @@ semver_gt() { # <a> <b>: a > b, for plain MAJOR.MINOR.PATCH
 # Base: KIT_BASE when CI passes one (the PR's base commit, or the commit before a
 # push to main), so every commit a push or PR adds is checked. Otherwise the merge base
 # with origin/main; on main itself that's HEAD, which still checks uncommitted edits.
+# During a merge (MERGE_HEAD set: the pre-commit hook runs before the merge commit
+# exists) it's the merge base of origin/main and the commit being made, HEAD merged with
+# MERGE_HEAD: HEAD alone is the branch's old tip, whose base is from before what the
+# merge brings in, so main's own changes would look like the branch's, needing a bump.
 base="" base_note=""
 if [ -n "${KIT_BASE:-}" ] && [ "${KIT_BASE}" != "0000000000000000000000000000000000000000" ]; then
 	base=$(git rev-parse -q --verify "${KIT_BASE}^{commit}" 2>/dev/null || true)
 	[ -n "$base" ] || base_note="KIT_BASE ${KIT_BASE} isn't a commit in this checkout"
 elif git rev-parse -q --verify origin/main >/dev/null 2>&1; then
-	base=$(git merge-base HEAD origin/main 2>/dev/null || true)
-	[ -n "$base" ] || base_note="no merge base between HEAD and origin/main"
+	if merging=$(git rev-parse -q --verify "MERGE_HEAD^{commit}" 2>/dev/null); then
+		base=$(git merge-base origin/main HEAD "$merging" 2>/dev/null || true)
+		[ -n "$base" ] || base_note="no merge base between origin/main and the merge in progress (HEAD and MERGE_HEAD)"
+	else
+		base=$(git merge-base HEAD origin/main 2>/dev/null || true)
+		[ -n "$base" ] || base_note="no merge base between HEAD and origin/main"
+	fi
 else
 	base_note="no origin/main"
 fi
