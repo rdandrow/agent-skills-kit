@@ -82,17 +82,16 @@ validation.
 ## Plan
 
 - **Source of work:** the active plan in `docs/plans/`, if there is one (now:
-  `docs/plans/skill-promotion.md`; `docs/plans/harvest-automation.md` is done apart
-  from step 1.5, which waits for its trigger;
-  `docs/plans/review-and-audit-feedback.md` is started: its first four rows, the
-  active plan's row 13e, are done, and the rest come after V1, which is declared: the active plan's step 5.5 says what's left), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
+  `docs/plans/review-and-audit-feedback.md`, whose rows 5 to 7 each wait for a condition or a
+  review date, its R6; `docs/plans/skill-promotion.md` is done, and so is
+  `docs/plans/harvest-automation.md` apart from step 1.5, which waits for its trigger), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
   candidates in consuming repos (`.claude/kit-candidates.md` there; this repo has
   none: its lessons go straight into kit PRs).
 - **Picking the next item:** the next unchecked step in the active plan's **Order**
   section (its table, top to bottom: not the first unticked checkbox, and not step
   numbers), skipping steps marked "(Optional)" or deferred. Stop and ask the user when that step
   depends on an open decision, or when **Order** says to reassess. With no active
-  plan: ask the user, or run a harvest. The plan says how to record progress.
+  plan, or while its next row waits: ask the user, or run a harvest. The plan says how to record progress.
 - **Done when:** the PR's test plan is complete and `Kit checks` is green.
 - **Conventions skill:** n/a. Kit authoring rules are in `CLAUDE.md`.
 

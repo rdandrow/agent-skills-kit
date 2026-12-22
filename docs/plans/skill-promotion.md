@@ -1,6 +1,6 @@
 # Plan: promoting new skills into the kit
 
-Status: **active** (2026-12-05). **Next: the rollout, what's left of row 14 (5.5), with the user's go-ahead for each repo; V1 is declared, and the bug-report measurement is done (the step's Result). Row 13e (four rows of `docs/plans/review-and-audit-feedback.md`, D18 and that file's R6) is done. Phase 3, step 4.3, steps 5.12 to 5.14, and step 5.4 with its repeat harvest (row 13d) are done.** The steps are **not** done in
+Status: **done** (2026-12-22; started 2026-12-05). V1 is declared and every consuming repo in use is on it; the paused one waits for the user (5.5's Result). The plan that followed is `docs/plans/review-and-audit-feedback.md`. The steps are **not** done in
 number order: section 7 (**Order**) is the list to follow, and it says why. Tick a
 step's checkbox and its row in section 7, and add its **Progress log** row, in the PR
 that completes it, with `kit#?` as the PR until it's open (CLAUDE.md, **Layout**).
@@ -1436,7 +1436,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   - (Two items that were here moved ahead of Phase 3 on 2026-12-08, D11: the
     listing on a smaller window is step 5.10, and splitting the skills at the
     length limit is step 5.9.)
-- [ ] **5.5 Declare V1, then roll it out.** Last, after row 13e:
+- [x] **5.5 Declare V1, then roll it out.** Last, after row 13e:
   - `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` go to 1.0.0 (a
     changelog entry each, saying nothing breaks: the number now promises
     stability), and the README gets a short **Compatibility** section: what a
@@ -1497,8 +1497,16 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   says the same. That commit is read by no round. kit#93's audit then gave a
   skill or agent that gains a step, or asks for or returns something it didn't, a level (minor) and made removed or changed script output a major. **The ruleset
   (2026-12-21):** the user added it before kit#93 merged (the profile's **CI** section says what
-  it holds), and `Release tags` then created the four 1.0.0 tags under it. **Left:** the
-  rollout; the box is ticked when it's done.
+  it holds), and `Release tags` then created the four 1.0.0 tags under it.
+  **Result, the rollout (2026-12-22):** the five consuming repos in use, the two new ones
+  included, each with the user's go-ahead: `scripts/sync-installs.sh`, then one PR per repo,
+  which the user merged. Each PR held the cleanup patch with its new profile lines filled in from the
+  repo's code, and what **Check installs** still found missing: the `CLAUDE.md` line and allow
+  rules. All five have the ask rules and `skillListingBudgetFraction` at 0.03. Run again after
+  the merges, `scripts/harvest-cleanup.sh` found every decision applied, so the five decisions
+  files are deleted. `sync-installs.sh` has no way to leave a repo out, so it was given a sources
+  file without the paused one (`HARVEST_SOURCES`). That repo is untouched: its installs, its
+  decisions file, and its patch wait until the user resumes it.
 
 ## 6. Decisions
 
@@ -1622,7 +1630,7 @@ it does because a later one needs it.
 | 13c | 5.14 Supporting-file pointers say how to open the file | done | D16: before V1, so V1 ships with the wording that fixed one flaky case; whether it helps a second is measured there |
 | 13d | 5.4's repeat harvest of the consuming repos, in several PRs | done: five PRs (kit#83, kit#84, kit#86, kit#87, kit#88). Its rows here and in the Progress log came later, in row 13e's first PR | D17: before V1, so V1 carries the lessons and the repos take one rollout. After 13c, which rewords the files most candidates target. First, outside step 5.4, `scripts/test-plan-draft.sh` (a deferred idea whose condition kit#80 and kit#81 met; the user's call on 2026-12-17), so the harvest's PRs draft their test plans from their logs |
 | 13e | Rows 1 to 4 of `docs/plans/review-and-audit-feedback.md` (its section 6; the fourth by that file's R6), four PRs: every review fix commit gets a round, the audit report's findings table, and lens 8; a record of what each round read; a CI job that didn't run isn't green; the PR body's numbers come from the runs | done: four PRs (that file's rows 1 to 4; its Progress log has their rows) | D18: before V1, so V1 ships with the checks the audits showed were missing. After 13d, whose `kit-dev` PR touches the same two skills. The steps and their state are in that file, not here |
-| 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | declared, with the tag ruleset in place and the bug-report measurement done (the step's Result); the rollout is next | Last. The rollout needs the user's go-ahead per repo |
+| 14 | 5.5 Declare V1 (four plugins to 1.0.0, a Compatibility section, the security settings), then roll out to the consuming repos | done: declared (kit#93, kit#97), and rolled out to the five repos in use; the paused one waits for the user | Last. The rollout needs the user's go-ahead per repo |
 
 Standing, not in the table: 4.1 and 4.2 apply at every harvest once row 5 is done.
 
@@ -1694,3 +1702,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-20 | Row 13d, fifth PR: two proposals taken as files next to `work-step` | kit#88 | `published-format.md` and `container-image.md`, one pointer from step 4, lens 10 in `audit-pr`'s `lenses.md`, and two profile lines (**Stack → Published formats**, **Run → Images**). `kit-dev` 1.16.0, minor. The harvest is closed: every candidate line decided, the scan marked |
 | 2026-12-21 | Row 14, first half: V1 declared | kit#93 | `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` 1.0.0; the README's **Compatibility** and **Security** sections; `SECURITY.md`; CLAUDE.md on hand-pushed tags. The bug-report measurement and then the rollout follow, per repo, with the user's go-ahead |
 | 2026-12-22 | Row 14, after V1: the tag ruleset recorded, the bug-report measurement, the README checked | kit#97 | The profile's **CI** section and CLAUDE.md say the ruleset is there; `work-step` opened `server-boundaries.md` in 20 of 20 bug-report runs, so no wording changed; the README says what each skill does, and more of what a plugin needs. The rollout is what's left |
+| 2026-12-22 | Row 14, the rollout: the plan is done | kit#98 | Five consuming repos on V1, one merged PR in each; their decisions files were spent and are deleted. The paused repo waits for the user. `docs/plans/review-and-audit-feedback.md` is the active plan |
