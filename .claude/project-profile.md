@@ -82,7 +82,8 @@ validation.
 ## Plan
 
 - **Source of work:** the active plan in `docs/plans/`, if there is one (now:
-  `docs/plans/review-and-audit-feedback.md`, whose rows 5 to 7 each wait for a condition or a
+  `docs/plans/v2.md`, whose **Order** also places rows 5 to 7 of
+  `docs/plans/review-and-audit-feedback.md`, which each wait for a condition or a
   review date, its R6; `docs/plans/skill-promotion.md` is done, and so is
   `docs/plans/harvest-automation.md` apart from step 1.5, which waits for its trigger), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
   candidates in consuming repos (`.claude/kit-candidates.md` there; this repo has

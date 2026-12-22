@@ -1,8 +1,9 @@
 # Plan: what the audits keep finding, moved earlier
 
-Status: **started** (2026-12-20; decided 2026-12-18). It's the active plan since
-2026-12-22, when `docs/plans/skill-promotion.md` was done; below, "the active plan" still means
-that one. **Next: row 5 of section 6, once its condition or its review date is met (R6)** (rows 1 to 4 are done; they are that plan's row 13e,
+Status: **started** (2026-12-20; decided 2026-12-18). It followed
+`docs/plans/skill-promotion.md`, done 2026-12-22; the active plan is now `docs/plans/v2.md`,
+whose **Order** says where rows 5 to 7 fall. Below, "the active plan" still means
+`skill-promotion.md`. **Next: row 5 of section 6, once its condition or its review date is met (R6)** (rows 1 to 4 are done; they are that plan's row 13e,
 built before V1 (R1, R6)). V1 is out; rows 5 to 7 are left, each with the condition R6 gives it. The user
 asked for this file on 2026-12-18, as a handoff written into kit#85's branch, and
 chose to keep its steps here; the active plan's D18 records that beside its D8 (a
