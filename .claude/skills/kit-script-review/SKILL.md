@@ -48,11 +48,7 @@ tools and bash 3.2 (a second CI job runs the script tests there, but isn't requi
 - **`set -e` and pipes:** a failing command early in a pipe ends the script (with
   `pipefail`), skipping every later source or step. Decide per call: guard it
   (`|| true` with a reason) or let it stop, and test the case (a deleted file, a
-  missing ref).
-- **`printf … | grep -q` under `pipefail` can report a match as none:** grep exits at the
-  first match, the writer dies of the closed pipe, and the pipe fails. It showed with a
-  match on line 1 of more than 64 KB, every time. Write `grep -q … <<<"$text"`.
-  (ShellCheck 0.12.0's SC2337; it flagged nine lines here the day Homebrew installed it.)
+  missing ref). `… | grep -q` fails on a match early in over 64 KB (SC2337): use `<<<"$text"`.
 - **A check that can't run must not pass.** A missing tool, an unreadable file, or a
   failed refresh exits non-zero, or prints a status that says it's stale ("ok (cache)").
   Never print the normal green line.
