@@ -281,8 +281,8 @@ if [ "$what" = "cross-plugin suite" ]; then
 		[ -n "$case_dir" ] || continue
 		prompt=$case_dir/prompt.md
 		# The tags line of the frontmatter (the part before the second "---").
-		if [ ! -f "$prompt" ] || ! awk '/^---[ \t]*$/ { n++; next } n == 1 && /^tags:/ { print }' "$prompt" \
-			| grep -Eq "[][ ,\"']cross-plugin[], \"']"; then
+		if [ ! -f "$prompt" ] || ! grep -Eq "[][ ,\"']cross-plugin[], \"']" \
+			<<<"$(awk '/^---[ \t]*$/ { n++; next } n == 1 && /^tags:/ { print }' "$prompt")"; then
 			untagged="$untagged ${case_dir#"$dir"/}"
 		fi
 	done < <(find "$dir/evals" \( -name results -o -name mocks \) -prune -o -type f \( -name case.yaml -o -name prompt.md \) -print 2>/dev/null \
