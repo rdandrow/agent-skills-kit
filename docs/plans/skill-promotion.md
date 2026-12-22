@@ -1474,7 +1474,10 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   first review round and the consistency check changed two things: that sentence
   had described the ruleset as in place, and **Compatibility** had promised more
   than **Releasing** keeps (a minor may add an exit code or a form of candidate
-  line): the two now say the same, and each names the other. **Left for the
+  line). The second round found the rewrite still differed (plugin and
+  marketplace names, a candidate status's meaning, a script's output), so the
+  section now restates **Releasing**'s three levels and nothing else, and each
+  names the other. **Left for the
   user:** adding that ruleset (released tags can't be moved or deleted; creation
   open), then a line for it in the profile's **CI** section. **Left for the second half:** the rollout,
   in this bullet list's order; the box is ticked when it's done.

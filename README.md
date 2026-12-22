@@ -235,22 +235,24 @@ path, for each plugin that's behind.
 Every plugin is at 1.0.0 or later, and its version says what an update can change
 for a repo that uses it:
 
-- **Within a major version, these stay:** the marketplace's name and each plugin's;
-  the names of its skills and agents; the profile's headings and line labels
-  (`template.md`); what an existing Kit candidates line and status mean; and what
-  each shipped script's existing flags, statuses, and exit codes mean.
-- **A minor version adds:** a skill, an agent, a profile line, a script, a file a
-  skill reads, something new a skill asks for, a form of candidate line, or a
-  script's flag, status, exit code, or output. `check-profile.sh` (below) lists a
-  profile line a release added.
+- **Within a major version, these stay:** the names of its skills and agents; the
+  profile's headings and lines (`template.md`); its shipped scripts and their
+  flags; and what a script's existing flags, statuses, and exit codes mean.
+- **A minor version adds** a skill, an agent, a profile line, or a script, and may
+  change a script's flags, exit codes, or the output a caller reads by adding to
+  them (a new flag, status, or exit code). It may also add a form of Kit candidates
+  line, or reword what a candidate status means, when existing lines and the
+  scripts that read them are unaffected. `check-profile.sh` (below) lists a profile
+  line a release added.
 - **A patch** changes wording, lessons, and fixes that don't change what a skill or
   script asks for or returns.
-- **A major version** may rename or remove any of the above, or change what an
-  existing one means. Its changelog entry says **Breaking** and gives the steps.
+- **A major version** may rename or remove a skill, an agent, or a profile heading
+  or line, remove a script or flag, or change what an existing flag, status, or
+  exit code means. Its changelog entry says **Breaking** and gives the steps.
 
-Not promised: a skill's wording and its step numbers, and anything outside
-`plugins/` but the names above (this repo's own scripts, checks, and plans ship to
-no one).
+Not promised: a skill's wording and its step numbers, the exact text a script
+prints, and anything outside `plugins/` (this repo's own scripts, checks, and plans
+ship to no one).
 
 ### Check that a repo is actually up to date
 
