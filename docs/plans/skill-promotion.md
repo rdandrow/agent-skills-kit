@@ -1519,6 +1519,8 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   rewording `deferred` is a minor or major `kit-dev` bump is settled in 1.3's review.
   **Settled: minor** (the reasons are in 1.3's result).
 - **D5:** usage comes from `/skill-doctor`, not a new script.
+  (Changed 2026-12-22, user: `docs/plans/v2.md`'s Q1 adds a script for use per repo and
+  missed loads.)
 - **D6:** no skill is removed on usage numbers alone.
 - **D7 (2026-12-05, user):** Kit candidates move out of the profile (step 1.5).
 - **D8 (2026-12-07, user):** the plan's end state is a stable V1 of the kit, not an
