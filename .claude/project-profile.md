@@ -135,11 +135,15 @@ validation.
   `scripts/tests/run.sh` on `macos-latest` (ShellCheck and `actionlint` from
   Homebrew: the `check.sh` cases need them under `CI`). Not required.
 - **Required checks:** `Kit checks` (GitHub Actions app). Rename only together with
-  the ruleset.
+  the `main` ruleset.
 - **Artifacts:** n/a (nothing uploaded)
 - **Lighthouse / perf budgets:** n/a
 - **CI quirks:** the project-name check can't run in CI (no `.forbidden-terms`
   there); a PR run compares plugin versions against the merge commit's first parent.
+  A second ruleset, `release tags: no move or delete` (since 2026-12-21), covers tags
+  matching `*--v*`: updates, deletions, and force pushes are refused, with no bypass;
+  creation stays open for `Release tags`. A bad release gets a new version, not a
+  moved tag.
 
 ## Dependencies
 
