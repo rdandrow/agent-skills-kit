@@ -12,7 +12,7 @@ Use this when the profile's **Branching → PR body** line doesn't define one.
 ## Test plan
 - [x] Failing test first: <test> failed with <reason>
 - [x] Mutation check: <how many were tried; for each, what was broken and what caught it>
-- [x] Baseline: <each gate, with pass counts>
+- [x] Baseline: <each gate's command, with pass counts, and the commit its run held>
 - [x] /code-review (<level>): <each round: the commit it ended at, N findings, how
       each was resolved; then each commit no round read and what it touches, or "none">
 - [x] review-tests (if tests changed): see below

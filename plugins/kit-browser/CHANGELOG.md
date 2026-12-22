@@ -6,8 +6,15 @@ tag is `kit-browser--v<version>`. Versions before 0.1.7 are in the tags and the 
 
 ## 1.0.0 (2026-12-22)
 
-The first stable version. Nothing changed since 0.1.18 and nothing breaks: the number
+The first stable version. Nothing changed since 0.1.19 and nothing breaks: the number
 now promises what the kit's README says under **Compatibility**.
+
+Nothing to do.
+
+## 0.1.19 (2026-12-22)
+
+- `browser-check`'s `publish-shots.sh`: the check for a name already in the PR's gist no
+  longer goes through a pipe that could, with a very long file list, miss a match.
 
 Nothing to do.
 

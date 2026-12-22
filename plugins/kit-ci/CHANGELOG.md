@@ -14,7 +14,13 @@ Nothing to do.
 ## 0.5.6 (2026-12-21)
 
 - `watch-pr-ci`: on a PR that isn't yours to describe (a bot's, or one you audit), CI's
-  results go in the triage comment or audit report, not the PR's body.
+  results, and a rerun after a runner problem, go in the triage comment or audit report,
+  not the PR's body.
+- `watch-pr-ci` says which rerun needs no go-ahead: one per run, after an infrastructure
+  failure, on your own PR. Any other rerun (on a bot's, an audited, or another person's
+  PR, a second one, a flaky or real failure) and any `gh workflow run` wait for the
+  user's go-ahead. `ci-github-actions` points to it beside
+  `gh run rerun`, and says to ask first beside `gh workflow run`.
 - `dependency-upgrades`: the triage comment records CI's result on the head, naming a
   job that didn't run, and a browser comparison's screenshot links; "green checks"
   doesn't cover a job cancelled or still queued. After a Dependabot rebase, CI on the

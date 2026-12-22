@@ -6,8 +6,15 @@ tag is `kit-testing--v<version>`. Versions before 0.4.0 are in the tags and the 
 
 ## 1.0.0 (2026-12-22)
 
-The first stable version. Nothing changed since 0.8.0 and nothing breaks: the number
+The first stable version. Nothing changed since 0.8.1 and nothing breaks: the number
 now promises what the kit's README says under **Compatibility**.
+
+Nothing to do.
+
+## 0.8.1 (2026-12-22)
+
+- `review-tests`' `mutate.sh`: the check for its own error line reads the log's last line
+  without a pipe, which ShellCheck 0.12.0 warns about (SC2337). It behaves the same.
 
 Nothing to do.
 

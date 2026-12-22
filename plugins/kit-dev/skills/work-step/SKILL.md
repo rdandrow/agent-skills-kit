@@ -41,7 +41,8 @@ Rules that apply throughout:
   already cover the item. If it depends on an unmerged branch, branch from that one and
   say in the PR that it's stacked. An audit of someone else's PR follows `audit-pr`.
 - Re-read the item's acceptance criteria (**Done when**) and anything the plan says
-  about testing requirements or risks that applies to it.
+  about testing requirements or risks that applies to it. Then check it against step 4's
+  **If** lines and open each file one matches before planning tests (step 4's lines still apply to what the code shows).
 - **Propose several items as one PR** when one means nothing to a user without the
   next, or they share machinery and a review level; then one commit and row each.
 
@@ -92,8 +93,7 @@ design, fix, or trial rests on how a tool behaves,** open `checking-tools.md` wi
 item with no logic to test. Not by searching: it isn't in the repo.
 
 **If the item changes a published format or a container image,** open
-`<this skill's base directory>/published-format.md` or `.../container-image.md` with
-Read, not by searching: neither is in the repo.
+`<this skill's base directory>/published-format.md` or `.../container-image.md` with Read, not by searching: neither is in the repo.
 
 1. Write the failing test at the level that shows the behavior: HTTP, auth, and
    redirects as feature or integration tests; pure logic as unit tests; page and
@@ -223,7 +223,7 @@ Then:
   docs). Each push gets its own prompt; if one ran without a prompt, stop and tell the
   user. A refused call is a no (a headless run refuses what a rule would ask): report
   it, and never rephrase the command around the rule. With the rules or without, these
-  need a chat go-ahead first: a merge or close, a workflow run, a deliberately breaking
+  need a chat go-ahead first: a merge or close, a workflow run (`gh workflow run`, or any `gh run rerun` but the one `kit-ci:watch-pr-ci` step 4 allows on your own PR, if it's enabled), a deliberately breaking
   `TEMP:` commit, a script that pushes. A chat go-ahead covers the same pushes as the
   prompt does. Any other later edit needs a new one. Target the profile's base branch,
   or the parent branch for stacked work. Use the profile's **PR body** if it defines

@@ -199,7 +199,8 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   a script or template to run or copy, "(at `<this skill's base directory>/<file>`,
   not in the repo)". A repo-local skill (`.claude/skills/`) drops "not in the repo".
   Every line that tells the reader to open or run the file gets the whole form, not
-  only the first in the file: a later step is often read on its own. A line that only
+  only the first in the file: a later step is often read on its own. (A line that sends the
+  reader to those lines, naming no file, needs no path: `work-step` step 1's.) A line that only
   cites it (a source in brackets, a report's heading) gives the path, and nothing
   more. "Next to this file" sent
   agents into the repo, and "in this skill's own directory" let them search for it:
@@ -226,6 +227,8 @@ CLAUDE.md step 2 asks for every command to be checked against the tool. Add:
   it, 19 of 20 (kit#74's audit). A pointer in the skill's opening rules counts as ahead
   of every step's: a bold one there for `checking-tools.md` took the same case to 13
   of 20; moved into step 4 after the others, 20 of 20 (kit#86).
+  A line that names no file ("check it against step 4's **If** lines") puts none ahead and may
+  come first, measured the same way: 40 of 40, and 20 of 20 on each of eight others (kit#95).
 - **The trial run comes after the last change to behavior**, or the PR says which
   sentences came later.
 
