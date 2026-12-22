@@ -83,7 +83,9 @@ the session has to end before CI finishes, say so and give the run URL. Don't le
    `gh run view "$RUN" --log | grep -iE "warn|deprecat"`. Report anything new, but
    don't fix it unasked.
 3. Add the run link and each check's result to the PR body's test plan, a job that
-   didn't run named as that (step 2). Start from the body the PR
+   didn't run named as that (step 2). **For a PR that isn't yours to describe (a
+   bot's, such as Dependabot's, or one you audit), they go in the triage comment or
+   the audit report you post, never that PR's body.** Otherwise start from the body the PR
    has now (`gh pr view <n> --json body -q .body > <file>`), edit that file, then
    `gh pr edit <n> --body-file <file>`: a body written from scratch erases what other
    steps recorded there. Report the checks and durations to
@@ -104,7 +106,7 @@ one, its path written into each command (a variable doesn't outlive one); never 
 | **Real failure** | Reproduces locally with `CI=1 <command>`. The assertion names app behavior | Fix the cause with the matching skill (`kit-testing:playwright-debug` if it's enabled, `lighthouse-ci`, `ci-github-actions`). Run the local baseline, read each gate's result, then commit, push, and go back to step 1 |
 | **CI-only real failure** | Doesn't reproduce locally, but fails the same way every run (Linux fonts, case-sensitive paths, timezone, runner speed) | Same as a real failure, because CI is the truth here. See "passes locally, fails in CI" in `ci-github-actions`; for a timeout, time the app's own path before blaming the runner |
 | **Flaky test** | Marked flaky (passed on retry), or different failures across runs | A bug to fix (`--repeat-each`, `kit-testing:playwright-debug` if it's enabled), not something to re-run away. Report it even if the run went green on retry |
-| **Infrastructure** | Registry or apt 5xx, action download errors, lost runner, a job cancelled while it waited for a runner, timeout with no test output | One `gh run rerun "$RUN" --failed` (for a job cancelled in the queue, `--job <its databaseId>` from `--json jobs`), and say so in the PR. If it fails the same way again, stop and report |
+| **Infrastructure** | Registry or apt 5xx, action download errors, lost runner, a job cancelled while it waited for a runner, timeout with no test output | One `gh run rerun "$RUN" --failed` per run (for a job cancelled in the queue, `gh run rerun --job <its databaseId>`, from `--json jobs`). On your own PR it needs no go-ahead; on any other (a bot's, one you audit, another person's), ask the user first. Say that you reran it where step 3 puts CI's results (for a PR that isn't yours to describe, the comment or report, never its body). If it fails the same way again, stop and report |
 | **Invalid workflow** | Fails within seconds with "Invalid workflow file", or no jobs | Fix the YAML or expression (`ci-github-actions`) |
 
 ## 5. Limits: when to stop and hand back
@@ -119,6 +121,10 @@ one, its path written into each command (a variable doesn't outlive one); never 
   the limits above, that prompt is the go-ahead, with no chat question as well
   (`kit-dev:work-step` step 7, if it's enabled); it never stretches them. Tell the
   user before they leave it running.
+- **The Infrastructure row's one rerun on your own PR is the only rerun that needs no
+  go-ahead.** Ask the user in chat before any other `gh run rerun` (a second one, a flaky
+  or real failure, a cancel you can't explain) and before `gh workflow run`. The usual
+  `permissions.ask` rules don't cover `gh run rerun`, so don't count on a prompt.
 - Never make a check pass by weakening it: no lowered budgets, skipped or `.only`
   tests, added retries, longer timeouts, `continue-on-error`, deleted assertions,
   inline suppressions (`eslint-disable`, `@ts-ignore`, `@phpstan-ignore`), new

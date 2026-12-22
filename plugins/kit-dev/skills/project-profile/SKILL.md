@@ -110,7 +110,7 @@ the check below calls them `MISSING` until a project-scope install records them.
    check. Tell them what it means:
    - The rules match the command's text: `git push`, also after `git -C <dir>`; `gh pr`
      with `create`, `edit`, `merge`, or `close`; `gh workflow run`. Other forms
-     (`git -c … push`, `gh pr ready`, a script that pushes) get past them. They're a
+     (`git -c … push`, `gh pr ready`, `gh run rerun`, a script that pushes) get past them. They're a
      prompt, not a security boundary. The `git -C` rules can also ask for nothing: any
      `git -C` command with the word `push` later in it matches (`stash push`).
    - A session watching CI unattended (`kit-ci:watch-pr-ci`, if it's enabled) waits at

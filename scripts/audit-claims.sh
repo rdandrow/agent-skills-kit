@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# The mechanical half of a kit PR audit (.claude/skills/kit-pr-audit): the checks that
+# The mechanical half of a kit PR audit (.claude/skills/kit-pr-audit), and an author's
+# last look at their own PR (kit-pr-prep section 6): the checks that
 # need no judgment, run the same way every time, and what a fix would cost in eval
 # runs. It changes nothing: no checkout, no push, no post. The audit still reads the
 # diff and verifies every finding; a line here is a lead.
@@ -46,6 +47,10 @@
 # names scan finds a term in it (that line). The commit marks
 # still pass on what the author claimed, so run this at the audit's claims step
 # (kit-pr-audit section 3), after the diff has been read, not when the PR is fetched.
+# The author runs it too, on their own PR once CI has finished (kit-pr-prep section
+# 6), from the clone the evals ran in, and fixes what it marks before the audit (a ✘
+# still there, such as a job cancelled in the queue and not yet rerun to a pass, is
+# named in the body meanwhile).
 # The stamps are compared with where the branch left the PR's base. The pre-push hook
 # compares with the remote's default branch: the same thing, except for a stacked PR.
 #

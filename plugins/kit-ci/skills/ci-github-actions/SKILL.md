@@ -164,8 +164,8 @@ gh pr checks <n>            # a snapshot; to wait for a run, see kit-ci's watch-
 gh run list --workflow <file>.yml --branch "$(git branch --show-current)" --limit 5
 gh run view <run-id> --log-failed   # nothing for a job cancelled in the queue: watch-pr-ci step 2
 gh run download <run-id> -n <artifact> -D "$SCRATCH/<artifact>"
-gh run rerun <run-id> --failed       # only after diagnosing, never to "fix" flakes
-gh workflow run <file>.yml           # trigger a scheduled or manual workflow by hand
+gh run rerun <run-id> --failed       # only after diagnosing, never to "fix" flakes; when to ask first: watch-pr-ci step 5
+gh workflow run <file>.yml           # trigger a scheduled or manual workflow by hand; ask the user first
 # $SCRATCH: this session's scratchpad directory, or a `mktemp -d` if there isn't one
 # (a variable doesn't outlive one command: write its path into each). Never empty.
 ```

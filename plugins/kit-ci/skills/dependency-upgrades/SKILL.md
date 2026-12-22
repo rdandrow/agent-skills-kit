@@ -33,7 +33,7 @@ Merging is always the user's call: every "merge" below means "with the user's go
 | PR kind | Handling |
 |---|---|
 | Security update | First priority. Read the linked advisory, then step 2. If it's a major bump, also follow section 4 (guide, grep, config diff) on the Dependabot PR itself. |
-| Grouped minor/patch, no build tooling | Green checks plus a changelog skim. Record that, then merge (with the user's go-ahead). Local verification is optional. |
+| Grouped minor/patch, no build tooling | Green checks (a job cancelled or still queued isn't one: `watch-pr-ci` step 2) plus a changelog skim. Record that, then merge (with the user's go-ahead). Local verification is optional. |
 | Grouped minor/patch touching build tooling or the framework (bundler, CSS tooling, framework packages, test runner) | Step 2, then merge. |
 | A tool that *runs checks* (linter, type-checker, validator, a CLI used by CI) | Step 2, and run **both versions** on the same tree and diff the full output, warnings included. A new version can pass while changing what it reports; one that reports many new errors goes through `quality-gates` (fix, or a baseline that only shrinks), never new suppressions. "Before" is the version the base branch's lockfile installs, not the bottom of the manifest range. If both print nothing, plant a known violation in a scratch file and confirm both report it the same way, or the matching empty output proves nothing. |
 | A major bump of a test-matcher or test-setup library | Step 2, plus a probe in step 2's worktree (it checks that the library loads, not what a test is worth): invert one assertion and confirm the tests fail with the matcher's own error. A green suite can't tell working matchers from ones that silently stopped loading. |
@@ -90,8 +90,8 @@ lockfiles.
 **Record** the triage as a PR comment before anyone merges:
 
 - the kind
-- what you ran, with pass counts
-- what differed (for check-running tools, the output diff)
+- what you ran, with pass counts, and CI's result on the head, with its SHA and run link: each check, a job that didn't run named as that (`watch-pr-ci` step 2; its step 3 says this comment, not the PR's body, is where they go)
+- what differed (for check-running tools, the output diff; for a browser comparison, its screenshot links, published as `kit-browser:browser-check` section 4 says, if it's enabled and the user agrees, or else what the diff showed)
 - a changelog note
 - the verdict
 
@@ -108,7 +108,7 @@ comment, wait in a bounded background loop until it changes (like
 new SHA; if no run appears, comment `@dependabot rebase` again, never push), then
 watch that run. A rebase re-resolves the lockfile: save `gh pr diff <n>` when you
 verify, and compare its version lines after. If they match, CI green on the new head
-is enough; if a resolved version changed, run the local baseline again.
+(as `watch-pr-ci` step 2 counts it, recorded in a new comment with that SHA) is enough; if a resolved version changed, run the local baseline again.
 
 If something fails, don't patch around it on the Dependabot branch. Record why, then
 either split the fix into its own PR or tell Dependabot to skip it:
