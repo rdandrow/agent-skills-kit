@@ -1489,7 +1489,7 @@ add a step whenever another turns up. Section 7 says where each sits in the orde
   marketplace, or for a changed meaning of a candidate line or status (the profile
   already called the last a major): its major level gains them, and the README
   says the same. That commit is read by no round. kit#93's audit then gave a
-  skill that asks for something new a level (minor) and made removed or changed output a major. **Left for the
+  skill or agent that gains a step, or asks for or returns something it didn't, a level (minor) and made removed or changed script output a major. **Left for the
   user:** adding that ruleset (released tags can't be moved or deleted; creation
   open), then a line for it in the profile's **CI** section. **Left for the second half:** the bug-report measurement and the rollout,
   in this bullet list's order; the box is ticked when it's done.
@@ -1686,4 +1686,4 @@ merged (all six done: step 5.2's result says how):
 | 2026-12-19 | Row 13d, third PR: `kit-dev` | kit#86 | Lessons for `work-step`'s steps, and three files next to it, each with a pointer and a `supporting-file` case: `checking-tools.md`, `design-step.md`, `refactoring.md`. `kit-dev` 1.15.1, a patch |
 | 2026-12-20 | Row 13d, fourth PR: `kit-browser`, `kit-ci`, `kit-agents` | kit#87 | `browser-check` gains `before-after.md` (both sides served as production builds, per-request content routed to one response, charts that redraw on resize) and a measurement a screenshot can't show; `ci-github-actions` and `watch-pr-ci` say a skipped or cancelled job isn't a pass (part of the other plan's step 3.4, ahead of its row); `codebase-auditor` and `delegate` report a failed search tool first. `kit-browser` 0.1.17, `kit-ci` 0.5.4, `kit-agents` 0.1.9 |
 | 2026-12-20 | Row 13d, fifth PR: two proposals taken as files next to `work-step` | kit#88 | `published-format.md` and `container-image.md`, one pointer from step 4, lens 10 in `audit-pr`'s `lenses.md`, and two profile lines (**Stack → Published formats**, **Run → Images**). `kit-dev` 1.16.0, minor. The harvest is closed: every candidate line decided, the scan marked |
-| 2026-12-21 | Row 14, first half: V1 declared | kit#93 | `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` 1.0.0; the README's **Compatibility** and **Security** sections; `SECURITY.md`; CLAUDE.md on hand-pushed tags. The rollout follows, per repo, with the user's go-ahead |
+| 2026-12-21 | Row 14, first half: V1 declared | kit#93 | `kit-ci`, `kit-testing`, `kit-browser`, and `kit-agents` 1.0.0; the README's **Compatibility** and **Security** sections; `SECURITY.md`; CLAUDE.md on hand-pushed tags. The bug-report measurement and then the rollout follow, per repo, with the user's go-ahead |

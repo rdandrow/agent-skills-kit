@@ -462,15 +462,16 @@ plugin's version is bumped: an unbumped change on `main` doesn't reach this repo
   live; other skills point here, and the README's **Compatibility** section says the
   same to a consumer: change the two together):
   - **patch:** wording, lessons, and fixes that don't change what a skill or script
-    asks for or returns.
+    asks for or returns. A lesson that only sharpens a step the skill already has is one.
   - **minor:** a new skill or agent, a new profile template line, a new script, a skill
-    or agent that asks for something new or different, or an addition to a shipped
+    or agent that gains a step, or asks for or returns something it didn't (a go-ahead,
+    a line in a PR body, a part of its report), or an addition to a shipped
     script's flags, exit codes, or output that callers may read
     (a new flag, a new status, a new exit code). Also a new form for a Kit candidate
     line, or new wording for what a candidate status means, when existing lines and
     the scripts that read them are unaffected.
   - **major:** a renamed or removed plugin, skill, agent, or profile heading or line, a
-    removed script or flag, output a caller reads removed or changed, or a change in
+    removed script or flag, script output a caller reads removed or changed, or a change in
     what a script's existing flag, status, or
     exit code means, or in what an existing Kit candidate line or status means. A
     renamed marketplace is a major for every plugin.
