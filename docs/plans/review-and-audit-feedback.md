@@ -278,6 +278,8 @@ Two things about the audits themselves:
   severity, kind, covered or not, how shown, resolution. A report without the table
   gets one row marked `unparsed`, so it's counted and read by hand. `--summary`
   prints PRs audited, merged PRs with no report, and findings by kind since a date.
+  It gives them for the kit and for the consuming repos apart (`docs/plans/v2.md` step 1.2
+  reads the two as separate rows), with no repo names.
   Read-only on every repo; it needs `gh` and `jq`, and says which is missing. Cases
   against saved `gh` JSON (made up, no real names; one with as many PRs as the
   limit), with `prove.sh`. CLAUDE.md's **Harvesting from consuming repos** lists what
