@@ -278,12 +278,14 @@ Two things about the audits themselves:
   severity, kind, covered or not, how shown, resolution. A report without the table
   gets one row marked `unparsed`, so it's counted and read by hand. `--summary`
   prints PRs audited, merged PRs with no report, and findings by kind since a date.
-  It gives them for the kit and for the consuming repos apart (`docs/plans/v2.md` step 1.2
-  reads the two as separate rows), with no repo names.
+  It also counts findings by severity (`high`, `medium`, `low`), and gives every number for the kit
+  and for the consuming repos apart, with no repo names: `docs/plans/v2.md` step 1.2 and its
+  section 4 read both. From a linked worktree it reads and writes the main clone's local files, as
+  that plan's step 1.1 says for `kit-usage.sh`.
   Read-only on every repo; it needs `gh` and `jq`, and says which is missing. Cases
   against saved `gh` JSON (made up, no real names; one with as many PRs as the
   limit), with `prove.sh`. CLAUDE.md's **Harvesting from consuming repos** lists what
-  `.harvest-state/` holds: add the file there. Then one line in
+  `.harvest-state/` holds, and so does section 0 of the harvest skill's `SKILL.md`: add the file to both. Then one line in
   `scripts/kit-status.sh` (from the saved file only: it makes no network call) and a
   section in `scripts/harvest-scan.sh`'s output; the `harvest` skill treats a kind
   that keeps coming back as a candidate for a check before the PR. **Relies on:** 2.1.
