@@ -268,7 +268,7 @@ Two things about the audits themselves:
   `audit-pr-report-form-reads-its-file`.
 - [ ] **2.2 A ledger.** `scripts/audit-ledger.sh` (kit only): for this repo and each
   repo in `.harvest-sources`, list merged PRs (`gh pr list --state merged --limit <n> --json
-  number,mergedAt,comments,body`, with `--repo` taken from the repo's `origin`:
+  number,createdAt,mergedAt,author,comments,body`, with `--repo` taken from the repo's `origin`:
   without `--limit`, `gh` returns 30 and the summary would count those as the whole
   repo, so the script asks for more than it expects and says when the answer is as
   long as the limit), find
@@ -280,7 +280,8 @@ Two things about the audits themselves:
   prints PRs audited, merged PRs with no report, and findings by kind since a date.
   It also counts findings by severity (`high`, `medium`, `low`), and gives every number for the kit
   and for the consuming repos apart, with no repo names: `docs/plans/v2.md` step 1.2 and its
-  section 4 read both. From a linked worktree it reads and writes the main clone's local files, as
+  section 4 read both. The saved row also holds the day the PR was opened, and `--summary` can count from that day as well as from the merge: that section compares PRs opened after a step merged, without a bot's.
+  From a linked worktree it reads and writes the main clone's local files, as
   that plan's step 1.1 says for `kit-usage.sh`.
   Read-only on every repo; it needs `gh` and `jq`, and says which is missing. Cases
   against saved `gh` JSON (made up, no real names; one with as many PRs as the
