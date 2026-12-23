@@ -1,8 +1,9 @@
 # Plan: what the audits keep finding, moved earlier
 
-Status: **started** (2026-12-20; decided 2026-12-18). It's the active plan since
-2026-12-22, when `docs/plans/skill-promotion.md` was done; below, "the active plan" still means
-that one. **Next: row 5 of section 6, once its condition or its review date is met (R6)** (rows 1 to 4 are done; they are that plan's row 13e,
+Status: **started** (2026-12-20; decided 2026-12-18). It followed
+`docs/plans/skill-promotion.md`, done 2026-12-22; the active plan is now `docs/plans/v2.md`,
+whose **Order** says where rows 5 to 7 fall. Below, "the active plan" still means
+`skill-promotion.md`. **Next: row 5 of section 6, once its condition or its review date is met (R6)** (rows 1 to 4 are done; they are that plan's row 13e,
 built before V1 (R1, R6)). V1 is out; rows 5 to 7 are left, each with the condition R6 gives it. The user
 asked for this file on 2026-12-18, as a handoff written into kit#85's branch, and
 chose to keep its steps here; the active plan's D18 records that beside its D8 (a
@@ -267,7 +268,7 @@ Two things about the audits themselves:
   `audit-pr-report-form-reads-its-file`.
 - [ ] **2.2 A ledger.** `scripts/audit-ledger.sh` (kit only): for this repo and each
   repo in `.harvest-sources`, list merged PRs (`gh pr list --state merged --limit <n> --json
-  number,mergedAt,comments,body`, with `--repo` taken from the repo's `origin`:
+  number,createdAt,mergedAt,author,comments,body`, with `--repo` taken from the repo's `origin`:
   without `--limit`, `gh` returns 30 and the summary would count those as the whole
   repo, so the script asks for more than it expects and says when the answer is as
   long as the limit), find
@@ -277,10 +278,15 @@ Two things about the audits themselves:
   severity, kind, covered or not, how shown, resolution. A report without the table
   gets one row marked `unparsed`, so it's counted and read by hand. `--summary`
   prints PRs audited, merged PRs with no report, and findings by kind since a date.
+  It also counts findings by severity (`high`, `medium`, `low`), and gives every number for the kit
+  and for the consuming repos apart, with no repo names: `docs/plans/v2.md` step 1.2 and its
+  section 4 read both. The saved row also holds the day the PR was opened, and `--summary` can count from that day as well as from the merge: that section compares PRs opened after a step merged, without a bot's.
+  From a linked worktree it reads and writes the main clone's local files, as
+  that plan's step 1.1 says for `kit-usage.sh`.
   Read-only on every repo; it needs `gh` and `jq`, and says which is missing. Cases
   against saved `gh` JSON (made up, no real names; one with as many PRs as the
   limit), with `prove.sh`. CLAUDE.md's **Harvesting from consuming repos** lists what
-  `.harvest-state/` holds: add the file there. Then one line in
+  `.harvest-state/` holds, and so does section 0 of the harvest skill's `SKILL.md`: add the file to both. Then one line in
   `scripts/kit-status.sh` (from the saved file only: it makes no network call) and a
   section in `scripts/harvest-scan.sh`'s output; the `harvest` skill treats a kind
   that keeps coming back as a candidate for a check before the PR. **Relies on:** 2.1.

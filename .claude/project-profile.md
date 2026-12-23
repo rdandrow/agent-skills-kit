@@ -82,7 +82,8 @@ validation.
 ## Plan
 
 - **Source of work:** the active plan in `docs/plans/`, if there is one (now:
-  `docs/plans/review-and-audit-feedback.md`, whose rows 5 to 7 each wait for a condition or a
+  `docs/plans/v2.md`, whose **Order** also places rows 5 to 7 of
+  `docs/plans/review-and-audit-feedback.md`, which each wait for a condition or a
   review date, its R6; `docs/plans/skill-promotion.md` is done, and so is
   `docs/plans/harvest-automation.md` apart from step 1.5, which waits for its trigger), requests from the user, harvests (`.claude/skills/harvest/`), and Kit
   candidates in consuming repos (`.claude/kit-candidates.md` there; this repo has
@@ -91,7 +92,8 @@ validation.
   section (its table, top to bottom: not the first unticked checkbox, and not step
   numbers), skipping steps marked "(Optional)" or deferred. Stop and ask the user when that step
   depends on an open decision, or when **Order** says to reassess. With no active
-  plan, or while its next row waits: ask the user, or run a harvest. The plan says how to record progress.
+  plan, or while its next row waits: ask the user, or run a harvest (until 2027-01-19 only ask:
+  `docs/plans/v2.md` section 3). The plan says how to record progress.
 - **Done when:** the PR's test plan is complete and `Kit checks` is green.
 - **Conventions skill:** n/a. Kit authoring rules are in `CLAUDE.md`.
 
